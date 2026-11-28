@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-002",
+  "title": "Soundness oracle leaves failed encryption records undefined",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Soundness experiment and Theorem 3.2",
+  "affected_claim_or_component": "Figure 2 EncO oracle, Queries table and the no-abort inference in the soundness proof",
+  "issue_core_idea": "The soundness game destructures every encryption result as (n,C) and stores the caller's M, but does not define an abort record or skip rule when an adversarially permitted run returns the single symbol bottom.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The soundness adversary supplies the server key and arbitrary rate-limiter programs to EncO; there is no game-side prerequisite that the submitted key pass the server's key check or that the limiters respond.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000381-L000388",
+          "start_line": 381,
+          "end_line": 388,
+          "explanation": "These are caller-chosen inputs of the soundness encryption oracle.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Select a key with k_0=0 but K_0=G, and otherwise well-typed fields. The server's Figure 3 first instruction is ensure KVf(0,sk_0); Figure 5 tests G^{k_0}=K_0. In a nontrivial prime-order group, this test fails immediately, independently of all rate-limiter code.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000488-L000490",
+          "start_line": 488,
+          "end_line": 490,
+          "explanation": "The key check dominates nonce generation and ciphertext creation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000850-L000855",
+          "start_line": 850,
+          "end_line": 855,
+          "explanation": "A key with k_0=0 and K_0=G does not pass.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The preliminaries say a failed ensure prematurely returns one error symbol, bottom. Therefore this allowed EncO execution does not return a pair (n,C). Nonetheless Figure 2 immediately unpacks the server result as (n,C) and unconditionally appends (sk_0,n,C,pw,M) to Queries, without saying what n and C mean on this path.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000112",
+          "start_line": 112,
+          "end_line": 112,
+          "explanation": "Defines the single abort output, not a nonce/ciphertext pair.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 2, EncO lines 1-3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms unconditional pair destructuring followed by recording the input M."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The game's winning predicate tests whether the recorded M and M' differ from bottom and lie in the message space, but the stored M in EncO is the attacker's input even if encryption failed. The proof then treats M != bottom as proof that the server did not abort; this inference is not justified for an EncO record, and the game has not defined how an abort produces that record in the first place.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000366-L000378",
+          "start_line": 366,
+          "end_line": 378,
+          "explanation": "The game tests logged values but has no successful-session test.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000896-L000902",
+          "start_line": 896,
+          "end_line": 902,
+          "explanation": "This soundness-proof step assumes what the recorded encryption input does not establish.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "An explicit rule to discard aborted sessions, or a defined abort tuple that cannot satisfy the winning predicate, would resolve this particular totality gap. No such rule may be inferred by silently setting n=C=bottom: the paper specifies only a single error return, so a two-abort winning execution is not established.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000112",
+          "start_line": 112,
+          "end_line": 112,
+          "explanation": "The return shape prevents assigning two error-valued fields without an additional convention.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000384-L000388",
+          "start_line": 384,
+          "end_line": 388,
+          "explanation": "The unconditional record requires precisely that omitted abort convention.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The definition does not assign an outcome to a permitted adversarial encryption query, so soundness of the printed experiment is not defined for every adversary quantified by Definition 2. Theorem 3.2's proof also cannot infer completed sessions from an encryption input M recorded by the oracle.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000112",
+      "start_line": 112,
+      "end_line": 112,
+      "explanation": "Abort supplies one error symbol.",
+      "pdf_page": 3,
+      "pdf_end_page": 3
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "page 6, Figure 2, EncO",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "An aborted run still reaches an unqualified assignment and attempted table insertion in the printed game."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000902",
+      "start_line": 902,
+      "end_line": 902,
+      "explanation": "Names the downstream inference that requires a defined success-only record.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "As written, the soundness game is partial on allowed inputs and the proof's no-abort step is unsupported. This does not establish that a properly defined soundness game is insecure.",
+  "limitations": [
+    "The paper does not specify how to destructure a single bottom output into (n,C). Consequently two aborted queries cannot rigorously be asserted to satisfy its winning predicate.",
+    "A rule to omit aborted encryption sessions could repair this issue; the finding concerns the printed experiment and its proof, not a demonstrated forgery."
+  ],
+  "conclusion": "Figure 2 must define and check the outcome of failed EncO executions before Theorem 3.2 can use its recorded sessions as successful encryptions."
+}

@@ -1,0 +1,113 @@
+{
+  "issue_id": "A0-003",
+  "title": "Unweighted batch equations authenticate an invalid victim message",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Batch signature verification and LCLMA-BS batch authentication",
+  "affected_claim_or_component": "§IV.B equation (1), §V.B equation (4), and their all-users acceptance branches",
+  "issue_core_idea": "Checking only the sum permits attacker-controlled individual verification errors to cancel, so batch acceptance does not imply that each member is valid.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For any alleged victim V with registered public R_V, submit δ_V=1 and T_V=R_V. Let h_V be the prescribed H2 hash. Since H2 outputs a nonzero scalar, the individual equation would require R_V−h_V P=R_V, which is impossible in the order-q group.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§IV.B, Setup and Signature Verification, pages 4–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The nonzero codomain makes the victim input deterministically invalid individually."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let U be a separate legitimately registered adversarial user. The device receives y_U during registration and has R_U=y_U^−1P. Choose t≠0, T_U=tP and calculate the proper h_U. Submit δ_U=y_U(t+h_U+h_V), resampling t if a nonzero δ_U is required.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§IV.B, registration and batch inputs, page 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "An ordinary enrolled adversary knows the scalar needed for its offset, without KGC corruption."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For the two distinct signers, the batch right side is R_V+y_U(t+h_U+h_V)y_U^−1P−(h_V+h_U)P=R_V+tP=T_V+T_U. Therefore equation (1) passes, and its accept branch accepts the invalid victim's message as well as U's message.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "equation",
+          "location": "§IV.B, equation (1), page 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unweighted sum cancels the two invalid individual residuals."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The same choices with h_i=H3(...) and ξ in place of δ satisfy authentication equation (4), while the victim individually fails ξ_VR_V−h_VP=T_V. Nonetheless Bob's printed batch branch declares every user in L authenticated.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "equation",
+          "location": "§V.B, equation (4) and following acceptance step, page 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The batch verdict is incorrectly promoted to a verdict for every member."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Both tuples use valid group elements and distinct registered identities; neither the victim's signing key nor a victim signing-oracle answer is needed. The attack changes neither public keys nor registration and is separate from the individual-forgery issues.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§IV.B, Batch Verification, page 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The witness uses two different registered signers, as the batch interface requires."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An individually rejected victim message is accepted by the stated batch algorithm with certainty after choosing the attacker's offset. Consequently neither batch verification nor batch authentication establishes per-member validity.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "equation",
+      "location": "§IV.B equation (1), page 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The verifier sums hashes without a per-member validation step."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "equation",
+      "location": "§V.B equation (4), page 7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The protocol repeats the same cancellable aggregation."
+    }
+  ],
+  "impact": "One normally enrolled malicious device makes Bob accept an arbitrary victim signature in a batch, or mark a victim identity authenticated by the batch protocol, without the victim signing or sending the submitted value.",
+  "limitations": [
+    "The protocol's batch branch does not specify individual per-victim key establishment; this witness establishes false batch authentication, not that the adversary learns a victim-specific agreed key.",
+    "Individual verification of the victim would reject; the failure concerns use of the batch acceptor."
+  ],
+  "conclusion": "A sum of verification residuals equal to zero is not a valid per-user authenticity check."
+}

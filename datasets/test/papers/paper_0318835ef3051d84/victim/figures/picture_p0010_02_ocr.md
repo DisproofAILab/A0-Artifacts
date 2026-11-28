@@ -1,0 +1,1 @@
+<table><thead><tr><td>Dataset</td><td>Model</td><td>ORION (SiLU)</td><td colspan="2">SAFIRE</td></tr><tr><td></td><td></td><td></td><td>16 bit</td><td>12 bit</td></tr></thead><tbody><tr><td>CIFAR-10</td><td>ResNet-20</td><td>91.70%</td><td>90.00%</td><td>89.63%</td></tr><tr><td>Tiny</td><td>ResNet-18</td><td>57.00%</td><td>53.19%</td><td>53.16%</td></tr></tbody></table>

@@ -1,0 +1,169 @@
+{
+  "issue_id": "A0-003",
+  "title": "The nested KEM decapsulation uses keys it never computed",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF KEM, Fig. 6 and Theorem 3",
+  "affected_claim_or_component": "Fig. 6 Decaps_N lines 3–4 and the KEM correctness required for Theorem 3",
+  "issue_core_idea": "Decaps_N computes k'_1 and k'_2 but passes unprimed k_1 and k_2 from Encaps_N into Ext and dPRF, although they are not in Decaps_N's arguments or local state.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Encaps_N outputs c=(c1,c2) and k=PRF(dPRF(Ext(0,k1),k2),c) after obtaining k1 and k2 from the component encapsulators.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "The encapsulator's inner keys are local to Encaps_N.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Decaps_N has only sk1,sk2,c1,c2 as arguments and assigns the two decapsulation results to the distinct variables k'_1,k'_2.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative diagram gives the complete decapsulation interface."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000374",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "Only primed component keys are defined in the receiver routine.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "On the next two lines the printed receiver evaluates Ext(0,k1) and dPRF(k'_e,k2); k1 and k2 have no value in that receiver's scope, even when both component decapsulations succeed.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF itself confirms both unprimed operands; this is not an OCR prime artifact."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000375-L000377",
+          "start_line": 375,
+          "end_line": 377,
+          "explanation": "The same mismatch is visible in the OCR transcription.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For an honest component ciphertext, correctness gives k'_1=k1 and k'_2=k2 as values, but does not bind the receiver's unprimed identifiers to them. The printed Decaps_N cannot evaluate its PRF input or return a key, contradicting the KEM agreement requirement.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The basic correctness comparison requires a defined returned decapsulation key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "The return depends on an undefined intermediate value.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substituting k'_1 for k1 and k'_2 for k2 on receiver lines 3–4 is a natural local repair; for correct components it yields the same Ext, dPRF, and PRF inputs as Encaps_N. This repaired computation is not the printed algorithm.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The immediately preceding receiver lines supply the intended replacements."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "The theorem's intended construction can be evaluated only after a repair.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As printed, the nested combiner is not an executable correct KEM even on an honest successful path, so Theorem 3 cannot apply to the stated Fig. 6 algorithms without correcting the receiver's key references.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms the decisive incorrect operand."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000379",
+      "start_line": 364,
+      "end_line": 379,
+      "explanation": "Both affected receiver operations depend on the missing values.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+      "start_line": 385,
+      "end_line": 393,
+      "explanation": "The robustness claim names the defective combiner.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "Honest decapsulation of the printed nested KEM does not determine its key, making its advertised KEM correctness and associated security theorem inapplicable as written.",
+  "limitations": [
+    "A simple two-operand prime correction restores the honest equality for correct component KEMs; no IND-CCA attack on that corrected combiner is established here.",
+    "Theorem 3 also mistakenly refers to Fig. 4 rather than Fig. 6; that cross-reference is a dependent local mistake, not a separate finding."
+  ],
+  "conclusion": "Use the decapsulated k'_1 and k'_2 in receiver lines 3 and 4 before claiming a nested KEM construction."
+}

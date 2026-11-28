@@ -1,0 +1,237 @@
+{
+  "issue_id": "A0-003",
+  "title": "The key-generation simulator opens an inconsistent honest polynomial on malformed corrupt commitments",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: Perfect relaxed-key-generation realization",
+  "affected_claim_or_component": "Simulator 7.3 step 2(c) and the claimed equality of abort-conditioned views in the proof of Theorem 7.2",
+  "issue_core_idea": "The ideal functionality checks a polynomial reconstructed from the supplied evaluation points, not the corrupt parties' original committed polynomial. On inconsistent corrupt shares the simulator can therefore receive a non-abort response and program honest group openings that contradict the honest scalar it sends to the corrupt party.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Distinguish the callee's input from the caller's committed object. Functionality 3.2 receives scalar corrupt contributions at honest indices and group contributions at corrupt indices, then checks whether those n points lie on a degree-(t-1) polynomial. It does not receive the original corrupt polynomial's t committed group points, including its constant term. Consequently its accepted interpolating polynomial need not be that original polynomial.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000266",
+          "start_line": 262,
+          "end_line": 266,
+          "explanation": "The ideal test checks only the supplied mixed scalar/group evaluations.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001681-L001683",
+          "start_line": 1681,
+          "end_line": 1683,
+          "explanation": "The simulator supplies that restricted tuple, not all original committed polynomial points.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use n=t=2, with party 2 corrupt and party 1 honest, in an odd prime-order group q>2. The corrupt party commits to P_2(0)=P_2(1)=O but supplies the inconsistent scalar p_2(1)=1 to party 1. Such malicious inputs are legal; the real protocol is supposed to detect them. For this deeper simulation test, grant the evident local completion checkP(2)=P_2(2)=O of the simulator's missing corrupt-index evaluation. Also interpret the obvious commitment sender/receiver tuple slips by their intended roles. Without those local repairs the printed simulator/receives are already incomplete; the following failure survives them.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001625",
+          "start_line": 1594,
+          "end_line": 1625,
+          "explanation": "The real protocol commits group points and scalar evaluations and later checks their consistency.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001665-L001681",
+          "start_line": 1665,
+          "end_line": 1681,
+          "explanation": "The displayed computation omits corrupt-index assignments even though the next input tuple needs them; the natural completion is made explicit here.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The simulator passes checkp(1)=1 and checkP(2)=O to Functionality 3.2. These points do lie on a degree-1 polynomial: in scalar notation it is 2-x, with group constant term 2G. Thus the ideal degree test accepts rather than taking the simulator's abort-response branch. This is already enough to refute the proof's identification of that test with consistency relative to the original zero commitment.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000264",
+          "start_line": 262,
+          "end_line": 264,
+          "explanation": "The functionality reconstructs the new polynomial's constant term.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001701-L001701",
+          "start_line": 1701,
+          "end_line": 1701,
+          "explanation": "The simulator uses its independent abort-mode sampling only if the functionality actually aborts.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001727-L001739",
+          "start_line": 1727,
+          "end_line": 1739,
+          "explanation": "The proof asserts the equivalence contradicted by the substituted points.",
+          "pdf_page": 64,
+          "pdf_end_page": 64
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Write the honest random polynomial sampled by the functionality as hatp(x)=a+bx. It returns total public key P(0)=(a+2)G, honest-index contribution hatP(1)=(a+b)G, and corrupt-index scalar hatp(2)=a+2b. There are no other honest parties in this instance, so every subtraction over other honest contributions in Simulator 7.3 step 2(c) is empty.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000264-L000268",
+          "start_line": 264,
+          "end_line": 268,
+          "explanation": "This defines the ideal honest polynomial and the response fields received by the simulator.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 63, Simulator 7.3 step 2(c), printed page 61",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulator's formulas use the total public key for the honest constant term and the returned honest contribution for the other points."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute those response values into step 2(c). Since the original corrupt constant commitment is O, the simulator sends honest group commitments P'_1(0)=(a+2)G and P'_1(1)=(a+b)G, together with honest scalar p'_1(2)=a+2b to the corrupt party. But interpolation of these group points gives P'_1(2)=2P'_1(1)-P'_1(0)=(a+2b-2)G, which differs from p'_1(2)G by 2G.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001683-L001707",
+          "start_line": 1683,
+          "end_line": 1707,
+          "explanation": "The step defines the scalar and group openings and sends both to the corrupt recipient.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The corrupt party can test this discrepancy using only its received group points, its received scalar, and public G. It does not need a discrete logarithm. In a real execution an honest party samples one polynomial, so 2P_1(1)-P_1(0)=p_1(2)G always holds, even when the corrupt party's bad contribution later causes an abort. Honest decommitments are released before the complaints, so the test remains observable on aborting executions. In the simulated execution the equality fails with probability one for q>2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001604",
+          "start_line": 1594,
+          "end_line": 1604,
+          "explanation": "Honest commitments and scalar openings come from one sampled polynomial and are released before consistency complaints.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001703-L001717",
+          "start_line": 1703,
+          "end_line": 1717,
+          "explanation": "The simulator releases the inconsistent openings before its subsequent complaint/abort step.",
+          "pdf_page": 63,
+          "pdf_end_page": 64
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Therefore the supplied simulator does not produce the identical views asserted in Theorem 7.2's proof, including the claimed abort-conditioned equality. A natural repair is to check the actual committed corrupt polynomial against all supplied honest-index scalar shares before calling Functionality 3.2, and simulate an aborting transcript with internally consistent honest polynomials when they disagree. This needs a changed simulator; it is not supplied by the callee's weaker degree check.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001741-L001745",
+          "start_line": 1741,
+          "end_line": 1745,
+          "explanation": "This proof statement is false for the observable equality just derived.",
+          "pdf_page": 64,
+          "pdf_end_page": 65
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001631-L001634",
+          "start_line": 1631,
+          "end_line": 1634,
+          "explanation": "The theorem's perfect-simulation proof depends on the failed view equality.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed proof asserts equality of real and ideal views, but the specified simulator produces a probability-one, efficiently testable inconsistency that honest real parties never produce. The existence of some repaired simulator is not ruled out; it is the presented proof of Theorem 7.2 that fails.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000268",
+      "start_line": 262,
+      "end_line": 268,
+      "explanation": "The ideal functionality sees only mixed evaluation points and may accept a polynomial different from the committed one.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 63, Simulator 7.3 step 2(c)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The simulator programs the last honest party's openings from that accepted ideal response."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001741-L001745",
+      "start_line": 1741,
+      "end_line": 1745,
+      "explanation": "The abort-conditioned distribution assertion requires consistency of those openings.",
+      "pdf_page": 64,
+      "pdf_end_page": 65
+    }
+  ],
+  "impact": "The claimed perfect simulation of relaxed key generation is not established by Simulator 7.3. This issue remains after repairing the signing acceptance rule, the VOLE check coefficients, and the obvious local commitment-message notation.",
+  "limitations": [
+    "This is a concrete failure of the supplied simulator and its distributional proof, not a demonstrated secret-key recovery or an impossibility result for Protocol 7.1.",
+    "The displayed step 2(a) omits an evaluation needed for the corrupt-index input. The counterexample explicitly grants the natural sum/evaluation completion before executing step 2(c).",
+    "Obvious Protocol 7.1 message-role and final-sum notation repairs are also granted to isolate the deeper proof defect; no unreachable downstream receive is treated as a literal attack.",
+    "The witness uses the legal boundary n=t=2 and q>2, where the mixed two-point degree test imposes no additional restriction."
+  ],
+  "conclusion": "The key-generation proof confuses consistency of supplied evaluation points with consistency relative to the original committed polynomial, leading to distinguishable simulated openings."
+}

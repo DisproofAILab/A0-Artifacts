@@ -1,0 +1,168 @@
+{
+  "issue_id": "A0-007",
+  "title": "UOV's S-DEO coefficient formula omits retained diagonal monomials",
+  "taxonomy": {
+    "id": "5b",
+    "bucket": "proof issue",
+    "label": "alphanumeric typos",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "UOV S-DEO attack and its compressed variants",
+  "affected_claim_or_component": "Section 6.1, S-DEO diagonal-coefficient assignment",
+  "issue_core_idea": "The attack solves for one diagonal coefficient using a strict-upper-triangle sum, leaving all other diagonal contributions unaccounted for.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The public quadratic polynomial is p_k(s)=s^T P_k s. In particular it includes every diagonal term p_jj^(k)s_j², regardless of the storage convention for off-diagonal coefficients. The attack keeps all coefficients other than selected free oil-block entries.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Section 6.1, Key Pair and Figure 10",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The public polynomial is s^T P_i s, with upper-block matrices and potentially nonzero diagonal coefficients. The oil block P_i^(3) is explicitly represented."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, S-CEO paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attacks modify selected free coefficients while retaining all others; retained diagonal terms therefore remain in the final polynomial evaluation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The S-DEO procedure selects an oil coordinate l with s_l≠0, intending to set its diagonal coefficient so the new polynomial value equals the target hbar_k. Correctly solving that equation requires subtracting every unchanged monomial before dividing by s_l².",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, S-DEO coefficient formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The chosen index has s_l≠0, but the printed subtraction sums only i<j. Its left-hand diagonal index is also i rather than the selected l."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Section 6.1, Key Pair and Figure 10",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The public polynomial is s^T P_i s, with upper-block matrices and potentially nonzero diagonal coefficients. The oil block P_i^(3) is explicitly represented."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The printed subtraction instead ranges over i<j, with an exclusion (i,j)≠(l,l) that is vacuous for a strict inequality. Even granting the natural correction of the left-hand index from i,i to l,l, this sum omits every unchanged diagonal term.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, S-DEO coefficient formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The chosen index has s_l≠0, but the printed subtraction sums only i<j. Its left-hand diagonal index is also i rather than the selected l."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Let D_k=Σ_{j≠l}p_jj^(k)s_j². In an upper-triangular instance, substituting the printed assignment cancels the subtracted off-diagonal terms but leaves D_k, producing pbar_k(s)=hbar_k+D_k rather than hbar_k. If the matrices also store nonzero lower-triangular terms, those are additional omitted contributions; they do not justify omitting the diagonals. No stated condition makes D_k zero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Section 6.1, Key Pair and Figure 10",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The public polynomial is s^T P_i s, with upper-block matrices and potentially nonzero diagonal coefficients. The oil block P_i^(3) is explicitly represented."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, S-DEO coefficient formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The chosen index has s_l≠0, but the printed subtraction sums only i<j. Its left-hand diagonal index is also i rather than the selected l."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For example, on two oil coordinates let s_j=s_l=1, retain p_jj=1, and let all relevant off-diagonal coefficients be zero. Over F3 with target hbar_k=2, the printed assignment sets pbar_ll=2; the actual contribution is 1+2=0, not 2. The discrepancy is the same symbolic D_k in any field when D_k≠0; it does not rely on the separate MAYO affine-combination issue.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, S-DEO coefficient formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The chosen index has s_l≠0, but the printed subtraction sums only i<j. Its left-hand diagonal index is also i rather than the selected l."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local repair subtracts all actual unchanged terms of s^T P_k s: pbar_ll^(k)=(hbar_k−Σ_{(i,j)≠(l,l)}p_ij^(k)s_i s_j)/s_l², with the assigned index consistently l,l. For upper-triangular storage that sum reduces to i≤j, excluding (l,l). This still modifies only P_k^(3), so it is compatible with the claimed compressed-key strategy. It is not the formula printed in the attack.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, S-DEO coefficient formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The chosen index has s_l≠0, but the printed subtraction sums only i<j. Its left-hand diagonal index is also i rather than the selected l."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Section 6.1, Variants paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attacks are asserted to cover compressed variants by changing only the unseeded oil blocks."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The returned public key need not evaluate the retained signature to the new message's target. The displayed assignment therefore does not establish the S-DEO winning condition.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "page 29, Section 6.1, Key Pair and Figure 10",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The public polynomial is s^T P_i s, with upper-block matrices and potentially nonzero diagonal coefficients. The oil block P_i^(3) is explicitly represented."
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "page 30, Section 6.1, S-DEO coefficient formula",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The chosen index has s_l≠0, but the printed subtraction sums only i<j. Its left-hand diagonal index is also i rather than the selected l."
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "page 30, Section 6.1, Variants paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The attacks are asserted to cover compressed variants by changing only the unseeded oil blocks."
+    }
+  ],
+  "impact": "UOV's printed changed-message attack formula, including its use for compressed variants, needs the missing diagonal contributions and corrected output index.",
+  "limitations": [
+    "A corrected coefficient solve may still prove the stated insecurity; this finding does not claim that UOV satisfies S-DEO.",
+    "The illustrative coefficient values expose the algebraic error, not a new standard-parameter attack or an assumption that arbitrary hash preimages are efficiently available.",
+    "The same-target S-CEO perturbation and generic MBS/wNR arguments do not depend on this faulty strict-upper sum."
+  ],
+  "conclusion": "The UOV S-DEO formula is missing unchanged diagonal terms and does not prove acceptance as written."
+}

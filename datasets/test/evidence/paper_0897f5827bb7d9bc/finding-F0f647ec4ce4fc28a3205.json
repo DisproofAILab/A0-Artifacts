@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-003",
+  "title": "Locally adapted signatures are not recognized by the adaptor-signature functionality",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-party adaptor-signature functionality and Theorem 2",
+  "affected_claim_or_component": "Figure 9, Adaptation, Extraction, and signature Verification; Definition 2; Theorem 2",
+  "issue_core_idea": "Figure 9 recognizes an adapted signature only after an explicit ideal adaptation call records it, even though the paper exposes adaptation as a public deterministic computation that an environment can perform locally.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the public computation being modeled. Definition 2 gives Adapt(apk, pre-signature, y) as a deterministic polynomial-time algorithm. Pre-signature correctness guarantees that an honestly generated pre-signature can be adapted with a valid witness into a valid full signature. Section 6 fixes the corresponding deterministic function f_adapt specifically to agree with such local computations.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000410-L000414, Definition 2 and correctness",
+          "start_line": 410,
+          "end_line": 414,
+          "quote": "Adapt ... is a DPT algorithm",
+          "explanation": "No secret signing key or ideal-functionality invocation is needed to adapt an already available pre-signature with its witness."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000558, Section 6, adaptation parametrization",
+          "start_line": 558,
+          "end_line": 558,
+          "quote": "sigma = f_adapt ...",
+          "explanation": "The paper expressly requires ideal signatures to agree with the adaptation algorithm even for parties already knowing the witness."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use only registered conditions and honest signers to separate this issue from A0-001 and A0-002. The environment supplies a valid registered pair (Y,y), obtains a jointly generated key v, and requests only a pre-signature hat_sigma on a fresh message m under Y. Figure 9 inserts (m,hat_sigma,bottom,v,Y,bottom,1) into P and inserts no full-signature entry into Q.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000529-L000541, Figure 9, state and generation",
+          "start_line": 529,
+          "end_line": 541,
+          "quote": "All lists ... are initially set to ... empty",
+          "explanation": "The pre-signature branch populates P with unset signature/witness fields, while Q remains empty for this message."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The environment now computes sigma = f_adapt(hat_sigma,y) locally and asks an honest party to verify sigma on m. It makes neither an adapt request nor a full-sign request. In the algorithmic adaptor-signature interface the result must be 1 by pre-signature correctness. A malformed simulated pre-signature cannot resolve this difference: the environment can check PreVf and verify the locally adapted signature itself, so its distribution must also satisfy these public checks.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000408-L000414, Definition 2",
+          "start_line": 408,
+          "end_line": 414,
+          "quote": "can be adapted into a valid signature",
+          "explanation": "Public pre-verification and adaptation correctness constrain the output that a purported realization must expose."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Evaluate ideal verification on the same input. The completeness branch finds no entry for sigma in Q. Because the registered key's signers are honest and there is no accepted full signature on m, the second branch forces f = 0. The existing pre-signature in P does not bypass this full-signature rejection. Even an adversarial answer phi = 1 cannot override it.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000547-L000549, Figure 9, signature verification",
+          "start_line": 547,
+          "end_line": 549,
+          "quote": "then set f = 0",
+          "explanation": "The guard for type signature tests Q, not whether sigma is a valid local adaptation of a recorded pre-signature."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check all available ways to populate the missing state. Figure 9 writes an accepting full signature into Q through a joint full-sign request, an explicit party adaptation request, or verification's permitted acceptance branch. The environment invokes neither of the first two, and the forced-rejection branch blocks the third. With all parties honest, the simulator has no interface to fabricate an extra party adaptation request or directly update Q.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, complete Adaptation, Generation, and Verification interfaces",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A simulator response to verification cannot invoke the separate party-only state update needed to recognize sigma."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same missing state also prevents extraction. Before an explicit adaptation call, P still contains bottom in the full-signature field. An extract request on the genuine locally adapted pair therefore has no matching entry and returns bottom, although the pair was constructed with the valid witness. Both failures stem from defining verification/extraction by recorded ideal calls rather than recognizing public adaptation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000533-L000535, Figure 9, Adaptation and Extraction",
+          "start_line": 533,
+          "end_line": 535,
+          "quote": "If not, then send (witness, sid, ... bottom)",
+          "explanation": "Extraction requires the exact signature/witness entry that only the ideal adaptation transition has installed for this pre-signature."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Relate the mismatch to the theorem. Theorem 2 claims realization by a wrapper of a secure algorithmic adaptor-signature scheme, and Section 6 explicitly insists on agreement with locally computed adaptation even when the simulator lacks knowledge about witness holders. No condition in the theorem restricts environments to using the ideal adapt interface. The missing recognition is therefore a definition-level gap in the claimed abstraction, not an unsupported cryptographic hardness claim.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000558-L000562, adaptation explanation and Theorem 2",
+          "start_line": 558,
+          "end_line": 562,
+          "quote": "cannot be distinguished from those created through the adaptation algorithm",
+          "explanation": "The stated modeling objective requires precisely the local/ideal consistency that the displayed transitions fail to provide."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An environment that knows y can produce a valid signature from a returned pre-signature without issuing an adapt input. Algorithmic verification accepts it, whereas Figure 9 forces rejection and cannot extract its witness. Thus the claimed ideal abstraction does not capture the public adaptation behavior on which Theorem 2 and subsequent uses depend.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000414 and L000424, adaptation correctness statements",
+      "start_line": 414,
+      "end_line": 424,
+      "quote": "any valid pre-signature ... can be adapted into a valid signature",
+      "explanation": "Local adaptation is part of the primitive's stated correctness guarantees."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Extraction and second verification branch",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ideal rules reject or fail to extract the same publicly computable valid object unless an adaptation call was recorded."
+    }
+  ],
+  "impact": "The functionality cannot serve as the stated transparent replacement for the algorithmic adaptor-signature interface. Proofs using it omit valid locally adapted signatures or assign them incorrect verification/extraction behavior. This is separate from the one-corrupted-signer forgery issue because the counterexample keeps every signer honest.",
+  "limitations": [
+    "The concrete Pi_AdaptSig wrapper and its proof are deferred to an unavailable full version. The finding establishes the incompatibility between the supplied functionality and the explicitly stated public algorithmic interface; it does not claim to inspect omitted wrapper code.",
+    "A deliberately stateful wrapper that rejects externally adapted signatures could avoid this comparison only by ceasing to expose the ordinary public verification behavior claimed for the primitive, or by adding a restriction absent from the supplied theorem.",
+    "No privacy property is asserted or required by this counterexample."
+  ],
+  "conclusion": "Publicly computed adaptations must remain valid and extractable without an ideal adaptation call; Figure 9 supplies no transition that enforces this requirement."
+}

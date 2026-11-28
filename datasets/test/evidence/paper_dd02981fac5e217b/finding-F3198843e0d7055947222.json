@@ -1,0 +1,196 @@
+{
+  "issue_id": "A0-001",
+  "title": "A colluding cloud and unauthorized client bypass the policy check before honest key release",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Privacy and policy-controlled file access; security theorem Case VI",
+  "affected_claim_or_component": "Procedure 1 ReEncrypt_AesKey, Procedure 2 Verify_AccessPolicy, and Section VI Case VI",
+  "issue_core_idea": "The only policy check is initiated by the cloud, although the theorem allows the cloud to collude with the client. The honest fog releases the key upon a request from that cloud without independently requiring policy approval.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose the exact claimed corruption case: F remains honest, while Cl and C are malicious. Let C have its normally registered key pair pk_C=g^y, sk_C=y, but let the stored policy deny C access to the requested file. This is the unauthorized cloud-client collusion expressly considered in Case VI, not corruption of all parties or bribery of the fog.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000484, Section VI Case VI opening",
+          "start_line": 484,
+          "end_line": 484,
+          "explanation": "The paper explicitly places this coalition and denied request within its claimed protection.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000387-L000390, KeyGenC",
+          "start_line": 387,
+          "end_line": 390,
+          "explanation": "A registered client has the key required for receiving re-encryption even if a particular file policy denies access.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Locate the authorization decision. An honest Cl would invoke Verify_AccessPolicy, call S.Compare_AccessPolicy, and forward Req only after a true response. A false response causes only this honest cloud procedure to abort; the controller does not automatically intercept every message sent to F.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000355-L000362, Procedure 2 Verify_AccessPolicy",
+          "start_line": 355,
+          "end_line": 362,
+          "explanation": "Forwarding is conditional inside the cloud's local algorithm, after the optional call the cloud makes.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000462-L000467, Procedure 4 Compare_AccessPolicy",
+          "start_line": 462,
+          "end_line": 467,
+          "explanation": "The contract compares a request when called; this does not compel a corrupted caller to invoke it.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Cl omits that local procedure and sends Req directly to F. Execute F's actual guard: it checks only that Req was received from Cl, which is true. No policy comparison or authenticated successful authorization result is checked before computing the re-encryption and sending it to C. Cl also supplies C the correct f' already stored at Cl.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1 ReEncrypt_AesKey, complete conditional body",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The sole printed entry condition is satisfied by the malicious cloud's own request; the body contains no policy-approval test."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000315-L000317, AesEncrypt",
+          "start_line": 315,
+          "end_line": 317,
+          "explanation": "The coalition's cloud already possesses the correct encrypted file and need not forge it.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute the honest fog's actual outputs using the source PDF equation. Write x=sk_F and Z=e(g,g). The stored ciphertext is c1=g^(xr), c2=Z^r K_F. For the registered C, F computes A=c'_1=g^(y/(xt)) and B=c''_1=c1^t=g^(xrt), for nonzero x,y,r,t. All inverses exist under the printed parameter domains.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1 KeyGenF, Encrypt_AesKey and ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This normalized source transcription is unprimed c1; the OCR's different prime would incorrectly change the algebra."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000321-L000322, Encrypt_AesKey",
+          "start_line": 321,
+          "end_line": 322,
+          "explanation": "The original key ciphertext uses the same r whose pairing mask is removed by the receiver.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "C knows y and receives (A,B,c2), so it computes e(A,B)^(1/y)=Z^r and c2/Z^r=K_F. With f' from Cl and the public stored nonce, it runs file decryption and obtains f. These are private computations by corrupted C: even if the honest client's printed tuple-hash guard aborts, it cannot erase the already delivered decryptable transcript. The coalition may fund the normal deposits; no nonpayment capability is required.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000412-L000425, Procedure 3 key and file decryption",
+          "start_line": 412,
+          "end_line": 425,
+          "explanation": "The ciphertext, client secret and public nonce suffice for local recovery; contract acceptance is not an algebraic input to decryption.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 7, Decrypt_AesKey success branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substitution yields the exact protected file key, not merely a suggestive relation."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The execution succeeds deterministically under the paper's encryption correctness and intended key representation, with polynomially many ordinary operations and no primitive break. Unauthorized data is the coalition's explicit rational benefit. Case VI's argument fails because it assumes that S's policy comparison occurs on a path controlled by malicious Cl. The missing computation is an unavoidable authorization check at honest F or an equivalent verified contract approval before release; secure PRE only delivers to the chosen recipient and cannot enforce an omitted policy gate.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000512, Case VI conclusion",
+          "start_line": 512,
+          "end_line": 512,
+          "explanation": "The proof relies on an invocation that the actual malicious-cloud path omits.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000177, adversary definition",
+          "start_line": 177,
+          "end_line": 177,
+          "explanation": "Obtaining the denied file is a benefit permitted by the stated rational adversary model; no honest-message interference or bribery is used.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The coalition explicitly covered by Case VI obtains f while the only honest service party, F, follows its printed algorithm. Thus the construction does not establish the claimed authorized-only access and corresponding data-privacy protection under two-party corruption, regardless of the security of encryption or blockchain immutability.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "page 6, Procedure 1 ReEncrypt_AesKey",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Key release trusts message origin rather than policy approval."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000512, Case VI",
+      "start_line": 512,
+      "end_line": 512,
+      "explanation": "The worked execution contradicts the proof's stated exclusion of the coalition.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "A registered client excluded by a file policy can decrypt the file by cooperating with the cloud, without corrupting or bribing the fog. The same path bypasses a later policy denial on a new request.",
+  "limitations": [
+    "This witness requires corruption of both Cl and C. An honest Cl does perform the printed authorization check.",
+    "The argument concerns key issuance to a denied client, not erasure of data previously obtained by an authorized client.",
+    "No claim is made about unavailable implementation code or supplementary algorithms adding a mandatory fog-side authorization check. Such a check would change the printed release condition."
+  ],
+  "conclusion": "The fog must enforce policy approval before releasing a recipient-decryptable key transcript; an optional check at the potentially malicious cloud does not support Case VI."
+}

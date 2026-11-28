@@ -1,0 +1,179 @@
+{
+  "issue_id": "A0-003",
+  "title": "The verification hash omits the candidate key, enabling publicly decryptable replacement keys",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3: User-key generation and public-key verification; component-5: Lemma 1",
+  "affected_claim_or_component": "The H2 inputs in Sections 4.3-4.4, the key-authenticity claim, and the replacement-rejection assertion in the proof of Lemma 1",
+  "issue_core_idea": "H2(ID,sigma1,PP) does not include the candidate public key, so an attacker can evaluate the hash first and algebraically choose an accepted replacement key with a known G-preimage, making its encryption mask computable from c2.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Game I permits replacement of the entire public-key triple. PKVerify checks only mpk^s=pk^q R, where R=sigma1, s=sigma2, and q=H2(ID,R,PP). The candidate pk is absent from the hash input. Accordingly the attacker can fix R, learn q, and choose pk afterwards without a circular hash condition.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000232, Game I public-key replacement query",
+          "start_line": 232,
+          "end_line": 232,
+          "explanation": "The adversary controls the entire replacement tuple, not only a single precommitted key value.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000322-L000328, signing and verification hash arguments",
+          "start_line": 322,
+          "end_line": 328,
+          "explanation": "Both the generation and verification formulas omit the candidate pk from the hash input.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let B=e(g,g), which is a nonidentity generator of G_T under the paper's bilinear-group definition. Choose known scalars s and r with r nonzero, compute R=mpk^s B^r, and evaluate q=H2(ID,R,PP). Whenever q is nonzero, set X=g^(-r/q) and pk'=e(g,X)=B^(-r/q). Publish the replacement triple (pk',R,s). These operations use only public data; in particular no master key, partial key, or discrete logarithm beta is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000284 and L000302-L000308, public pairing and setup",
+          "start_line": 284,
+          "end_line": 308,
+          "explanation": "The pairing is efficient and public, and the prime group order permits inversion of nonzero q modulo p.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The forged triple passes verification: (pk')^q R=B^(-r) mpk^s B^r=mpk^s. If r and q are nonzero then pk' is nonidentity, so this forgery is not explained by merely allowing a zero-valued user secret. The hash used in this equality is exactly the value already evaluated on ID,R,PP.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000328-L000330, Section 4.4 acceptance rule",
+          "start_line": 328,
+          "end_line": 330,
+          "explanation": "The constructed equality is exactly the algorithm's acceptance condition.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "After replacement, honest encryption accepts the tuple and emits C=M(pk')^t and U=g^t. The attacker computes e(U,X)=e(g^t,g^(-r/q))=B^(-rt/q)=(pk')^t, and recovers M=C/e(U,X). This works for every encryption randomness t and does not invoke the flawed decryption formula or a decryption oracle.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000336-L000340, Section 4.5",
+          "start_line": 336,
+          "end_line": 340,
+          "explanation": "An accepted replacement is used for the multiplicative encryption mask, and g^t is exposed as c2.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Use the replacement for the eventual challenge recipient, choose distinct M0,M1, and recover M_b using step 4. Game I's challenge condition prohibits a full-secret-key query on the recipient, which this adversary never makes. Its success probability is 1 for the constructed tuple, contradicting both Lemma 1 and the proof's assertion that replaced keys necessarily produce rejection.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000240-L000242, Game I target restrictions",
+          "start_line": 240,
+          "end_line": 242,
+          "explanation": "This condition is satisfied; the attack also avoids partial-secret-key queries.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000469, Lemma 1 encryption-query simulation",
+          "start_line": 469,
+          "end_line": 469,
+          "explanation": "The explicitly accepted replacement contradicts this claimed protection against every substituted key.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "No distribution assumption about H2 is needed to find a nonidentity forged key. In a setup with mpk nonidentity, let rho be the fraction of R in G_T for which H2(ID,R,PP) is nonzero. Run a fair choice of two trials, with s uniform in Z_p. Trial A sets R=mpk^s B and uses steps 2-4 when q is nonzero; it succeeds with probability rho. Trial B sets R=mpk^s and, when q=0, uses pk'=B and X=g; then (pk')^q R=mpk^s and the same plaintext recovery works. Trial B succeeds with probability 1-rho. R is uniform in either trial, so the mixed trial succeeds with probability 1/2 for any fixed H2. Repeating k times gives a forged, nonidentity key with probability 1-2^(-k), after only polynomially many public computations.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000322-L000330, complete public-key and verification equations",
+          "start_line": 322,
+          "end_line": 330,
+          "explanation": "Because the hash does not depend on pk, both the nonzero-hash and zero-hash trials can select a known-preimage key after evaluating it.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The main nonidentity forgery is enabled by a missing variable in the verification hash input, so it is classified as 4c rather than as an unsupported adversary capability or an assumed Schnorr forgery. The attacker is choosing a new verification key after learning the hash, not forging a signature under the honest user's fixed key. The paper's assertion that passing this equation proves the key has not been replaced is therefore unjustified.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "L000328-L000330, verification equation and authenticity conclusion",
+          "start_line": 328,
+          "end_line": 330,
+          "explanation": "The equation with the omitted key argument is used to conclude a stronger authenticity property that the explicit replacements violate.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verification computation accepts attacker-selected tuples for a victim identity, including nonidentity keys with publicly known source-group preimages. This exposes the encryption mask through the public c2 component and gives a direct Type I confidentiality break. The proof's blanket rejection of replaced keys is false.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 9, Sections 4.3-4.5, hash inputs, verification equation, and encryption components",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the omitted key argument and the use of the accepted key in the exposed multiplicative mask."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "L000469, Lemma 1, encryption-query paragraph",
+      "start_line": 469,
+      "end_line": 469,
+      "explanation": "The reduction relies on rejection in precisely the replacement setting that the construction accepts.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "A Type I adversary can replace a target key, pass the advertised verification, and read subsequent ciphertexts using only public pairings. It can win Game I without any key-extraction or decryption query, independently of the correctness and CCA issues.",
+  "limitations": [
+    "The main algebraic construction requires q nonzero, but the complementary q=0 trial in step 6 removes any assumption about H2's output distribution. For a single mixed trial, guessing randomly on failure already gives success probability 3/4 and advantage 1/4; repetition makes the success probability overwhelming.",
+    "The uniform-trial argument assumes mpk is nonidentity, as in a nondegenerate setup. If mpk=1, honestly generated public keys are themselves 1 and encryption exposes M directly, so that degenerate setup does not restore confidentiality.",
+    "The nonidentity attack persists under a check rejecting pk=1. Conversely, adding pk to the hash would block this particular after-the-hash key choice but would not by itself prove identity authenticity or fix the other findings.",
+    "This is a Type I attack using whole-key replacement, not a claim that Type II adversaries are allowed to replace keys."
+  ],
+  "conclusion": "The hash fails to bind the candidate public key, and the resulting accepted replacement keys invalidate the claimed public-key authenticity and Type I security."
+}

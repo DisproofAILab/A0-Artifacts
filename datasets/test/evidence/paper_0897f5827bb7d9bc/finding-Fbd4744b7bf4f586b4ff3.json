@@ -1,0 +1,205 @@
+{
+  "issue_id": "A0-001",
+  "title": "Alice can cancel the oracle condition and complete the swap without oracle consent",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Oracle-enabled atomic swap",
+  "affected_claim_or_component": "Section 3's oracle-agreement claim and Section 8.1/Figure 14's creation and verification of the joint condition",
+  "issue_core_idea": "Bob verifies only a malleable product relation, so Alice can choose a final condition whose opening she knows and cancel the oracle's public condition in her purported contribution.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate the paper's DLOG conditions. Let the honest oracle register Y_O=g^y_O and withhold y_O. The intended swap requires the oracle to release its witness before Alice can open the combined condition.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000382-L000384",
+          "start_line": 382,
+          "end_line": 384,
+          "quote": "a third party (the oracle) needs to agree to the swap being executed",
+          "explanation": "The advertised authorization property requires the oracle's participation, not merely atomic exchange."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000458-L000458",
+          "start_line": 458,
+          "end_line": 458,
+          "quote": "Y = g^y",
+          "explanation": "This is the paper's concrete relation; it supports public multiplication and inversion."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Malicious Alice chooses a fresh exponent a, computes T=g^a, and legally registers (T,a) through Individual Conditions. She then computes U=T·Y_O^(-1) using public group operations. Computing U does not require its discrete logarithm or y_O.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Individual Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Any party can register a valid individual statement/witness pair."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000490-L000494",
+          "start_line": 490,
+          "end_line": 494,
+          "quote": "Y_1",
+          "explanation": "The statement merge is multiplication and the witness merge is addition."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Alice sends the fields (Y=U,Y*=T) to Bob. His entire printed condition check accepts because U·Y_O=(T·Y_O^(-1))·Y_O=T. Bob does not verify that Alice followed the earlier individual-generation step or knows an opening for U; a corrupted Alice need not follow that step.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0013_08.png",
+          "location_type": "artifact_local",
+          "location": "Figure 14, Bob's condition check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob checks the public composition equation, but receives no proof that Alice knows an opening for her contribution."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The parties can create the joint accounts and lock both claim transactions under T. Alice calls Release TX with opening a. The registered list has L[T]=a, so Open Conditions returns 1 and Release authorizes and submits her claim. The oracle has not released y_O.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Open Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Opening depends on the stored witness of the final condition, not on how its components were generated."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A correct opening authorizes the locked transaction and invokes submission."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This is compatible with the literal setup guards independently of the timing issue below. For equal-rate chains with windowsize 1, #safe=5 and ub(n)=n, start at heights N and choose h_B=N+14,h_A=N+23. Printed safe accepts 14<15 and 23<24. Deposits at N+1,N+2 satisfy Bob's N+1<N+4 and Alice's N+2<N+9 guards; claims at N+3,N+4 precede both refund timelocks. Bob can extract a and complete his claim too: the failure is oracle authorization, not necessarily atomicity.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 13, definition of safe",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first bound is printed as less-than; the second bound for h_A also uses less-than."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0013_08.png",
+          "location_type": "artifact_local",
+          "location": "Figure 14, Submission of deposit transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob's first deposit guard uses two safety margins; Alice's final setup guard uses one. The source figure corrects the OCR."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001070-L001070",
+          "start_line": 1070,
+          "end_line": 1070,
+          "quote": "4",
+          "explanation": "The inclusion-margin explanation permits these faster-than-worst-case inclusions."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Changing the timing inequalities does not remove the algebraic attack: sufficiently late timelocks still allow it. Nor does merely requiring U to be registered: O(log q) permitted merge operations can construct registered Y_O^(q-1)=Y_O^(-1), then registered U=T·Y_O^(-1), without revealing y_O. The missing check must establish knowledge of Alice's contribution opening or suitable authenticated individual-generation provenance, rather than only product equality or generic registration.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Merged Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Any party can merge registered conditions; the operation does not require that party to know their stored witnesses."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0013_08.png",
+          "location_type": "artifact_local",
+          "location": "Figure 14, Bob's condition check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob checks the public composition equation, but receives no proof that Alice knows an opening for her contribution."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The final condition can be opened using Alice's independently chosen a, so the product check does not establish the claimed dependence on oracle agreement. This is a concrete execution of the supplied ideal-condition and ideal-ledger interfaces and does not rely on breaking DLOG.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000382-L000384",
+      "start_line": 382,
+      "end_line": 384,
+      "quote": "a third party (the oracle) needs to agree to the swap being executed",
+      "explanation": "The advertised authorization property requires the oracle's participation, not merely atomic exchange."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0013_08.png",
+      "location_type": "artifact_local",
+      "location": "Figure 14, Bob's condition check",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Bob checks the public composition equation, but receives no proof that Alice knows an opening for her contribution."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 7, Individual Conditions",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Any party can register a valid individual statement/witness pair."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 7, Open Conditions",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Opening depends on the stored witness of the final condition, not on how its components were generated."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 11, Release TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "A correct opening authorizes the locked transaction and invokes submission."
+    }
+  ],
+  "impact": "A malicious Alice can complete an oracle-enabled swap while the oracle withholds its secret. The intended authorization policy is unenforced even when both transfers finish fairly.",
+  "limitations": [
+    "The attack concerns the DLOG/multiplicative condition instantiation and the printed Figure 14 check; it is not a secret-recovery attack.",
+    "The full atomic-swap protocol is explicitly deferred. An additional proof of contribution knowledge or authenticated generation check in a different specification could block this attack, but neither is present in the supplied setup.",
+    "The concrete schedule uses ideal LedgerLocks directly, so it does not assume that the malformed Figure 12 implementation already works."
+  ],
+  "conclusion": "The printed condition check is insufficient for oracle consent; binding Alice to knowledge of her own contribution is necessary."
+}

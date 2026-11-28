@@ -1,0 +1,218 @@
+{
+  "issue_id": "A0-008",
+  "title": "The locking protocol never sends the chosen condition to the other signer",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Joint pre-signing and transaction-lock correctness",
+  "affected_claim_or_component": "Figure 12 Lock TX message fields and co-signer call to F_AdaptSig",
+  "issue_core_idea": "Only the initiator receives Y, but both co-signers must use Y in their pre-signing requests; neither message to the other signer contains it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The Lock TX header gives the environment's input (sid,tx,Y,P_0,P_1,vk) only to initiator P. The underlying pre-signing interface requires a common statement Y, and the ideal ledger explicitly sends Y in its lock-req message to each approving owner.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX header",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the initiating party P is stated to receive this environment input containing Y."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX co-signer bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each co-signer must nevertheless supply the selected condition Y to the adaptor-signature functionality."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Lock TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Unlike the real caller, the ideal functionality sends the condition to the account owner being asked to approve the lock."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 7, Definition 2, Π_PreSig interface",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same interface lists the public keys and statement Y among the common inputs required by the two-party pre-signing protocol."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Figure 12 the initiator sends pre-auth-req(sid,tx,{P_0,P_1}) and then (sid',vk). Both omit Y. The receiving co-signer nevertheless invokes sign(sid',tx,vk,Y,pre-signature). No prior step in that role assigns the selected Y.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, first two Lock TX bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Neither this message nor the preceding pre-auth-req(sid,tx,{P_0,P_1}) contains Y."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX co-signer bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each co-signer must nevertheless supply the selected condition Y to the adaptor-signature functionality."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take P=P_0 and let P_1 initially know neither selected condition. Register two distinct valid conditions Y_0,Y_1 through P_0; registration notifies the creator and simulator, not P_1. The environment privately chooses one Y_b for the lock request, keeping tx, vk and session fixed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX header",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the initiating party P is stated to receive this environment input containing Y."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 7, Individual Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Any party may register a valid statement/witness pair. The notification to the party and simulator contains the statement Y, not its witness."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, initial local state and Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The local account-key list is populated for participants in account generation, not for an outside requester who later coordinates authorization."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Under a coherent session repair, P_1 receives identical messages in the two choices of b. Yet its required F_AdaptSig request must contain Y_0 in one execution and Y_1 in the other. Thus it cannot construct the correct common-input request in both cases from the information the protocol supplies.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, first two Lock TX bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Neither this message nor the preceding pre-auth-req(sid,tx,{P_0,P_1}) contains Y."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX co-signer bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each co-signer must nevertheless supply the selected condition Y to the adaptor-signature functionality."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both key generation and signing require a session identifier beginning with the two signer identities."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The ideal functionality has no such information gap because lock-req carries Y. The phrase 'common' in the underlying primitive's definition is an input requirement, not a communication step in this wrapper. Including and storing Y in the pre-authorization request or continuation message repairs this missing variable; correcting the session identifier alone does not.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Lock TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Unlike the real caller, the ideal functionality sends the condition to the account owner being asked to approve the lock."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, first two Lock TX bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Neither this message nor the preceding pre-auth-req(sid,tx,{P_0,P_1}) contains Y."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX co-signer bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each co-signer must nevertheless supply the selected condition Y to the adaptor-signature functionality."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed distributed algorithm uses a condition variable in an honest co-signer's computation without delivering that condition. A legal lock request therefore cannot in general reach the required matching pre-signing calls.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Lock TX header",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Only the initiating party P is stated to receive this environment input containing Y."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, first two Lock TX bullets",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Neither this message nor the preceding pre-auth-req(sid,tx,{P_0,P_1}) contains Y."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Lock TX co-signer bullet",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Each co-signer must nevertheless supply the selected condition Y to the adaptor-signature functionality."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, Lock TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Unlike the real caller, the ideal functionality sends the condition to the account owner being asked to approve the lock."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 8, Figure 7, Individual Conditions",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Any party may register a valid statement/witness pair. The notification to the party and simulator contains the statement Y, not its witness."
+    }
+  ],
+  "impact": "The general transaction-lock operation in Theorem 3 is missing required communication, independently of the account session-order error.",
+  "limitations": [
+    "Some applications, including ordinary atomic-swap setup, may already give both parties the condition and thus avoid this particular execution.",
+    "The finding concerns generic lock requests with no prior shared condition, which the printed interface does not exclude.",
+    "This is a correctness/input-distribution issue under the stated session repair, not a forgery or a claim about omitted response-side consent logic."
+  ],
+  "conclusion": "Figure 12 must transmit the selected condition before requiring the other party to pre-sign under it."
+}

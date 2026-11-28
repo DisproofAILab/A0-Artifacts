@@ -1,0 +1,105 @@
+{
+  "issue_id": "A0-005",
+  "title": "Verify compares the full commitment vector with a single component",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC verification",
+  "affected_claim_or_component": "Figures 1 and 3, Verify step 3",
+  "issue_core_idea": "The acceptance test uses com where the recomputed component com_i is required, making the printed equality ill-typed for every nontrivial commitment vector.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Verify's input explicitly names com=(com_i*) for i in [N], so com is an N-component vector and each com_i* is one lambda-bit commitment.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Pages 11 and 13, Verify signature",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure assigns different types to the full commitment and its individual coordinates."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Verify expands the opened nodes and repeats Commit step 3, which computes a separate com_i from each opened seed. The final condition nevertheless says com=com_i* for every opened i, not com_i=com_i*.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1, Verify steps 1-3",
+          "start_line": 318,
+          "end_line": 321,
+          "explanation": "The left-hand side in the printed acceptance condition is the vector identifier.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, Verify steps 1-3",
+          "start_line": 421,
+          "end_line": 427,
+          "explanation": "The same missing component index appears in the ideal-cipher verifier.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "To isolate this error from earlier failures, first apply the explicit loop and opening-data repairs. With N=2 and I={2}, an honest opened seed recomputes c_2=c_2*. The printed condition instead compares (c_1*,c_2*) with c_2*, a vector/scalar mismatch. As typed objects the equality is invalid; if both are serialized as strings, their lengths are 2lambda and lambda and they cannot be equal.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 1, Commit output and Verify final condition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The substituted honest execution fails specifically at the displayed acceptance test after the preceding repairs."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Replacing the left side by com_i restores the intended per-opened-coordinate hash or cipher check. This local change is independent of generating the correct tree or retaining the opening seeds; those fixes alone leave the vector/scalar equality unchanged.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 3.1 description of verification",
+          "start_line": 272,
+          "end_line": 272,
+          "explanation": "The surrounding description identifies the intended componentwise consistency test, rather than supplying a different meaning for the vector equality.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written acceptance predicate does not accept honestly reconstructed nontrivial commitment vectors, so it does not implement the promised Verify functionality without a variable correction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Pages 11 and 13, Verify step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Direct visual inspection confirms the absent left-hand component index."
+    }
+  ],
+  "impact": "Honest verification is ill-typed or rejects, depending on representation, until the left-hand variable is corrected.",
+  "limitations": [
+    "The intended repair is clear and small.",
+    "This is not a claim that an implementation uses the erroneous vector/scalar comparison or that it permits a forgery."
+  ],
+  "conclusion": "Both verifiers need the per-component comparison com_i=com_i*."
+}

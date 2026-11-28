@@ -1,0 +1,7 @@
+# Omitted file `picture_p0008_04_ocr_raw.txt`
+
+Redistribution permission for this extracted material has not been confirmed.
+
+[Source PDF](https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf) from the verified download.
+
+Frozen PDF SHA-256 `0458cbb6aaad505df2dd7925bb183e276410131cac3d4a6bb37e015447f2333f`.

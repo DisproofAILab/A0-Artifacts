@@ -1,0 +1,185 @@
+{
+  "issue_id": "A0-005",
+  "title": "Ledger subroutine calls use incompatible adaptor-signature sessions",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Conditional-ledger realization",
+  "affected_claim_or_component": "Figure 12's Account Generation and subsequent adaptor-signature calls versus Figure 9's session contract",
+  "issue_core_idea": "The ledger protocol places party identities in different session positions from those required by its adaptor-signature subroutine, so even honest account key generation fails its first guard.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 9 accepts a joint key-generation request from P_0,P_1 only when sid=(P_0,P_1,u) for some u. Its signature generation uses the same party-first structure, and its state tables are indexed by that full session.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The two requesting party identifiers must occupy the first two session positions."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, state and Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The session identifies both the requesting signers and the relevant key/signature state."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 12 instead constructs sid'=(s,P,P') from the outer ledger session s and passes it unchanged to keygen for both parties.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ledger protocol instead puts the outer session identifier first."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose distinct honest parties A,B and any ordinary ledger-session label s different from A. The caller supplies (s,A,B), while the callee requires (A,B,u). Ordered tuple equality fails at the first component, so the keygen request is ignored before the simulator is asked for a key. Neither party receives v or populates its account list.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ledger protocol instead puts the outer session identifier first."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The two requesting party identifiers must occupy the first two session positions."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Therefore the subsequent signing, locking and releasing steps are not reachable along this literal honest account-creation execution. Figure 11's intended account creation instead obtains approvals and can register an AccountId. This is a concrete malformed call contract in the supplied construction, not evidence of later theft.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal interface defines the intended successful account operation."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ledger protocol instead puts the outer session identifier first."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A local repair must use one account-bound party-first session consistently, not simply reorder one keygen call. Under that explicitly repaired path, Figure 12's opposite-owner release can reverse the party order; its validator uses the outer sid instead of the account sid; and Signal Witness calls (extract,sigma_i,hat_sigma,vk) without the required session argument.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Release TX and Signal Witness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The extraction call omits a required argument; release derives its session anew from the caller order."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validation uses the outer ledger sid, not the key-generation sub-session."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Extraction",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The callee requires a session before the signature arguments."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The common failure is that producer and consumer calls do not preserve the account's adaptor-signature session. Correcting this contract is required for the construction used in Theorem 3. A stalled real execution alone is not a UC impossibility proof, because an ideal simulator may also withhold its account-generation reply.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000740-L000742",
+          "start_line": 740,
+          "end_line": 742,
+          "quote": "UC-realizes",
+          "explanation": "The theorem's printed construction depends on these hybrid calls."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal account path also has a simulator-dependent wait, bounding the formal consequence of the stall."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proposed hybrid protocol is not executable as the described honest account/signing mechanism: its actual key-generation argument violates the callee's explicit guard. Related calls also fail to preserve the needed session state.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Account Generation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ledger protocol instead puts the outer session identifier first."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Key Generation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The two requesting party identifiers must occupy the first two session positions."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Signal Witness",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is a second explicit session-contract mismatch in the same algorithm family."
+    }
+  ],
+  "impact": "Honest account generation stalls even with cooperative scheduling, and the intended ledger construction requires session-contract corrections before its signing and extraction behavior can be assessed as claimed.",
+  "limitations": [
+    "This is a correctness/specification finding, not a claimed asset-theft attack or a proof that no simulator can mimic the initial stall.",
+    "Downstream comparisons are explicitly after a natural session repair; they are not attributed to a reachable literal execution.",
+    "Consistent tuple ordering, per-account session storage and complete argument propagation can repair these local interface errors."
+  ],
+  "conclusion": "Figure 12 must preserve a single correctly typed account session across every adaptor-signature call."
+}

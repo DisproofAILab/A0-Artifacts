@@ -1,0 +1,149 @@
+{
+  "issue_id": "A0-002",
+  "title": "Nested decapsulation reads encapsulation-only variables",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF combiner N and Theorem 3",
+  "affected_claim_or_component": "Figure 6 Decaps_N and the construction consumed by Theorem 3",
+  "issue_core_idea": "Decaps_N assigns k'_1 and k'_2 but then uses unprimed k_1 and k_2, which are not parameters or locals of the decapsulation routine.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the honest encapsulation lineage: Encaps_N receives component keys k_1 and k_2 and derives Ext, dPRF, and outer-PRF values from them.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "These unprimed variables are local outputs of Encaps_N.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify the decapsulation lineage: Decaps_N's inputs are secret keys and ciphertexts, and its first two lines assign only k'_1 and k'_2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000374",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "The component keys available in Decaps_N are the primed results.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the next unconditional lines. They call Ext with k_1 and dPRF with k_2 rather than the assigned primed variables.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000375-L000377",
+          "start_line": 375,
+          "end_line": 377,
+          "explanation": "Neither unprimed component key is bound in the Decaps_N routine.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Fig. 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms this is not an OCR prime-loss artifact."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even when both component KEMs are perfectly correct, the semantic equalities k'_1 = k_1 and k'_2 = k_2 do not bind absent program variables across separate Encaps_N and Decaps_N invocations. The literal routine therefore cannot evaluate its return value.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "A KEM decapsulator must itself return a defined value; semantic intent from another invocation does not supply a local variable.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3 consumes N as a KEM and states an IND-atk advantage for it, which requires the experiment to invoke a defined Decaps_N.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "The theorem's construction is the malformed printed algorithm.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local prime repair is testable: replacing k_1 and k_2 by k'_1 and k'_2 makes successful component decapsulation reproduce the same Ext, dPRF, and outer-PRF inputs as encapsulation. The repair removes this issue but not the independent rejection or Ext-assumption issues.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000377",
+          "start_line": 364,
+          "end_line": 377,
+          "explanation": "With primed component keys, every successful-path expression matches the corresponding encapsulation expression.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As printed, the nested construction has no defined honest decapsulation result, so it does not satisfy the paper's KEM interface and cannot instantiate Theorem 3's experiment.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Fig. 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The complete normative routine displays the producer/consumer variable mismatch."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+      "start_line": 385,
+      "end_line": 393,
+      "explanation": "This is the affected theorem claim.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "The printed nested KEM is malformed even on honest ciphertexts. This is a locally repairable specification defect, not evidence that the prime-corrected construction is insecure.",
+  "limitations": [
+    "The intended repair is apparent from the parallel dualPRF construction and restores honest equality.",
+    "Theorem 3's separate Ext premise remains unsupported even after the variable correction."
+  ],
+  "conclusion": "Figure 6 must use k'_1 and k'_2 in Decaps_N; Theorem 3 should then be restated for the corrected algorithm."
+}

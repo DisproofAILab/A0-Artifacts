@@ -1,0 +1,127 @@
+{
+  "issue_id": "A0-001",
+  "title": "The printed VSC tree algorithms cannot complete an honest all-but-one opening",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC Commit/Open/Recon/Verify algorithms",
+  "affected_claim_or_component": "Figures 1 and 3 and the construction premises of Lemmas 3, 4, 6, and 7",
+  "issue_core_idea": "Commit reads uninitialized parents and omits the leaf-level state that Open immediately needs, so the literal algorithms fail even for the minimum tree N=2.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Both constructions initialize only node at depth 0 and index 1, then declare N=2^d.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000375",
+          "start_line": 367,
+          "end_line": 375,
+          "explanation": "This fixes the complete initialized state before tree expansion.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "At the minimum legal tree N=2, d=1, the printed loop uses i in [2^1]={1,2}. The i=2 iteration reads node_{0,2}, which step 1 never assigned.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 13, Fig. 3, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the excessive parent range is normative and not an OCR artifact."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Changing the loop to the natural parent range i in [2^(e-1)] removes that first failure but does not make the producer/consumer contract executable.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000375-L000405",
+          "start_line": 375,
+          "end_line": 405,
+          "explanation": "Commit's printed opening state excludes the depth-d leaves.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Open constructs a path containing node_{d-e+1,i_e} for every e in [d]. Its e=1 element is a depth-d sibling leaf, but Open receives only salt, decom, and I, and that leaf is absent from decom.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000407-L000419",
+          "start_line": 407,
+          "end_line": 419,
+          "explanation": "This is the first consumer of the omitted leaf-level state.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For N=2, decom contains no internal tree level because [d-1]=[0], while hiding leaf 1 needs node_{1,2} and hiding leaf 2 needs node_{1,1}. Both honest semantic branches therefore stop in Open.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 13, Fig. 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The full PDF figure confirms Open has no additional root or tree input from which to recover the missing sibling."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same two defects appear in RO-VSC, so they are not confined to one ideal-cipher proof.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000300-L000317",
+          "start_line": 300,
+          "end_line": 317,
+          "explanation": "RO-VSC repeats the excessive loop and outputs only non-leaf nodes before Open reads a leaf-level path.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A construction theorem cannot be instantiated from algorithms that are undefined on an honest input in their stated domain. Commit does not produce a valid opening state for Open, so the honest construction channel needed by all four VSC lemmas is absent as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 11 and 13, Figures 1 and 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative figures contain both independent execution failures."
+    }
+  ],
+  "impact": "Neither printed VSC instantiation defines a complete honest Commit-to-Open execution, so the ESB/MIH claims and the rBN++ proof cannot consume these algorithms literally.",
+  "limitations": [
+    "Replacing the loop bound by 2^(e-1) and retaining the sibling leaves in decom repairs these two failures.",
+    "This issue does not show an attack on the naturally repaired construction."
+  ],
+  "conclusion": "Figures 1 and 3 specify malformed tree-state algorithms; the paper's security claims require a corrected construction before their proof obligations can be evaluated."
+}

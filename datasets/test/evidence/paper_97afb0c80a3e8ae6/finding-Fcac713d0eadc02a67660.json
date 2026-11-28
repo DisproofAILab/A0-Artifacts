@@ -1,0 +1,248 @@
+{
+  "issue_id": "A0-002",
+  "title": "The printed Goldreich–Kahan simulator checks openings before the verifier generates them",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Goldreich–Kahan quantum simulator",
+  "affected_claim_or_component": "Section 13.2 definition of Pi_com, simulator Steps 3–6, and Lemma 13.5",
+  "issue_core_idea": "Pi_com is printed as a projector on opening-output registers without conjugation by the verifier's response unitary, so it tests the pre-response contents rather than whether the verifier will produce a valid opening.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The simulator begins with Sim_0 and invokes EDT[M_com,M_Sim,M_R] before its final call to U_V*. The displayed Pi_com is the bare sum of |r,omega><r,omega| over valid openings. In contrast, the immediately adjacent challenge projector is explicitly U_V*† |r><r| U_V*.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003033",
+          "start_line": 3026,
+          "end_line": 3033,
+          "explanation": "The commitment projector is the bare sum over valid opening strings; the adjacent challenge projector explicitly conjugates by the verifier unitary.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003035-L003049",
+          "start_line": 3035,
+          "end_line": 3049,
+          "explanation": "The simulator replaces the challenge-specific transcript only on b=1, then uncomputes and finally invokes the verifier to obtain its opening.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://eprint.iacr.org/2021/1543.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 97",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms that the commitment projector lacks the conjugation present in the neighboring formula."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a legal polynomial-time verifier that commits to the fixed nonzero challenge r*=1 using coins omega*, retains that opening privately, and leaves its response interface registers R,W at zero. When invoked on any prover message a, its unitary XOR-copies (1,omega*) to those registers. This uses only the paper's ordinary black-box verifier interface.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=40 L001011-L001015",
+          "start_line": 1011,
+          "end_line": 1015,
+          "explanation": "The model permits a private state and a reversible response unitary on the interface registers.",
+          "pdf_page": 40,
+          "pdf_end_page": 40
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32 L000804-L000807",
+          "start_line": 804,
+          "end_line": 807,
+          "explanation": "The verifier produces its opening only when run on the prover's message.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For all but a negligible key/coin event, com=Commit(ck,1;omega*) differs from Commit(ck,0;0). Otherwise the two explicitly known openings would violate the separately stated unique-message binding consequence of collapse binding. Thus the bare Pi_com rejects the current all-zero response registers even though this verifier always produces a valid opening when called.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=45 L001170-L001181",
+          "start_line": 1170,
+          "end_line": 1181,
+          "explanation": "The unique-message game excludes known openings of the same commitment to distinct messages.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003033",
+          "start_line": 3026,
+          "end_line": 3033,
+          "explanation": "The commitment projector is the bare sum over valid opening strings; the adjacent challenge projector explicitly conjugates by the verifier unitary.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the dominating EDT control flow. Its first measurement M_Sim accepts the initialized |0>_{R'}|Sim_0>. Its second measurement, the bare M_com, rejects. EDT therefore returns (0,perp) at Step 3 without invoking VarEstimate, M_R or Transform. Measuring b=0 is deterministic, the simulator skips its replacement step, and the coherent inverse cancels the forward EDT, restoring Sim_0.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=96 L002984-L002998",
+          "start_line": 2984,
+          "end_line": 2998,
+          "explanation": "This is the literal early-return path; no later estimator behavior is assumed.",
+          "pdf_page": 96,
+          "pdf_end_page": 96
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003039-L003045",
+          "start_line": 3039,
+          "end_line": 3045,
+          "explanation": "The challenge-dependent replacement is skipped on this path.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The final U_V* call now outputs the valid opening (1,omega*), so Step 6 does not abort and sends z from the still-unchanged Sim_0. That response was generated for challenge zero, not the challenge one just opened.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003026",
+          "start_line": 3026,
+          "end_line": 3026,
+          "explanation": "The stored response in Sim_0 is produced with simulator challenge zero.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003047-L003049",
+          "start_line": 3047,
+          "end_line": 3049,
+          "explanation": "The final validity check accepts the actual opening and releases the stored response.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "To make the mismatch an explicit observable contradiction within the paper's generic Sigma-protocol premise, take any allowed SHVZK Sigma protocol and append its public challenge r to every response; the verifier checks that tag. The honest prover and SHVZK simulator append their input challenge, preserving completeness, soundness and Definition 3.6 by deterministic public post-processing. For this allowed instantiation the real verifier receives tag one, while the printed simulator sends tag zero, with distinguishing gap 1-negl(lambda).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=31 L000786-L000814",
+          "start_line": 786,
+          "end_line": 814,
+          "explanation": "The construction is stated for a generic Sigma protocol satisfying SHVZK, not a fixed response encoding.",
+          "pdf_page": 31,
+          "pdf_end_page": 32
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=44 L001141-L001147",
+          "start_line": 1141,
+          "end_line": 1147,
+          "explanation": "Definition 3.6 covers each fixed challenge; appending that challenge to both distributions preserves its guarantee.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The natural repair is Pi_com=U_V*† Pi_valid-opening U_V*. It matches the overview's description of running the verifier to test its eventual opening. Under that repair the same fixed-opening verifier makes the validity test accept, the simulator takes b=1, swaps to Sim_1, and sends the correct tagged response. The fault is therefore in the printed simulator and its Lemma 13.5 justification, not a demonstrated failure of the original GK protocol.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=33 L000828-L000834",
+          "start_line": 828,
+          "end_line": 834,
+          "explanation": "The overview states the intended validity measurement that requires the missing conjugation.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003035-L003049",
+          "start_line": 3035,
+          "end_line": 3049,
+          "explanation": "The simulator replaces the challenge-specific transcript only on b=1, then uncomputes and finally invokes the verifier to obtain its opening.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For an allowed verifier and an allowed generic SHVZK instantiation, the written simulator has an efficiently checkable output event whose probability differs from the real view by almost one. This contradicts Lemma 13.5 for the printed Pi_com formula and invalidates the proof's final identification with a real interaction.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003033",
+      "start_line": 3026,
+      "end_line": 3033,
+      "explanation": "The commitment projector is the bare sum over valid opening strings; the adjacent challenge projector explicitly conjugates by the verifier unitary.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=96 L002986-L002992",
+      "start_line": 2986,
+      "end_line": 2992,
+      "explanation": "This guard makes the faulty validity measurement decisive before any extraction or transformation.",
+      "pdf_page": 96,
+      "pdf_end_page": 96
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003035-L003049",
+      "start_line": 3035,
+      "end_line": 3049,
+      "explanation": "The simulator replaces the challenge-specific transcript only on b=1, then uncomputes and finally invokes the verifier to obtain its opening.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    }
+  ],
+  "impact": "The formal Section 13.2 simulator does not establish the advertised negligible-error simulation guarantee without correcting its validity operator.",
+  "limitations": [
+    "The explicit distinguishing instance uses a challenge-tagged encoding of a permitted SHVZK protocol; it does not assume every unmodified Sigma response visibly carries its challenge.",
+    "The overview describes the correct intended test. Adding the verifier-unitary conjugation blocks this witness; Theorem 1.4 for the correctly implemented original protocol is not disproved.",
+    "The early-return witness is independent of any notational or contract problem in VarEstimate, since that subroutine is never reached."
+  ],
+  "conclusion": "The printed commitment projector acts at the wrong execution phase and can make the simulator answer the wrong challenge."
+}

@@ -1,0 +1,175 @@
+{
+  "issue_id": "A0-004",
+  "title": "The atomic-swap safety inequalities are reversed",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Oracle-enabled atomic-swap timelock construction",
+  "affected_claim_or_component": "Figure 13's safe(h_A,h_B,n_A,n_B) predicate and the Section 8.1 claim that it leaves enough time for Alice's and Bob's claims",
+  "issue_core_idea": "Both conjuncts in safe place the timelock below the computed completion height, whereas the stated safety obligations require the completion height plus its margin to be below the timelock.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the semantics of a refund timelock from the paper's construction: a transaction with timelock h becomes valid once the ledger height reaches h, so all conflicting claim work that must precede the refund needs to finish below h.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000820-L000824",
+          "start_line": 820,
+          "end_line": 824,
+          "quote": "can only be included starting from a certain blockheight ... |state| >= tl",
+          "explanation": "This determines which side of each comparison the timelock must occupy."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For the first conjunct, define D_B = ub_{A to B}(#_safe^A) + 2 #_safe^B. Starting from height n_B, the paper says these operations can consume D_B blocks and must complete before h_B; therefore the required ordering is n_B + D_B < h_B, up to any chosen equality convention.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001056-L001058",
+          "start_line": 1056,
+          "end_line": 1058,
+          "quote": "include transactions ... taking up to ... before reaching timelock h_B (first conjunct)",
+          "explanation": "The prose gives both the summed delay and its required position before h_B."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 13 implements the opposite strict comparison, h_B < n_B + D_B. Thus it accepts exactly the unsafe ordering in which the worst-case completion point lies after the refund timelock, and it rejects ordinary parameter choices with a sufficiently distant h_B.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "equation",
+          "location": "Figure 13, first safe conjunct, ../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000834",
+          "start_line": null,
+          "end_line": null,
+          "quote": "h_B < n_B + ub_{A to B}(#_safe^A) + 2 #_safe^B",
+          "explanation": "The printed less-than direction is the reverse of the obligation stated in the next-page explanation."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original equation confirms that the comparison direction was not introduced by OCR."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For the second conjunct, let H_A be the computed A-chain height when Bob has learned the B-chain outcome: H_A = n_A + ub_{B to A}(h_B + #_safe^B - n_B). The paper additionally requires #_safe^A blocks after H_A to include ctx_B before refund rtx_A becomes valid, so the required ordering is H_A + #_safe^A < h_A.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001058-L001058",
+          "start_line": 1058,
+          "end_line": 1058,
+          "quote": "the blockheight on A ... is still at least #_safe^A before h_A so that ctx_B can be safely included",
+          "explanation": "Being one full safety margin before h_A algebraically requires the computed height plus the margin to be less than h_A."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Figure 13 again uses the opposite comparison, h_A < H_A + #_safe^A. The predicate can therefore approve an h_A reached before Bob's worst-case claim-completion point, allowing rtx_A to become valid too early.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "equation",
+          "location": "Figure 13, second safe conjunct, ../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000834",
+          "start_line": null,
+          "end_line": null,
+          "quote": "h_A < n_A + ub_{B to A}(h_B + #_safe^B - n_B) + #_safe^A",
+          "explanation": "The printed comparison permits the refund threshold to precede the required claim margin."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The setup invokes safe as its guard and the subsequent argument relies on that guard to guarantee enough time for ctx_A and ctx_B. With both guards reversed, passing safe does not establish either timing premise used by the security explanation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000828-L000834",
+          "start_line": 828,
+          "end_line": 834,
+          "quote": "These timelocks will ensure ... enough time ... The corresponding property is checked by the predicate safe",
+          "explanation": "This ties the malformed predicate directly to the construction's security claim."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001060-L001064",
+          "start_line": 1060,
+          "end_line": 1064,
+          "quote": "thanks to the original validity check, there is still enough time ... before ... rtx_A",
+          "explanation": "The late-claim security argument explicitly depends on the validity check supplying the missing margin."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "When the predicate accepts an insufficient h_B or h_A, a conflicting refund can become valid before the corresponding honest claim is guaranteed to be included. This is precisely the loss scenario the paper says correct timelocks must prevent.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001062-L001064",
+          "start_line": 1062,
+          "end_line": 1064,
+          "quote": "If the timelocks are wrongly set up, Bob could lose their money",
+          "explanation": "The paper states the concrete consequence of failing the timing inequalities."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The safety proof needs upper bounds on completion heights to lie below the refund heights. The implemented predicate checks the negated order in both places. Consequently, the setup's successful safe check supplies no support for the later claims that Alice can finish ctx_A before h_B or that Bob can finish ctx_B before h_A.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "equation",
+      "location": "Figure 13 at ../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000834",
+      "start_line": null,
+      "end_line": null,
+      "quote": "h_B < n_B + ... and h_A < n_A + ...",
+      "explanation": "These are the two reversed comparisons in the executable setup guard."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "paragraph",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001056-L001058",
+      "start_line": null,
+      "end_line": null,
+      "quote": "before reaching timelock h_B ... at least #_safe^A before h_A",
+      "explanation": "The prose supplies the opposite ordering required by the intended security argument."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "pages 13-14, Figure 13 and its explanation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both comparison signs and the accompanying before-timelock explanation."
+    }
+  ],
+  "impact": "The atomic-swap setup may accept refund heights that are too early, allowing a malicious counterparty to win the race between a claim and a conflicting refund and potentially obtain both assets or cause the honest party to lose. It may also reject safe schedules whose refund heights are correctly placed after all required work.",
+  "limitations": [
+    "The paper presents the case study as illustrative and does not state a separate UC-realization theorem for Pi_AtomicSwap in this artifact; the finding targets the explicit safety claim and predicate used by that construction.",
+    "Changing strict to non-strict comparison at the boundary is a separate convention; the established problem is the reversal of the two sides, not equality handling."
+  ],
+  "conclusion": "Both safe-predicate inequalities are backwards relative to the paper's own timing derivation, so the atomic-swap construction does not enforce the claimed safety margins."
+}

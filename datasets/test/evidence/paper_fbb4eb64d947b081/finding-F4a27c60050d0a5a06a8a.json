@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 5 indexes ciphertexts for unqueried plaintext partners",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Algorithm 5: differential-linear pair sieving",
+  "affected_claim_or_component": "Appendix F, Algorithm 5, construction of the pair set S for the 4-round differential-linear attack",
+  "issue_core_idea": "The algorithm computes a candidate partner p' for each queried plaintext but looks up C[p'] without checking whether p' belongs to the queried 61-bit plaintext structure.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the available ciphertext domain: the attack queries one 61-bit plaintext structure, and Algorithm 5 receives ciphertexts indexed by those plaintexts, not a full-codebook encryption oracle.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000570-L000571",
+          "start_line": 570,
+          "end_line": 571,
+          "explanation": "Defines which plaintexts have collected ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000587-L000593",
+          "start_line": 587,
+          "end_line": 593,
+          "explanation": "Identifies C as the collected ciphertext table used in the algorithm.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The candidate partner is obtained by inverting a keyed, partial encryption after imposing the distinguisher input difference. Algorithm 5 then accesses C[p'] unconditionally; it contains no membership test or fallback encryption query.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000594-L000603",
+          "start_line": 594,
+          "end_line": 603,
+          "explanation": "Shows that the lookup follows the computed partner without any validity check.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The paper itself expects only a 2^-6.972 fraction of structure members to form valid partners: it derives approximately 2^53.028 unordered pairs from 2^61 starting plaintexts and the factor 2^-6.972. Thus most p values cannot be processed using C[p'] from this one structure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000573-L000577",
+          "start_line": 573,
+          "end_line": 577,
+          "explanation": "Quantifies the expected eligible pairs and shows that not all 2^61 starting plaintexts have a collected partner.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=13 L000313-L000315",
+          "start_line": 313,
+          "end_line": 315,
+          "explanation": "Identifies the non-unit probability used for the eligible-pair calculation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a p with p' outside P, C[p'] is not defined by the collected data. To implement the stated pair construction within its data budget, the algorithm must skip such p before the lookup; the described computation omits that check.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "No line between the generated p' and its lookup checks whether it was queried.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As written, Algorithm 5 is undefined for the many candidate partners not present in the queried structure, so it does not actually produce the pair set on which the success-probability calculation relies. Querying each absent partner instead would change the attack's data use; restricting to available partners requires a missing check.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000570-L000577",
+      "start_line": 570,
+      "end_line": 577,
+      "explanation": "Limits the queried set and shows that valid partners form only a fraction of it.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000594-L000601",
+      "start_line": 594,
+      "end_line": 601,
+      "explanation": "Provides the exact missing-check site.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    }
+  ],
+  "impact": "The pseudocode cannot run against only the claimed 2^61 collected plaintext/ciphertext pairs for most candidate partners; the reported success calculation assumes a filtering step absent from the algorithm.",
+  "limitations": [
+    "A membership test before the lookup may resolve this algorithmic omission without changing the proposed expected number of valid pairs; this finding does not claim that the differential-linear distinguisher itself is false.",
+    "The missing check is separate from the omitted cost of computing p' across all keys, which is reported as A0-001."
+  ],
+  "conclusion": "Algorithm 5 must check that the computed partner was queried before using its ciphertext; the stated algorithm does not."
+}

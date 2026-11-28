@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-009",
+  "title": "An unnecessary local-account check blocks submission by an authorized requester",
+  "taxonomy": {
+    "id": "4b",
+    "bucket": "construction issue",
+    "label": "redundant or unnecessary computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Public submission correctness in the ledger realization",
+  "affected_claim_or_component": "Figure 12 Authorize TX and Submit TX versus Figure 11's authorization and inherited submit interface",
+  "issue_core_idea": "A non-owner requester can coordinate authorization and receive its valid signature, but Submit rejects solely because that requester did not participate in account generation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal ledger inherits public submission. Its authorization handler can be invoked by a party outside the account: it asks the account owners for approval and records (AccountId,tx) if all approve. CheckCond subsequently tests this global authorization, not the submitter's ownership.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, introductory paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public submission is inherited from the base ledger. Unlike Release and Signal Witness, this interface has no account-owner restriction."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Authorize TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal authorization operation asks the account owners for approval and only stores authorization when all necessary replies approve."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Validate Predicate CheckCond",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let A and B own account key v, and let a third honest party R coordinate authorization of a base-valid transaction tx controlled by v. Use coherent repaired sessions and let both owners approve. Figure 12 sends the resulting signature σ to R and explicitly stores (tx,v,σ) in Q_R.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Authorize TX, final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The requester receives the jointly produced signature and stores it. No requester-ownership test or insertion into K is specified."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both key generation and signing require a session identifier beginning with the two signer identities."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "R never participated in generation of the A/B account, so K_R is empty. Authorize TX does not add v to that list; only account generation populates the local account-key records. Thus R now possesses the exact authorization signature in Q_R without having v in K_R.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, initial local state and Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The local account-key list is populated for participants in account generation, not for an outside requester who later coordinates authorization."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Authorize TX, final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The requester receives the jointly produced signature and stores it. No requester-ownership test or insertion into K is specified."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "When R invokes Submit TX, the first guard checks v∈K_R and ignores the request. Execution stops before the later Q lookup that would find σ, and no base-ledger submission occurs. This witness does not assume an unexplained public channel for distributing signatures: the protocol itself delivered σ to R.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX, first bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Local account-key membership is checked before the wrapper retrieves the signatures it already holds in Q."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Authorize TX, final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The requester receives the jointly produced signature and stores it. No requester-ownership test or insertion into K is specified."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The separate submission wrapper retrieves each account's full signature from Q and constructs the complete signature vector."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For the same approved transaction the ideal global authorization entry is present and CheckBase=true, so public submission by R passes CheckCond. The printed realization therefore excludes an allowed authorized requester even though that requester holds all required cryptographic material.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, introductory paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public submission is inherited from the base ledger. Unlike Release and Signal Witness, this interface has no account-owner restriction."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Authorize TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal authorization operation asks the account owners for approval and only stores authorization when all necessary replies approve."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Validate Predicate CheckCond",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local-account-membership prerequisite is unnecessary for verifying this transaction's authorization and changes the allowed submission interface. Removing that prerequisite resolves this fully signed requester example; supporting arbitrary public submitters may additionally require a way to supply signatures, or an explicitly narrower ideal API.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX, first bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Local account-key membership is checked before the wrapper retrieves the signatures it already holds in Q."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The separate submission wrapper retrieves each account's full signature from Q and constructs the complete signature vector."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Validate Predicate CheckCond",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The protocol imposes a local ownership-related condition absent from the ideal public interface. The stronger example already has the valid signature in the submitter's own Q, so the failure is the extra check, not missing signature availability.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Submit TX, first bullet",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Local account-key membership is checked before the wrapper retrieves the signatures it already holds in Q."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Authorize TX, final bullet",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The requester receives the jointly produced signature and stores it. No requester-ownership test or insertion into K is specified."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, initial local state and Account Generation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The local account-key list is populated for participants in account generation, not for an outside requester who later coordinates authorization."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, introductory paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Public submission is inherited from the base ledger. Unlike Release and Signal Witness, this interface has no account-owner restriction."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, Validate Predicate CheckCond",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+    }
+  ],
+  "impact": "Theorem 3's general submission behavior is not realized for non-owner requesters who successfully obtain authorization. Such a requester is blocked before the underlying ledger can provide the advertised inclusion behavior.",
+  "limitations": [
+    "The example requires three parties, but the controlled account still has exactly two owners and is within the protocol's stated account scope.",
+    "The execution is evaluated after coherent session repair and uses only full signatures, so neither locking nor external adaptation is needed.",
+    "Owner-only callers may avoid this mismatch. No theft or failure of the underlying ledger is alleged."
+  ],
+  "conclusion": "Local account-key membership must not prevent a permitted requester from submitting a transaction whose authorization signature it already holds."
+}

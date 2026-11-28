@@ -1,0 +1,263 @@
+{
+  "issue_id": "A0-002",
+  "title": "The CK-soundness inequalities omit private CPU search followed by a one-challenge ASIC fallback",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-5: ASIC-ZKPoCK CK-soundness parameter conditions",
+  "affected_claim_or_component": "Section 6.3's assertion that the two adversarial strategies suffice and its concluding sufficient conditions for completeness and CK-soundness",
+  "issue_core_idea": "An adversary can use private CPU hashes first and, only if those fail, expose one fresh header to an ASIC. Its success probability combines both searches, while its exposed transcripts still do not contain an extraction pair. Bounding each search separately below y/n does not bound their combination below y/n.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Isolate the claimed sufficiency statement. Write a = 1 - 1/d and Q_adv = m Q_cpu. The paper's conditions are 1 - a^(tau Q_adv) < y/n < 1 - a^(tau Q_asic), together with 1 - a^beta < y/n. These separately bound CPU-only mining and the probability that one header has a valid nonce. The argument says considering these two approaches suffices.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, adversarial strategies, L000575",
+          "start_line": 575,
+          "end_line": 575,
+          "explanation": "Anchors the assertion that the stated strategy analysis covers the adversary.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, concluding parameter conditions, L000587",
+          "start_line": 587,
+          "end_line": 587,
+          "explanation": "Identifies the sufficient-conditions claim that will be contradicted.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Construct a combined strategy using only resources already considered by the paper: a TEE holding the witness and one ordinary plaintext-input ASIC. For each fresh commitment a_i, the TEE can compute valid headers for distinct challenges after r_i arrives. Keep one such header B_private inside the TEE and try q distinct nonces there, where q <= beta. If a valid nonce is found, return that one transcript and puzzle solution without querying the ASIC.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, header mapping and nonce space, L000533-L000535",
+          "start_line": 533,
+          "end_line": 535,
+          "explanation": "The protocol permits multiple nonce trials for a chosen valid header; private CPU hashing does not require an ASIC query.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, private enclave computation, L000571-L000575",
+          "start_line": 571,
+          "end_line": 575,
+          "explanation": "Private TEE mining is expressly within the adversarial strategies.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "If every private trial fails, generate a fresh valid header B_fallback for the same a_i and send only B_fallback to the ASIC. Let it test up to beta nonces and return its solution if one exists. On failure, return a valid Sigma transcript with a non-winning nonce, which is permitted in the rounds not counted toward the PoW threshold. The schedule requires q/Q_adv + beta/Q_asic plus transcript and communication overhead to fit within tau; it does not rely on the timestamp error in A0-001.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, round threshold and ASIC nonce search, L000523-L000525 and L000535",
+          "start_line": 523,
+          "end_line": 535,
+          "explanation": "Not every round needs a winning PoW, and a single ASIC header may be searched over beta legal nonces.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check extraction before counting successes. In a CPU-success round, no header was sent to the ASIC. In a fallback round, exactly one header was sent, and the public response contains that same transcript. The failed private header never leaves the TEE. Using fresh independent commitments in different rounds ensures that the exposed transcripts do not provide two different challenges for any common a_i. Thus even an observer combining ASIC inputs with public proof messages does not obtain the pair required by the paper's extraction argument.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 3, special soundness, L000272",
+          "start_line": 272,
+          "end_line": 272,
+          "explanation": "Extraction needs two accepting transcripts with the same commitment and distinct challenges, not merely two trials somewhere in the combined computation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, extraction mechanism and final transcript, L000514-L000516",
+          "start_line": 514,
+          "end_line": 516,
+          "explanation": "The combined strategy avoids exactly the exposure event used to justify witness extraction.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compute the combined probability in the same independent-hash model as Lemmas 6.2-6.3. The q private trials all fail with probability a^q. Conditional on that event, the fresh fallback header's beta trials all fail with probability a^beta. Distinct headers give disjoint random-oracle inputs. Therefore the combined per-round success probability is p_combined = 1 - a^(q + beta), not the maximum of the two probabilities bounded in the paper.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.1, puzzle success distribution, L000497",
+          "start_line": 497,
+          "end_line": 497,
+          "explanation": "Supplies the paper's independence and single-hash success model.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Lemma 6.3 and proof, L000579-L000581",
+          "start_line": 579,
+          "end_line": 581,
+          "explanation": "The same all-trials-fail calculation applies to the fresh ASIC fallback, conditional on private failure.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Give explicit parameters within the paper's hash-budget model. Set d = 2^20, beta = d/2, tau Q_adv = d/2, Q_asic = 2^20 Q_adv, n = 2 lambda, and y = lambda. Choose q = 3d/8 private trials. These take 3tau/4, while a full fallback scan takes tau/2^20. Thus approximately one quarter of the round remains for the two header/transcript preparations and communication. The example assumes those operations fit in that remaining time; the stated security conditions do not exclude such a resource or schedule. All tested nonces satisfy v < beta.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Lemma 6.2 and parameter scaling, L000561-L000565",
+          "start_line": 561,
+          "end_line": 565,
+          "explanation": "The example uses the stipulated constant hash budgets and nonce cap with n and y linear in lambda.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, adversarial versus ASIC rate, L000585",
+          "start_line": 585,
+          "end_line": 585,
+          "explanation": "The example preserves a factor-2^20 ASIC speed advantage and does not require a stronger CPU network than the declared budget.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Evaluate the paper's conditions for those parameters. Both p_onechal and p_CPU equal 1 - (1 - 2^-20)^(2^19), approximately 0.393469485, which is below y/n = 0.5. The honest ASIC probability is 1 - (1 - 2^-20)^(2^39), which is greater than 0.999 and hence above 0.5. Every stated inequality therefore holds. Nevertheless p_combined = 1 - (1 - 2^-20)^(7 times 2^17), approximately 0.583138154, is above the threshold.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, parameter sufficiency claim, L000587",
+          "start_line": 587,
+          "end_line": 587,
+          "explanation": "The numerical comparison satisfies this and the CPU/honest-ASIC inequalities in the same claimed sufficient condition.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Apply the repeated-round test to the actual combined strategy. With independent fresh round data, its successful-round count is binomial with mean approximately 0.583138154 n, above y = n/2 by a constant fraction. The same tail reasoning used in the paper now shows that it is accepted with probability tending to one, rather than negligibly. For example, directly summing the binomial tail gives approximately 0.964819 at n = 128 and 0.999910 at n = 512. Yet Step 4 shows why these successes do not force a second exposed transcript for any commitment.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, acceptance threshold, L000525",
+          "start_line": 525,
+          "end_line": 525,
+          "explanation": "Defines the exact upper tail used in the calculation.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Fact 6.1 and its proof, L000545-L000547",
+          "start_line": 545,
+          "end_line": 547,
+          "explanation": "The paper's own amplification method gives overwhelming success when the actual per-round probability is above y/n.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Conclude the precise failure: proving that each isolated attack has a mean below the threshold is insufficient for an adversary allowed to use both resources adaptively. The false statement is the claimed sufficiency of the final parameter inequalities, so taxonomy 5c applies. This is separate from A0-001 because the combined schedule respects the intended positive elapsed-time bound.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, strategy coverage and final claim, L000575-L000587",
+          "start_line": 575,
+          "end_line": 587,
+          "explanation": "The claimed conclusion is stronger than what the separate probability bounds establish.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The allowed private work and the allowed one-header ASIC work can contribute distinct chances of success within the same round without jointly exposing two transcripts. The stated conditions constrain each source of success but not their combination. Consequently they permit an adversarial mean above the acceptance threshold, so the claimed negligible adversarial acceptance and the accompanying forced-revelation argument do not follow.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "Section 6.3, two-strategy sufficiency assertion, L000575",
+      "start_line": 575,
+      "end_line": 575,
+      "explanation": "Identifies the incomplete separation of the adversary's available computations.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "Section 6.3, sufficient parameter conditions, L000587",
+      "start_line": 587,
+      "end_line": 587,
+      "explanation": "The explicit example contradicts the sufficiency of these conditions in the model used for the probability analysis.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "Section 6.2, required extraction event, L000514",
+      "start_line": 514,
+      "end_line": 514,
+      "explanation": "The combined strategy does not cause this required event despite its amplified success probability.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The final inequalities in Section 6.3 are not sufficient to select CK-sound parameters. A parameter set can pass all of them while allowing high acceptance without the transcript exposure used in the security proof. Additional analysis of combined private and exposed work is necessary; correcting only the timestamp check does not address this issue.",
+  "limitations": [
+    "This is a counterexample to the stated parameter sufficiency claim in the paper's hash-budget model, not a claim that every possible ASIC-ZKPoCK parameterization is insecure.",
+    "The numerical example is not the deployment's advertised n = 8 or n = 12 setting and is not a measured hardware exploit. It explicitly reserves time for transcript generation and communication but does not benchmark those operations.",
+    "The extraction conclusion concerns the paper's stated same-commitment transcript-pair argument under its witness-hiding Sigma-protocol assumptions; no unrelated witness-recovery method is ruled out unconditionally.",
+    "Detailed game-based proofs are deferred to a full version that is not among the supplied artifacts. No claim is made about that unavailable text."
+  ],
+  "conclusion": "Section 6.3 must bound the success of combined CPU and single-challenge ASIC work, not just each strategy in isolation, before its parameter conditions establish CK-soundness."
+}

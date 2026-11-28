@@ -1,0 +1,137 @@
+{
+  "issue_id": "A0-002",
+  "title": "The PRE equations apply group operations directly to an AES key",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Modified proxy re-encryption key-transport construction",
+  "affected_claim_or_component": "Encrypt_AesKey, Decrypt_AesKey, and the claimed end-to-end recovery of the AES-GCM-256 key K_F",
+  "issue_core_idea": "K_F is an AES symmetric bitstring, but the construction multiplies it by an element of G_T and later divides in G_T without defining any encoding, decoding, or KDF.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines G_T as a multiplicative finite-field subgroup and the pairing output as an element of G_T.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=3 L000102-L000106",
+          "start_line": 102,
+          "end_line": 106,
+          "explanation": "Multiplication and division in the PRE equations are group operations in G_T.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "K_F is separately defined and generated as the symmetric key used for AES file encryption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=6 L000303-L000317",
+          "start_line": 303,
+          "end_line": 317,
+          "explanation": "The actual producer supplies an AES key, not a G_T element.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=9 L000536-L000540",
+          "start_line": 536,
+          "end_line": 540,
+          "explanation": "The concrete instantiation also distinguishes a 256-bit AES key from the paper's group-element representation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Encrypt_AesKey nevertheless defines c2 by multiplying the G_T pairing mask directly by K_F.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=6 L000319-L000326",
+          "start_line": 319,
+          "end_line": 326,
+          "explanation": "This operation is defined only if K_F has first been represented in G_T, but no such conversion is specified.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Decrypt_AesKey performs a G_T division and returns the quotient as K_F, after which DecryptFile immediately treats it as the AES key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=7 L000417-L000425",
+          "start_line": 417,
+          "end_line": 425,
+          "explanation": "No inverse decoding or KDF separates the pairing-group result from the AES consumer.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A complete search of the supplied construction defines no AES-key-to-G_T encoding, valid range, inverse decoder, or KDF, so the printed end-to-end call is not type-complete.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=3 L000110-L000121",
+          "start_line": 110,
+          "end_line": 121,
+          "explanation": "The generic PRE interface does not supply the missing concrete encoding required by FairShare's AES-key instantiation.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The algebra can symbolically cancel only after silently replacing the actual AES key with a G_T element. Without a defined reversible representation or KDF, the caller's key cannot be passed through the callee operations and returned to the AES consumer as claimed.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=6 L000303-L000326",
+      "start_line": 303,
+      "end_line": 326,
+      "explanation": "The same symbol crosses from the AES-key domain into G_T multiplication without a conversion.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=7 L000417-L000425",
+      "start_line": 417,
+      "end_line": 425,
+      "explanation": "The quotient is consumed directly as the AES key.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "The printed construction does not define an executable path from AES key generation through PRE encapsulation and back to AES decryption, so its end-to-end correctness and dependent security claims are unsupported.",
+  "limitations": [
+    "A natural repair is to encapsulate a group secret and derive K_F with a specified KDF, or to define and validate a reversible encoding. The issue is limited to the construction as written.",
+    "The scalar pairing algebra itself is consistent after the PDF-confirmed substitution c1'' = c1^t; this finding does not rely on the rejected OCR-based algebra candidate."
+  ],
+  "conclusion": "FairShare omits the representation boundary required to transport an AES key through its pairing-group equations."
+}

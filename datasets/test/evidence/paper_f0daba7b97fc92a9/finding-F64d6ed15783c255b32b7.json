@@ -1,0 +1,159 @@
+{
+  "issue_id": "A0-002",
+  "title": "FO decryption omits the rejection branch for an invalid base ciphertext",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Quantum CCA security of the Fujisaki-Okamoto transform",
+  "affected_claim_or_component": "Dec_FO, the quantum CCA query function, Lemmas 42-44, and Theorems 5 and 6",
+  "issue_core_idea": "The base PKE decoder may return bottom, but Dec_FO does not test for that result before using it as an n-bit random-oracle and encryption input.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The base PKE interface expressly permits Dec_P(sk,c) to return either a message or bottom; the theorem does not assume that every ciphertext decrypts to a message.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001536",
+          "start_line": 1528,
+          "end_line": 1536,
+          "explanation": "This establishes the reachable rejection value that the transform must handle.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The transform samples delta from {0,1}^n, but its decoder immediately feeds delta'=Dec_P(sk,c) into G and Enc_P without checking whether delta'=bottom.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001595-L001611",
+          "start_line": 1595,
+          "end_line": 1611,
+          "explanation": "The literal control flow reaches out-of-domain oracle and encryption calls on bottom.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The CCA game exposes decryption on arbitrary quantum ciphertext queries, excluding only a previous challenge ciphertext; it does not restrict queries to the honest image of Enc_P.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001581-L001587",
+          "start_line": 1581,
+          "end_line": 1587,
+          "explanation": "A malformed nonchallenge ciphertext is a legal query to the claimed function.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Instantiate an admitted base-scheme family by prefixing every honest PKE ciphertext with 0 and defining decryption of every 1-prefixed ciphertext as bottom. Honest correctness is unchanged, each honest ciphertext retains its point probability, and one-wayness transfers by adding or removing the public 0 prefix.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001533-L001560",
+          "start_line": 1533,
+          "end_line": 1560,
+          "explanation": "These are all the base-PKE premises that the tagged family must preserve, and the prefix wrapper preserves each one directly.",
+          "pdf_page": 51,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Query the FO CCA oracle on (c,d) with c beginning in 1. This fixed-length basis-state query cannot equal an honest challenge (whose base component begins in 0), and Dec_P returns bottom with probability one.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=52 L001574-L001587",
+          "start_line": 1574,
+          "end_line": 1587,
+          "explanation": "The query is admitted by the stated adversarial interface and freshness rule.",
+          "pdf_page": 52,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "On that query, the printed decoder attempts G(bottom,d) and Enc_P(pk,bottom;...), even though the transform's delta domain is n-bit strings and bottom is the distinct rejection symbol. The paper defines no response for this branch, so Dec_FO is not a total PKE decryption algorithm and CCA is not the required function/unitary.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001597-L001611",
+          "start_line": 1597,
+          "end_line": 1611,
+          "explanation": "The producer's rejection symbol is outside the consumer's printed message/oracle domain.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The same missing branch reaches the proof: Hybrids 1-3 test database membership and validation at (delta',d), while Hybrid 4 returns bottom when no n-bit database value is found. Thus Lemma 44's claimed identity does not cover the literal bottom path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=54 L001653-L001683",
+          "start_line": 1653,
+          "end_line": 1683,
+          "explanation": "The proof silently needs the early rejection branch that Hybrid 4 effectively supplies.",
+          "pdf_page": 54,
+          "pdf_end_page": 55
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 6 ranges over base schemes whose decoders may reject, but the transformed decoder and the quantum CCA game are undefined on a legal query for a premise-preserving member of that class. Consequently the theorem cannot establish a quantum CCA-secure PKE under only the printed premises.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001536",
+      "start_line": 1528,
+      "end_line": 1536,
+      "explanation": "The theorem admits base rejection.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001617",
+      "start_line": 1605,
+      "end_line": 1617,
+      "explanation": "The malformed decoder is the construction claimed secure by Theorem 6.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "For base schemes allowed by the theorem, the transformed decryption algorithm and quantum decryption oracle need not be defined on all ciphertexts. This blocks the claimed PKE and CCA-security result before any confidentiality reduction can be applied.",
+  "limitations": [
+    "The witness establishes an undefined construction/game branch, not plaintext recovery or distinguishing advantage against the naturally repaired transform.",
+    "Returning bottom immediately when Dec_P returns bottom removes this witness; the database-test hybrids must apply the same guard."
+  ],
+  "conclusion": "Dec_FO needs an explicit early bottom check; without it, Theorems 5 and 6 cover base schemes for which the claimed CCA construction is not total."
+}

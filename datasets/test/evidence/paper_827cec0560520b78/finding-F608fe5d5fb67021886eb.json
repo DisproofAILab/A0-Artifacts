@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-001",
+  "title": "ATS can combine signatures from distinct authenticated leader requests",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 6 and its base-security reduction",
+  "affected_claim_or_component": "Figure 8, Sign and Vrfy; Appendix K.1, claimed preservation of winning events",
+  "issue_core_idea": "Removing authentication signatures makes the map from outer leader requests to base requests non-injective; the game counts signers separately before that projection.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate the theorem with n=3,t=2,Corr=0,KGCh=0,SiCh=2 and an echo base with w=0. Define a base by the paper's full-request DS construction: KGen independently generates each component key; gvk is their vector; SPP returns c_i=encode(i,1) and records that it was generated; LPP retains the whole c_i; LR requires an installed token for every requested signer, returns ⊥ if one is unavailable, and otherwise sets PP(i)=c_i. Sign requires membership, |SS|≥t and its own generated token, then signs the full request. Agg embeds that request and every included component, and Vf requires all included signatures, as in Π. Repeated preprocessing returns the same c_i; the syntax imposes no uniqueness or one-use condition on such tokens.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 6, Definition 6, Signer Pre-Processing and Leader Pre-Processing",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The public SPP output is consumed by LPP; no normalization of token representations is prescribed."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 28, Figure 7, Π.PS lines 35-38",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Π rejects excluded signers, undersized requested sets, and nonpositive own tokens before signing the full request."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 28, Figure 7, Π.Agg, Π.Vf and Π.SVf lines 39-46",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Π-style aggregation embeds the request, and verification requires component signatures on exactly that embedded request from every included signer."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "This base has guarantee 3, indeed 4, under component DS unforgeability. Without a fresh honest component forgery, every honest identity in an accepted request signed that exact request and checked its own generated token. Membership checks prevent extra honest responders. Thus D2=D3=D4=SS∩L_HS and |D2|≥t−|L_MS|. Honest correctness follows by verifying each component. The counterexample therefore meets the base-security premise rather than assuming an arbitrary insecure primitive.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 28, Figure 7, Π.PS lines 35-38",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Π rejects excluded signers, undersized requested sets, and nonpositive own tokens before signing the full request."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 28, Figure 7, Π.Agg, Π.Vf and Π.SVf lines 39-46",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Π-style aggregation embeds the request, and verification requires component signatures on exactly that embedded request from every included signer."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 10, Table 1, tf4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The highest level requires all honest requested signers, and their honest token provenance, in addition to the level-2 threshold."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a permissible randomized SUF authentication scheme: from any SUF scheme DS0, define Sign(x)=(r,DS0.Sign(an injective encoding of (x,r))) with uniform κ-bit r, and verify the same encoding. A new valid pair either uses a new signed encoding or changes its signature, so gives a SUF forgery for DS0. Two honest signatures on the same c_1 differ with probability at least 1−2^(−κ). Obtain α and β by calling outer OPP(1) twice, and γ by OPP(2); no forgery or corruption is used.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 39, Figure 8, SPP lines 29-32 and LR lines 38-44",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The transform signs a base token and exposes a labelled triple, but inserts only the authenticated pair into the leader request."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 22, Definition 8 and Figure 3, randomized signing and SUF winning condition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The assumption permits randomized signing and distinguishes previously returned message-signature pairs."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Form requests A and B for the same m and SS={1,2}. Both use c_1,c_2 and γ, but A authenticates c_1 with α whereas B uses β. Query OSign(1,1,A) and OSign(2,2,B). Both are legal new sessions, and every authentication signature verifies. Figure 8 then strips α,β,γ, so both base signing calls receive the identical request ell with PP(i)=c_i.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 2, OSign lines 48-63",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Signing sessions bind requests by global session index, and successful calls record the signer under the full request."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 39, Figure 8, Sign lines 46-54",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Every authentication signature is checked, then removed before the request reaches the base signing algorithm."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Combine the returned component signatures τ_1,τ_2 directly into σ=(ell,{1,2},{τ_1,τ_2}) using the public base aggregation. This uses the raw request, not the malformed honest wrapper aggregation discussed separately. Delegated ordinary Vrfy accepts because both components sign ell. In the outer game D2[A]={1} and D2[B]={2}; no other request was signed. With no corruptions and t=2, tf2 is false for both and hence tf3 and tf4 are false, independently of token-provenance bookkeeping. The adversary wins with probability at least 1−2^(−κ), using three preprocessing and two signing queries.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 28, Figure 7, Π.Agg, Π.Vf and Π.SVf lines 39-46",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Π-style aggregation embeds the request, and verification requires component signatures on exactly that embedded request from every included signer."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 39, Figure 8, Vrfy line 58 and SVrfy lines 59-62",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ordinary verification is unchanged; strong verification separately strips authentication signatures from its request."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 2, OSign lines 48-63",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Signing sessions bind requests by global session index, and successful calls record the signer under the full request."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 10, Table 1, tf2, tf3 and tf4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Level 2 uses the global corruption count; levels 3 and 4 additionally compare D2, D3 and D4."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 2, lines 11-14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid signature with fewer than t corruptions wins when no request for the same message satisfies the corresponding trivial-forgery predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "In Appendix K.1 the reduction maps both calls to ell, whose base D2 contains {1,2}. The base output is therefore trivial, although the outer output is nontrivial. This directly falsifies its 'wins if and only if' assertion and the claimed general transformation. Persisting round counters, normalizing token metadata, unwrapping honest aggregation, or fixing the numerical bound does not prevent this alias. Binding the full outer request, or proving an injective authentication representation under additional premises, is necessary.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 37, Appendix K.1, OSign simulation and final paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The reduction strips authentication fields, forwards base requests, and claims exact preservation of winning events."
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15, Theorem 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed generic transformation preserves the listed attributes and upgrades signer guarantee 3 to 4, with this explicit error bound."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem allows repeated tokens and randomized SUF signatures, but its reduction silently treats a many-to-one request projection as preserving the game's full-request signing counts. The explicit legal contrast disproves that transfer and defeats the claimed upgraded guarantee after routine execution repairs.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2024/1920.pdf",
+      "location_type": "pdf_page",
+      "location": "page 15, Theorem 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The claimed generic transformation preserves the listed attributes and upgrades signer guarantee 3 to 4, with this explicit error bound."
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/1920.pdf",
+      "location_type": "pdf_page",
+      "location": "page 39, Figure 8, Sign lines 46-54",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Every authentication signature is checked, then removed before the request reaches the base signing algorithm."
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/1920.pdf",
+      "location_type": "pdf_page",
+      "location": "page 37, Appendix K.1, OSign simulation and final paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The reduction strips authentication fields, forwards base requests, and claims exact preservation of winning events."
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/1920.pdf",
+      "location_type": "pdf_page",
+      "location": "page 10, Table 1, tf2, tf3 and tf4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Level 2 uses the global corruption count; levels 3 and 4 additionally compare D2, D3 and D4."
+    }
+  ],
+  "impact": "The generic ATS claim fails even for n>t, no corruptions, and secure component schemes. The same execution already violates outer guarantee 2, so this is not merely loss of the intended upgrade.",
+  "limitations": [
+    "The literal printed game first needs the round-counter repair in A0-005 to complete ATS setup. The attack is explicitly an execution after that local repair, not a claim that stalled printed setup releases signatures.",
+    "The base family deliberately permits repeated preprocessing tokens, which Definition 6 allows; particular one-use or unique-authentication instantiations may avoid this example.",
+    "Only EUF-CMA is needed to refute Theorem 6's universal claim. No attack on a particular external implementation is asserted."
+  ],
+  "conclusion": "ATS must preserve the full request binding; authentication unforgeability alone does not preserve signer-counting security."
+}

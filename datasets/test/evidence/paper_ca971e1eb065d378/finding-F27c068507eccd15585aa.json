@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-002",
+  "title": "The synchronous PRAM procedure never advances its loop index",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PRAM MapReduce algorithm and Theorem 4.1 secure parallel execution",
+  "affected_claim_or_component": "Figure 11 stepS and the stepS simulation step in the proof intuition for Theorem 4.1",
+  "issue_core_idea": "Figure 11's stepS loops while i is below nprocesses but contains no assignment that increments or otherwise changes i, so the displayed synchronous procedure cannot advance all cores and return as the theorem's proof assumes.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the specified role of stepS. The paper defines it as synchronous core execution and permits the real-world adversary to invoke it.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "section",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Section 4.1, L000394-L000415",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The procedure is not dead illustrative code; it is an interface exposed in the parallel security model."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the intended operational postcondition: one stepS call is supposed to animate the entire set of cores, after which aggregation can occur.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000435-L000437",
+          "start_line": 435,
+          "end_line": 437,
+          "explanation": "This supplies the behavior against which the Figure 11 body must be checked.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect every operation in the displayed loop body. It calls stepP(i) and rewrites the entry at index i, but it never assigns a new value to i.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete displayed stepS body has no i <- i + 1 or equivalent update."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Derive the execution behavior when the loop guard is initially true. Because neither stepP nor the following pst assignment changes the loop variable shown in stepS, i < nprocesses remains true. After the selected core obtains output, later stepP(i) calls may do no work, but the outer loop still cannot terminate or reach aggregate.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000446-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The guard of stepP can become false after one core finishes, but the separate stepS loop guard depends only on unchanged i."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check the other possible initial state. If i is already at least nprocesses, stepS skips every core and immediately aggregates the old state. Thus no initial value of an unchanged i gives the advertised traversal of all processor identifiers.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The code provides only the looping case and the immediate-skip case; neither advances all cores."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare the actual displayed procedure with the proof obligation. Theorem 4.1's proof says that a stepS query executes the entire set of cores before the sequential machine, which is not an execution of Figure 11 as written.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000491",
+          "start_line": 480,
+          "end_line": 491,
+          "explanation": "The simulation argument assumes the missing traversal behavior.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as a missing computation in the construction: the loop requires an index initialization/update operation to implement the procedure used by the security argument.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The defect is in the stated parallel algorithm, not a presentation-only discussion."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The secure-parallel-execution proof explicitly reasons about an adversarial stepS query by executing all cores in both worlds. The concrete procedure shown for that interface does not implement this transition and generally does not return. Therefore the displayed MapReduce construction is not the construction analyzed by the proof intuition, and Theorem 4.1 does not establish the claimed executable synchronous parallel behavior as presented.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000415-L000415",
+      "start_line": 415,
+      "end_line": 415,
+      "explanation": "The defective branch is inside the quantified adversarial interface.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "artifact_local",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The loop contains no update to the value controlling its termination and processor selection."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000487-L000493",
+      "start_line": 487,
+      "end_line": 493,
+      "explanation": "The proof assumes a state transition absent from the shown construction.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "An environment or adversary using the synchronous interface can prevent the displayed parallel evaluation from completing. More fundamentally, the implementation snippet and the theorem's simulated transition are different algorithms, so the paper's security-preservation result cannot directly justify code extracted from Figure 11 as written.",
+  "limitations": [
+    "The supplied paper does not include the EasyCrypt source. The published figure may have omitted an index update that exists in the checked development, but the stepS body itself is not marked with an ellipsis and the missing operation is material to the paper's displayed construction."
+  ],
+  "conclusion": "Figure 11 lacks the state update needed for stepS to traverse the cores, exposing a direct gap between the concrete PRAM algorithm and the execution assumed by Theorem 4.1."
+}

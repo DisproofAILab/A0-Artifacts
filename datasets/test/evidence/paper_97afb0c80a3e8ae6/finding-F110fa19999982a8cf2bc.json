@@ -1,0 +1,214 @@
+{
+  "issue_id": "A0-003",
+  "title": "VarEstimate lacks the input-side state contract required by its callers",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Guaranteed extraction",
+  "affected_claim_or_component": "Section 6.2 VarEstimate and Section 8.1 Steps 2 and 3c",
+  "issue_core_idea": "The estimator measures the B side but invokes A-side routines and is later used as if it preserved the A side.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use projector images rather than the inconsistent v/w labels. Section 6 places positive left singular vectors in image(A) and right vectors in image(B). Threshold[A,B] is promised an A-side vector; Flip[A,B] is promised its complementary vector in kernel(A).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001514-L001516",
+          "start_line": 1514,
+          "end_line": 1516,
+          "explanation": "The section identifies positive left vectors with the A image and right vectors with the B image.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001530-L001539",
+          "start_line": 1530,
+          "end_line": 1539,
+          "explanation": "Threshold[A,B] expects an A-side vector; Flip[A,B] expects its complementary A-side vector.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The printed estimator first measures B. For A=|0><0|, B=|+><+| and legal A-side input |0>, its two outcomes leave |+> and |->, each with probability 1/2. Neither is the required A-side singular vector for the respective Threshold[A,B] or Threshold[bar A,bar B] call printed next.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001569-L001577",
+          "start_line": 1569,
+          "end_line": 1577,
+          "explanation": "The estimator measures B before the A-side calls and again before returning.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001530-L001539",
+          "start_line": 1530,
+          "end_line": 1539,
+          "explanation": "Threshold[A,B] expects an A-side vector; Flip[A,B] expects its complementary A-side vector.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The threshold calls also use an unassigned scalar gamma, so a complete literal run is not specified. No downstream attack is inferred from that undefined call. Even under the narrow repair supplying the intended threshold 2^-k, the incompatible state inputs remain.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001569-L001577",
+          "start_line": 1569,
+          "end_line": 1577,
+          "explanation": "The estimator measures B before the A-side calls and again before returning.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "At the endpoint, the routine measures B again. A successful B=1 branch leaves |+>, with A-acceptance probability only 1/2. The B=0 branch passes |-> to Flip[A,B], although |-> is not in kernel(A). Lemma 6.5's proof explicitly describes the B-side endpoint, not an input-side preservation guarantee.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001569-L001577",
+          "start_line": 1569,
+          "end_line": 1577,
+          "explanation": "The estimator measures B before the A-side calls and again before returning.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001587-L001589",
+          "start_line": 1587,
+          "end_line": 1589,
+          "explanation": "The proof expressly describes the B-side endpoint of the successful final B measurement.",
+          "pdf_page": 58,
+          "pdf_end_page": 58
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute the actual callers. Section 8 Step 2 calls VarEstimate[C↔U] on an accepting C-side state and claims preservation of image(C) with probability 1-delta. Step 3c similarly needs image(Pi_r) preserved. These A-side requirements do not follow from the printed primitive; the example above separates the sides by a constant rather than negligible amount.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001776-L001796",
+          "start_line": 1776,
+          "end_line": 1796,
+          "explanation": "The extractor assumes preservation of C or Pi_r after the respective estimator call.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001549-L001565",
+          "start_line": 1549,
+          "end_line": 1565,
+          "explanation": "The description, theorem and routine do not provide one consistent state-side contract.",
+          "pdf_page": 56,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A repair must make estimation genuinely preserve its designated input side and align the standalone measurements, Threshold/Flip arguments, endpoint and scalar parameters. Correcting only gamma or swapping v/w names is insufficient. Extraction and EDT can then be rechecked against that consistent primitive; the present result is an interface failure, not an attack on the repaired algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001549-L001565",
+          "start_line": 1549,
+          "end_line": 1565,
+          "explanation": "The description, theorem and routine do not provide one consistent state-side contract.",
+          "pdf_page": 56,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001776-L001796",
+          "start_line": 1776,
+          "end_line": 1796,
+          "explanation": "The extractor assumes preservation of C or Pi_r after the respective estimator call.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The extractor needs an accepting/input-image state before response measurements and repair. The supplied estimator does not establish that state contract, leaving the corresponding correctness assertions unsupported.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L001530-L001539",
+      "start_line": 1530,
+      "end_line": 1539,
+      "explanation": "Threshold[A,B] expects an A-side vector; Flip[A,B] expects its complementary A-side vector.",
+      "pdf_page": 56,
+      "pdf_end_page": 56
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L001569-L001577",
+      "start_line": 1569,
+      "end_line": 1577,
+      "explanation": "The estimator measures B before the A-side calls and again before returning.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L001587-L001589",
+      "start_line": 1587,
+      "end_line": 1589,
+      "explanation": "The proof expressly describes the B-side endpoint of the successful final B measurement.",
+      "pdf_page": 58,
+      "pdf_end_page": 58
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L001776-L001796",
+      "start_line": 1776,
+      "end_line": 1796,
+      "explanation": "The extractor assumes preservation of C or Pi_r after the respective estimator call.",
+      "pdf_page": 62,
+      "pdf_end_page": 62
+    }
+  ],
+  "impact": "The printed vrSVT routine and its security-critical extraction and EDT callers require a consistent corrected contract.",
+  "limitations": [
+    "The unassigned parameter prevents attributing a complete literal attack to this pseudocode.",
+    "The incompatible inputs and endpoint remain after the intended scalar is supplied.",
+    "This does not disprove the existence of a suitable estimator or the theorem under a repaired primitive."
+  ],
+  "conclusion": "The estimator's state sides do not match its security-critical call sites."
+}

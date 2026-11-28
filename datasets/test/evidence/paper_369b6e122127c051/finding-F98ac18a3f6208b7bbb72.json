@@ -1,0 +1,152 @@
+{
+  "issue_id": "A0-005",
+  "title": "Lemma 2 does not simulate the complete authenticated public key",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Type II public-key simulation in the standard-model DBDH reduction",
+  "affected_claim_or_component": "Lemma 2 public-key and secret-key query handlers and their claimed distributional consistency",
+  "issue_core_idea": "The proof checks a full-key distribution for effective secret a beta but supplies only the group-valued public-key component pk, omitting the Schnorr signature needed for the actual public-key response.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The real public output is the triple PK_ID=(pk_ID,sigma1,sigma2), where pk_ID=mpk^beta, sigma1=mpk^gamma, and sigma2=beta H2(ID,sigma1,PP)+gamma modulo p. Game II's public-key query returns this complete public-key signature group, not just its first element.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Section 4.3, L000322, and Game II public-key query L000260",
+          "start_line": 322,
+          "end_line": 322,
+          "explanation": "Defines the full response type whose distribution must be simulated.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Game II, L000260",
+          "start_line": 260,
+          "end_line": 260,
+          "explanation": "The oracle exposes the signature coordinates to the adversary.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Lemma 2's public-key handler first invokes its secret-key handler and then promises the public-key group. The latter computes a simulated SK and pk_ID=e(g^a,msk)^beta=mpk^(a beta). Interpreting the otherwise undefined A as g^a is the natural local notation repair, but does not give the simulator scalar a.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Lemma 2 public-key and secret-key handlers, L000528-L000538",
+          "start_line": 528,
+          "end_line": 538,
+          "explanation": "Shows the actual caller/callee path and the public-key exponent induced by the DBDH embedding.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For F(ID)!=0, the printed secret-key algebra can indeed have the right marginal law: put beta_eff=a beta and r'=r2-a alpha beta/F(ID). Then the emitted pair is (msk^beta_eff H1(ID)^r',g^r'), matching SKeyGen under effective secret beta_eff. This verifies what the algebra establishes, but it does not generate sigma1 or sigma2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Lemma 2 simulated key equations, L000534-L000536",
+          "start_line": 534,
+          "end_line": 536,
+          "explanation": "The asserted equivalence follows a calculation of SK and pk only; the two signature coordinates have not been supplied.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Completing the tuple by the real algorithm would require choosing gamma and setting sigma2=(a beta) H2(ID,mpk^gamma,PP)+gamma modulo p. The reduction knows beta and g^a but not scalar a beta. Computing pk by pairing does not supply that scalar. No alternative signing simulation, hash programming, or additional assumption is provided to produce the required correlated coordinates.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Section 4.3 L000322; Lemma 2 DBDH input L000512 and simulated outputs L000534-L000538",
+          "start_line": 534,
+          "end_line": 538,
+          "explanation": "The proof stores a promised full object after computing only SK and the group element pk; the prescribed signature needs an additional unavailable scalar.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The missing coordinates cannot simply be ignored: the adversary can request PK before choosing its target and run PKVerify on all three fields. The proof's decision to skip verification inside its own Type II encryption handler does not remove those observable fields from Game II. Therefore a marginal secret-key calculation does not establish the claimed complete-view simulation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "PKVerify L000328 and Lemma 2 encryption handler L000540",
+          "start_line": 540,
+          "end_line": 540,
+          "explanation": "Skipping an internal verification call is not a replacement for producing the externally requested, publicly checkable tuple.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Selecting a known honest secret beta_eff would allow ordinary signing, but changes the a beta embedding used by the proof. The simulator would then compute the actual mask as e(g^c,msk)^beta_eff without consuming Z, so this is not a drop-in repair of the stated reduction. A new joint simulation argument is required. This obligation remains after fixing challenge guards, encryption caching, decryption, or key authorization.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Lemma 2 setup L000514-L000524, key embedding L000534, and challenge L000544",
+          "start_line": 514,
+          "end_line": 524,
+          "explanation": "The simulator knows msk and relies on the embedded unknown a in public keys to connect ciphertext masks to the DBDH challenge.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Lemma 2 does not provide the full output its public-key oracle promises. Its distributional claim checks only part of the joint key material and leaves an essential, publicly verifiable signature simulation unproved. Thus the given Type II reduction is incomplete even apart from its challenge and caching defects.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "Section 4.3, L000322",
+      "start_line": 322,
+      "end_line": 322,
+      "explanation": "The complete response has three coordinates.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 14, Lemma 2 handlers (1)-(2)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative proof gives no signature-generation method for the embedded effective secret before asserting consistency."
+    }
+  ],
+  "impact": "The claimed standard-model Type II proof is missing an essential public-key simulation obligation. Correct marginal key equations alone cannot justify Lemma 2 or its use in Theorem 1.",
+  "limitations": [
+    "This is a specific gap in the presented simulator, not a proof that every possible simulator is impossible.",
+    "For special hashes or exceptional zero values, particular signature constructions may be easy; the paper supplies no general completion for its stated fixed H2 and nontrivial embedded keys.",
+    "No independent plaintext-recovery consequence is inferred from this omission; the direct Type II break is established separately in A0-003."
+  ],
+  "conclusion": "Lemma 2's complete-view distribution claim is not established because its authenticated public-key tuple is not simulated."
+}

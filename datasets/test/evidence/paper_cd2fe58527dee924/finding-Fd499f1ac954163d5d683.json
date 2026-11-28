@@ -1,0 +1,166 @@
+{
+  "issue_id": "A0-005",
+  "title": "IC-VSC's 8-bit counter fields cannot encode advertised parameters",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC tree algorithms",
+  "affected_claim_or_component": "Figure 3, Commit step 3; Table 1's N = 256 parameter set",
+  "issue_core_idea": "The construction encodes one-based party index i and tape index j as 8-bit integers, but explicitly advertises N = 256 and places no C <= 127 restriction on j in [2C+1]. The required encoding is undefined at 256.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2.1 defines [n] = {1,...,n} and defines the encoding <a>_B only for a in {0,...,255}, as an 8-bit string. Thus <256>_B is outside the declared encoding domain.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 2.1, index and byte conventions, L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "The same paragraph specifies both the one-based index convention and the finite encoding domain.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 3 iterates i in [N] and constructs the lambda-bit ideal-cipher input using a (lambda-24)-bit salt prefix, an 8-bit repetition field, <i>_B and <j>_B. The fixed 24-bit allocation relies on both integer encodings being exactly one byte.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, Commit step 3, L000384-L000399",
+          "start_line": 384,
+          "end_line": 399,
+          "explanation": "The party index is encoded directly, with no subtraction of one or alternative encoding rule.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 439), Figure 3, counter equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the one-byte field formulas and the lambda-24 prefix length."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Table 1 explicitly selects N = 256 for rBN++. At i = 256, computing even the commitment counter ctr[b,256,0] requires the undefined <256>_B. Interpreting its ordinary binary representation as nine bits instead would make the input lambda+1 bits, outside the lambda-bit block domain of E.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Table 1, L000904-L000923",
+          "start_line": 904,
+          "end_line": 923,
+          "explanation": "The supplied table advertises the parameter value that necessarily reaches the unencodable party index.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Ideal cipher block domain, L000325",
+          "start_line": 325,
+          "end_line": 325,
+          "explanation": "The ideal cipher accepts lambda-bit blocks, not an overlength counter.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The tape index has the same domain problem whenever C >= 128: j ranges through 2C+1 and therefore includes 256, but still uses <j>_B. The construction and security statements do not impose the restriction 2C+1 <= 255. This is a second instance of the same insufficient counter-field encoding, not a separate cryptanalytic assumption.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, tape loop and counter, L000394-L000399",
+          "start_line": 394,
+          "end_line": 399,
+          "explanation": "The tape loop can exceed the byte encoding's domain.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, parameters, L000367",
+          "start_line": 367,
+          "end_line": 367,
+          "explanation": "The parameter declaration supplies no bound ensuring that 2C+1 fits in a byte.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "No modulo-byte rule is specified, and silently introducing one would change the domain-separation argument. For example, wrapping tape index 256 to zero would reuse the commitment counter for that tape block. The established issue is the malformed encoding itself; a correct repair must specify valid ranges or encodings and recheck the affected ideal-cipher inputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, commitment and tape counters, L000389-L000399",
+          "start_line": 389,
+          "end_line": 399,
+          "explanation": "Index zero is already used for commitments, so an unstated wraparound is not a harmless way to extend the tape-index domain.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "IC-VSC is not a defined ideal-cipher algorithm for the explicitly advertised N = 256 set under the paper's own encoding rules. Its unrestricted C parameter has the same problem for sufficiently long tapes. This is a malformed computation with out-of-domain encodings and potentially wrong-length cipher inputs, classified as 4d.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Byte encoding convention, L000086",
+      "start_line": 86,
+      "end_line": 86,
+      "explanation": "The index encoding has an explicit finite domain.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Figure 3, L000384-L000399",
+      "start_line": 384,
+      "end_line": 399,
+      "explanation": "The algorithm reaches 256 when N = 256 and uses that value directly in the counter.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Table 1, L000923",
+      "start_line": 923,
+      "end_line": 923,
+      "explanation": "N = 256 is an advertised parameter, not merely an extrapolation beyond the paper's examples.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    }
+  ],
+  "impact": "The N = 256 IC-VSC/rBN++ parameter set cannot be instantiated literally from the published counter formula. Claims for arbitrary multiplication count C likewise require an unstated bound or a revised counter design.",
+  "limitations": [
+    "The N = 16 examples do not encounter the party-index overflow, provided their other counter indices remain in range.",
+    "Using i-1 as the party byte would resolve the specific N = 256 party-index error, but the published formula does not say this and the tape-index range needs separate treatment.",
+    "No implementation was inspected; the report does not claim that deployed code wraps, overflows, or uses these exact encodings."
+  ],
+  "conclusion": "The published byte-counter formula is undefined for an advertised parameter set and needs an explicit, domain-correct encoding convention."
+}

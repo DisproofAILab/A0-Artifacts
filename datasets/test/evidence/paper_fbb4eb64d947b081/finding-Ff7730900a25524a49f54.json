@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-002",
+  "title": "The seven-round second-S-box sieve omits the intermediate row candidates",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C1 and C2: 7-round differential key recovery",
+  "affected_claim_or_component": "Algorithm 4 as called by Algorithm 6 in Appendix G",
+  "issue_core_idea": "Algorithm 4 receives several row-candidate sets but iterates only the first set twice, leaving required intermediate row states unconstructed before the second S-box check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The first Algorithm 6 call supplies six distinct lists L11 through L16 to SECONDSBOXSIEVE, to test a complete row assembled from their candidate bits against δin^11.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000624–L000631, Algorithm 6",
+          "start_line": 624,
+          "end_line": 631,
+          "explanation": "Identifies the actual six-list caller, not just the helper's intended abstract input.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 4 declares a list of lists as input, but its only two nested loops both read Li; its second loop never reads Li+n−1, and it has no loops or assignments for the n−2 lists between them.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000375–L000385, Algorithm 4",
+          "start_line": 375,
+          "end_line": 385,
+          "explanation": "The printed second iterator is again Li; PDF page 17 confirms this is not OCR substitution.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For the n=6 call, the two loops bind at most endpoint variables. COMACTBIT next requires x^11, x^12, x^13, x^14, x^15 and x^16, so at least the four middle row values are unset and the endpoint is drawn from the wrong list. The subsequent S-box computations cannot be the intended check for that candidate combination.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000382–L000389, Algorithm 4",
+          "start_line": 382,
+          "end_line": 389,
+          "explanation": "The downstream consumer needs every intermediate value the two-loop helper fails to construct.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even the later two-set call [L,L20] cannot correctly join its inputs because the printed second loop still ranges over its first set; correcting only the six-list case therefore leaves the shared procedure malformed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000635–L000636, Algorithm 6",
+          "start_line": 635,
+          "end_line": 636,
+          "explanation": "Provides a second, smaller caller that exposes the same missing iteration.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The attack repeatedly uses this helper to eliminate key guesses and then brute-forces the survivors; the chosen-ciphertext variant explicitly reuses that procedure. Without an n-way join, its specified sieve need not keep the correct key or yield the claimed candidate count.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000400–L000412, §5.1",
+          "start_line": 400,
+          "end_line": 412,
+          "explanation": "Connects the failed helper to both reported seven-round attack modes.",
+          "pdf_page": 17,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed algorithm cannot perform the row-combination test used to justify the surviving-key count and complexity of either seven-round differential attack.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "pages 17 and 26, Algorithms 4 and 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Normative helper and caller have incompatible iteration arities."
+    }
+  ],
+  "impact": "The documented seven-round key-recovery algorithm and its quantitative sieving chain are incomplete as written.",
+  "limitations": [
+    "An n-way iteration over the supplied lists is a plausible repair; the corrected attack and its exact costs are not disproved here.",
+    "This is independent of Algorithm 6's separate plaintext-versus-ciphertext error."
+  ],
+  "conclusion": "Algorithm 4 omits the list iterations needed by its actual caller."
+}

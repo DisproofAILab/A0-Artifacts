@@ -1,0 +1,108 @@
+{
+  "issue_id": "A0-007",
+  "title": "Functionality 5.1 leaves its EOTE corruption cases undefined",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-4 Endemic OT-extension functionality and PSC-3",
+  "affected_claim_or_component": "Functionality 5.1, Protocol 5.2's hybrid calls, and both corruption cases of Theorem 6.1",
+  "issue_core_idea": "The functionality duplicates the corrupt-Alice guard, omits required selected outputs, and assigns an entire vector to a scalar coordinate, so its final messages are not defined for the stated role cases.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Both first corruption bullets are guarded by 'If Alice is corrupt'. The second waits for bob-message and is plainly the intended corrupt-Bob branch, but no such branch exists as printed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 5.1, lines L000937-L000941",
+          "start_line": 937,
+          "end_line": 941,
+          "explanation": "The duplicated role guard omits the corrupt-Bob execution.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "When only Bob is corrupt, neither corruption bullet nor the neither-corrupt bullet executes, leaving alpha^0, alpha^1, and gamma undefined. When Alice is corrupt, both bullets execute, and the first does not define Bob's selected gamma.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 5.1 final outputs, lines L000939-L000944",
+          "start_line": 939,
+          "end_line": 944,
+          "explanation": "The final outputs reference values absent from reachable printed branches.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The intended Bob branch receives vector gamma in X^{ell_OT} but assigns gamma, rather than gamma_i, to each scalar alpha_i^{beta_i}. The neither-corrupt branch also samples alpha vectors without setting gamma_i=alpha_i^{beta_i}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 5.1 bullets, lines L000939-L000944",
+          "start_line": 939,
+          "end_line": 944,
+          "explanation": "This is a vector-to-coordinate type mismatch and leaves the honest selected vector unspecified.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Protocol 5.2 consumes both alpha vectors at Alice and gamma at Bob, while Simulator 6.12 explicitly accepts a corrupt Bob's gamma vector coordinatewise. Those callers silently assume the conventional repaired EOTE semantics.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 5.2 EOTE outputs, lines L000958-L000980",
+          "start_line": 958,
+          "end_line": 980,
+          "explanation": "The protocol requires both typed outputs from Functionality 5.1.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 6.12 EOTE interface, lines L001429-L001434",
+          "start_line": 1429,
+          "end_line": 1434,
+          "explanation": "The corrupt-Bob proof assumes the missing coordinatewise vector interface.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The F_EOTE-hybrid experiment is not defined for the one-corrupt-party cases quantified by Theorem 6.1, so the theorem is not a well-formed realization statement for the printed functionality.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed page 39",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the duplicated guard and missing gamma subscript are not OCR artifacts."
+    }
+  ],
+  "impact": "Protocol 5.2 and both halves of its security proof invoke an ideal interface that cannot produce their required typed views as written.",
+  "limitations": [
+    "The natural three-case repair is clear: define coordinatewise selected outputs in the corrupt-Alice, corrupt-Bob, and neither-corrupt cases. This finding does not claim a flaw in a correctly specified EOTE functionality."
+  ],
+  "conclusion": "Functionality 5.1 must be made total and typed before it can support Theorem 6.1."
+}

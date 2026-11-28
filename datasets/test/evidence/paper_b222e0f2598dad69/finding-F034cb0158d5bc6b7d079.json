@@ -1,0 +1,288 @@
+{
+  "issue_id": "A0-002",
+  "title": "The general ASIC protocol does not expose the challenge data required for extraction",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-construction",
+  "affected_claim_or_component": "Section 6.2 SigmaMap/resource interface and Section 6.3 forced-revelation argument under the Section 4 communication model",
+  "issue_core_idea": "The ASIC sees B=(B[1],s) and nonces, but reconstructing the Sigma challenge requires r, which the protocol does not require to cross the eavesdroppable resource boundary.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The intended extractor is a physical observer of resource queries. The paper explicitly explains that access to the prover-verifier transcript cannot be assumed: that communication can be encrypted or terminate inside a TEE. Thus r being sent by the verifier to the prover does not by itself make r available to the resource-query eavesdropper.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000332-L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The guaranteed eavesdropper interface is the resource-query channel.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000322-L000326",
+          "start_line": 322,
+          "end_line": 326,
+          "explanation": "The paper explicitly declines to assume that the eavesdropper sees the prover-verifier transcript.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000387-L000393",
+          "start_line": 387,
+          "end_line": 393,
+          "explanation": "Remark 2 confirms that protected verifier communication is within the setting being discussed.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute the actual ASIC input into SigmaMap. A puzzle is pi=(B,v), the ASIC hashes B and v, the response is B[2]=s, and the challenge is c=H(B[1]||r). Neither this resource input nor Figure 3 requires r to be included in B or separately supplied to E. Therefore a resource query is not, by itself, a complete Sigma transcript.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520-L000523",
+          "start_line": 520,
+          "end_line": 523,
+          "explanation": "This is the actual puzzle object sent for mining.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "explanation": "The Sigma challenge depends on verifier randomness r, while s is encoded separately in B[2].",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Consider the paper-permitted private-channel branch. An encumbering TEE holds the witness and commitment randomness, receives r over its protected verifier connection, and computes c_j=H(B[1]_j||r) and the corresponding valid responses s_j. It sends the resulting ordinary plaintext headers (B[1]_j,s_j) to the ASIC. No encrypted ASIC input or nested enclave is needed; only the verifier connection is private.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000322-L000326",
+          "start_line": 322,
+          "end_line": 326,
+          "explanation": "The paper explicitly declines to assume that the eavesdropper sees the prover-verifier transcript.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "explanation": "The Sigma challenge depends on verifier randomness r, while s is encoded separately in B[2].",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000495-L000501",
+          "start_line": 495,
+          "end_line": 501,
+          "explanation": "The witness uses an ordinary plaintext-input mining ASIC, respecting the stated hardware assumption.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The TEE runs the underlying honest Sigma response algorithm for each chosen challenge c_j under the fixed commitment a, exactly as required by the construction's multiple-puzzle procedure. Thus PoKAccept accepts each resulting (a,c_j,s_j). The verifier knows r and reconstructs c_j correctly, and normal mining gives the honest PoW success probability. Requiring several headers therefore does not force the hidden r onto the ASIC channel.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000514-L000514",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "The construction itself uses multiple valid responses under a fixed commitment to create different mining puzzles.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "explanation": "The Sigma challenge depends on verifier randomness r, while s is encoded separately in B[2].",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520-L000525",
+          "start_line": 520,
+          "end_line": 525,
+          "explanation": "Acceptance checks valid mapped Sigma transcripts and bounded-nonce puzzles, with a strict success-count threshold.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Now perform the extraction substitution rather than the verification substitution. Special soundness consumes (a,c,s) and (a,c',s') with known distinct c,c'. E's guaranteed mining view supplies the B[1] values and s values, but evaluating either c=H(B[1]||r) needs the undisclosed r. The required complete input pair is therefore not supplied by the resource queries. Quasi-soundness constrains responses for an already known commitment/challenge pair; it does not reconstruct the missing challenge coordinates.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000270-L000274",
+          "start_line": 270,
+          "end_line": 274,
+          "explanation": "Special soundness needs two different challenge values under the same commitment; quasi-soundness does not replace that requirement.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "explanation": "The Sigma challenge depends on verifier randomness r, while s is encoded separately in B[2].",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000332-L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The guaranteed eavesdropper interface is the resource-query channel.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The soundness discussion treats the use of multiple distinct challenges as sufficient for E's extraction, but the printed interface does not ensure that E can identify those challenges. The missing protocol step is delivery of the necessary transcript-defining data across an observable boundary. Requiring r and the relevant commitment/session information to be available to E, with a verifiable mapping to the mined header, would address this particular gap; it would not address A0-001's separate combined-work problem.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000514-L000514",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "The construction's central inference is from multiple mining headers to practical extraction.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000573-L000575",
+          "start_line": 573,
+          "end_line": 575,
+          "explanation": "This is the extraction obligation invoked by the soundness analysis.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The implementation has a stronger visibility description: it derives r from public blockchain randomness and Figure 7 describes embedding (a,c,s) in the puzzle. That public-input deployment can supply the missing information. It does not repair the broader protocol statement for a private verifier connection without an additional disclosure requirement.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000698-L000701",
+          "start_line": 698,
+          "end_line": 701,
+          "explanation": "The implementation obtains r from a public source.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13",
+          "location_type": "artifact_local",
+          "location": "Figure 7, steps 3-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The implementation architecture describes a stronger transcript-bearing puzzle interface."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The eavesdropper's guaranteed input is weaker than the input required by the cited special-soundness extraction procedure. A valid private-channel execution can satisfy every mining and verification check without supplying the missing r to E. Consequently the forced-revelation argument is not established for the full communication setting described in Section 4.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000332-L000338",
+      "start_line": 332,
+      "end_line": 338,
+      "explanation": "The guaranteed eavesdropper interface is the resource-query channel.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000322-L000326",
+      "start_line": 322,
+      "end_line": 326,
+      "explanation": "The paper explicitly declines to assume that the eavesdropper sees the prover-verifier transcript.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000531-L000535",
+      "start_line": 531,
+      "end_line": 535,
+      "explanation": "The Sigma challenge depends on verifier randomness r, while s is encoded separately in B[2].",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000270-L000274",
+      "start_line": 270,
+      "end_line": 274,
+      "explanation": "Special soundness needs two different challenge values under the same commitment; quasi-soundness does not replace that requirement.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    }
+  ],
+  "impact": "The general ASIC construction needs an explicit extraction-information requirement. Multiple valid mining headers alone do not justify the claimed physical witness recovery when the verifier exchange is hidden from the resource observer.",
+  "limitations": [
+    "The retained conclusion is the concrete extraction-interface gap; the audit does not claim an unconditional impossibility of every alternative extractor.",
+    "This finding applies when r is unavailable to E, as allowed by the paper's private-channel discussion. It does not apply merely because a private verifier exists if that verifier separately publishes r.",
+    "The public-blockchain implementation and any interface that actually exposes complete (a,c,s) transcripts can avoid this gap; no break of that implementation is established here."
+  ],
+  "conclusion": "The general protocol omits the disclosure step needed to make its stated special-soundness extractor executable."
+}

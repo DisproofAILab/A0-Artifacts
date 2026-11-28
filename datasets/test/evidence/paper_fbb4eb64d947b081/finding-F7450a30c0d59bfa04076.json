@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-006",
+  "title": "FTDDT's zero row contradicts its set definition and inverse theorem",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Inverse probability of FTDDT (Theorem 1)",
+  "affected_claim_or_component": "Algorithm 2's zero-input row and Appendix C, Theorem 1",
+  "issue_core_idea": "Every nonempty wildcard difference set contains zero, yet Algorithm 2 assigns zero count to zero input with any nonzero wildcard mask, making the theorem's claimed inverse mean false.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines the set represented by a bit mask as all coordinatewise contained differences and expressly gives a wildcard set containing zero. Take the one-bit output mask *00000, representing exactly {000000,100000}; N=6 and Na=1.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 8, truncated-difference-set definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The example establishes that zero belongs to a nonzero wildcard mask."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For input difference zero, a bijective S-box has output difference zero for every one of its 64 inputs. Since zero belongs to *00000, the required FTDDT[0][*00000] count is 64 and its probability is one. Algorithm 2 sets FTDDT[0][0]=64, leaves every other zero-input entry zero, and never iterates input difference zero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 9, Algorithm 2, lines 1-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table construction makes the nonzero-mask zero-input entries stay at zero."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Apply Theorem 1 to that permitted zero input and output set. For output difference zero the inverse difference is zero with probability one; for 100000 it is zero with probability zero because the S-box is bijective. Their average is (1+0)/2=1/2. The printed theorem substitutes its zero table entry into FTDDT[0][*00000]/2^(6+1), returning zero instead.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 22, Appendix C, Theorem 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The universal formula yields zero for the printed table row, contradicting the explicit inverse average."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The natural correction under the paper's current set convention is to fill FTDDT[0][mask]=64 for every wildcard output mask, producing 64/128=1/2 in this instance. This does not establish that the separately checked nonzero difference rows in the showcased attacks use a wrong value.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 9, paragraph preceding Algorithm 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper expressly applies the inconsistent zero-row convention, so the mismatch is not only an OCR artifact."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 as stated gives a false average inverse probability for a legal mask, and Algorithm 2 fails to implement the paper's own truncated-set counting semantics at zero.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 8, mask definition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Zero is included in wildcard sets."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 9, Algorithm 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The table contradicts that semantics for nonzero masks."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 22, Theorem 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The inverse theorem consumes the defective row."
+    }
+  ],
+  "impact": "The universal inverse-FTDDT theorem and zero-row table are mathematically incorrect for nonzero wildcard output masks; no change to the attacks' reported active-difference complexities has been demonstrated from this boundary alone.",
+  "limitations": [
+    "The attack trails checked in the paper use nonzero differences at active S-boxes and zero-to-zero transitions at inactive S-boxes; this finding does not establish that their numerical complexities are wrong.",
+    "A revised convention excluding zero from wildcard sets would require revisiting Equation (3) and the paper's example, not just the theorem."
+  ],
+  "conclusion": "The zero-difference boundary must be corrected before Algorithm 2 and Theorem 1 can be used with the paper's stated wildcard-set definition."
+}

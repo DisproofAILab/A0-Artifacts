@@ -1,0 +1,165 @@
+{
+  "issue_id": "A0-001",
+  "title": "Variable-time estimation can return the wrong projector subspace",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Variable-runtime singular-vector estimation and its extractor/simulator callers",
+  "affected_claim_or_component": "VarEstimate Step 2, Theorem 6.4(3), Theorem 8.2's extractor, and the EDT call in Lemma 13.5",
+  "issue_core_idea": "After measuring projector B, VarEstimate invokes Flip[A,B] on the B-rejecting branch; Flip produces an A-image state, although Theorem 6.4 promises a B-image state, while downstream callers require an A-image state before their next transformation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the algebraic roles: v_{j,1} belongs to the image of A and w_{j,1} to the image of B. Flip[A,B] is specified to turn v_{j,0}, the A-complement vector, into v_{j,1}. The printed VarEstimate instead measures B in its last step and sends its B=0 result to Flip[A,B].",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001576-L001577",
+          "start_line": 1576,
+          "end_line": 1577,
+          "explanation": "The last measurement is B, and the named flip is oriented toward A.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001537-L001545",
+          "start_line": 1537,
+          "end_line": 1545,
+          "explanation": "This fixes Flip's input and output subspaces.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use a two-dimensional permitted Jordan block A=|0⟩⟨0| and B=|β⟩⟨β|, where |β⟩=√0.99|0⟩+√0.01|1⟩. Then v₁=|0⟩, w₁=|β⟩, v₀=|1⟩, and w₀=−√0.01|0⟩+√0.99|1⟩. A B=0 outcome therefore supplies w₀, not Flip's required v₀; the vectors are distinct.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001028-L001034",
+          "start_line": 1028,
+          "end_line": 1034,
+          "explanation": "Jordan's lemma permits this noncommuting rank-one projector instance.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The procedure calls Threshold with an unassigned γ in Steps 1(c,d); isolate the independent direction error by making the natural parameter repair γ=2^{-k}. At k=1 the first B measurement gives w₀ with probability 0.01. For the complementary projector pair, v₀ has squared singular value 0.99, above threshold 1/2; the stated Threshold guarantee gives successful output v₀ with probability at least 1−δ'. Since the trace distance between w₀ and v₀ is 0.1, Threshold-success followed by another B=0 occurs on actual w₀ with probability at least 0.99(1−δ')−0.1, bounded below by a positive constant.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001528-L001535",
+          "start_line": 1528,
+          "end_line": 1535,
+          "explanation": "This supports the complementary-pair threshold branch and its poststate.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001569-L001577",
+          "start_line": 1569,
+          "end_line": 1577,
+          "explanation": "The repair is explicitly counterfactual: γ is unassigned in the printed path.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On the final B=0 branch the state is w₀. Flip[A,B] first applies A; with probability 0.01 it obtains A=1 and stops immediately with v₁=|0⟩, not w₁=|β⟩. Combining the preceding constant-probability events yields at least roughly 0.01·0.89·0.01 of output in the wrong state, independently of negligible δ.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001539-L001547",
+          "start_line": 1539,
+          "end_line": 1547,
+          "explanation": "The printed Flip branch can terminate in A's image before any B-directed conversion.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001559-L001565",
+          "start_line": 1559,
+          "end_line": 1565,
+          "explanation": "Theorem 6.4's B-image promise conflicts with this constant-probability output.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The downstream extractor says the same estimation call returns to its input C or D_r subspace; GK's EDT next calls Transform[A→B], whose input premise is an A-image vector. Those A-image expectations cannot both agree with Theorem 6.4's B-image promise, and the actual B/Flip branches do not establish either uniform contract. Replacing the last B measurement with A and revising the theorem's intermediate output is a substantive repair that must be proved; correcting γ alone does not fix this mismatch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001778-L001792",
+          "start_line": 1778,
+          "end_line": 1792,
+          "explanation": "The extraction caller needs the input image to be preserved.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002990-L002998",
+          "start_line": 2990,
+          "end_line": 2998,
+          "explanation": "EDT's next subroutine requires the A-to-B transformation input contract.",
+          "pdf_page": 96,
+          "pdf_end_page": 96
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed intermediate estimator cannot satisfy the claimed subspace guarantee for all admitted projectors, and the central extraction and simulation proofs rely on incompatible versions of that guarantee. This invalidates the stated interface justification, not necessarily the existence of corrected simulators.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2021/1543.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 57, Section 6.2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The direction-critical algorithm is confirmed in the source PDF."
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L001539-L001565",
+      "start_line": 1539,
+      "end_line": 1565,
+      "explanation": "The flip and estimator promise different output images.",
+      "pdf_page": 56,
+      "pdf_end_page": 57
+    }
+  ],
+  "impact": "Theorems 6.4 and 8.2 and the GK simulator's EDT justification cannot all use the stated estimator contract without a corrected algorithm and proof.",
+  "limitations": [
+    "The displayed constant-probability counterexecution makes the separate natural repair γ=2^{-k}; as printed, the unassigned γ already prevents a literal Threshold call. No break of a corrected zero-knowledge protocol is established.",
+    "The witness concerns noncommuting projectors with squared singular value 0.99; coincident projectors do not expose this direction mismatch."
+  ],
+  "conclusion": "The B-measurement/Flip pairing is a substantive subspace error in a shared proof component."
+}

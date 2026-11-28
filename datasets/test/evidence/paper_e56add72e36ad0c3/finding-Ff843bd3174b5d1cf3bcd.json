@@ -1,0 +1,127 @@
+{
+  "issue_id": "A0-002",
+  "title": "ROM Setup defines more certified entries than its gate index set contains",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ROM-LPZK Setup and qVOLE certification",
+  "affected_claim_or_component": "Section 4 Setup definition of Q and Theorem 4.1's (n,n',n'') parameters",
+  "issue_core_idea": "Setup assigns m-m' nonzero-indexed certified entries using the 'jth element of I_tau', but I_tau contains only m' elements and excludes all output gates.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper partitions only non-input, non-output-layer wires into I_0 and I_1 and chooses tau so that |I_tau|=m'=min(|I_0|,|I_1|). Output gates at the maximum layer are excluded from both sets.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000639-L000645, section 4, layer sets and m'",
+          "start_line": 639,
+          "end_line": 645,
+          "explanation": "Shows which gates can be indexed by I_tau and gives the cardinality of that set.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Setup requires a degree-two gate polynomial for every j from k+m'+1 through k+m, a total of m-m' entries, and selects each gate as the jth element of I_tau.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000647-L000647, section 4, Setup definition of Q",
+          "start_line": 647,
+          "end_line": 647,
+          "explanation": "Fixes both the requested range and the source index set.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For k' output gates, the two interior sets together contain m-k' gates, so 2m'<=m-k'. For every circuit with k'>0, m-m'>=m'+k'>m'=|I_tau|. Hence at least k' requested entries cannot be selected from I_tau, even if 'jth' is read as an offset index.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000639-L000647, section 4, gate partition and Setup",
+          "start_line": 639,
+          "end_line": 647,
+          "explanation": "The exclusion of output gates and range of Q imply the cardinality contradiction.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For example, take a three-layer circuit with one gate at each layer and one output gate: m=3, k'=1, |I_0|=|I_1|=1, and m'=1. Setup asks for two gate polynomials from a one-element I_tau. The prover then requires the same m-m'=2 entries in a^2.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000664-L000669, Figure 7, step (2)",
+          "start_line": 664,
+          "end_line": 669,
+          "explanation": "The length mismatch is used by the actual ROM prover, not merely in descriptive prose.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Because Q and the required a^2 coordinates are not defined by the stated selection rule, Setup cannot supply the specified certified correlation for these valid layered circuits; Theorem 4.1's claimed protocol and parameters do not follow as written.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000647-L000655, Setup and Theorem 4.1",
+          "start_line": 647,
+          "end_line": 655,
+          "explanation": "The theorem quantifies over layered circuits for which the stated Setup may be undefined.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The construction cannot instantiate its certified qVOLE for ordinary layered circuits with output gates using the stated rule for Q. Thus its size and security theorem cannot be derived from the specified algorithms.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+      "location_type": "line_range",
+      "location": "L000639-L000647, section 4; confirmed in https://dl.acm.org/doi/pdf/10.1145/3548606.3559385 page 10",
+      "start_line": 639,
+      "end_line": 647,
+      "explanation": "States the incompatible source and destination cardinalities.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+      "location_type": "line_range",
+      "location": "L000664-L000669, Figure 7, step (2)",
+      "start_line": 664,
+      "end_line": 669,
+      "explanation": "Shows that the prover needs the very Q entries that Setup fails to specify.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The claimed ROM protocol has undefined preprocessing coordinates on valid layered circuits, leaving its certified correlation, prover computation, and proof-size claim unestablished.",
+  "limitations": [
+    "The counting argument assumes the paper's stated convention that the k' output gates are in the maximum layer; it applies in particular to the explicit three-layer, one-output example.",
+    "Choosing a different index set or filling remaining entries with another rule is a potential repair, not part of the supplied Setup."
+  ],
+  "conclusion": "The ROM Setup uses I_tau for a range that necessarily exceeds |I_tau| when output gates exist."
+}

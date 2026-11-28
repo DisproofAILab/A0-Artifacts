@@ -1,0 +1,149 @@
+{
+  "issue_id": "A0-001",
+  "title": "Exposed state differences let chosen messages replay the squeezing path",
+  "taxonomy": {
+    "id": "4z",
+    "bucket": "construction issue",
+    "label": "outlier construction issue",
+    "outlier": true,
+    "outlier_scope": "bucket",
+    "outlier_label": "algebraic absorption-path replay",
+    "outlier_rationale": "The specified computations are well-typed, use the stated variables and execute all printed steps. The failure is an algebraic incompatibility between exposing full-state differences and allowing full-state XOR absorption, rather than an identifiable omitted computation, redundant computation, variable error or malformed operation."
+  },
+  "provable_security_component": "MacaKey construction, Theorem 1, and Lemma 3",
+  "affected_claim_or_component": "Algorithm 1 full-state absorption/squeezing; Theorem 1; the RS-to-RO bound of Lemma 3 and its transcript argument",
+  "issue_core_idea": "A squeezing output reveals the XOR difference between two full states. Absorbing that difference redirects the next permutation input to an already visited state, allowing distinct padded messages to merge before finalization and return identical outputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate the expressly discussed r=0 mode, so c=b and each output chunk is a full-state XOR. Use one user and the admissible padding pad_b(M)=M||1||0^((-|M|-1) mod b). This is injective, reversible by stripping trailing zeros and the preceding delimiter, and its last block is nonzero. All messages below are nonempty. Let M0 be the one-bit message '1', let x=pad_b(M0)=11 followed by b-2 zeros, and let p=1 followed by b-1 zeros.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "section",
+          "location": "Section 2.1, page 5, padding definition; Section 3.1, page 7, paragraph 'Parametrization of r'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The witness uses a mode the paper explicitly endorses, and a concrete padding satisfying all stated padding requirements."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write S0=P(K||IV), S1=P(S0 xor x), S2=P(S1), and S3=P(S2). Query (M0,2b). Algorithm 1 saves S0 before absorbing x, emits S0 xor S1 first, then emits S1 xor S2. Thus the adversary learns Delta=S1 xor S2 exactly from the second b-bit output block; no state or key recovery and no primitive query is required.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "artifact_local",
+          "location": "Algorithm 1, page 9, lines 1–5 and 9–13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first and second squeezing iterations expose precisely these consecutive-state differences at r=0."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose the second raw message M2=x||Delta, of length 2b bits. Its padded blocks are (x,Delta,p). Absorbing x reaches S1. Absorbing Delta then reaches P(S1 xor Delta)=P(S2)=S3. Absorbing the final p reaches U=P(S3 xor p), and the saved base is S3. The requested first b-bit output is therefore S3 xor U.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "artifact_local",
+          "location": "Algorithm 1, page 9, lines 2–5 and 10–11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substituting the publicly known Delta into the full-state absorption equation causes the internal input replay."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose the third raw message M3=x||0^b||0^b, of length 3b bits. Its padded blocks are (x,0^b,0^b,p). After x its successive states are S1, S2 and S3. The last p therefore produces the same U=P(S3 xor p), with the same saved base S3. Its first b-bit output is again S3 xor U. Delta=0 causes no exception: zero internal blocks are allowed, and the final padding block p remains nonzero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "artifact_local",
+          "location": "Algorithm 1, page 9, absorption loop and first squeezing iteration; Section 2.1, page 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only stated padding exclusion concerns the last block. Both continuations satisfy it and have identical final state and predecessor."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Return 1 exactly when the two final b-bit outputs agree. In the real world they agree for every key and permutation. In the ideal world M0, M2 and M3 are distinct, with raw lengths 1,2b,3b. Conditional on the first response and the resulting adaptive Delta, the responses on M2 and M3 are independent uniform b-bit strings. Their equality probability is exactly 2^-b. The distinguishing advantage is consequently 1-2^-b.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "section",
+          "location": "Sections 2.1–2.3, pages 5–6, random oracle and distinguishing advantage definitions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The distinguishing game permits the three adaptive construction queries and compares their responses against independent random-oracle values on distinct messages."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Even counting every printed call afresh, including unused final squeezing calls, the queries use respectively 4,5,6 permutation evaluations: at most 15 total. Set the looser resource limit M=18, N=0, and L=18, which safely covers any allowed exposed-path count. Take b=c=256, r=0, k=128 and one public 128-bit IV. With one user, u_max=1 and the key-collision sum vanishes. Theorem 1 gives advantage at most 18/2^128 + 810/2^256, whereas the executed advantage is 1-2^-256.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "theorem",
+          "location": "Theorem 1, page 9; construction-cost definition, page 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Counting all literal evaluations is a conservative upper bound on the paper's minimum-cost resource. The parameter substitution directly contradicts the displayed theorem."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The same execution applies to the intended RS hybrid with P replaced by its secret permutation lambda and initialization by phi. The equality lambda(S1 xor Delta)=lambda(S2)=S3 still holds. It therefore also falsifies Lemma 3: its bound at M=18,c=256 is only 153/2^256. The proof's independent-state/attainability argument cannot treat these adaptive paths as independent fresh evaluations; one path is deliberately made to reuse a prior permutation input. The triangle split consequently cannot establish Theorem 1.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "lemma",
+          "location": "Section 4.1 and Lemma 3, pages 10–11; equations (12)–(15), pages 17–18",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed transcript reasoning must cover these permitted adaptive inputs, but the direct execution proves that its asserted distance conclusion is false."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The defect is not cured by interleaving output chunks, since r=0 already has only full-state differences. Nor is it cured by moving the saved base after the message XOR to match the alternative first-output convention in equation (10): both final outputs then become S3 xor U xor p and still agree. For positive r with the stated rightmost-c interpretation, the same Delta is recoverable as (outer_r(S1) xor outer_r(S2))||(inner_c(S1) xor inner_c(S2)); full output chunks reveal both components. The r=0 witness alone already disproves the theorem without relying on that extension.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "artifact_local",
+          "location": "Algorithm 1, page 9, lines 10–12; equation (10), page 15",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The released state differences survive both natural local repairs; the attack is an algebraic construction failure, not a consequence of the separate serialization error."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 and intended Lemma 3 assert negligible distinguishing advantage for these constant-resource, fully admissible executions. The construction instead forces a deterministic equality on distinct messages, giving advantage essentially one. This is a direct counterexample, not merely an incomplete proof.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+      "location_type": "artifact_local",
+      "location": "Algorithm 1 and Theorem 1, page 9; Lemma 3, page 11",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The same full-state absorption equation that defines the construction permits the replay, contradicting the adjacent theorem and its randomized-sponge dependency."
+    }
+  ],
+  "impact": "Three construction queries and no primitive queries suffice to distinguish MacaKey from the paper's ideal oracle with advantage 1-2^-256 at an admitted 256-bit permutation parameter choice. The advertised generic PRF bound and preservation-of-security claim are false as stated.",
+  "limitations": [
+    "The explicit counterexample instantiates a concrete padding satisfying all paper requirements; no particular padding is fixed more narrowly in the supplied definition.",
+    "The primary witness uses the explicitly allowed r=0 mode. Its positive-r extension uses the paper's stated rightmost-c convention.",
+    "This establishes distinguishing and a forced output collision, not recovery of the key or an attack requiring a specific nonideal permutation.",
+    "Algorithm 2 contains a local accumulator typo; propagation to RS uses Section 4.1's explicit definition as Algorithm 1 with substituted primitives. The Algorithm 1 attack requires no such correction."
+  ],
+  "conclusion": "Full-state differences reveal exactly the offset needed to merge chosen absorption paths. The resulting constant-query distinguisher refutes the main PRF bound and its RS-to-RO lemma."
+}

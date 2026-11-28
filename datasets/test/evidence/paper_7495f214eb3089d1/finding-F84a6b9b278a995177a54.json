@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-003",
+  "title": "The KEM game reverses the defined public/secret-key output order",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "KEM correctness definition and two-stage IND-CCA experiment",
+  "affected_claim_or_component": "Section 2 correctness quantifier and Figure 2 experiment line 3",
+  "issue_core_idea": "KeyGen is defined to return (pk,sk), but correctness and the security experiment bind its output as (sk,pk), reversing the keys consumed by subsequent calls.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2 defines KeyGen() to return a public/secret-key pair in the order (pk,sk). It separately requires Encaps to receive the public key and Decaps to receive the secret key. Write one actual output as (P,S), with P public and S secret.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 2 instead executes (sk,pk)←KeyGen(). Substituting the producer's actual ordered pair gives local sk=P and local pk=S. The same reversed assignment is used in the preceding correctness quantifier.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000104–L000104",
+          "start_line": 104,
+          "end_line": 104,
+          "explanation": "The same reversed binding appears in the displayed correctness definition.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The next experiment line calls Encaps(pk), so it supplies S rather than P. The published interface does not guarantee that a secret key is a valid public-key input. For example, disjoint public-key and secret-key tags can be added to any correctly used KEM representation without changing its behavior on valid calls; the reversed call then has an explicitly wrong input type. No assumption in Section 2 requires interchangeable key representations.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If a particular implementation nevertheless produces a challenge on that input, line 7 supplies the variable pk=S to the adversary, while the decapsulation handler uses sk=P. Thus simply allowing the wrong-typed encapsulation call does not restore the intended public-key experiment. This is a conditional description of the remaining bindings, not a claim that every such malformed execution completes or yields a key-recovery attack.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, experiment line 7 and Decaps^⊥",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary receives the variable populated with the second, secret output."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, Decaps^⊥ line 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The oracle uses the variable populated with the first, public output."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The correctness quantifier has the identical problem: its subsequent Encaps(pk) and Decaps(sk,c) consume the reversed outputs. Consequently the literal condition is not the declared honest encapsulation/decapsulation correctness test.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000104–L000104",
+          "start_line": 104,
+          "end_line": 104,
+          "explanation": "The same reversed binding appears in the displayed correctness definition.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Changing the binding in both places to (pk,sk)←KeyGen() restores Encaps(P), public input P for the adversary, and Decaps(S,c). Figure 8 already follows this public-first convention with (epk_A,esk_A)←KeyGen(). This is an order correction, not a change to the quantum capability model or an added hardness assumption.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 17, Figure 8, initial key-generation and encapsulation steps",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The compiler uses public-first order, consistent with Section 2's prose rather than Figure 2's binding."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The defect is incorrect variable usage in the algorithms defining correctness and the security experiment, classified as 4c. Since the paper uses this experiment to define its IND-CCA advantages, the tuple convention must be made consistent before those advantages denote the intended KEM security game.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000121–L000121",
+          "start_line": 121,
+          "end_line": 121,
+          "explanation": "The paper explicitly uses this experiment to define the two-stage IND-CCA advantage.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The declared producer contract and its consumers disagree on tuple order. Literal substitution either makes the initial encapsulation call invalid or, if execution continues, gives the experiment the wrong public/secret-key roles. The printed game therefore does not faithfully implement its stated IND-CCA definition.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000102–L000102",
+      "start_line": 102,
+      "end_line": 102,
+      "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000104–L000104",
+      "start_line": 104,
+      "end_line": 104,
+      "explanation": "The same reversed binding appears in the displayed correctness definition.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "Page 17, Figure 8, initial key-generation and encapsulation steps",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The compiler uses public-first order, consistent with Section 2's prose rather than Figure 2's binding."
+    }
+  ],
+  "impact": "The formal correctness test and the security experiment are inconsistent with the paper's KEM interface. Generic theorem statements using that experiment require the straightforward order correction before they can be interpreted as the intended public-key security guarantees.",
+  "limitations": [
+    "The surrounding prose makes the intended public/secret roles clear, and the error is locally repairable.",
+    "The finding does not establish an attack on the conventional correctly ordered IND-CCA game.",
+    "No meaningful security conclusion is inferred from an undefined encapsulation call on a secret key."
+  ],
+  "conclusion": "Use the defined (pk,sk) output order consistently in Section 2's correctness quantifier and Figure 2."
+}

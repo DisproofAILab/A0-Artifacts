@@ -1,0 +1,279 @@
+{
+  "issue_id": "A0-002",
+  "title": "RQC's public-key tuple is reversed between key generation and encryption",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RQC PKE correctness",
+  "affected_claim_or_component": "Figure 3 RQC.KGen and RQC.Enc; Section 5.1 correctness argument",
+  "issue_core_idea": "KGen returns (h,s), but Enc reads its input as (s,h); literal positional execution introduces a uniform ring term into the decoder input instead of the claimed low-rank error.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper requires overwhelming-probability PKE correctness and uses a deterministic Gabidulin decoder. Correctness must therefore be checked by feeding KGen's actual output into Enc and then Dec.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000923-L000923",
+          "start_line": 923,
+          "end_line": 923,
+          "explanation": "Definition A.9 requires decryption correctness for generated keys and encrypted messages.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000606-L000612",
+          "start_line": 606,
+          "end_line": 612,
+          "explanation": "Section 5.1 uses a fixed Gabidulin decoder and claims the residual is mG + x*r2 + e - r1*y.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Distinguish key-generation values by H and S=X+H*Y. Figure 3 returns pk=(H,S). Its encryption algorithm instead declares pk=(s,h), so positional argument passing assigns local s=H and local h=S.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 3 emits the public key in this order, but its encryption input is printed as pk = (s, h)."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "Figure 3, first two algorithm bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure confirms that the reversal is not an OCR error."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "With these local roles, the printed encryption equations produce u=r1+S*r2 and v=mG+H*r2+e. These are not the intended u=r1+H*r2 and v=mG+S*r2+e.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "RQCEnc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations use the local tuple roles; decryption subsequently computes v - u*y."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute S=X+H*Y into the printed decryption input: z=v-u*Y=mG+H*(1-Y^2)*r2-X*Y*r2-r1*Y+e. The claimed cancellation to mG+X*r2-r1*Y+e therefore does not occur.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "RQCEnc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations use the local tuple roles; decryption subsequently computes v - u*y."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000606-L000612",
+          "start_line": 606,
+          "end_line": 612,
+          "explanation": "Section 5.1 uses a fixed Gabidulin decoder and claims the residual is mG + x*r2 + e - r1*y.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For the supplied RQC parameters, Y has rank 4 or 5 and r2 is nonzero. Appendix E's distinct-prime/irreducible-polynomial conditions make the ring a field. Hence Y cannot equal either root of Y^2=1, since those are constant elements of rank at most one; consequently A=(1-Y^2)*r2 is a nonzero unit.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001334-L001334",
+          "start_line": 1334,
+          "end_line": 1334,
+          "explanation": "Appendix E states that distinct prime m,n and irreducible P make every nonzero ring multiplication invertible.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=29",
+          "location_type": "artifact_local",
+          "location": "Table 3, Our RQC rows",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The supplied rows have (m,n,k)=(83,79,7),(127,113,3),(139,137,3), with y ranks 4,5,5 and positive r2 ranks."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Condition on X,Y,r1,r2,e. H remains uniform, and multiplication by the unit A is bijective. Thus z is uniform over the ring independently of the message. For a uniform message from the q^(mk)-element message space, any decoder receiving only z and the fixed code can recover it with probability at most q^(-mk). This is a large correctness failure, not an isolated bad random choice.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 3 emits the public key in this order, but its encryption input is printed as pk = (s, h)."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "RQCEnc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations use the local tuple roles; decryption subsequently computes v - u*y."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001334-L001334",
+          "start_line": 1334,
+          "end_line": 1334,
+          "explanation": "Appendix E states that distinct prime m,n and irreducible P make every nonzero ring multiplication invertible.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=29",
+          "location_type": "artifact_local",
+          "location": "Table 3, Our RQC rows",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The supplied rows have (m,n,k)=(83,79,7),(127,113,3),(139,137,3), with y ranks 4,5,5 and positive r2 ranks."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Repair Enc's tuple declaration to pk=(h,s). Then u=r1+H*r2 and v=mG+S*r2+e, and z=mG+X*r2-r1*Y+e. The intended rank budgets in Table 3 are 36,55,67, matching the decoding radii 36,55,67.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000606-L000612",
+          "start_line": 606,
+          "end_line": 612,
+          "explanation": "Section 5.1 uses a fixed Gabidulin decoder and claims the residual is mG + x*r2 + e - r1*y.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=29",
+          "location_type": "artifact_local",
+          "location": "Table 3, Our RQC rows",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The supplied rows have (m,n,k)=(83,79,7),(127,113,3),(139,137,3), with y ranks 4,5,5 and positive r2 ranks."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The error is incorrect use of the tuple's variables. If the tuple is instead informally read as unordered named fields, that amounts to the same natural repair; the printed positional specification is the affected construction. Failed correctness does not, by itself, prove a confidentiality attack against the repaired scheme.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 3 emits the public key in this order, but its encryption input is printed as pk = (s, h)."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000923-L000923",
+          "start_line": 923,
+          "end_line": 923,
+          "explanation": "Definition A.9 requires decryption correctness for generated keys and encrypted messages.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed correctness equation does not follow from the displayed producer/consumer interface. Literal execution destroys the bounded-error decoder input on the actual parameter family.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Figure 3 emits the public key in this order, but its encryption input is printed as pk = (s, h)."
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+      "location_type": "artifact_local",
+      "location": "RQCEnc and RQC.Dec",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These equations use the local tuple roles; decryption subsequently computes v - u*y."
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000606-L000612",
+      "start_line": 606,
+      "end_line": 612,
+      "explanation": "Section 5.1 uses a fixed Gabidulin decoder and claims the residual is mG + x*r2 + e - r1*y.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001334-L001334",
+      "start_line": 1334,
+      "end_line": 1334,
+      "explanation": "Appendix E states that distinct prime m,n and irreducible P make every nonzero ring multiplication invertible.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=29",
+      "location_type": "artifact_local",
+      "location": "Table 3, Our RQC rows",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The supplied rows have (m,n,k)=(83,79,7),(127,113,3),(139,137,3), with y ranks 4,5,5 and positive r2 ranks."
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000923-L000923",
+      "start_line": 923,
+      "end_line": 923,
+      "explanation": "Definition A.9 requires decryption correctness for generated keys and encrypted messages.",
+      "pdf_page": 38,
+      "pdf_end_page": 38
+    }
+  ],
+  "impact": "An implementation following the ordered tuple literally would not have the claimed decryption correctness. The paper's low-rank residual argument applies only after the tuple order is corrected.",
+  "limitations": [
+    "The intended named-variable equations make the repair clear; this is a defect in the printed ordered specification.",
+    "No confidentiality break is claimed for the correctly ordered construction."
+  ],
+  "conclusion": "Make the public-key order consistent before applying the RQC correctness analysis."
+}

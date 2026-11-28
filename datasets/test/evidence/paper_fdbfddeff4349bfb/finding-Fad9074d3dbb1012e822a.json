@@ -1,0 +1,144 @@
+{
+  "issue_id": "A0-007",
+  "title": "The claimed all-parameter BCC safety theorem fails for ML-DSA-44 hint correction",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "BCC Safety Theorem and all-parameter verification compatibility",
+  "affected_claim_or_component": "Appendix E's extension of Theorem 2(iii), and its use by the TEE signing correctness argument",
+  "issue_core_idea": "The one-bit hint proof needs |c*t0|<gamma2, but ML-DSA-44 allows 39*4096=159744>gamma2=95232, and a legal bounded instance makes UseHint correct in the wrong direction.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 2(iii) constructs h by comparing HighBits(r) to w1 and claims UseHint(h,r)=w1. Its proof explicitly uses tau*2^{d-1}=200704<gamma2 for ML-DSA-65. Appendix E states that the same theorem and proof hold for all parameter sets with beta substituted.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Theorem 2(iii) proof",
+          "start_line": 398,
+          "end_line": 403,
+          "quote": "at most one boundary is crossed",
+          "explanation": "The proof uses a parameter-specific shift bound to justify the hint's direction."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Appendix E, Security levels",
+          "start_line": 2178,
+          "end_line": 2178,
+          "quote": "hold for all parameter sets",
+          "explanation": "The paper extends that proof without adding its needed shift hypothesis."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Table 17 gives ML-DSA-44 tau=39, eta=2, beta=78 and gamma2=95232. With the paper's d=13, t0 coefficients may have magnitude 4096, so the permitted product bound is 159744, larger than gamma2. The ML-DSA-65 argument therefore does not transfer by changing beta alone.",
+      "evidence": [
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v2",
+          "location_type": "pdf_page",
+          "location": "page 64, Table 17; page 8, d parameter",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table supplies the smaller rounding threshold and challenge weight; the paper sets d=13."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use n=256 and c=1+X+...+X^38, a permitted weight-39 challenge. Set s2=0, t0=4096*c and w=95153*X^38 in one output polynomial, with other outputs zero. Every coefficient of t0 meets its bound, and BCC holds because 95153<95232-78=95154. This is algebraically consistent with s1=e1, y=e2, and the first two columns of A equal to t0 and w: t=A*s1=t0, t1=0, z=y+c*s1 has norm 1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Safety theorem hypotheses and public-key identity",
+          "start_line": 352,
+          "end_line": 358,
+          "quote": "any challenge",
+          "explanation": "The theorem's algebraic domain permits the specified challenge and bounded key material."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Key-generation identity",
+          "start_line": 170,
+          "end_line": 182,
+          "quote": "Key identity",
+          "explanation": "The specified matrix columns realize t=t0 and r=w+c*t0 while keeping the response small."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "At coefficient 38, (c*t0)_38=39*4096=159744. Thus r_38=95153+159744=254897. With alpha=190464, its HighBits is 1 and LowBits is 64433>0. The target HighBits(w_38) is 0, so h_38=1, but the paper's UseHint rule adds 1 and returns 2, not 0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Public hint and UseHint sign rule",
+          "start_line": 398,
+          "end_line": 403,
+          "quote": "UseHint adds 1",
+          "explanation": "Substituting the positive residual into the printed correction rule gives the wrong target."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The complete convolution c*t0 has triangular coefficient multiplicities. Exactly 31 coefficients receive a nonzero comparison hint, and only the highlighted coordinate gives a wrong reconstructed stripe. Hence the counterexample passes even the main text's stricter hint limit 55 and the response norm guard. The verifier's commitment differs from the hashed commitment, except for a random-oracle collision.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Protocol 7 hint guard and omitted final verification",
+          "start_line": 717,
+          "end_line": 729,
+          "quote": "omits a final",
+          "explanation": "The TEE path relies on the asserted hint theorem after checking response norm and hint weight; it does not detect this wrong correction."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A repair must restrict the actual shift or change/reject the hint computation when its implied direction does not recover w1. Simply substituting beta leaves the failed coordinate unchanged. The valid no-boundary-crossing argument for c*s2 is not itself refuted by this example; it is the additional c*t0 hint correction that fails.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Theorem 2 parts (i)-(iii)",
+          "start_line": 352,
+          "end_line": 358,
+          "quote": "No boundary crossing",
+          "explanation": "The theorem has distinct c*s2 and hint obligations; the counterexample targets the latter."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The explicit norm-admissible instance violates UseHint(h,r)=w1 while satisfying BCC and the response/hint guards. Appendix E's universal transfer of the safety theorem is therefore false as an algebraic correctness statement.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "page 64, Appendix E; page 15, proof of Theorem 2(iii)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source confirms the broad extension and the narrower numerical premise on which its proof depends."
+    }
+  ],
+  "impact": "The stated justification for ML-DSA-44 verification compatibility is invalid; the TEE algorithm can output a signature whose comparison hint does not restore the committed high bits on the theorem's algebraic domain.",
+  "limitations": [
+    "This is a theorem-level algebraic counterexample. No seed whose ExpandA output equals the displayed matrix was exhibited, and no typical-key failure rate is claimed.",
+    "The challenge and special bounded key/nonce values are within the theorem's stated domain; the audit does not claim they occur with non-negligible probability under every concrete sampler.",
+    "The main ML-DSA-65 numerical premise remains valid, as does the analogous tau*4096<gamma2 premise for ML-DSA-87.",
+    "The supplied table does not repeat d for each variant; the substitution uses the paper's unchanged d=13 convention underlying its claimed extension."
+  ],
+  "conclusion": "Changing beta alone does not extend the public-hint safety proof to ML-DSA-44."
+}

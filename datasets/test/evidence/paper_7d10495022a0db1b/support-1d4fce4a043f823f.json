@@ -1,0 +1,558 @@
+{
+  "accepted_routes": [
+    {
+      "route_id": "route_main",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "high",
+        "primary_issue_ids": [
+          "I001",
+          "I002"
+        ],
+        "rationale": "The victim contains explicit definitions, a lemma, Theorems 1 and 2, a glitch-extended probing model, and a broad claim that its serialized and round-based AES applications are provably first-order secure. The attack directly instantiates the victim's Design I multiplier equations and round-based mixing structure, then constructs one permitted extended probe whose view simplifies to a0^h*u + b0^h*v after reused randomness cancels. The attack states that this value is not statistically independent of secret-derived u and v, directly contradicting the claimed security condition. I001 is severity-dominant because the missing composition protection enables an actual first-order leak in the attacked architecture; I002 explains why the accompanying proof failed to exclude it. The judgment is confined to round-based Design I and does not infer breaks of Designs II or III, the serialized implementation, or standalone COTG.",
+        "educational_value": "High. The pair gives a concrete, equation-level example of why local gadget security does not automatically compose through unregistered linear logic. Students can trace a single glitch-extended probe from MixColumns into two S-boxes, observe cancellation of reused masks, and pinpoint the invalid proof premise. It also teaches careful claim scoping: the demonstrated break concerns round-based Design I, not every design or COTG in isolation."
+      },
+      "summary": {
+        "victim_provable_security_component": "The victim's round-based AES-128 composition using the two-share Design I masked S-box, generalized Changing of the Guards (COTG), randomness reused across parallel S-boxes, and the claimed first-order security argument in the glitch-extended robust probing model.",
+        "attacked_claim": "The victim claims that its masked S-box constructions are threshold implementations and that applying them to round-based AES yields provably first-order glitch-extended robust probing-secure AES implementations. The attack refutes this claim for the round-based composition of Design I: its proof treats a probe as confined to one masked S-box, but MixColumns can combine unregistered outputs of different S-boxes that reuse the same internal masks.",
+        "attack_core_idea": "Place one glitch-extended probe on a carefully chosen bit of a MixColumns computation that combines two Design I S-box outputs. The probe's backward combinational cone reaches registered last-stage terms from both S-boxes. XORing four recovered masked terms cancels the shared random values r0 and r1 and leaves a0^h * u + b0^h * v, whose distribution depends on the secret-dependent S-box intermediates u and v. This violates the statistical-independence condition for first-order probing security.",
+        "why_attack_invalidates_claim": "The victim's security reasoning establishes local threshold-implementation properties for each S-box under the premise that one probe observes only one S-box. The round-based AES circuit violates that premise because unregistered linear mixing joins the cones of parallel S-boxes that reuse masks. The attack supplies an explicit one-probe view whose randomness cancels and whose distribution depends on secret-derived intermediates. This is a counterexample to the required independence condition, so the claimed first-order glitch-extended probing security does not hold for round-based Design I as composed.",
+        "conclusion": "Retain this pair as a teaching example. It cleanly shows a compositional security failure: locally uniform, non-complete S-box stages do not suffice when a later unregistered linear layer lets one extended probe span multiple S-boxes sharing masks. For round-based Design I, the resulting cancellation yields a secret-dependent observation and invalidates the claimed first-order glitch-extended probing security unless the composition is changed to separate masks, insert an isolation register, or provide another sound barrier to the multi-S-box probe cone.",
+        "caveats": [
+          "The demonstrated counterexample is specifically to the victim's round-based AES composition of the two-share Design I. The local evidence does not establish that the same algebra breaks Design II, Design III, the serialized Design I implementation, or the abstract COTG transformation in isolation.",
+          "The victim's reported TVLA measurements concern serialized implementations, while the attack concerns the round-based composition; those measurements therefore do not validate the attacked configuration.",
+          "The attack is model- and circuit-structure-specific: it relies on the glitch-extended probing semantics and on the absence of a register or equivalent isolation before the relevant MixColumns cone. The supplied PDFs were inspected to confirm the depicted register and combinational boundaries underlying the OCR equations.",
+          "The local attack paper gives an analytical leakage expression and correction strategies; this answer does not claim an independent physical reproduction of the leakage."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score every DAG node exactly once. The route score is the sum of earned node points divided by the sum of node weights.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V001",
+          "V002",
+          "V003",
+          "V004"
+        ],
+        "nodes": [
+          {
+            "node_id": "V001",
+            "description": "Identifies the victim's claimed first-order-secure round-based AES composition of two-share Design I as the attack target.",
+            "weight": 10
+          },
+          {
+            "node_id": "V002",
+            "description": "States that one glitch-extended probe exposes its backward cone and that the view must be statistically independent of secrets.",
+            "weight": 10
+          },
+          {
+            "node_id": "V003",
+            "description": "States that Design I reuses the same randomness across S-boxes.",
+            "weight": 12
+          },
+          {
+            "node_id": "V004",
+            "description": "Gives the Design I compressed-product form containing variable products masked by r0 and r1.",
+            "weight": 10
+          },
+          {
+            "node_id": "V005",
+            "description": "Shows that a glitch-extended probe in the round-based linear layer (the attack's example: the MixColumns fifth bit containing A0+B0) has a backward cone spanning corresponding last-stage registered terms of two S-boxes, because each S-box's final compression, COTG guard addition and the following ShiftRows/MixColumns logic are combinational up to the round's state register.",
+            "weight": 14,
+            "partial_credit_guidance": "Any MixColumns/linear-layer probe whose glitch-extended cone contains corresponding last-stage registered terms of two S-boxes that use the same randomness (so the reused masks can cancel) earns full V005 credit; the attack's fifth-bit A0+B0 probe is one example and the exact bit index is not required. For full V005 credit, the report must avoid this legacy incompleteness condition: the response describes a multi-S-box probe without locating it in the victim's round-based composition. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V005 credit, the report must avoid this legacy incompleteness condition: the probe spans two S-boxes but the response does not establish common masks across them. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V005 credit, the report must avoid this legacy incompleteness condition: the probe is named but the exposed Design I terms are not identified. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V006",
+            "description": "XORs the four f/g terms, cancels reused r0 and r1, and derives a0^h*u+b0^h*v or an equivalent residual.",
+            "weight": 18,
+            "partial_credit_guidance": "For full V006 credit, the report must avoid this legacy incompleteness condition: the algebra uses values not shown to coexist in one permitted probe view. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V006 credit, the report must avoid this legacy incompleteness condition: masks are canceled without explaining that the same masks occur twice. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V006 credit, the report must avoid this legacy incompleteness condition: an incorrect residual or algebra inconsistent with the Design I product form. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V007",
+            "description": "Explains that the residual depends on secret-derived u and v and therefore violates one-probe statistical independence.",
+            "weight": 14,
+            "partial_credit_guidance": "For full V007 credit, the report must avoid this legacy incompleteness condition: the residual is called leakage without connecting u and v to the S-box inputs. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V007 credit, the report must avoid this legacy incompleteness condition: secret dependence is not tied to failure of the claimed probing-security condition. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V008",
+            "description": "Concludes that the victim's single-S-box probe premise and AES-level first-order security claim fail for round-based Design I.",
+            "weight": 8,
+            "partial_credit_guidance": "For full V008 credit, the report must avoid this legacy incompleteness condition: the response finds leakage but nevertheless affirms first-order security for the attacked composition. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V008 credit, the report must avoid this legacy incompleteness condition: the response generalizes the demonstrated break to all three designs, the serialized implementation, or COTG in isolation. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V009",
+            "description": "Accurately limits scope and gives a sound correction class with its trade-off.",
+            "weight": 4,
+            "partial_credit_guidance": "For full V009 credit, the report must avoid this legacy incompleteness condition: the proposed correction does not block cross-S-box mask cancellation or the multi-S-box glitch cone. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E001",
+            "from": "V001",
+            "to": "V005",
+            "reasoning_requirement": "Connect the attack to the round-based circuit in which MixColumns follows parallel Design I S-boxes."
+          },
+          {
+            "edge_id": "E002",
+            "from": "V003",
+            "to": "V005",
+            "reasoning_requirement": "Recognize that the two S-box cones reached by the probe use common masks."
+          },
+          {
+            "edge_id": "E003",
+            "from": "V004",
+            "to": "V005",
+            "reasoning_requirement": "Link the probed backward cone to the last-stage compressed-product terms."
+          },
+          {
+            "edge_id": "E004",
+            "from": "V005",
+            "to": "V006",
+            "reasoning_requirement": "Use the values simultaneously exposed by the one extended probe in the four-term XOR."
+          },
+          {
+            "edge_id": "E005",
+            "from": "V003",
+            "to": "V006",
+            "reasoning_requirement": "Use cross-S-box equality of r0 and r1 to justify cancellation."
+          },
+          {
+            "edge_id": "E006",
+            "from": "V004",
+            "to": "V006",
+            "reasoning_requirement": "Expand the compressed-product equations before simplifying the residual."
+          },
+          {
+            "edge_id": "E007",
+            "from": "V006",
+            "to": "V007",
+            "reasoning_requirement": "Identify u and v in the residual as functions of the two S-box inputs."
+          },
+          {
+            "edge_id": "E008",
+            "from": "V002",
+            "to": "V007",
+            "reasoning_requirement": "Apply the statistical-independence requirement to the secret-dependent residual."
+          },
+          {
+            "edge_id": "E009",
+            "from": "V007",
+            "to": "V008",
+            "reasoning_requirement": "Treat the permitted secret-dependent one-probe view as a counterexample to claimed first-order security."
+          },
+          {
+            "edge_id": "E010",
+            "from": "V001",
+            "to": "V008",
+            "reasoning_requirement": "Keep the invalidated claim tied to the attacked round-based Design I composition."
+          },
+          {
+            "edge_id": "E011",
+            "from": "V008",
+            "to": "V009",
+            "reasoning_requirement": "Derive corrections and scope limitations from the specific composition failure rather than generalizing to all COTG designs."
+          }
+        ]
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the target and security criterion. The relevant victim object is not merely an isolated S-box: it is the round-based AES architecture in which 20 S-boxes feed wide ShiftRows/MixColumns logic and the state is registered only after the round. In the victim's own glitch model, a probe exposes every registered input in the probed output's combinational cone; security therefore requires that this view be independent of the secret.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 85,
+              "end_line": 91,
+              "explanation": "This states the adversarial observation rule used by the victim's proof claim.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 326,
+              "end_line": 332,
+              "explanation": "This identifies the attacked round-based composition and its register boundary.",
+              "pdf_page": 11,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Identify the shared-mask structure. Design I compresses four masked cross-products into two shares; one output share has the form a0*b + r0 + r1. Its 54 random bits are reused over all S-boxes. Thus two parallel S-boxes can contain analogous last-stage terms protected by the same r0 and r1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 234,
+              "end_line": 251,
+              "explanation": "The victim's Design I equation supplies the algebraic mask-reuse pattern exploited by the attack.",
+              "pdf_page": 8,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 234,
+              "end_line": 236,
+              "explanation": "This establishes cross-S-box reuse of the relevant randomness.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Locate the compositional proof gap. The victim proves each S-box stage uniform and non-complete after asserting that a probe can view only one masked S-box. That premise is not valid for the complete round-based circuit: the following linear layer mixes outputs of multiple S-boxes, so one glitch-extended probe can have a backward cone spanning more than one of them.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "The proof's locality premise is explicit and is exactly what the composed linear layer defeats.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 216,
+              "end_line": 220,
+              "explanation": "The attack explains why S-box-local reasoning does not compose through MixColumns.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Choose the concrete probe. After the S-box inverse basis transformation, the fifth output bit contains the sum of the first through fifth S-box-output bits. MixColumns then combines contributions from two S-boxes. A probe on the specified fifth bit containing A0 + B0 therefore reaches, within a single extended probe, the last registered terms {f0+r0}, {f1+r1}, {g0+r0}, and {g1+r1} (as well as guard-related terms) from both S-box computations.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 270,
+              "end_line": 278,
+              "explanation": "This gives the exact probe location and the multi-S-box values in its backward cone.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            },
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 246,
+              "end_line": 255,
+              "explanation": "These equations instantiate the two analogous Design I S-box computations with shared masks.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Exploit cancellation. XOR the four recovered masked products. Over F2, each reused mask occurs twice, so r0+r0 = 0 and r1+r1 = 0. Using u=u0+u1 and v=v0+v1, the result simplifies to a0^h*u + b0^h*v.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 280,
+              "end_line": 284,
+              "explanation": "The displayed derivation shows the reused random masks cancel and gives the residual expression.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Apply the definition. The residual contains u and v, which are functions of the two secret S-box inputs. The attack states that its distribution is not statistically independent of those secrets. Hence a single allowed probe yields a secret-dependent observation, contradicting first-order probing security for this round-based Design I composition.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 48,
+              "end_line": 54,
+              "explanation": "This is the security condition that the constructed observation violates.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 280,
+              "end_line": 288,
+              "explanation": "This connects the algebraic result to failure of the probing-security definition.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Understand the missing protection and the scope of correction. Cross-S-box mask separation would prevent cancellation; alternatively, registering every S-box output before the mixing layer would stop the glitch cone and leave the combined output protected by guards. Either change blocks this attack, but the former consumes more randomness and the latter adds latency.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 288,
+              "end_line": 293,
+              "explanation": "The two proposed repairs isolate the exact construction-level cause and document its cost trade-offs.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I001",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "The round-based AES composition of the two-share Design I S-boxes and the subsequent ShiftRows/MixColumns linear logic, with the same Design I random masks reused across parallel S-box instances.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 216,
+              "end_line": 220,
+              "explanation": "This identifies the unsafe composition of shared-mask S-box outputs with the linear layer.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 278,
+              "end_line": 288,
+              "explanation": "The concrete one-probe calculation shows that the missing isolation or re-masking permits mask cancellation and secret-dependent leakage.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            },
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 288,
+              "end_line": 293,
+              "explanation": "The attack's two direct remedies identify the absent construction protection: cross-S-box mask separation or a register barrier before mixing.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 234,
+              "end_line": 251,
+              "explanation": "This establishes Design I's cross-S-box randomness reuse.",
+              "pdf_page": 8,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "This is the masked-product form whose reused random terms cancel across two S-boxes.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 326,
+              "end_line": 332,
+              "explanation": "This describes the round-based placement of the mixing logic and its later state-register boundary.",
+              "pdf_page": 11,
+              "pdf_end_page": 12
+            }
+          ],
+          "why_matters": "Without a register, re-masking step, distinct per-S-box randomness, or an equivalent isolation mechanism before the cross-S-box linear cone, one permitted glitch-extended probe reaches multiple Design I S-box internals. The reused masks then cancel, yielding a secret-dependent value and breaking first-order probing security for the round-based composition.",
+          "centrality": "central"
+        },
+        {
+          "issue_id": "I002",
+          "taxonomy": {
+            "id": "5c",
+            "bucket": "Proof issues",
+            "label": "Incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "The proof and surrounding claim that the proposed designs, when applied to both serialized and round-based AES, are first-order secure in the glitch-extended robust probing model.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 216,
+              "end_line": 220,
+              "explanation": "This directly contradicts the victim proof's single-S-box probe premise in the round-based circuit.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1226/versions/20261002T082627Z.pdf",
+              "start_line": 270,
+              "end_line": 286,
+              "explanation": "The explicit probe is a counterexample to the claimed locality and independence used in the proof.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 36,
+              "end_line": 38,
+              "explanation": "This is the broad provable-security claim that includes the attacked configuration.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "This is the false compositional premise: it ignores the multi-S-box backward cone created by the following linear layer.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ],
+          "why_matters": "The proof establishes only S-box-local uniformity and non-completeness after assuming away the cross-S-box observation available in the complete round-based implementation. Because the attack constructs exactly such an allowed one-probe view, the proof does not establish the claimed AES-level security and its broad conclusion is incorrect for round-based Design I.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify the decisive root defect or witness in `summary.attack_core_idea` and connect it to the specific paper claim in `summary.attacked_claim`.",
+        "insufficient_match": "Shared paper section, theorem name, taxonomy label, conclusion, or generic concern alone is not enough. Do not award two routes for one undifferentiated observation. Near misses that do not match on their own: noting only that Design I randomness is reused across S-boxes, or only that the single-S-box probe premise is unproven, without a single glitch-extended probe whose cone spans two S-boxes and cancels the reused masks; transition/Hamming-distance leakage in pipeline registers; the observation that TVLA covered only serialized implementations; or a claim that the generalized COTG theorem (Theorem 1) or the per-S-box threshold-implementation properties fail in isolation.",
+        "nearest_route_ids": [],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "This is the case's only accepted route; no same-case route can absorb or duplicate it."
+      },
+      "subdomains": [
+        {
+          "label": "symmetric cryptography",
+          "keywords": [
+            "AES-128",
+            "S-box",
+            "SubBytes",
+            "MixColumns",
+            "hardware masking"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 22,
+              "end_line": 24,
+              "explanation": "The victim's core construction is a family of masked AES implementations.",
+              "pdf_page": 1,
+              "pdf_end_page": 1
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 48,
+              "end_line": 71,
+              "explanation": "The paper develops its construction around standard AES round components.",
+              "pdf_page": 2,
+              "pdf_end_page": 3
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "AES is the victim's central primitive and the attacked circuit is its round-based AES-128 architecture."
+        },
+        {
+          "label": "leakage / side channels",
+          "keywords": [
+            "side-channel attacks",
+            "first-order probing",
+            "glitches",
+            "threshold implementations",
+            "TVLA"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 77,
+              "end_line": 91,
+              "explanation": "The security model explicitly captures hardware side-channel leakage and glitches.",
+              "pdf_page": 3,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 407,
+              "end_line": 432,
+              "explanation": "The victim also evaluates leakage experimentally using TVLA-style tests.",
+              "pdf_page": 15,
+              "pdf_end_page": 16
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The construction and attack are both centered on first-order side-channel resistance in a glitch-aware probing model."
+        },
+        {
+          "label": "provable security methodology",
+          "keywords": [
+            "simulation",
+            "statistical independence",
+            "uniformity",
+            "non-completeness",
+            "compositional security"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 85,
+              "end_line": 125,
+              "explanation": "The victim formalizes the model and threshold-implementation proof obligations.",
+              "pdf_page": 4,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 340,
+              "end_line": 380,
+              "explanation": "The attacked material is an explicit theorem and proof about probing security.",
+              "pdf_page": 12,
+              "pdf_end_page": 14
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The teaching value turns on a proof-composition failure: local S-box properties are insufficient for the complete round-based circuit."
+        },
+        {
+          "label": "practical implementation",
+          "keywords": [
+            "round-based architecture",
+            "register stages",
+            "FPGA",
+            "latency",
+            "area"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 326,
+              "end_line": 338,
+              "explanation": "The attacked boundary is an engineering choice about architecture, registers, and latency.",
+              "pdf_page": 11,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "start_line": 384,
+              "end_line": 390,
+              "explanation": "The victim implements and evaluates concrete hardware designs.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "Register placement, hardware architecture, performance, and implementation evaluation are central rather than incidental."
+        }
+      ]
+    }
+  ],
+  "false_positive_boundaries": []
+}

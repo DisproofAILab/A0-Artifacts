@@ -1,0 +1,142 @@
+{
+  "issue_id": "A0-002",
+  "title": "ExtPuf's forced-query argument does not cover malicious fuzzy-extractor helper strings",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ExtPuf extraction argument and Theorem 2",
+  "affected_claim_or_component": "Section 4's assertion that an accepting decommitment forces an opening-dependent PUF query during commitment; Figure 2's ComResp verification",
+  "issue_core_idea": "The receiver verifies a reproduced key using a helper string chosen by the committer. Honest-generation fuzzy-extractor secrecy does not make that reproduced key unpredictable for arbitrary malicious helpers, so acceptance need not force any query to the receiver's PUF.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the extraction mechanism being claimed. Section 4 reasons that the committer cannot predict the receiver PUF's response, and that binding ComResp before decommitment therefore forces the opening-dependent PUF query to occur during commitment. The extractor is supposed to recover the opening from that observed query.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000230-L000232, Section 4 extraction explanation",
+          "start_line": 230,
+          "end_line": 232,
+          "explanation": "This is the necessary-query claim under examination.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Separate the two available guarantees. Definition 4 concerns entropy of the raw PUF response. The fuzzy-extractor discussion concerns the key and public helper produced together by FuzGen, with FuzRep reproducing that generated key. Neither supplied guarantee states that FuzRep(raw_response,p) remains unpredictable when an adversary chooses p independently of FuzGen.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000133-L000141, Definition 4 and Fuzzy Extractors",
+          "start_line": 133,
+          "end_line": 141,
+          "explanation": "The stated reproduction and secrecy discussion is tied to a key/helper pair generated from the original measurement, not arbitrary adversarial helper data.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect the actual acceptance predicate. The committer commits to st_R concatenated with p_R. Later the receiver obtains both values from ComResp, queries its PUF, computes FuzRep1(response,p_R), and tests equality with st_R. There is no separate test that this helper was generated honestly, and the raw response itself is not the value bound by ComResp.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000284-L000295, Figure 2",
+          "start_line": 284,
+          "end_line": 295,
+          "explanation": "The displayed computation applies FuzRep1 to the receiver measurement and the opened helper, accepting solely on equality with the opened key.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Give an allowed fuzzy-extractor counterexample. Starting from any matching (Gen,Rep), define GenStar(w) to run Gen(w)=(st,p) and output (st,1||p). Define RepStar(w,1||p)=Rep(w,p), but RepStar(w,0||p)=0^ell1 for every w and p. Both algorithms remain efficient. Honest correctness is unchanged, and the honest joint key/helper distribution only gains a constant public bit, so its secrecy and parameters m1,ell1,t1,epsilon1 are unchanged. The stated requirements impose no behavior on the unused prefix-0 branch.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000141 and L000275, fuzzy-extractor requirements",
+          "start_line": 141,
+          "end_line": 141,
+          "explanation": "The paper requires ordinary matching fuzzy-extractor guarantees. Adding a constant helper prefix preserves exactly those honest-generation guarantees; Figure 2 adds no adversarial-helper condition.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Use that counterexample in the specified protocol. A malicious committer makes an otherwise valid ComBit and commits in ComResp to st_R=0^ell1 and a helper p_R with prefix 0. It never queries P_R. During decommitment it opens both CPuf commitments honestly and returns the unchanged receiver PUF. Whatever response the receiver then measures, RepStar(response,p_R)=0^ell1, so Figure 2's equality test accepts. No PUF output was guessed and no commitment was equivocated.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000287-L000295, Figure 2 ComResp and decommitment",
+          "start_line": 287,
+          "end_line": 295,
+          "explanation": "ComResp binds the adversarial key/helper pair, while the final test accepts it for every receiver PUF response in the constructed branch.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check that the proposed ECC defense does not address this example. Encoding protects recovery from nearby challenge queries, but here the committer makes no receiver-PUF query at all. Therefore there is no query to decode and no observed encoded opening. The claimed implication from successful decommitment to prior query is false under the supplied building-block requirements.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000240-L000244, ECC explanation and Theorem 2",
+          "start_line": 240,
+          "end_line": 244,
+          "explanation": "The ECC discussion handles close queries, while Theorem 2 asserts extraction for the Figure 2 construction; it does not supply the missing adversarial-helper guarantee.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The supplied proof transfers unpredictability of a raw PUF response to a value reproduced using malicious helper data. The explicit GenStar/RepStar transformation satisfies the described fuzzy-extractor requirements while making an accepting transcript possible without the query from which the proposed extractor obtains the opening. Thus this argument does not establish Theorem 2 for the stated class of matching fuzzy extractors. Additional properties or a different extraction argument would be needed.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000232, necessary-query assertion",
+      "start_line": 232,
+      "end_line": 232,
+      "explanation": "The asserted consequence is observation of the opening during commitment, contradicted by the helper-prefix example.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=15",
+      "location_type": "artifact_local",
+      "location": "Figure 2, Decommitment Phase step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Visual inspection confirms that acceptance uses the committer-supplied helper and compares the reproduced key, without checking the raw response against a committed raw value."
+    }
+  ],
+  "impact": "The stated query-forcing justification for the PUF instantiation is insufficient. Theorem 2, and hence the use of ExtPuf as the compiler's extractable building block, is not established for every fuzzy extractor satisfying the supplied requirements.",
+  "limitations": [
+    "This is a counterexample to the general building-block inference. It does not assert that every specific fuzzy extractor has a constant-output helper.",
+    "The supplied paper defers formal fuzzy-extractor definitions and the proof of Theorem 2 to an unavailable full version; any additional restrictions there were not assumed.",
+    "The finding shows failure of the stated query-based extraction justification, not impossibility of every alternative extractor or a repaired PUF protocol."
+  ],
+  "conclusion": "Ordinary fuzzy-extractor secrecy does not justify forcing a receiver-PUF query when the committer chooses the helper string."
+}

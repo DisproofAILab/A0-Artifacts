@@ -1,0 +1,200 @@
+{
+  "issue_id": "A0-006",
+  "title": "The parallel aggregation fold adds processor 0 twice",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C6: Concrete LPZK split-and-aggregate construction",
+  "affected_claim_or_component": "Figure 14 aggregate and the correct-aggregation premise of Theorem 4.1",
+  "issue_core_idea": "The fold uses processor 0's output as its initial accumulator and then includes processor 0 again in the input list, producing an extra subtree and addition gate.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The generic theorem requires the aggregated parallel output to equal the sequential output. The LPZK instantiation claims to reconstruct the original circuit and commitment by adding the extracted output circuits together.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Theorem 4.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The generic equivalence theorem is conditional on correct aggregation of the original circuit's output."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Section 4.3, split-and-aggregate paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated goal is reconstruction of the original circuit and its commitment tree, using each extracted output circuit in the additive reconstruction."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Call aggregate on a state in which every core has finished, so its has_output guard succeeds. Such a state can be reached using stepP alone, independently of the broken stepS path. Figure 14 sets c_0 to processor 0's output and seeds foldl with (id,c_0).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid unfinished core is updated by fst(step st_i) and returns true; missing input, finished state or invalid ID returns false."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold starts with processor 0's output c_0, while reorganize enumerates processor IDs starting at 0, so processor 0 is added again."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same code constructs reorganize from iota_ 0 nprocesses, so the first fold element is again processor 0. For one processor with output z0 and initial gate identifier j, the fold returns AdditionZ(j,zero_fields,z0,z0), not the original z0.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold starts with processor 0's output c_0, while reorganize enumerates processor IDs starting at 0, so processor 0 is added again."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For two processors with outputs z0,z1, the first iteration yields Add_j(z0,z0), and the second yields Add_(j+1)(Add_j(z0,z0),z1). Single-use additive reconstruction would yield Add_j(z0,z1). The printed result duplicates processor 0 and introduces an extra constructor and gate identifier.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold starts with processor 0's output c_0, while reorganize enumerates processor IDs starting at 0, so processor 0 is added again."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Section 4.3, split-and-aggregate paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated goal is reconstruction of the original circuit and its commitment tree, using each extracted output circuit in the additive reconstruction."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "All clear circuit outputs evaluating to zero does not make these commitment trees equal: constructor structure and multiplicity are part of the message, and the verifier checks the message against its circuit. Therefore the claimed exact reconstruction and the generic correct-aggregation premise are not established by this fold.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Section 4.3, split-and-aggregate paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated goal is reconstruction of the original circuit and its commitment tree, using each extracted output circuit in the additive reconstruction."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, paragraph before Figure 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated role of valid_z is to check that the commitment corresponds to the circuit, not to verify the arithmetic residuals."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Theorem 4.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The generic equivalence theorem is conditional on correct aggregation of the original circuit's output."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Keep z0 as the initial accumulator but iterate only over processors 1 through nprocesses-1, with matching gate identifiers, to remove this duplication. This correction is separate from fixing stepS: the wrong result is obtained even after all cores finish asynchronously. The technical error is the fold's wrong input range, an invalid computation parameter rather than a new security assumption.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold starts with processor 0's output c_0, while reorganize enumerates processor IDs starting at 0, so processor 0 is added again."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid unfinished core is updated by fst(step st_i) and returns true; missing input, finished state or invalid ID returns false."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Theorem 4.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The generic equivalence theorem is conditional on correct aggregation of the original circuit's output."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The generic security theorem is conditional on exact aggregation. The concrete fold fails even the one-processor identity case, so it cannot instantiate that premise merely because the underlying clear outputs are zero.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 14, aggregate",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The fold starts with processor 0's output c_0, while reorganize enumerates processor IDs starting at 0, so processor 0 is added again."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Section 4.3, split-and-aggregate paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The stated goal is reconstruction of the original circuit and its commitment tree, using each extracted output circuit in the additive reconstruction."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 10, Theorem 4.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The generic equivalence theorem is conditional on correct aggregation of the original circuit's output."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 6, paragraph before Figure 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The stated role of valid_z is to check that the commitment corresponds to the circuit, not to verify the arithmetic residuals."
+    }
+  ],
+  "impact": "The returned commitment contains an extra occurrence of processor 0 and extra addition structure. The paper's exact-message preservation and circuit-reconstruction claims fail for the shown aggregator; using the generic theorem requires correcting and rechecking it.",
+  "limitations": [
+    "This establishes a printed aggregation/message-equivalence failure, not a forgery or a proof that every unavailable parallel implementation rejects.",
+    "The complete split_circuit and aggregate_circuit bodies are not supplied. The one-processor fold identity and duplicate occurrence are visible without assuming their internal implementation.",
+    "The code may be a transcription error. The issue is nevertheless present in the concrete function printed as the instantiation of the theorem."
+  ],
+  "conclusion": "Processor 0 must not occur both as the fold seed and as an element to be added; the current aggregation function does not satisfy its stated reconstruction contract."
+}

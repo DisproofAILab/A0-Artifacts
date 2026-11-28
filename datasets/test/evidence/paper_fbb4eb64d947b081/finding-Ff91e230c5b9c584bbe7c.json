@@ -1,0 +1,182 @@
+{
+  "issue_id": "A0-007",
+  "title": "Algorithm 6's row-19 mask excludes an allowed first-round difference",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round differential first-round key sieve",
+  "affected_claim_or_component": "Algorithm 6 call producing L_19; Fig. 3; Algorithm 3",
+  "issue_core_idea": "The row-19 call supplies **000* instead of the **00** pattern required by the depicted trail and subsequent SC consumer.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "First separate the literal dominating failure in A0-002: without correcting the plaintext/ciphertext argument, Algorithm 6 never enters its key loop. The present issue concerns the independently specified row-19 filter after that natural correction; it is not asserted as a reachable endpoint of the uncorrected algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000620-L000633",
+          "start_line": 620,
+          "end_line": 633,
+          "explanation": "The wrong last-key argument dominates this later call.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000369-L000369",
+          "start_line": 369,
+          "end_line": 369,
+          "explanation": "The surrounding prose supports the explicitly separated correction.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The actual Fig. 3 first-SB output pattern at row 19 has active coordinates 0,1,4,5, i.e. mask 110011=51 (**00**). SC carries its column-4 value into second-SB input row 15. Algorithm 6 instead passes **000*, mask 110001=49, forcing that additional coordinate to zero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15, Fig. 3, initial and final recovery states",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The row-19 grid has four retained coordinates; the subsequent SC row-15 consumer uses column 4."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000633-L000633",
+          "start_line": 633,
+          "end_line": 633,
+          "explanation": "The normative PDF page 26 confirms the narrower printed call.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A fully defined right-prefix witness is obtained under k_0=0 by taking the first S_3^0 state T to be zero except T[15]=5, and setting T'=T XOR d, with d[row]=16 for rows {1,2,3,4,5,7,11,14,15,18,19,21,29,30} and zero elsewhere. Invert the actual prefix: P=SB^{-1}(SC^{-1}(SB^{-1}(T))) and similarly P'. These plaintexts agree on all six fixed structure rows, and their row-19 values are 13 and 3.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15, Fig. 3, initial and final recovery states",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The specified nonzero rows and difference 16 are exactly the intended first-round output pattern."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000365-L000365",
+          "start_line": 365,
+          "end_line": 365,
+          "explanation": "The inverse-produced pair agrees in rows 13,25,26,27,28,29 and is in one permitted structure.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The bijective table makes both inversions explicit and gives the stated row-19 values."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For this local right-prefix input and the correct row key 0, S(13) XOR S(3)=1 XOR 3=2. Difference 2 belongs to mask 51 but not mask 49. The printed FIRSTSBOXSIEVE call therefore excludes a branch that satisfies the intended prefix condition.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "S(13)=1 and S(3)=3 establish the exact exclusion."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000353-L000359",
+          "start_line": 353,
+          "end_line": 359,
+          "explanation": "This is the sieve predicate to which the incorrect pattern is passed.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Replacing the omitted star restores that branch and all required compressed-coordinate slots. Table 4 already uses filtering probability 2^-2 for L_19, consistent with two forced-zero bits in **00**, not three in **000*. The discrepancy is one wrong mask argument, not a general failure to retain common S-box values.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Table 4, position 18, L_19",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The resource table assumes the wider intended mask."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15, Fig. 3, initial and final recovery states",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The corrected mask supplies the column-4 value required by the next S-box."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed filter does not implement the extended differential path used to derive the recovery procedure and its statistics; it can reject the correct key on allowed right-prefix branches.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000633-L000633",
+      "start_line": 633,
+      "end_line": 633,
+      "explanation": "This is the source-confirmed wrong mask argument.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 15, Fig. 3, initial and final recovery states",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The actual intended mask is **00**."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 30, Table 4, L_19 row",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The table and algorithm use different mask contracts."
+    }
+  ],
+  "impact": "After the earlier last-key argument is corrected, this additional sieve error remains and needs a separate one-character mask correction.",
+  "limitations": [
+    "The witness proves a local right-prefix filter mismatch, not that this chosen pair also realizes the entire extremely low-probability 5.5-round trail or reaches the full-cipher endpoint.",
+    "The literal uncorrected Algorithm 6 stops earlier as described in A0-002.",
+    "The narrow mask repair removes this defect; it is not evidence that the corrected attack is impossible."
+  ],
+  "conclusion": "The row-19 sieve must retain the extra active coordinate shown in Fig. 3."
+}

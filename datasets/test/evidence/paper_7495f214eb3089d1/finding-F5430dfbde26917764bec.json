@@ -1,0 +1,193 @@
+{
+  "issue_id": "A0-003",
+  "title": "Combined decapsulation does not propagate component rejection",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "XtM and dualPRF KEM decapsulation",
+  "affected_claim_or_component": "Figures 3 and 4 decapsulation procedures and their IND-CCA interface in Theorems 1 and 2; also the Figure 8 KEM consumer",
+  "issue_core_idea": "The combiner algorithms immediately split, XOR, or pass underlying decapsulation outputs to a PRF without checking for the explicitly permitted failure result bottom.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The common KEM interface permits Decaps(sk,c) to return either a key in K or the distinct failure symbol bottom. An underlying IND-CCA KEM can therefore have validly rejected ciphertexts even if all its honest encapsulations are correct.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The theorem's component interface includes a rejection output.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a concrete permitted component, prefix every honest ciphertext of an otherwise correct secure KEM by 0 and define Decaps on a prefix-1 ciphertext to return bottom. Honest correctness is unchanged, and a CCA challenger for the wrapper can simulate prefix-0 queries with the original oracle and prefix-1 queries locally. Thus a malformed prefix-1 component ciphertext need not violate the component security premise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The abstract KEM interface imposes no requirement that all ciphertext strings decapsulate to keys.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000145-L000156",
+          "start_line": 145,
+          "end_line": 156,
+          "explanation": "The CCA game permits nonchallenge queries whose component decapsulation rejects.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a combined ciphertext different from the challenge by replacing one component with a prefix-1 ciphertext; keep the other component well formed. Figure 2 allows this query because its exclusion is equality of the entire challenge ciphertext, not equality of either component.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000145-L000156",
+          "start_line": 145,
+          "end_line": 156,
+          "explanation": "The altered pair is a legal classical decapsulation query to a combined KEM.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000211-L000224",
+          "start_line": 211,
+          "end_line": 224,
+          "explanation": "XtM ciphertexts contain component ciphertexts that can be independently changed.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Figure 3's Decaps_XtM immediately assigns Decaps_1's result to two key halves, then XORs halves and verifies a MAC; bottom has no such split. No failure branch occurs before those operations, so the printed decapsulation response is undefined rather than the required bottom value.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000224-L000248",
+          "start_line": 224,
+          "end_line": 248,
+          "explanation": "The failing component is destructured and used before the only printed verification guard.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Figure 4 similarly passes k'_1=bottom to dPRF(k'_1,k'_2), although Theorem 2 types this function on K_1 × K_2 and bottom is not in K_1. Figure 6 shares the absence of a rejection guard independently of its unbound-variable error.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000294-L000315",
+          "start_line": 294,
+          "end_line": 315,
+          "explanation": "The receiver can call the key derivation function outside its stated input domain.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000377",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "The nested variant also supplies no component-failure branch.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same interface reaches Figure 8: an active Send may deliver a rejected KEM ciphertext to Alice, whose next printed operation is KDF(k,MAC||t) without an abort on k=bottom. The natural repair is to return or abort on either component rejection before splitting or key derivation. It establishes a missing contract branch, not a key-secrecy attack from a nonresponse.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000464-L000464",
+          "start_line": 464,
+          "end_line": 464,
+          "explanation": "The AKE network exposes the ciphertext-consuming branch to adversarial input.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000539-L000545",
+          "start_line": 539,
+          "end_line": 545,
+          "explanation": "Figure 8 supplies no rejection before using the result as a KDF key.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal IND-CCA decapsulation query can reach an operation outside the stated domain, so the printed combiners do not supply the total key-or-bottom interface required to run their claimed CCA security experiment.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "Component rejection is expressly allowed.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000224-L000248",
+      "start_line": 224,
+      "end_line": 248,
+      "explanation": "XtM does not guard the split of a failing component result.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000294-L000315",
+      "start_line": 294,
+      "end_line": 315,
+      "explanation": "dualPRF does not guard its typed call on a failing component result.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "XtM, dualPRF and their AKE use lack specified behavior on validly rejected input ciphertexts; as written, their CCA oracle or active-network execution can be undefined.",
+  "limitations": [
+    "This is a missing failure branch in the printed specification, not evidence that an implementation which propagates bottom is insecure.",
+    "A reader might assume implicit abort-on-bottom conventions, but Sections 2–3 and the displayed algorithms do not state one; the exact legal ciphertext depends on an underlying KEM that rejects malformed inputs."
+  ],
+  "conclusion": "Check for component decapsulation failure and return bottom before any key splitting, XOR, MAC verification or PRF/KDF call."
+}

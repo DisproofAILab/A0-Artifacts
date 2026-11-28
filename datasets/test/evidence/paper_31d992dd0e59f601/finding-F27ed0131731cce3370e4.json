@@ -1,0 +1,184 @@
+{
+  "issue_id": "A0-004",
+  "title": "The insider-security games omit server-visible update tokens",
+  "taxonomy": {
+    "id": "3b",
+    "bucket": "definition issue",
+    "label": "missing oracle access",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: Honest-but-curious cloud server with update tokens",
+  "affected_claim_or_component": "Definitions 5-7 and the claim that their conjunction protects the actual updating cloud server's view against insider keyword guessing",
+  "issue_core_idea": "All three experiments hide update tokens inside the challenger, even though the cloud server must receive them; security in these experiments therefore does not cover the server's actual information.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the information held by the intended insider: the cloud server receives sender-specific tokens Delta_(S,R) and uses them in CUpd. The paper explicitly includes the honest-but-curious cloud server as an adversary. Reading a received token is within that threat model, not a deviation from honest protocol execution.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Token delivery, L000160",
+          "start_line": 160,
+          "end_line": 160,
+          "explanation": "The paragraph explicitly places the update tokens at the server.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Insider model, L000202",
+          "start_line": 202,
+          "end_line": 202,
+          "explanation": "The server is allowed to inspect information in its legitimate protocol view.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare that view with Game 1: Setup returns public parameters and public keys, and the five query types return secret keys, ordinary ciphertexts, ordinary trapdoors, updated ciphertexts, and constant trapdoors. No query returns a TokG output, and no setup or challenge message supplies one. A ciphertext-update oracle that returns only the updated ciphertext does not expose the token used internally.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Complete Game 1 setup and oracle list, L000218-L000224",
+          "start_line": 218,
+          "end_line": 224,
+          "explanation": "The exhaustive list offers an updated-ciphertext result but no token-generation or token-reveal oracle.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Games 2 and 3 inherit the same Setup and Phase 1. Their challenges return a constant trapdoor or ciphertexts, and their second phases retain the same query types. Neither experiment adds token exposure. Secret-key queries do not fill this gap: target keys are prohibited, whereas the real server receives tokens for uncorrupted parties precisely to perform the proposed update service.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 2 inherited access and restrictions, L000243-L000258",
+          "start_line": 243,
+          "end_line": 258,
+          "explanation": "The updated-trapdoor experiment adds no token-reveal capability and still prohibits target secret keys.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 3 inherited access and challenge, L000265-L000282",
+          "start_line": 265,
+          "end_line": 282,
+          "explanation": "The ciphertext experiment also hides the challenge update token inside CUpd.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Establish that this is a substantive definition gap by a separating modification, not just a missing API name. For any base PF-AUKS scheme, define TokG' to output (TokG(...),sk_R), and define CUpd' to ignore the appended secret and run the original CUpd. Leave every other algorithm unchanged. This is possible because TokG already receives sk_R, and the abstract algorithm definition imposes no restrictive token format. All three security-game transcript distributions are identical to those of the base scheme: no token is returned, and every ciphertext and trapdoor result is unchanged.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Abstract TokG and CUpd interfaces, L000175-L000176",
+          "start_line": 175,
+          "end_line": 176,
+          "explanation": "TokG receives the receiver's secret key, while CUpd receives its output token. Appending and ignoring an extra token field preserves every game-visible algorithm output.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 1 returned values, L000218-L000224",
+          "start_line": 218,
+          "end_line": 224,
+          "explanation": "The games can observe ciphertext and trapdoor outputs but cannot distinguish the leaky token modification.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the real protocol using that modified token, the server immediately reads sk_R. It can then compute Td(P,sk_R,pk_S,w) for each guessed dictionary word and run Test against an observed original ciphertext. It needs no sender secret or colluding sender. Thus the token modification preserves any security the base scheme has in these games while destroying the intended insider protection. This demonstrates that satisfying the games alone cannot imply security for the actual server transcript.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Td and Test interfaces, L000169-L000173",
+          "start_line": 169,
+          "end_line": 173,
+          "explanation": "The receiver secret and public sender key suffice to generate candidate trapdoors, and Test checks them against ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Claim relating all three notions to insider resistance, L000212",
+          "start_line": 212,
+          "end_line": 212,
+          "explanation": "The separation disproves this implication for the definitions as written, rather than claiming that the concrete published token appends a secret key.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The omitted capability is observation of a legitimate update token, naturally supplied by a token-reveal oracle or an explicit server transcript. It is therefore taxonomy 3b, missing oracle access. Ciphertext-update access alone is strictly weaker, as the separating modification shows.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 1 oracles, L000218-L000224",
+          "start_line": 218,
+          "end_line": 224,
+          "explanation": "The game's returned object is not the token that the server receives in the deployment described at L000160.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The security notions omit an input available to the very insider they claim to model. Since leaking the receiver secret through that input leaves all game transcripts unchanged, the claimed implication from the three definitions to insider keyword-guessing resistance is not valid without an additional token-exposure guarantee.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Section III motivation, L000148",
+      "start_line": 148,
+      "end_line": 148,
+      "explanation": "Hiding information despite token exposure is central to removing the trusted proxy; it is not an irrelevant auxiliary interface.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Game 1 oracle list, L000218-L000224",
+      "start_line": 218,
+      "end_line": 224,
+      "explanation": "The complete list omits token outputs, and both other games inherit this access.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    }
+  ],
+  "impact": "Even a correct proof of the three stated notions would not by itself establish secrecy against the updating cloud server's full view. Security of the concrete scalar tokens must be analyzed in an experiment that actually gives those tokens to the insider.",
+  "limitations": [
+    "The separating modification is a logical test of the definitions, not an allegation that the published TokG algorithm appends or directly reveals sk_R.",
+    "This finding does not establish a standalone attack using the concrete published update-token formula. It establishes a missing security obligation and the failure of the definitions to imply the advertised insider guarantee.",
+    "Token exposure can remain restricted to authorized, non-colluding senders as specified by the protocol; the omission exists even under that restriction."
+  ],
+  "conclusion": "Definitions 5-7 need explicit exposure of authorized update tokens before their conjunction can support the stated insider-security claim."
+}

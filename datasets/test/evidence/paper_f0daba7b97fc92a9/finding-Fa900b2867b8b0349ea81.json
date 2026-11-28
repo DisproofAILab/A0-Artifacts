@@ -1,0 +1,159 @@
+{
+  "issue_id": "A0-003",
+  "title": "FO decryption uses a public key that its declared interface never receives",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Quantum CCA security of the Fujisaki-Okamoto transform",
+  "affected_claim_or_component": "Gen_FO/Dec_FO key interface and Theorems 5 and 6",
+  "issue_core_idea": "The transform leaves key generation unchanged and declares Dec_FO to receive only sk and the ciphertext, but its mandatory re-encryption check uses the unavailable variable pk.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The generic PKE interface returns a separate pair (sk,pk), and decryption is declared to take only sk and c; no condition states that pk is recoverable from sk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001532",
+          "start_line": 1528,
+          "end_line": 1532,
+          "explanation": "This fixes the caller-visible key interface used by the theorem.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The FO transform uses the same Gen and declares Dec_FO(sk,(c,d)), so its secret-key input is still only the base secret key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001591-L001605",
+          "start_line": 1591,
+          "end_line": 1605,
+          "explanation": "No transformed-key algorithm or augmented secret-key output is specified.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The next decoder step nevertheless evaluates Enc_P(pk,delta';G(delta',d))=c. The variable pk is neither a decoder argument nor assigned on the path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "This is the exact missing-variable use in the construction.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The theorem's correctness, well-spreadness, and one-way premises do not fill that interface gap. To make this explicit, augment any admitted public key with an independent public salt s while leaving the secret key unaugmented; use extra uniform encryption coins u and append (u,<s,u>) to the ciphertext, with decryption ignoring those public fields.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=52 L001541-L001560",
+          "start_line": 1541,
+          "end_line": 1560,
+          "explanation": "These premises constrain ciphertext probabilities and inversion, but do not require public-key recovery from the secret key.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The augmented family preserves the premises: honest decryption ignores the added public fields, uniform u can only increase ciphertext min-entropy, and the salt tag depends only on public s and u, so it provides no information about the encrypted message and one-wayness reduces to the base scheme.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001533-L001560",
+          "start_line": 1533,
+          "end_line": 1560,
+          "explanation": "The wrapper is checked against every printed PKE premise used by Theorem 6.",
+          "pdf_page": 51,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For that admitted family, sk omits the independent salt, while the re-encryption output depends on it for some coins u. Therefore Dec_FO cannot evaluate its printed equality from its actual inputs; the assumptions do not imply a hidden derivation of pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001617",
+          "start_line": 1605,
+          "end_line": 1617,
+          "explanation": "The unavailable value is used by the exact construction universally quantified by the theorem.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The issue is independent of the missing bottom check: even when Dec_P returns a valid n-bit delta', the re-encryption predicate still cannot be computed without pk. The natural repair is to define the FO secret key as (sk,pk), pass pk to decryption, or state and require a derivation algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001607-L001611",
+          "start_line": 1607,
+          "end_line": 1611,
+          "explanation": "This valid-decryption branch reaches the missing pk even after adding an early rejection guard.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's base-scheme premises allow key formats where the public key is not derivable from the secret key. For such a scheme, the stated transformed decoder is not an algorithm on its declared inputs, so Theorems 5 and 6 do not follow under only the printed interface and assumptions.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001532",
+      "start_line": 1528,
+      "end_line": 1532,
+      "explanation": "The base interface keeps the public key outside the decoder arguments.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+      "start_line": 1605,
+      "end_line": 1611,
+      "explanation": "The transformed decoder uses that absent key.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "The transform is not well specified for all PKEs covered by its theorem, and its central validity check cannot be executed from the declared secret-key interface.",
+  "limitations": [
+    "The issue disappears for an explicitly narrower convention in which the transformed secret key stores pk or pk is efficiently derivable from sk, but the supplied paper states neither condition.",
+    "This is an interface failure, not a demonstrated confidentiality attack on a scheme whose implementation already stores the public key with the secret key."
+  ],
+  "conclusion": "The FO key interface must supply pk to Dec_FO; the theorem's stated base-PKE premises do not supply it implicitly."
+}

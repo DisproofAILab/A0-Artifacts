@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-005",
+  "title": "Algorithm 5 reads ciphertexts outside the queried plaintext structure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Four-round differential-linear attack and Algorithm 5",
+  "affected_claim_or_component": "Algorithm 5's construction of the filtered pair set S",
+  "issue_core_idea": "The algorithm unconditionally looks up C[p'] even though ciphertexts were collected only for p in the 61-bit structure and the paper's own filtering probability shows that most computed partners p' are outside it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The data collection queries ciphertexts only for the 2^61 plaintexts in structure P, and C is declared to be indexed by those plaintexts.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24 L000565-L000571 and L000589-L000590",
+          "start_line": 565,
+          "end_line": 590,
+          "explanation": "This fixes the domain on which the ciphertext table is defined.",
+          "pdf_page": 24,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each p in P and key guess k, Algorithm 5 computes a transformed partner p' and immediately reads C[p'] without checking that p' belongs to P.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000594-L000603",
+          "start_line": 594,
+          "end_line": 603,
+          "explanation": "No membership or table-presence guard dominates the lookup.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For fixed k, the partner map is an involution: applying it twice cancels delta_in and the E/D inverses. If it preserved P for every p, duplicate deletion would always leave exactly 2^60 unordered pairs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000595-L000603",
+          "start_line": 595,
+          "end_line": 603,
+          "explanation": "The deletion step reflects the two orientations of the same involution orbit.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The paper instead models only a 2^-6.972 fraction as eligible and gives mean |S|=2^53.028, proving that structure preservation is not automatic and that most p' values are outside P.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000573-L000576",
+          "start_line": 573,
+          "end_line": 576,
+          "explanation": "The stated mean equals one half of 2^61 times the 2^-6.972 eligibility probability.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For the remaining inputs the lookup C[p'] is undefined, so the literal algorithm cannot return the random filtered set assumed by the success analysis.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "The table access is outside its collected domain whenever p' is not a structure member.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural repair is to test p' in P, or equivalently that C contains p', before the lookup and insertion; only then does the one-half orbit factor support the stated expected pair count.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000576 and L000594-L000603",
+          "start_line": 571,
+          "end_line": 603,
+          "explanation": "The prose describes filtering, but the required membership computation is absent from the algorithm.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 5 is not total on its declared collected data and does not implement the filtering event whose distribution drives the 45.31% success analysis. The attack construction therefore fails as printed before its key-ranking step.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Algorithm 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithm confirms the unconditional out-of-domain lookup."
+    }
+  ],
+  "impact": "The pair set S and its claimed distribution cannot be produced by the specified algorithm; the attack requires an additional membership check and a reanalysis of its execution.",
+  "limitations": [
+    "Adding the missing guard reconciles the algorithm with the stated mean pair count, so this issue alone does not disprove the repaired differential-linear attack.",
+    "The separate all-key cost remains even after this guard is added and is reported in A0-001."
+  ],
+  "conclusion": "Algorithm 5 omits the structure-membership check required before C[p'] can be read and before a pair can enter S."
+}

@@ -1,0 +1,140 @@
+{
+  "issue_id": "A0-003",
+  "title": "Figure 9 rejects publicly adapted valid signatures and can change an identical verification result",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Adaptor-signature ideal functionality and Theorem 2",
+  "affected_claim_or_component": "Figure 9 full-signature verification, extraction, adaptation, and consistency",
+  "issue_core_idea": "Figure 9 recognizes an adapted signature only if its own Adapt handler created it, even though adaptation is a public deterministic algorithm; a valid locally adapted signature is rejected and not extractable, and the same verification query later changes from 0 to 1.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines deterministic public Adapt and Ext algorithms and states that adapting a valid pre-signature with a witness yields a valid signature from which the witness can be extracted.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000402-L000426",
+          "start_line": 402,
+          "end_line": 426,
+          "quote": "Adapt ... is a DPT algorithm ... any valid pre-signature ... can be adapted ... witness extractability",
+          "explanation": "This permits the environment to compute the adaptation outside Figure 9's handler and fixes the expected validity/extraction result."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use a registered (Y,y), a valid adaptor-signature session and key, and Figure 9's pre-signature generation to obtain hat_sigma on m. Do not call the ideal Adapt handler yet.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000531-L000541",
+          "start_line": 531,
+          "end_line": 541,
+          "quote": "Key Generation ... if type = pre-signature ... add ... into P[sid]",
+          "explanation": "This produces the valid pre-signature while leaving Q without a valid full signature for m."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute sigma=f_adapt(hat_sigma,y) locally. By the paper's adaptability contract, sigma is a valid full signature corresponding to hat_sigma and Y.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000424-L000426 and L000558-L000558",
+          "start_line": 424,
+          "end_line": 558,
+          "quote": "can be adapted into a valid signature using the witness y ... sigma = f_adapt(hat_sigma,y)",
+          "explanation": "The computation uses the fixed public adaptation function, not an unavailable secret."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Submit sigma to full-signature Verify while the signers are honest. Because Q has no valid signature for m, Figure 9's second branch forces f=0 and stores the valid sigma as invalid.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000545-L000551",
+          "start_line": 545,
+          "end_line": 551,
+          "quote": "if v in K[sid], the signers are not corrupted, and ... no sigma' ... then set f=0",
+          "explanation": "The branch treats every full signature on a message not previously full-signed through the functionality as a forgery, including public adaptations of its own pre-signatures."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Submit (sigma,hat_sigma,v) to Extraction. It returns bottom because it searches only for a combined P entry populated by the ideal Adapt handler, rather than recognizing the valid pair.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000535-L000535",
+          "start_line": 535,
+          "end_line": 535,
+          "quote": "check if there is an entry (m,hat_sigma,sigma,v,Y,y,1) in P[sid] ... otherwise ... bottom",
+          "explanation": "The valid pair exists algebraically but not in the handler-specific database shape."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Now call Figure 9's Adapt handler with the same hat_sigma and y. It computes the same sigma and adds a valid Q entry without removing the earlier invalid entry. Repeating the identical Verify request takes the completeness branch and returns 1, so identical parameters change from 0 to 1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000533-L000553",
+          "start_line": 533,
+          "end_line": 553,
+          "quote": "add (m,sigma,v,1) into Q[sid] ... If ... (m,sigma,v,1) in Q[sid], then set f=1 ... consistency",
+          "explanation": "The functionality's own state transition makes the same verification query change its answer, contradicting the stated consistency guarantee."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The defect is missing verification/extraction logic in the definition: it equates handler provenance with cryptographic validity and therefore fails its adaptability, extractability, and consistency claims.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000520-L000553",
+          "start_line": 520,
+          "end_line": 553,
+          "quote": "captures completeness and consistency ... witness extractability ... Adaptation ... Verification",
+          "explanation": "The claimed properties and the faulty state transitions appear in the same printed functionality."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A valid signature produced by the paper's own public adaptation algorithm is rejected and cannot be extracted unless the ideal handler created it. Moreover, Figure 9 violates its explicit consistency statement by returning different bits for identical verification parameters after that handler is called.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Adaptation, Extraction, and (Pre-)Signature Verification",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative figure states both properties contradicted by the execution."
+    }
+  ],
+  "impact": "The ideal functionality cannot faithfully model parties that perform the public adaptation algorithm outside its stateful handler. This undermines its use as a composable abstraction and its claimed verification and extraction behavior.",
+  "limitations": [
+    "The Pi_AdaptSig wrapper is deferred, so this report does not assert how its omitted simulator would be written; the contradiction is internal to the supplied ideal functionality.",
+    "The forced Verify=0 step uses honest signers. With corrupted signers the simulator-controlled verification bit is not forced, although Extraction still lacks the combined entry."
+  ],
+  "conclusion": "Figure 9 must recognize cryptographically valid public adaptations independently of handler provenance, or formally restrict and reconcile its interface with the public Adapt and Ext algorithms."
+}

@@ -1,0 +1,121 @@
+{
+  "issue_id": "A0-006",
+  "title": "The Feige-Shamir simulator never completes its successful branch",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Feige-Shamir black-box simulator",
+  "affected_claim_or_component": "Figure 9 and the zero-knowledge proof for Theorem 12.3 / the Feige-Shamir result",
+  "issue_core_idea": "After successful trapdoor extraction, Figure 9 computes the final delayed-witness message but never sends it to the residual verifier, runs the verifier to completion, or returns the final view required by the zero-knowledge definition.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The protocol's final round requires the prover to send the third delayed-witness proof message to the verifier.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=90 L002785-L002788",
+          "start_line": 2785,
+          "end_line": 2788,
+          "explanation": "This identifies the next protocol operation after the simulator computes daok_3.",
+          "pdf_page": 90,
+          "pdf_end_page": 90
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 9 extracts td and, on failure, explicitly sends an aborting final message. On success, its last instruction is only to compute daok_3 using td.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=94",
+          "location_type": "artifact_local",
+          "location": "Figure 9, final two branches",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The asymmetry shows that the success branch stops after local computation."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "No printed instruction sends the computed value to V*, advances its saved state, or returns any output on that branch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=94",
+          "location_type": "artifact_local",
+          "location": "Figure 9, end of algorithm",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This sentence is the end of the printed simulator; the necessary send and return operations are absent."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Definition 9.6 requires Sim^{V*}(x) to be a distribution comparable to the malicious verifier's output, so a success path with no returned view does not define the required simulator distribution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=80 L002494-L002502",
+          "start_line": 2494,
+          "end_line": 2502,
+          "explanation": "The construction must output the completed verifier view on every terminating branch.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The following hybrids discuss a completed simulated V* view and receipt of daok_3, so they analyze the natural repaired path rather than the literal Figure 9 algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=94 L002897-L002912",
+          "start_line": 2897,
+          "end_line": 2912,
+          "explanation": "The proof assumes precisely the terminal send/receive/output sequence missing from Figure 9.",
+          "pdf_page": 94,
+          "pdf_end_page": 94
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal simulator has no output distribution on its principal success path and therefore cannot witness the zero-knowledge definition. The hybrid proof silently reasons about an algorithm containing operations that Figure 9 omits.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=94",
+      "location_type": "artifact_local",
+      "location": "Figure 9, final instruction",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The success branch terminates without a send or output."
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=94 L002897-L002912",
+      "start_line": 2897,
+      "end_line": 2912,
+      "explanation": "The proof assumes a completed view not produced by the construction.",
+      "pdf_page": 94,
+      "pdf_end_page": 94
+    }
+  ],
+  "impact": "The printed simulator does not meet Definition 9.6, leaving the Feige-Shamir zero-knowledge claim without a complete stated construction.",
+  "limitations": [
+    "A local repair is apparent: send daok_3 to the state-preserved verifier, run it to completion, and return its view.",
+    "The subsequent hybrid argument appears designed for that repaired path; this finding does not establish an attack on the repaired protocol."
+  ],
+  "conclusion": "Figure 9 is missing the success-branch send, residual-verifier execution, and return computation."
+}

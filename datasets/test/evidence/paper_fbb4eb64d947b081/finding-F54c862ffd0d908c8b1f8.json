@@ -1,0 +1,224 @@
+{
+  "issue_id": "A0-001",
+  "title": "The 61-bit key guess does not determine Algorithm 5's plaintext partner",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-differential-linear-4",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 and Figure 5; initial-key input and key-recovery dimension",
+  "issue_core_idea": "The partner map depends on initial-key coordinates outside the 61 varying plaintext positions, including a bit not supplied by the final-key guess.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the intended coordinates. Figure 5 varies 61 plaintext positions in 14 S-box rows, followed by a 61-bit initial-key guess. These active positions reproduce the paper's 29-bit overlap with the 72 final-key coordinates. Row 1 varies mask 0x1b=011011, excluding its 0x20 coordinate.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2.1, Key Schedule",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The equation j=(7i+1) mod 192 determines the overlap between initial- and final-key coordinates."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Expand the required computation. Figure 5 prescribes S-box output difference 0x04 in row 1. For plaintext row p and complete row key κ, its partner must be qκ(p)=S^(-1)(S(p xor κ) xor 0x04) xor κ. The following linear layers carry the prescribed difference; they do not remove this key dependence.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose p=0 and row keys κ=0 and κ=0x20, which agree on every coordinate in mask 0x1b. Table 3 gives S(0)=0x08, S^(-1)(0x0c)=0x08, S(0x20)=0x02 and S^(-1)(0x06)=0x21. Therefore q0(0)=0x08, whereas q0x20(0)=0x21 xor 0x20=0x01.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The published permutation supplies the exact S-box and inverse entries used in the counterexamples."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Both partners lie inside the collected row subspace: 0x08 and 0x01 have support contained in 0x1b. A membership guard therefore does not repair the ambiguity: identical guessed row-key bits require different valid partners.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The published permutation supplies the exact S-box and inverse entries used in the counterexamples."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check the later key information. Iterating PB five times gives j=(103i+113) mod 192. The differing row-1 MSB is master-key position 6, mapping to final-key position 155, or row 25 column 5. Figure 5's purple rows are 6,7,8,9,10,12,13,16,22,27,28,30, excluding row 25. Full keys differing only at position 6 agree on both the advertised initial 61 and final 72 guessed coordinates.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2.1, Key Schedule",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The equation j=(7i+1) mod 192 determines the overlap between initial- and final-key coordinates."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare a direct repair with the stated dimension. Complete first-S-box evaluation involves 84 coordinates from 14 full rows. Their overlap with the final 72 coordinates is 35, giving 84+72-35=121 distinct master-key positions, rather than 61+72-29=104. No alternative encoding or computation establishing that the smaller input determines the displayed partner map is supplied.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2.1, Key Schedule",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The equation j=(7i+1) mod 192 determines the overlap between initial- and final-key coordinates."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, complexity paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paragraph excludes Algorithm 5 from the dominant work and claims approximately 2^105 total time."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 5 cannot compute its specified pair set from the key information charged to the attack. The 61-bit input and stated overlap do not establish the claimed recovery procedure or its complexity.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Appendix F, opening paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Algorithm 5, lines 1–8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 24, Figure 5, initial and final state grids",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 5, Section 2.1, Key Schedule",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The equation j=(7i+1) mod 192 determines the overlap between initial- and final-key coordinates."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 21, Appendix A, Table 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The published permutation supplies the exact S-box and inverse entries used in the counterexamples."
+    }
+  ],
+  "impact": "The differential-linear attack needs a corrected pairing computation and revised key-dimension, time and success analysis. Adding a membership guard alone does not address this problem.",
+  "limitations": [
+    "The 121-position count describes a straightforward full-row repair, not a lower bound against every optimized attack or compressed representation.",
+    "This establishes an insufficient algorithm input, not security of SPEEDY or impossibility of a different 2^105 attack.",
+    "Figure 5 depicts a middle reduced-round slice of SPEEDY-5; the finding does not require a prefix-only interpretation."
+  ],
+  "conclusion": "The stated 61-bit key argument is insufficient for the partner computation used by Algorithm 5."
+}

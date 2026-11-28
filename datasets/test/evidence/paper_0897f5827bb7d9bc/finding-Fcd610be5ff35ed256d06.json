@@ -1,0 +1,140 @@
+{
+  "issue_id": "A0-007",
+  "title": "An invalid release returns false ideally but stalls in the real protocol",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger functionality, protocol, and Theorem 3",
+  "affected_claim_or_component": "Figures 9, 11, and 12 invalid-witness Release TX branch",
+  "issue_core_idea": "Figure 11 returns a release result when condition opening fails, but Figure 9 aborts without an adapted-signature result and Figure 12 waits for that result, so the real release cannot emulate the ideal failure branch.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Start from a valid one-account locked transaction under a registered condition Y; this avoids the multiparty and multi-account defects and makes the release handler reachable after the narrow upstream repairs.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000687-L000695",
+          "start_line": 687,
+          "end_line": 695,
+          "quote": "Lock TX ... store (AccountId,tx,Y,bottom)",
+          "explanation": "This establishes the exact ideal prestate consumed by Release TX."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "An account owner calls release with an incorrect witness. Figure 11 passes it to G_Cond and receives b=0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000697-L000707",
+          "start_line": 697,
+          "end_line": 707,
+          "quote": "Invoke G_Cond ... receive ... b ... If b=1, then replace ...",
+          "explanation": "The failed opening is a defined branch of the ideal release interface."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Although Figure 11 skips the authorization update when b=0, its submit call lies outside that conditional and it always returns (release-tx,sid,b), so the caller receives an explicit false result.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000707-L000711",
+          "start_line": 707,
+          "end_line": 711,
+          "quote": "If b=1 ... Invoke (submit,sid,tx) ... Return (release-tx,sid,b)",
+          "explanation": "Indentation in the normative Figure 11 confirms that return and submit are not inside the success-only branch."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The real release calls Figure 9 Adaptation. On the same b=0 result, Figure 9 aborts and sends no adapted-signature response.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000533-L000533",
+          "start_line": 533,
+          "end_line": 533,
+          "quote": "if b = 0, then abort ... send adapted-signature ...",
+          "explanation": "The required real response is emitted only on the success branch."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Figure 12 waits to receive that adapted signature before submitting anything, and it prints no error or false-result branch. Therefore the real caller stalls rather than receiving the ideal false response.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000787-L000791",
+          "start_line": 787,
+          "end_line": 791,
+          "quote": "invoke ... adapt ... receive adapted-signature ... Invoke G_Ledger ... submit",
+          "explanation": "No operation after Adapt is reachable on an invalid witness."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The false-response versus no-response contracts are incompatible for the same legal release request; the mismatch uses one account and ends before the signature-vector issue in A0-008.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 pages 9, 11, and 12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative figures confirm both branches and their independence from multi-account behavior."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the issue as an invalid computation: the real caller/callee composition has no defined translation for a failure result that the ideal functionality exposes.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000697-L000711 and L000787-L000791",
+          "start_line": 697,
+          "end_line": 791,
+          "quote": "Return ... b ... receive adapted-signature",
+          "explanation": "The two sides disagree on the output and continuation of the same branch."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3 requires the real protocol to emulate the functionality for invalid as well as valid requests. Here the ideal produces an explicit result while the real composition cannot return, giving a direct observable contract mismatch after the separately identified upstream repairs.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000533, L000697-L000711, and L000787-L000791",
+      "start_line": 533,
+      "end_line": 791,
+      "quote": "if b=0, then abort ... Return ... b ... receive adapted-signature",
+      "explanation": "These locations close the complete invalid-release execution."
+    }
+  ],
+  "impact": "Callers cannot rely on the ideal release API's explicit failure result, and the real protocol cannot realize the printed failure behavior. The unconditional ideal submit also remains inconsistent with the stalled real branch.",
+  "limitations": [
+    "The execution assumes the narrow session and account-API repairs necessary to reach Release TX; the failure mismatch remains after those repairs.",
+    "The finding is an ideal/real behavior mismatch, not a claim that the invalid transaction is included by the base ledger."
+  ],
+  "conclusion": "The adaptor functionality and ledger wrapper need a consistent explicit release-failure result and matching submit behavior."
+}

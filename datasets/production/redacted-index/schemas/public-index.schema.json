@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Redacted Production potential issues index",
+  "description": "Potential issues with estimated impact if valid, separate human-review and author-disclosure states, and discovery in our evaluation. Hidden issue records are represented by SHA-256 fingerprints of their exact original UTF-8 JSON object bytes.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/catalog"
+    },
+    {
+      "$ref": "#/$defs/potential_issue_file"
+    }
+  ],
+  "$defs": {
+    "paper_id": {
+      "type": "string",
+      "pattern": "^P[0-9]{3}$"
+    },
+    "issue_id": {
+      "type": "string",
+      "pattern": "^P[0-9]{3}/R[0-9]{3}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "potential_severity": {
+      "enum": [
+        "critical",
+        "medium",
+        "low"
+      ],
+      "description": "Estimated impact if the potential issue is valid; this is not a human validation or author confirmation."
+    },
+    "potential_severity_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "critical",
+        "medium",
+        "low"
+      ],
+      "properties": {
+        "critical": {
+          "$ref": "#/$defs/count"
+        },
+        "medium": {
+          "$ref": "#/$defs/count"
+        },
+        "low": {
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "human_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review_status",
+        "assessment",
+        "disclosure_decision",
+        "public_reason_code"
+      ],
+      "properties": {
+        "review_status": {
+          "enum": [
+            "pending",
+            "incomplete",
+            "reviewed"
+          ]
+        },
+        "assessment": {
+          "enum": [
+            "not_recorded",
+            "supports_concern",
+            "scope_qualified",
+            "refuted"
+          ]
+        },
+        "disclosure_decision": {
+          "enum": [
+            "undecided",
+            "disclose",
+            "withhold",
+            "disclosed_with_reviewed_selections"
+          ],
+          "description": "Selection history. disclosed_with_reviewed_selections means this issue, whose own review remains pending, was included in the same disclosure as other issues selected after human review; it does not imply review or confirmation of this issue."
+        },
+        "public_reason_code": {
+          "enum": [
+            null,
+            "insufficient_support",
+            "out_of_scope",
+            "duplicate",
+            "false_positive",
+            "other"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disclosure_decision": {
+                "const": "withhold"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "public_reason_code": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "public_reason_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "review_status": {
+                "const": "pending"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "assessment": {
+                "const": "not_recorded"
+              },
+              "disclosure_decision": {
+                "enum": [
+                  "undecided",
+                  "disclosed_with_reviewed_selections"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "disclosure_decision": {
+                "const": "disclosed_with_reviewed_selections"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "review_status": {
+                "const": "pending"
+              },
+              "assessment": {
+                "const": "not_recorded"
+              },
+              "public_reason_code": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "author_disclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "unknown",
+            "disclosed_no_response",
+            "response_received_unresolved",
+            "author_confirmed_true_positive",
+            "author_confirmed_false_positive"
+          ]
+        }
+      }
+    },
+    "potential_issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issue_id",
+        "potential_severity",
+        "taxonomy",
+        "discovery",
+        "human_review",
+        "author_disclosure",
+        "details"
+      ],
+      "properties": {
+        "issue_id": {
+          "$ref": "#/$defs/issue_id"
+        },
+        "potential_severity": {
+          "$ref": "#/$defs/potential_severity"
+        },
+        "taxonomy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "bucket",
+            "label"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[1-5][a-z]$"
+            },
+            "bucket": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "baseline",
+            "with_playbook"
+          ],
+          "properties": {
+            "baseline": {
+              "type": "boolean"
+            },
+            "with_playbook": {
+              "type": "boolean"
+            }
+          }
+        },
+        "human_review": {
+          "$ref": "#/$defs/human_review"
+        },
+        "author_disclosure": {
+          "$ref": "#/$defs/author_disclosure"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "sha256"
+          ],
+          "properties": {
+            "status": {
+              "const": "redacted"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "human_review": {
+                "properties": {
+                  "disclosure_decision": {
+                    "const": "disclosed_with_reviewed_selections"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "author_disclosure": {
+                "properties": {
+                  "status": {
+                    "not": {
+                      "const": "unknown"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "potential_issue_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paper_id",
+        "issues"
+      ],
+      "properties": {
+        "paper_id": {
+          "$ref": "#/$defs/paper_id"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/potential_issue"
+          }
+        }
+      }
+    },
+    "paper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paper_id",
+        "issue_count",
+        "potential_severity_counts",
+        "issues_path"
+      ],
+      "properties": {
+        "paper_id": {
+          "$ref": "#/$defs/paper_id"
+        },
+        "issue_count": {
+          "$ref": "#/$defs/count"
+        },
+        "potential_severity_counts": {
+          "$ref": "#/$defs/potential_severity_counts"
+        },
+        "issues_path": {
+          "type": "string",
+          "pattern": "^data/issues/P[0-9]{3}\\.json$"
+        }
+      }
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contact",
+        "source_snapshot",
+        "scope",
+        "papers"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 4
+        },
+        "contact": {
+          "const": "security@disproof.ai"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unit",
+            "paper_count",
+            "issue_count",
+            "papers_with_issues",
+            "potential_severity_counts",
+            "rounds",
+            "discovery_criterion",
+            "discovery_model"
+          ],
+          "properties": {
+            "unit": {
+              "const": "potential_issue"
+            },
+            "paper_count": {
+              "$ref": "#/$defs/count"
+            },
+            "issue_count": {
+              "$ref": "#/$defs/count"
+            },
+            "papers_with_issues": {
+              "$ref": "#/$defs/count"
+            },
+            "potential_severity_counts": {
+              "$ref": "#/$defs/potential_severity_counts"
+            },
+            "rounds": {
+              "const": [
+                1,
+                2,
+                3
+              ]
+            },
+            "discovery_criterion": {
+              "const": "positive_evaluation_credit"
+            },
+            "discovery_model": {
+              "const": "GPT-6.1 Sol"
+            }
+          }
+        },
+        "papers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/paper"
+          }
+        },
+        "source_snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "revision",
+            "sha256"
+          ],
+          "properties": {
+            "revision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    }
+  }
+}

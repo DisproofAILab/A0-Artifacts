@@ -1,0 +1,111 @@
+{
+  "issue_id": "A0-003",
+  "title": "Pi_LedgerLocks passes incompatible session identifiers to F_AdaptSig",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and the lock-enabling-ledger realization",
+  "affected_claim_or_component": "Figure 12 account generation, authorization, locking, and release",
+  "issue_core_idea": "The protocol reverses the principal/session tuple expected by F_AdaptSig, waits for the wrong response tag, and requires the same ordered tuple to parse in opposite orders for the two parties.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "F_AdaptSig accepts key generation only when the session identifier has principal-first form (P0,P1,sid_local), and it indexes its state and response by that full identifier.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000529-L000531",
+          "start_line": 529,
+          "end_line": 531,
+          "quote": "verify that sid = (P0, P1, sid')",
+          "explanation": "This is the callee's exact session contract."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Pi_LedgerLocks instead constructs sid'=(sid,P,P'), calls keygen with it, and waits for a response tagged by the outer sid rather than the submitted sid'. Ordinary distinct party and session identifiers therefore fail the callee check or the response match.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000761-L000765",
+          "start_line": 761,
+          "end_line": 765,
+          "quote": "Compute sid' := (sid, P, P') ... receive (verification-key, sid, vk)",
+          "explanation": "The caller puts the fields in an incompatible order and then expects the wrong tag."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Authorization and locking repeat sid'=(sid,P0,P1). Both parties receive the same tuple, but party P_b is instructed to parse it as (sid,P_b,P_{1-b}); for b=1 this requires (sid,P0,P1) to equal (sid,P1,P0), so the second honest party aborts.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000771-L000783",
+          "start_line": 771,
+          "end_line": 783,
+          "quote": "Parse sid' := (sid, P_b, P_{1-b})",
+          "explanation": "The literal role-dependent parse cannot hold for both distinct owners."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Release constructs the tuple from the releasing party's role, so the same account can use opposite identifiers depending on which owner releases. That cannot locate one canonical F_AdaptSig pre-signature record.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000787-L000789",
+          "start_line": 787,
+          "end_line": 789,
+          "quote": "Compute sid' := (sid, P, P')",
+          "explanation": "The identifier is recomputed from the caller's current role instead of stored canonically."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Thus even the intended two-owner honest branch can stall before producing a key, authorization, or lock, whereas the ideal functionality completes those approved requests. A repair must define one principal-first identifier, store it with the account, and reuse the exact tag in every call.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000671-L000695",
+          "start_line": 671,
+          "end_line": 695,
+          "quote": "Return (create-account ... AccountId) ... Return (lock-tx ... lock-flag)",
+          "explanation": "The ideal approved branches have observable successful completions."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The real protocol cannot execute the basic two-party account and authorization paths against its stated F_AdaptSig subroutine, while the ideal functionality can. This is a direct environment-visible difference contradicting Theorem 3.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000740-L000742",
+      "start_line": 740,
+      "end_line": 742,
+      "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+      "explanation": "The failed caller/callee substitution feeds the theorem directly."
+    }
+  ],
+  "impact": "As printed, honest parties need not reach account creation, authorization, locking, or release, so the claimed ledger abstraction is not implemented even on its intended two-party path.",
+  "limitations": [
+    "This finding concerns the printed protocol; a canonical-session rewrite could repair these particular call sites.",
+    "The next two findings remain after that local repair because they concern separate consumers of the missing session lineage."
+  ],
+  "conclusion": "Pi_LedgerLocks uses the session variables in an order and role convention incompatible with F_AdaptSig."
+}

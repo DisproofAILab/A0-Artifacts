@@ -1,0 +1,80 @@
+{
+  "issue_id": "A0-005",
+  "title": "The TEE blame check requires per-party values that no printed producer gives the coordinator",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-TEE malicious-signer blame and identifiable-abort security",
+  "affected_claim_or_component": "Protocols 5, 6, and 9, Remark 17, Lemma 14, Theorems 23 and 31",
+  "issue_core_idea": "Protocol 9 checks A*z_i against A*y_i+c*A*s_{1,i}, but the TEE receives neither per-party y_i data nor a key-share image in the base protocols.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 9 explicitly consumes A*y_i and A*s_{1,i} for each signer and says the coordinator holds A*y_i from preprocessing.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000751-L000761",
+          "start_line": 751,
+          "end_line": 761,
+          "quote": "check A z_i = A y_i + c A s_{1,i}",
+          "explanation": "This is the precise blame-time input contract."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 5 gives the TEE only A, s_2, and t_0. It sends s_{1,i} only to party i.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000667-L000674",
+          "start_line": 667,
+          "end_line": 674,
+          "quote": "Coordinator stores (A, s_2, t_0) in TEE",
+          "explanation": "No A*s_{1,i} producer appears in base KeyGen."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Protocol 6 sends g_h(i) only to signer i and sends only g_h(0)=y_h to the TEE, so the TEE can form the aggregate constant y but not each evaluation y_i=sum_h g_h(i) or A*y_i.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000678-L000689",
+          "start_line": 678,
+          "end_line": 689,
+          "quote": "sends g_h(i) to party i ... and sends g_h(0) to the coordinator's TEE",
+          "explanation": "The literal control flow contradicts Remark 17's assertion that the coordinator computed A*y_i."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "On the very nonresponse or bad-response branch for which blame is needed, the coordinator cannot evaluate the printed check. The malicious-to-semi-honest and UC reductions rely on this unavailable check to remove arbitrary deviations.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001930-L001934",
+      "start_line": 1930,
+      "end_line": 1934,
+      "quote": "incorrect online responses ... are caught by the per-party linear check",
+      "explanation": "The UC proof depends on the missing construction path."
+    }
+  ],
+  "impact": "The TEE profile does not implement its claimed exact blame or malicious identifiable-abort behavior, so Theorems 23 and 31 do not cover the printed protocol under malicious signers.",
+  "limitations": [
+    "This issue does not invalidate the honest signing algebra. Adding public V_i as proposed in Appendix B creates the independent key-exposure problem in A0-001 and still requires a producer for A*y_i."
+  ],
+  "conclusion": "The blame path needs privacy-preserving commitments and authenticated per-party nonce evidence that are absent from the construction."
+}

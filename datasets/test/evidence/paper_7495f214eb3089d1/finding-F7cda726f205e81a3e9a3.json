@@ -1,0 +1,200 @@
+{
+  "issue_id": "A0-002",
+  "title": "Wildcard sessions do not bind the authenticated peer before corruption freshness is checked",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-stage BR key secrecy and the SigMA compiler theorem",
+  "affected_claim_or_component": "Section 4.1 NewSession and Send, Definition 1 Finalize, Figure 8 and Theorem 5",
+  "issue_core_idea": "A session created with intended peer star remains indexed by star even after authenticating a real identity, so the printed corruption check can miss that its actual peer was already corrupted.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "NewSession explicitly permits an intended partner V in U union {star}; all new session keys are initially fresh. Send marks an accepted session revealed when its intended V was previously corrupted. The listed session variables, Send handler and Figure 8 contain no assignment binding V=star to the subsequently authenticated identity. Figure 8 does put that actual identity in the final sid, but Finalize checks revealed flags rather than recomputing corruption from sid.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Session variables, L000445-L000452",
+          "start_line": 445,
+          "end_line": 452,
+          "explanation": "A new session starts fresh, with no listed mutable peer-identity field.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 15, NewSession and Send",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Wildcard creation is explicitly admitted, while the acceptance freshness check refers to intended V."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Definition 1 Finalize, L000494",
+          "start_line": 494,
+          "end_line": 494,
+          "explanation": "Finalization relies on the flag and sid equality, not a fresh inspection of the actual peer's corruption status.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose distinct participants A and B and a correct KEM satisfying the theorem's assumptions. In Query Phase 1, first call Corrupt(B), obtaining sk_B, and only then create pi_(A,star) as an initiator. Prior corruption cannot mark this not-yet-existing session. This schedule is allowed with or without forward secrecy; A remains uncorrupted.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Corrupt, L000470; Query Phase 1, L000486",
+          "start_line": 470,
+          "end_line": 486,
+          "explanation": "The model grants precisely these first-stage operations and releases the signing secret through Corrupt.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Obtain A's outgoing ephemeral public key epk_A. The adversary itself runs the public algorithm Encaps(epk_A), obtaining (c,k), and delivers c to A. For a correct KEM, A decapsulates to this same known k. After A sends r_A, choose r_B. Both sides of the forged network conversation now use the same t=(epk_A,c) and K_mac=KDF(k,\"MAC\"||t), which the adversary can compute.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 17, Figure 8, KEM output and MAC-key derivation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public encapsulation gives the adversary the same k used by A and hence its authentication key."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compute sigma_B=Sig(sk_B,\"0\"||t||r_A||r_B) using the legally exposed signing key, and tau_B=MAC(K_mac,\"0\"||B). Send (B,r_B,sigma_B,tau_B) to A. The signature verifier checks the exact signed message under authentic pk_B, and the MAC verifier checks the exact authenticated message under A's K_mac. Both accept. A sends its final authentication message and computes K=KDF(k,\"KE\"||(t,r_A,r_B,A,B)), which the adversary also knows. No signature, MAC, KDF or KEM security property was violated.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Figure 8 responder message and initiator verification, L000553-L000569",
+          "start_line": 553,
+          "end_line": 569,
+          "explanation": "Both printed initiator rejection conditions are satisfied by legitimately computed values.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 17, Figure 8 final key and sid assignments",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual identity B affects the cryptographic transcript and final key but is not assigned to the session's intended-peer index."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "At acceptance, Send checks whether intended V=star was corrupted, not whether received and authenticated B was corrupted. Since star is not the corrupted participant B, the target's st_key stays fresh. The adversary creates no other honest session and makes no Reveal query. Thus no session with the tested sid is marked revealed and Definition 1 leaves lost=false. This executes the full loss condition rather than treating accepted output alone as a win.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Send, L000464",
+          "start_line": 464,
+          "end_line": 464,
+          "explanation": "The freshness update consults the nominal V used in the witness.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Finalize, L000494",
+          "start_line": 494,
+          "end_line": 494,
+          "explanation": "With one fresh session and no revealed counterpart, every conjunct needed to lose fails at the revealed flag.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Call Test once on the accepted target and guess b_test=1 exactly when the returned value equals the known K; pass the guess to stage 2. For uniform D, equality is certain in the real branch and occurs with probability 1/|D| in the random branch. Success is 1-1/(2|D|), giving advantage (1-1/|D|)/2. The attack uses one session, two participant identities, one prior corruption and only classical first-stage interactions.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Test, L000474",
+          "start_line": 474,
+          "end_line": 474,
+          "explanation": "The witness obeys the single-Test limit and uses the printed real/random branch convention.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Definition 1 stages and advantage, L000486-L000496",
+          "start_line": 486,
+          "end_line": 496,
+          "explanation": "No unavailable second-stage Send or Test is used; the second stage only emits the stored guess.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 5 bounds this advantage by negligible primitive advantages and the nonce-collision term, even though the witness needs no nonce collision or primitive forgery. This contradicts its claim for the printed wildcard model, already classically. The natural local repair is to bind the session to authenticated B before applying freshness, or directly check B's corruption history at acceptance. Then the target is revealed and the same Test attempt loses. If wildcard sessions are instead unsupported by the compiler, that restriction must be stated in its claimed interface.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Theorem 5, L000582-L000590",
+          "start_line": 582,
+          "end_line": 590,
+          "explanation": "The compiler theorem invokes the printed model without excluding wildcard sessions and gives a bound that cannot charge this known-key win.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Definition 1 treats a session with a previously corrupted actual peer as fresh when its unchanged intended-peer index is star. Figure 8 can then accept a key chosen through a public encapsulation and authenticated using the legally exposed peer key. Theorem 5's stated game is won without attacking any primitive.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 15, NewSession and Send",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The admitted wildcard branch is not reconciled with the nominal-peer corruption check."
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 17, Figure 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The actual authenticated identity is supplied by the incoming message, which enables the explicit accepted execution."
+    }
+  ],
+  "impact": "The printed BR experiment admits constant-advantage known-key tests for this wildcard branch, invalidating the compiler's general claim in that model. The defect is in peer tracking and freshness, not the cryptographic authentication equations themselves.",
+  "limitations": [
+    "The witness depends on the supplied model's lack of a wildcard-to-authenticated-peer update. An additional explicit binding rule removes it.",
+    "With V=B specified initially, Send marks the target revealed and this witness is ineligible.",
+    "This does not establish insecurity of standard SigMA with correct peer binding, or an independent failure of Theorem 4's adversary-class implications."
+  ],
+  "conclusion": "Wildcard sessions must track the authenticated peer for corruption freshness before Theorem 5 can hold for the stated interface."
+}

@@ -1,0 +1,166 @@
+{
+  "issue_id": "A0-004",
+  "title": "Fixed eight-round ASIC parameters leave a non-negligible CPU-only success probability",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC forced-revelation bounds and parameter claims",
+  "affected_claim_or_component": "Section 6.4 concrete n=8 soundness statement and Figure 5's adversarial success claim",
+  "issue_core_idea": "The paper transfers a negligible-error conclusion that requires n=Theta(lambda) to a fixed n=8 concrete choice, for which its own CPU-mining formula yields a positive constant success probability around 2.0e-6 per proof.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Separate the two parameter regimes: Fact 6.1 and the ASIC soundness argument make n,y grow linearly with lambda to obtain negligible tails, whereas Section 6.4 fixes n=8 for the top ASIC and says its CPU adversarial error is negligible.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000565-L000567",
+          "start_line": 565,
+          "end_line": 567,
+          "explanation": "Growth in rounds is the premise for asymptotic negligibility.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000650-L000652",
+          "start_line": 650,
+          "end_line": 652,
+          "explanation": "The same concrete-parameter sentence fixes n=8 rather than scaling it.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Instantiate only the top-ASIC setting: the text gives Q_cpu approximately 2^26 hashes/s and 10,000 enclave CPUs; Figure 5 fixes tau=5 seconds, d=10^14 and y=floor(n/2). Thus n=8 requires at least five successful rounds and each CPU network can make q=5*10000*2^26=3,355,443,200,000 hash trials within its actual five-second budget.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000650-L000662",
+          "start_line": 650,
+          "end_line": 662,
+          "explanation": "Gives the adversary network and the figure's majority rule.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273 page 12, Figure 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the source figure's round duration and d=10^14 marker."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Apply Lemma 6.2 to the stated network rather than asserting a qualitative tail: p=1-(1-10^-14)^q=0.0329977260689 per round. The probability of five or more hits in eight independent rounds is sum_{k=5}^8 binom(8,k)p^k(1-p)^(8-k)=0.00000201515880904, about one success in 496,239 full proofs.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "The exact per-round probability used in the computation is the paper's own lemma.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000583-L000585",
+          "start_line": 583,
+          "end_line": 585,
+          "explanation": "The binomial tail must start at five, not four.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This network may keep w inside the enclave CPUs, produce genuine Sigma transcripts, use only the permitted tau hashes per round, and send the winning headers on five hits; Figure 3's PoK and PoW checks accept. It never queries an eavesdroppable ASIC. Thus the positive tail is an actual CPU-only accepted execution under the intended corrected deadline, not a result of the reversed timer in A0-002.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000569-L000587",
+          "start_line": 569,
+          "end_line": 587,
+          "explanation": "The paper explicitly considers this timed, witness-concealing adversary.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Because n, d, tau and the stated aggregate hash budget are fixed in the concrete setting, this acceptance probability remains a positive constant as lambda grows; no fixed positive constant is a negligible function. Enlarging n in the asymptotic theorem is a natural repair, but its existing n=Theta(lambda) proof does not establish the separately advertised eight-round negligible bound.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000545-L000545",
+          "start_line": 545,
+          "end_line": 545,
+          "explanation": "The Chernoff negligibility statement explicitly depends on growing rounds.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000652-L000652",
+          "start_line": 652,
+          "end_line": 652,
+          "explanation": "This is the finite-round conclusion contradicted by the calculation.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's exact probability formula gives a constant, demonstrably non-negligible eight-round CPU success chance, so the finite practical parameter claim cannot inherit the negligible asymptotic bound.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000561-L000565",
+      "start_line": 561,
+      "end_line": 565,
+      "explanation": "Establishes the fixed per-round probability law in the asymptotic comparison.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000650-L000662",
+      "start_line": 650,
+      "end_line": 662,
+      "explanation": "Identifies the finite-round statement; the same paragraph specifies 10,000 CPUs.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "Even with a corrected time test and a CPU-only adversary obeying the paper's per-round hash budget, an accepted proof without ASIC revelation has roughly 2.0e-6 probability per eight-round attempt under the paper's rate model.",
+  "limitations": [
+    "The numerical calculation uses Q_cpu=2^26 from the prose; Figure 5's rounded 72 MH/s gives a slightly larger roughly 2.8e-6 tail. Neither value is negligible with fixed n.",
+    "The outmoded-ASIC twelve-round configuration may use different d and tau; the numerical counterexample concerns only the top-ASIC eight-round configuration.",
+    "The paper does not set a separate concrete numerical acceptability threshold or a multi-proof retry budget, so no particular deployment-level failure probability or amplified attack is asserted."
+  ],
+  "conclusion": "Report the actual finite-round CPU success bound or choose a number of rounds that grows with the desired security parameter; n=8 does not support the stated negligible-error conclusion."
+}

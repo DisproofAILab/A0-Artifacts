@@ -1,0 +1,133 @@
+{
+  "issue_id": "A0-002",
+  "title": "Nested-KEM decapsulation uses unbound encapsulation keys",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF KEM and Theorem 3",
+  "affected_claim_or_component": "Figure 6 Decaps_N lines 3-4 and Theorem 3's claim about the resulting KEM",
+  "issue_core_idea": "Decaps_N derives its key from k_1 and k_2, which are defined only in Encaps_N, instead of its own recovered k'_1 and k'_2.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For an honestly produced ciphertext, Encaps_N obtains (c_1,k_1) and (c_2,k_2) and returns PRF(dPRF(Ext(0,k_1),k_2),(c_1,c_2)).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "Defines the exact producer-side key and ciphertext.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "On input (sk_1,sk_2,c_1,c_2), the receiver computes only k'_1=Decaps_1(sk_1,c_1) and k'_2=Decaps_2(sk_2,c_2); correctness of the components would give k'_i=k_i as values, but does not introduce unprimed variables into the receiver's local scope.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000374",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "These are the only component keys assigned by Decaps_N.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The next printed receiver operations instead call Ext(0,k_1) and dPRF(k'_e,k_2). Since k_1 and k_2 are neither receiver arguments nor assigned in Decaps_N, the literal honest execution cannot compute k'_e, k'_d or the returned key.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 6, Decaps_N lines 1-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms that the missing primes are printed, not OCR substitutions."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Changing those two operands to k'_1 and k'_2 is a separate natural repair: after that repair and for correct component KEMs, the receiver can reproduce the producer's Ext, dPRF and PRF inputs exactly. The repaired execution does not describe the printed algorithm.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000364-L000377",
+          "start_line": 364,
+          "end_line": 377,
+          "explanation": "Comparing the producer, assigned receiver variables and unprimed operands identifies the precise repair.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3 names the nested construction of Figure 6 as a robust KEM. A KEM whose printed receiver cannot produce a key even on honest ciphertexts does not meet the KEM/correctness interface that such a result needs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "States the required KEM decapsulation return shape and correctness comparison.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385-L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "Identifies the downstream theorem about the printed construction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The receiver's computation is not specified for an honest ciphertext, so Theorem 3 cannot assert security of the Figure 6 KEM as printed; the narrow variable correction is necessary before its correctness or security proof applies.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 13, Figure 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Shows the key-variable mismatch in the normative diagram."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000385-L000393",
+      "start_line": 385,
+      "end_line": 393,
+      "explanation": "The affected security theorem explicitly concerns this nested combiner.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "Honest nested-KEM decapsulation has no defined output in Figure 6, defeating the claimed ready-to-use construction and its theorem as written.",
+  "limitations": [
+    "This is a defect of the printed algorithm; substituting k'_1 and k'_2 repairs this specific honest-execution failure, and no IND-CCA attack on that repaired construction is established.",
+    "Theorem 3 also misidentifies its figure as Figure 4, but that reference error is not a separate issue."
+  ],
+  "conclusion": "Figure 6 needs the recovered component keys in both derivation steps before Theorem 3 can apply to an executable KEM."
+}

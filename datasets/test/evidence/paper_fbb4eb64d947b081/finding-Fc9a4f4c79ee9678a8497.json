@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-007",
+  "title": "TDDT and FTDDT return wrong values on admitted zero-boundary masks",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TDDT and FTDDT probability tables",
+  "affected_claim_or_component": "Algorithms 1 and 2 as constructions of the defined 2^N by 2^N tables",
+  "issue_core_idea": "The mask definition includes zero in every truncated set, but the algorithms leave mixed zero/nonzero boundary cells at zero, contradicting the probabilities of the represented events.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines a mask Delta as the set of every concrete difference delta subordinate to it, and its example explicitly includes the all-zero difference.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000160-L000176",
+          "start_line": 160,
+          "end_line": 176,
+          "explanation": "Zero is an element of every set represented by a wildcard mask under the stated subordinate relation.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 1 initializes only L[0][0] and loops both input and output masks from 1, so it never fills a nonzero-input-mask/zero-output-mask cell or a zero-input-mask/nonzero-output-mask cell.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=8 L000178-L000189",
+          "start_line": 178,
+          "end_line": 189,
+          "explanation": "The mixed boundary cells retain their zero initialization.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For the smallest nonzero input mask e, Delta_in={0,e} and Delta_out={0}. Bijectivity gives DDT[0][0]=2^N and DDT[e][0]=0, so Equation 3 yields probability 2^N/(2 times 2^N)=1/2, while Algorithm 1 returns zero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=8 L000170-L000176 and L000181-L000189",
+          "start_line": 170,
+          "end_line": 189,
+          "explanation": "Direct substitution into the paper's own formula produces the nonzero boundary probability.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Algorithm 2 makes the row-zero contradiction explicit by setting FTDDT[0][i]=0 for every nonzero output mask, although input difference zero always produces output zero and zero belongs to every represented output set.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=8 L000193-L000217",
+          "start_line": 193,
+          "end_line": 217,
+          "explanation": "Under the preceding set definition, the event 0 to Delta_out has probability one for every output mask, not zero.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A concrete N=1 example is decisive: input difference 0 and output mask * represent the event 0 maps into {0,1}, which always occurs, but the printed FTDDT cell is zero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "pages 8-9, Algorithms 1 and 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The smallest admitted boundary execution falsifies the advertised table-construction contracts."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The tables can be repaired by filling the zero boundaries consistently with the submask semantics, or by redefining the table domain so that noncanonical supersets of the forced zero difference are excluded.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000166-L000176 and L000193-L000217",
+          "start_line": 166,
+          "end_line": 217,
+          "explanation": "The repair must reconcile the executable indices with the paper's governing set definition.",
+          "pdf_page": 7,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithms 1 and 2 do not construct the tables defined by the paper on all of their stated indices. The advertised universal table procedures therefore have incorrect outputs even for the smallest boundary cases.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000166-L000217",
+      "start_line": 166,
+      "end_line": 217,
+      "explanation": "The algorithms are presented as complete tables, so the admitted boundary indices are part of their claimed output.",
+      "pdf_page": 7,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "Any use of the omitted mixed zero-boundary cells obtains impossible zero probabilities instead of the defined 1/2 or 1 values; the table algorithms are not correct as general constructions.",
+  "limitations": [
+    "The displayed attack trails appear to use canonical zero cells and nonzero fixed-input transitions, so the audit did not establish that these particular boundary errors change the headline attack complexities.",
+    "The issue is confined to the claimed table construction unless a downstream search queries one of the bad boundary cells."
+  ],
+  "conclusion": "The TDDT/FTDDT algorithms contradict their own submask-set definition on zero boundaries and do not construct the advertised full tables."
+}

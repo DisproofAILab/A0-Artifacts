@@ -1,0 +1,119 @@
+{
+  "issue_id": "A0-001",
+  "title": "ECDSA sign symmetry lets corrupt signers violate the exact-output functionality",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-1 Threshold ECDSA realization, with propagation to PSC-6",
+  "affected_claim_or_component": "Algorithm 2.3, Protocol 3.6 step 10, Functionality 3.1, Simulator 4.2 step 17, Theorem 4.1, and the final-verification premise of Theorem 9.1",
+  "issue_core_idea": "The verifier binds only the x-coordinate of the reconstructed nonce, so it accepts both (s,r^x) and (-s,r^x), while the ideal functionality releases one exact sampled signature to all honest recipients.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 2.3 computes R'=(SHA2(m)G+r^x pk)/s and compares only x(R') with r^x. Replacing s by -s replaces R' by -R', which has the same x-coordinate, so both signs verify whenever the divisions are defined.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 2.3, lines L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The acceptance test omits a sign representative or full-point check.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 3.6 accepts any assembled pair that passes Algorithm 2.3. With two honest signers and one rushing corrupt signer, let W_H be the sum of the honest w-fragments and let (w_c,u_c) be the corrupt party's truthful fragment. The corrupt party can send (w_c,u_c) to one honest recipient and (-2W_H-w_c,u_c) to the other; the two aggregate numerators are negatives and the denominator is unchanged, so the outputs are s and -s and both pass verification.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 step 10, lines L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "Point-to-point fragment delivery permits the corrupt signer to equivocate, and acceptance delegates to the sign-symmetric verifier.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Functionality 3.1 samples one sigma and, on proceed, gives that same sigma to every honest recipient. A simulator cannot give two proceeded honest parties the different real outputs s and -s; failing either recipient is also observable.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.1 signing, lines L000239-L000243",
+          "start_line": 239,
+          "end_line": 243,
+          "explanation": "The ideal functionality has a single stored signature and no representative-selection interface.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The proof explicitly assumes uniqueness and Simulator 4.2 proceeds only when the adversarial aggregate equals its embedded s exactly. The accepted -s branch is therefore mapped to failure. The same missing binding invalidates the Section 9 assertion that final verification perfectly detects linear offsets.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 step 17, lines L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The exact-equality simulator test rejects the other accepted representative.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Hybrid H4, lines L000823-L000825",
+          "start_line": 823,
+          "end_line": 825,
+          "explanation": "The proof states the false uniqueness premise explicitly.",
+          "pdf_page": 36,
+          "pdf_end_page": 36
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 9, lines L001895-L001897",
+          "start_line": 1895,
+          "end_line": 1897,
+          "explanation": "The provisional honest-majority argument reuses the same false acceptance premise.",
+          "pdf_page": 70,
+          "pdf_end_page": 70
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The three-party execution produces two different valid honest outputs with overwhelming probability, while no ideal execution of Functionality 3.1 can do so. This is a direct real/ideal distinction, not merely a missing proof sentence.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed pages 12, 13, 20, and 34",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative PDF confirms the verifier, ideal-output, protocol-output, and proof-uniqueness text used in the derivation."
+    }
+  ],
+  "impact": "Theorem 4.1 is false for the printed construction and exact-signature functionality. The same defect defeats the stated final-verification consistency rationale in the provisional honest-majority construction.",
+  "limitations": [
+    "The witness excludes the negligible cases in which a denominator or the assembled scalar is zero; those cases are separately addressed in A0-005.",
+    "A consistent canonical-sign rule, or binding verification to the full internally reconstructed nonce point, can remove this particular distinction."
+  ],
+  "conclusion": "Protocol 3.6 needs a sign-binding or canonicalization computation consistent with ECDSASign, verification, and Functionality 3.1 before the claimed realization can hold."
+}

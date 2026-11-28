@@ -1,0 +1,159 @@
+{
+  "issue_id": "A0-001",
+  "title": "SecondSboxSieve omits the iterations needed to combine its candidate lists",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round 7-round differential key-recovery attack",
+  "affected_claim_or_component": "Algorithm 4 (SecondSboxSieve), its calls in Algorithm 6, and the resulting 7-round differential attack complexity and success claims",
+  "issue_core_idea": "SecondSboxSieve is declared to combine n candidate lists but binds only two entries, both from L_i, leaving the intermediate states and keys that it subsequently uses undefined.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the subroutine's required computation: its formal input is the entire sequence of lists L_i through L_{i+n-1}, and its output is supposed to contain combined keys and internal states that pass a second-S-box difference test.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000379",
+          "start_line": 375,
+          "end_line": 379,
+          "explanation": "The declared interface requires a multi-list combination, not a computation on one list alone.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare the required interface with the function header. The header instead names m_0^i, m_1^i, and Delta_k, none of which is the declared list input, so the body has no parameter that formally receives [L_i,...,L_{i+n-1}].",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000377-L000382",
+          "start_line": 377,
+          "end_line": 382,
+          "explanation": "The function signature is inconsistent with the inputs immediately above it and with later calls.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect the only two enumeration loops. The first binds an entry from L_i and the second also ranges over L_i, even though the second tuple is indexed i+n-1. No loop binds an element from L_{i+1}, ..., L_{i+n-2}, or even from L_{i+n-1}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000380-L000385",
+          "start_line": 380,
+          "end_line": 385,
+          "explanation": "Both loops use L_i, and there are no loops for the intervening candidate lists.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The next statements nevertheless consume x_t^i through x_t^{i+n-1} and later concatenate k_i through k_{i+n-1}. Because the intermediate entries were never selected, these operands are undefined and the advertised combined key cannot be constructed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000384-L000394",
+          "start_line": 384,
+          "end_line": 394,
+          "explanation": "The subroutine uses a full tuple of states and keys that its loops do not bind.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Confirm that this is exercised by the claimed attack rather than a dormant generalization. Algorithm 6 calls SecondSboxSieve with six distinct lists in its first multirow sieve, so four intermediate list elements are indispensable in that call.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000631",
+          "start_line": 624,
+          "end_line": 631,
+          "explanation": "This concrete six-list call cannot be evaluated by the two bindings present in Algorithm 4.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The paper uses repeated outputs of this subroutine to filter the plaintext-ciphertext pairs and assemble the 180-bit key candidates. With no defined multi-list output, that candidate set is not produced by the stated algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000400-L000402",
+          "start_line": 400,
+          "end_line": 402,
+          "explanation": "The claimed filtering result directly depends on the malformed subroutine.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as missing computation: the construction omits the list enumerations required to supply the operands of its own S-box check and key concatenation. Consequently, the printed construction does not establish the downstream resource and success claims.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000408-L000410",
+          "start_line": 408,
+          "end_line": 410,
+          "explanation": "The resource claim accounts for a key-recovery phase whose central multi-list computation is not specified by Algorithm 4.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The full-round attack requires a concrete procedure that combines partial first-round key guesses, checks the next S-box transition, and carries the surviving joint state forward. Algorithm 4 cannot perform that procedure because most of the values it consumes are never selected or defined. Therefore Algorithm 6, as supplied, does not derive the candidate set whose size and processing cost support the claimed 7-round attack.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000394",
+      "start_line": 375,
+      "end_line": 394,
+      "explanation": "The declared multi-list input, actual loops, and undefined full-range operands appear together here.",
+      "pdf_page": 17,
+      "pdf_end_page": 17
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000634",
+      "start_line": 624,
+      "end_line": 634,
+      "explanation": "Algorithm 6 actually requires the missing multi-list computation.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    }
+  ],
+  "impact": "The paper-specified key-recovery algorithm is not executable as written and does not by itself justify the reported number of surviving 180-bit candidates, key-recovery time, or full-attack success probability.",
+  "limitations": [
+    "The comments and call sites suggest that the intended repair is to enumerate a compatible tuple from every supplied list; this finding does not show that such a corrected routine or an implementation could not make the attack work.",
+    "The clean paper package contains no executable attack implementation, so the audit cannot determine whether code outside the supplied artifacts already uses the intended loops."
+  ],
+  "conclusion": "A required multirow sieve is missing its core tuple-enumeration computation, leaving the stated full-round differential key-recovery construction incomplete."
+}

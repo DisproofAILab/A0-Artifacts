@@ -1,0 +1,105 @@
+{
+  "issue_id": "A0-002",
+  "title": "MEDS signs and verifies different challenge-hash inputs",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MEDS signing-hash and verification-hash interface",
+  "affected_claim_or_component": "MEDS signature and verification descriptions in Section 3.2 and their use in the Table 1 classification",
+  "issue_core_idea": "The signer hashes a sequence beginning with an undefined G-tilde-zero, while the verifier hashes only G-tilde-one through G-tilde-t.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The signature paragraph defines the challenge using G̃0,G̃1,…,G̃t and the message, but constructs the G̃i only for i=1,…,t; the first hash input is unassigned on the printed signing path.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 12, MEDS Signature paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF includes G̃0 in the signing hash while its construction starts at i=1."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The MEDS verifier reconstructs G̃i from the indexed public-key matrices and response maps and compares h to the hash of G̃1,…,G̃t and the message. Substituting the honest response maps reconstructs the latter matrices, not a G̃0 input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000273-L000276",
+          "start_line": 273,
+          "end_line": 276,
+          "explanation": "The verification paragraph starts its hashed matrix sequence at index 1.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "On the literal path h is undefined because G̃0 has no value. If an extra nonempty matrix is supplied as a charitable completion, signing and verifying instead hash distinct encoded tuples; under the paper's random-hash treatment their outputs agree only by an exceptional hash coincidence, not by signing correctness.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 12, MEDS Signature and Verify paragraphs",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated producer and verifier share the range 1 through t but disagree over the additional input at signing."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This is not an inherited hidden definition: the paper's own proposed modification later writes the challenge hash starting with G̃1. Deleting G̃0 from the earlier signing hash is a local repair; the attack and proof claims must be checked after that repair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000316",
+          "start_line": 316,
+          "end_line": 316,
+          "explanation": "The later explicitly written MEDS challenge omits G̃0 and illustrates the matching input sequence.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Correctness requires the honest Sign output to pass Verify with overwhelming probability, but these printed algorithms do not even agree on the challenge's inputs. The security analyses relying on accepted honest MEDS signatures therefore do not execute as specified.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "page 12, MEDS Signature and Verify paragraphs",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The signer includes an extra undefined matrix that the adjacent verifier omits."
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000102",
+      "start_line": 102,
+      "end_line": 102,
+      "explanation": "This identifies the correctness obligation affected by the disagreement.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    }
+  ],
+  "impact": "The written MEDS construction has no well-defined honest challenge, and a nonempty completion generically fails verification; dependent MEDS BUFF claims require corrected algorithms.",
+  "limitations": [
+    "This identifies a defect in the algorithms presented by this paper, not evidence that a separately specified or implemented MEDS scheme fails.",
+    "The independently noted MEDS index-count and probability-event notation discrepancies are not needed to establish this issue."
+  ],
+  "conclusion": "Remove the extraneous G̃0 input or otherwise make the signing and verifying hash tuples identical."
+}

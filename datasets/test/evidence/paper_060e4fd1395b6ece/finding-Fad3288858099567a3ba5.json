@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-006",
+  "title": "Alice-corruption simulator indexes outside its challenge matrix",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization, Theorem 6.1",
+  "affected_claim_or_component": "Simulator 6.3, its H2-to-H3 hybrid step, and Lemma 6.2",
+  "issue_core_idea": "The simulator's δ^η check uses θ_{j,i} although its random-oracle matrix has rows indexed only by i∈[ℓ]; its subsequent claim that honest deviations vanish and its hybrid comparison are therefore unsupported.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Simulator 6.3 defines θ as an ℓ×ρ matrix, but its δ^η_{j,k} uses θ_{j,i}, with j ranging over ξ=κ+2λ_s OT rows. For instance ℓ=ρ=1 and j=2, θ_{2,1} is outside the matrix even though j=2 lies in [ξ].",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Simulator 6.3, L001055-L001078",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The declared matrix shape and the actual subscript disagree in an admitted case."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 46, Simulator 6.3 δ^η equation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The erroneous simulator subscript is present in the source PDF."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The next guard compares every δ^η_{j,k} with δ^μ_{j,k}, then tries to choose an index j* where δ^η vanishes. Because δ^η_{2,1} is unassigned in the example, these operations do not define the simulator's response. Correcting the separate construction μ coefficient does not assign this simulator field.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Simulator 6.3 steps 3-4, L001082-L001096",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulator consumes every purportedly defined offset in its abort and extraction path."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same θ_{j,i} expression is reproduced in the H3 hybrid, although Bob's actual verification equation and the proof's later rearrangement use θ_{i,k}. These are not interchangeable: j indexes OT instances, i indexes Alice's input coordinate, and k indexes the independent check coordinate.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Hybrid H3, L001142-L001197; Protocol 5.2 Bob μ', L000991-L000996",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Comparing the proof-side and receiver-side equations exposes the failed interface substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The proof states that δ^μ and δ^η contain only zeroes if Alice is honest and uses the mismatched test to argue that H3 preserves the real check. An undefined or differently indexed δ^η cannot establish either assertion. Replacing θ_{j,i} by θ_{i,k} throughout this simulator/hybrid path is the natural local repair; whether the repaired reduction succeeds needs a new argument.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Simulator 6.3, L001077-L001096; hybrid H3, L001142-L001197",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the specific false or undefined proof claim used by the simulator and hybrid comparison."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Lemma 6.2's stated simulator cannot evaluate its check for legal indices, and the displayed hybrid proof compares the receiver to a different equation. The proof as written cannot establish the Alice-corruption half of Theorem 6.1.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "pages 46 and 48, simulator and hybrid δ^η",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source repeats the out-of-range coefficient in both proof stages."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Protocol 5.2, L000971 and L000993",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The actual challenge domain and receiver check demand a different subscript."
+    }
+  ],
+  "impact": "The explicitly proposed simulator and proof have an undefined offset and do not justify the claimed corrupt-Alice simulation; the failure remains after the local repair of Alice's construction check.",
+  "limitations": [
+    "This is a proof/simulator defect, not a demonstrated attack against the repaired construction.",
+    "The statement about honest δ^μ also depends on correcting Protocol 5.2's separate μ error; those two independent repairs must not be conflated."
+  ],
+  "conclusion": "The simulator must use the check-coordinate coefficient θ_{i,k}, with the corresponding hybrid argument re-established."
+}

@@ -1,0 +1,101 @@
+{
+  "issue_id": "A0-010",
+  "title": "The multi-message ring proof calls Pi_chkuv with an undefined generator vector",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Multi-message ring-referral completeness",
+  "affected_claim_or_component": "Setup and Pi_chkuv call in Figure 7",
+  "issue_core_idea": "Figure 7 passes Omega as Pi_chkuv's n-dimensional G1 generator vector, but its setup never defines or samples Omega.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Pi_chkuv requires a public n-dimensional generator vector in G1 for its unit-vector proof.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000619 and L000703-L000705",
+          "start_line": 703,
+          "end_line": 705,
+          "explanation": "This is the callee's public-parameter contract.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The multi-message setup defines K in G2^n and message-related Gamma' and Lambda' vectors of dimension M+1, but no Omega in G1^n.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=12 L000879-L000882",
+          "start_line": 879,
+          "end_line": 882,
+          "explanation": "The exhaustive local setup tuple omits the required vector.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 7 nevertheless calls Pi_chkuv[cm1,Omega,K,Q;...]. The message generator Gamma' cannot silently replace Omega because its relevant dimension is M or M+1, not the independent ring size n.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=12 L000883-L000895",
+          "start_line": 883,
+          "end_line": 895,
+          "explanation": "The caller consumes an unproduced variable with a distinct required dimension.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The setup must sample and export a separate Omega in G1^n, or consistently identify a previously defined vector of exactly that role and dimension.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=12 L000809-L000817",
+          "start_line": 809,
+          "end_line": 817,
+          "explanation": "The theorem assumes an executable construction but the required public input is absent.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier and prover cannot start the multi-message ring-membership subprotocol from the public parameters printed by the scheme, so its completeness claim is not instantiated.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=12 L000879-L000895",
+      "start_line": 879,
+      "end_line": 895,
+      "explanation": "The variable is consumed without a producer in the scheme setup.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "The multi-message protocol lacks a public parameter necessary for its ring-membership proof and is non-executable as printed.",
+  "limitations": [
+    "The single-message construction defines and uses its corresponding vector and is not affected by this specific omission.",
+    "Adding Omega does not repair the independent wrong private selector argument in A0-009."
+  ],
+  "conclusion": "Figure 7 must define and export the n-dimensional G1 vector passed as Omega."
+}

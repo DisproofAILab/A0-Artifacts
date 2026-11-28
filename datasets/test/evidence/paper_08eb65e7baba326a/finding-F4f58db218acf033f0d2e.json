@@ -1,0 +1,230 @@
+{
+  "issue_id": "A0-003",
+  "title": "ExtTok opens ComResp with the wrong tag",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PC5: Theorem 3 and ExtTok",
+  "affected_claim_or_component": "Figure 4, ComResp commitment and decommitment step 1",
+  "issue_core_idea": "ComResp commits to σ_tok but the printed opening call supplies σ_rec, a different tag computed with a different key on a different message.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Trace the two tag producers. The receiver computes σ_rec=Mac(k_rec,r||c); the token computes σ_tok=Mac(k_tok,y), with independent keys. These are separate protocol values with different roles.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000310-L000310",
+          "start_line": 310,
+          "end_line": 310,
+          "explanation": "The keys and authenticated objects are distinct.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "pdf_page",
+          "location": "PDF page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The token authenticates y alone."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000360-L000360",
+          "start_line": 360,
+          "end_line": 360,
+          "explanation": "This is the value later used by the erroneous opening call.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Trace the value actually committed. Figure 4 explicitly runs CTok(com,σ_tok) for ComResp, so its parallel bit commitments and opening data are tied to σ_tok.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "pdf_page",
+          "location": "PDF page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "ComResp commits to the receiver-token response σ_tok."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000268-L000300",
+          "start_line": 268,
+          "end_line": 300,
+          "explanation": "This defines how a tag string is committed and subsequently checked.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the printed decommitment call. It instead runs CTok(open,σ_rec). Under CTok's specified opening behavior, each supplied bit is sent with the point opening x_i. At any position where the two tag strings differ, this asks to open an honestly fixed source bit to its complement.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "pdf_page",
+          "location": "PDF page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed opening call instead supplies the different transcript-authentication tag."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000327-L000329",
+          "start_line": 327,
+          "end_line": 329,
+          "explanation": "The supplied opening bit is used by the receiver's actual XOR check, not just a local annotation.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute a differing bit j. Write its committed bit as a, point-token response as Y_j, and fresh mask as R_j. The stored commitment is C_j=Y_j xor aR_j. Opening 1−a with the same honest x_j would require C_j=Y_j xor (1−a)R_j, hence R_j=0. For the ell-bit string extension this has probability 2^(−3ell n). Therefore a wrong-bit opening normally rejects before the final ExtTok MAC check.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000300-L000300",
+          "start_line": 300,
+          "end_line": 300,
+          "explanation": "The string extension scales the masks to the same length as these responses.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "pdf_page",
+          "location": "PDF page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 3 supplies both equations used to derive the zero-mask condition."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check that unequal tags cannot be dismissed as an exceptional notation issue. σ_rec is computable independently of k_tok. If it equaled the honest tag σ_tok with non-negligible probability, outputting σ_rec as a tag for y without a k_tok signing query would already forge the stated unconditional MAC. Thus equality is negligible for a secure instantiation; ComResp masks are sampled after both tags, so the differing-bit calculation applies.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000349-L000354",
+          "start_line": 349,
+          "end_line": 354,
+          "explanation": "Unforgeability rules out a predictable valid tag under the independent k_tok key.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000360-L000366",
+          "start_line": 360,
+          "end_line": 366,
+          "explanation": "Both tags are fixed before the fresh ComResp commitments and masks are generated.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Isolate the correction and its impact. Replacing σ_rec by the stored σ_tok in this opening call restores the intended source opening. Correcting only the later MAC-message mismatch does not fix this call, so this is an independent specification defect. It violates Definition 1 completeness for the printed protocol; no malicious-party attack is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000105-L000105",
+          "start_line": 105,
+          "end_line": 105,
+          "explanation": "Ideal commitments require correctness for honest parties, not merely binding against a malicious committer.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "pdf_page",
+          "location": "PDF page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed opening call instead supplies the different transcript-authentication tag."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000380-L000382",
+          "start_line": 380,
+          "end_line": 382,
+          "explanation": "Theorem 3 asserts both ideal-commitment correctness and Definition 3 extractability; its full proof is deferred.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The receiver is asked to accept an opening of an honestly generated commitment to a different string. CTok's own checks normally reject that opening. Hence the literal ExtTok protocol does not satisfy the honest completeness required by Theorem 3.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "pdf_page",
+      "location": "PDF page 17",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "ComResp commits to the receiver-token response σ_tok."
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "pdf_page",
+      "location": "PDF page 17",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The printed opening call instead supplies the different transcript-authentication tag."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000105-L000105",
+      "start_line": 105,
+      "end_line": 105,
+      "explanation": "Ideal commitments require correctness for honest parties, not merely binding against a malicious committer.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000380-L000382",
+      "start_line": 380,
+      "end_line": 382,
+      "explanation": "Theorem 3 asserts both ideal-commitment correctness and Definition 3 extractability; its full proof is deferred.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "An implementation following the displayed arguments normally fails while opening ComResp, before reaching the final token-tag verification. The printed protocol therefore cannot directly serve as the ideal source commitment claimed for the compiler.",
+  "limitations": [
+    "The surrounding prose clearly intends opening the token response, so this is a locally repairable specification error, not evidence that the intended design is inherently insecure.",
+    "The conclusion uses the printed opening argument. An implementation that silently ignores it and opens the stored value has already applied the natural repair.",
+    "The later MAC-message error is analyzed separately and is not treated as reached on a path that already rejected here."
+  ],
+  "conclusion": "The ComResp opening argument must be σ_tok, not σ_rec, for the printed construction to have ordinary honest completeness."
+}

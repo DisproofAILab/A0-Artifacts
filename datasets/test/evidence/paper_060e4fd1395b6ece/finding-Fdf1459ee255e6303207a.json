@@ -1,0 +1,185 @@
+{
+  "issue_id": "A0-002",
+  "title": "VOLE sender and receiver hash different linear checks in an honest execution",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "vole-construction",
+  "affected_claim_or_component": "Protocol 5.2 multiplication steps 3–4 and the honest-execution premise of Theorem 6.1",
+  "issue_core_idea": "The PDF defines Alice's check with θ_{k,k} inside a sum over i, whereas Bob uses θ_{i,k}; thus their hashed vectors differ for honest OT values and Bob usually aborts.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the advertised signing use ℓ=2 and the ordinary parameter choice κ=2λ_c, giving ρ=ceil(κ/λ_c)=2. Protocol 5.2 samples a two-by-two challenge matrix θ.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "Fixes rho for a concrete supported parameterization.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000348-L000350",
+          "start_line": 348,
+          "end_line": 350,
+          "explanation": "The threshold-signing protocol actually uses vector length two.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000971-L000972",
+          "start_line": 971,
+          "end_line": 972,
+          "explanation": "The random-oracle challenge is a matrix of the stated dimensions.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the equation from the source PDF, because its OCR transposes these subscripts: Alice hashes a vector whose (j,k) entry is α⁰_{j,ℓ+k}+Σ_i θ_{k,k}α⁰_{j,i}. Her adjacent η formula instead uses θ_{i,k}.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 step 3, μ and η equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF itself displays θ_{k,k}; OCR line L000973 instead renders θ_{k,i}, so the PDF controls this reading."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Bob reconstructs the (j,k) entry as d̂_{j,k}+Σ_i θ_{i,k}ḋ_{j,i}-β_jη_k and aborts unless its hash equals Alice's transmitted hash.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000980-L001002",
+          "start_line": 980,
+          "end_line": 1002,
+          "explanation": "Bob uses a different matrix entry and makes the mismatch an abort condition.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Under honest random OT, γ_{j,*}=α^{β_j}_{j,*}. Substituting the definitions of ã, η, ḋ, and d̂ cancels β_j and gives Bob's unhashed entry α⁰_{j,ℓ+k}+Σ_i θ_{i,k}α⁰_{j,i}. This is also the vector the proof itself assigns to honest Alice, but not what Protocol 5.2 tells Alice to compute.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000966-L000972",
+          "start_line": 966,
+          "end_line": 972,
+          "explanation": "Alice's mask and challenge definitions contribute to the displayed cancellation.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000983-L000993",
+          "start_line": 983,
+          "end_line": 993,
+          "explanation": "Bob's definitions supply the other terms in the displayed cancellation.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001495-L001503",
+          "start_line": 1495,
+          "end_line": 1503,
+          "explanation": "The security proof implicitly uses the matching, but different, formula.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For k=1 and ℓ=ρ=2, Alice uses θ_{1,1}(α⁰_{j,1}+α⁰_{j,2}), whereas Bob uses θ_{1,1}α⁰_{j,1}+θ_{2,1}α⁰_{j,2}. Their entries differ by (θ_{1,1}-θ_{2,1})α⁰_{j,2}. A fresh random-oracle matrix and honest random OT make this nonzero with probability at least (1-1/q)^2 for any fixed j; a hash collision is additionally negligible. Thus even an honest Bob aborts with overwhelming probability.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 step 3, μ equation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Supplies Alice's coefficient for the explicit k=1 comparison."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000991-L000996",
+          "start_line": 991,
+          "end_line": 996,
+          "explanation": "Supplies Bob's coefficient and the consequent abort rule.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the defect as incorrect variable usage in the construction: one incorrect challenge subscript changes the hash input, breaking honest completion independently of malicious-OT soundness arguments.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The wrong index occurs in the executed protocol, not just in explanatory prose."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The honest sender's hash almost never equals the honest receiver's recomputed hash; therefore the specified VOLE protocol does not perform the claimed successful multiplication, and the proof's algebra silently substitutes an equation different from the construction.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42, Protocol 5.2 step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Source-PDF formula actually computed by Alice."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000991-L001002",
+      "start_line": 991,
+      "end_line": 1002,
+      "explanation": "Bob's incompatible formula and its immediate effect.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    }
+  ],
+  "impact": "Using Protocol 5.2 as written makes ordinary two-party VOLE sessions abort rather than furnish the products required by the three-round signing protocol; the accompanying honest-execution and simulation equations do not describe the specified construction.",
+  "limitations": [
+    "This derivation interprets random OT according to its intended chosen-message relation; Functionality 5.1 separately has an incomplete specification, reported below.",
+    "The OCR misreads Alice's subscript as θ_{k,i}; the source PDF shows θ_{k,k}. Either transcription differs from Bob's θ_{i,k}, but the concrete calculation here uses the PDF."
+  ],
+  "conclusion": "Protocol 5.2's check uses inconsistent challenge indices and rejects honest outputs under the advertised signing parameters."
+}

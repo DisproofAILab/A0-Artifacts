@@ -1,0 +1,169 @@
+{
+  "issue_id": "A0-006",
+  "title": "Fixed practical round counts do not yield the claimed negligible errors",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK asymptotic and practical parameterization",
+  "affected_claim_or_component": "Section 6.3 Chernoff analysis, Section 6.4 n=8/n=12 claim, and Figure 5",
+  "issue_core_idea": "The negligible-error proof requires n and y to grow with λ, but the practical claim fixes n at 8 or 12 and still calls the resulting errors negligible.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the asymptotic premise: the Chernoff argument obtains negligible tails only when n and y are Theta(λ), with a constant gap between y/n and the per-round success probability.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000545-L000567",
+          "start_line": 545,
+          "end_line": 567,
+          "explanation": "This is the caller requirement for both completeness and soundness negligibility.",
+          "pdf_page": 10,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The practical section instead fixes n to 8 or 12 while claiming negligible completeness and soundness error.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000648-L000654",
+          "start_line": 648,
+          "end_line": 654,
+          "explanation": "A fixed n does not satisfy the asymptotic premise used by the proof.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "With d, τ, and hash rates fixed, the per-round probability and every fixed-n binomial tail are constants as λ grows; a positive constant is not a negligible function of λ.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000565-L000565",
+          "start_line": 565,
+          "end_line": 565,
+          "explanation": "The paper's own asymptotic parameter regime makes the fixed-n tail independent of λ.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Figure 5 supplies an illustrative concrete scale: τ=5 seconds, d=10^14, y=floor(n/2), an ASIC at 154 TH/s, and 10,000 CPUs at 72 MH/s each.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000660-L000662",
+          "start_line": 660,
+          "end_line": 662,
+          "explanation": "The caption supplies the half-round threshold, difficulty, ASIC rate, and 10,000-CPU comparison.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000674-L000680",
+          "start_line": 674,
+          "end_line": 680,
+          "explanation": "The figure OCR supplies the five-second round duration used at the displayed operating point.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Using Lemma 6.2, the displayed rates give p_adv=1-(1-10^-14)^(5*10000*72*10^6) approximately 0.03536 and p_hon=1-(1-10^-14)^(5*154*10^12) approximately 0.99955.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "This is the paper's formula used for the direct parameter substitution.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Applying the displayed half-round threshold at n=8 gives adversarial acceptance Pr[Bin(8,p_adv)>=5] approximately 2.83*10^-6 and completeness error Pr[Bin(8,p_hon)<=4] approximately 2.94*10^-12. These are fixed probabilities, not asymptotically negligible errors.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000525-L000525",
+          "start_line": 525,
+          "end_line": 525,
+          "explanation": "The strict threshold determines the binomial tails evaluated here.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Consequently the practical statement needs explicit concrete error targets or a round count that scales with λ; the asymptotic theorem cannot be invoked with constant n.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000652-L000654",
+          "start_line": 652,
+          "end_line": 654,
+          "explanation": "Deferred details may alter a concrete operating point but cannot make fixed n satisfy n=Theta(λ).",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The practical round counts fail the hypothesis that produces negligible error, so Section 6.3 does not justify Section 6.4's use of that term. At the displayed scale, the error is measurable and corresponds to far fewer security bits than a cryptographic negligible-error claim suggests.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000565-L000567",
+      "start_line": 565,
+      "end_line": 567,
+      "explanation": "This is the scaling premise used to derive negligible error.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000652-L000654",
+      "start_line": 652,
+      "end_line": 654,
+      "explanation": "This fixed-round conclusion does not satisfy the proof premise.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "Readers may treat the stated concrete setup as having an asymptotic or conventional cryptographic negligible error when the paper's own formulas give fixed, much larger failure probabilities.",
+  "limitations": [
+    "Figure 5 plots n=1, 5, and 10, while Section 6.4 associates n=8 with the top-ASIC parameterization and defers exact details; the numerical n=8 calculation applies the figure's displayed operating point to that stated round count.",
+    "The issue does not invalidate the asymptotic result when n and y genuinely scale with λ."
+  ],
+  "conclusion": "The fixed n=8 and n=12 parameter claims should report concrete probabilities rather than inherit the negligible-error conclusion that requires n=Theta(λ)."
+}

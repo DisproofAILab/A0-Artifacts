@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-006",
+  "title": "The eight-bit counter encoding excludes an advertised party count and unrestricted tape lengths",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "IC-VSC counter construction and its collision-lemma dependency",
+  "affected_claim_or_component": "Figure 3 step 3, Table 1's N=256 parameters, and Lemma 5's counter indices",
+  "issue_core_idea": "Figure 3 passes one-based party and tape indices to an encoding defined only for integers 0 through 255, without enforcing the resulting domain restrictions or using a consistent zero-based party representation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2.1 defines [N]={1,...,N} and defines the canonical eight-bit representation only for integers a in {0,...,255}. Thus 256 has no value under the stated encoding; truncation modulo 256 is not the definition.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 2.1, index and byte-encoding conventions",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "This convention fixes both the one-based index range and the exact encoding domain.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 3 iterates i in [N] and builds each commitment counter from a lambda-24-bit salt prefix, an eight-bit repetition value, the eight-bit encoding of i, and zero. For the explicitly advertised N=256 parameter set, the honest i=256 iteration requests the undefined encoding of 256. Using a nine-bit canonical representation instead would also produce a lambda+1-bit cipher input, outside E's lambda-bit block domain.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 3, Commit step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure encodes the unshifted one-based party index directly."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Table 1 parameter sets",
+          "start_line": 923,
+          "end_line": 923,
+          "explanation": "The out-of-domain party count is an actual advertised rBN++ parameter, not just an arbitrary extrapolation.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The tape loop independently encodes j in [2C+1] in the same eight-bit field. It is defined as written only when 2C+1<=255, or C<=127. The generic Figure 3 construction imposes no such bound. Taking C=128 reaches j=256 and again has no encoded counter, even if the party-index problem is fixed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, tape loop and counter",
+          "start_line": 394,
+          "end_line": 403,
+          "explanation": "The full tape index, not a separately bounded block offset, is placed in the byte field.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "There is a matching one-hop proof mismatch: Lemma 5 covers counter pairs (0,1),(2,3),...,(254,255), while the printed tree's physical sibling indices (1,2),(3,4),... are fed unshifted to the counters. Substituting the actual first sibling pair into Lemma 5 requires i=1, outside its even-i premise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Lemma 5 parameter domain",
+          "start_line": 339,
+          "end_line": 350,
+          "explanation": "The lemma's even starting index does not match the one-based counters produced by Figure 3. This is a consequence of the same representation inconsistency, not an additional attack.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Encoding physical party i as i-1 fixes the N=256 endpoint and maps each physical sibling pair to the even/odd pair used in Lemma 5. Tape indices still require an explicit C restriction or a revised counter layout and corresponding domain-separation analysis. No security conclusion is based on silently wrapping 256 to zero.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 3, commitment and tape counters",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fixed 24-bit suffix budgets only three byte fields; widening or reusing a field changes the construction and requires an explicit specification."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The construction is undefined for an advertised N=256 configuration and for permitted generic tape lengths. The same inconsistent party numbering prevents the literal Lemma 5 premise from covering its sibling counters.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Section 2.1 encoding domain",
+      "start_line": 86,
+      "end_line": 86,
+      "explanation": "The endpoint is explicitly limited to one byte.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Page 26, Table 1, rBN++ N=256 row",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The paper applies the construction at an excluded party endpoint."
+    }
+  ],
+  "impact": "The stated IC-VSC algorithms do not define all cipher calls needed by the advertised parameterization or their unrestricted C interface.",
+  "limitations": [
+    "No modulo encoding or counter collision is assumed, so this finding does not claim a tape-recovery or signature attack.",
+    "The tape-length observation concerns the generic construction; the supplied artifacts do not give a concrete implementation's full counter-extension rules."
+  ],
+  "conclusion": "The party representation must be made consistently zero-based, and the tape counter domain must be explicitly bounded or extended."
+}

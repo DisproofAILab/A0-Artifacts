@@ -1,0 +1,113 @@
+{
+  "issue_id": "A0-002",
+  "title": "The issuing KGC can forge and compute users' authentication keys without their secret values",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Type-II signature authenticity and LCLMA-BS key negotiation and nonrepudiation",
+  "affected_claim_or_component": "Registration's KGC-issued y, the signature and authentication verifiers, and §VI.B–C claims against the KGC",
+  "issue_core_idea": "The verifier never checks possession of the user's x: the KGC-issued scalar y alone allows accepted signatures, impersonation, and calculation of the negotiated key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For an honestly registered user, the KGC samples r and computes Q=H1(ID,P_i), y=(r+sQ)^−1 and R=(r+sQ)P=y^−1P; it knows y at issuance without knowing the user's x.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§IV.B, User Registration, page 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The KGC produces the scalar that is the inverse logarithm of R."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a target's unchanged honest public key choose t≠0, T=tP and h=H2(ID_i,ID_B,T,P_i,R_i,P_pub,m); output δ=y(h+t). The verifier computes δR−hP=(h+t)P−hP=T, so a fresh signature passes although no x or D was used.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§IV.B, Signature Generation and Verification, page 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the group equation, which the KGC satisfies, determines acceptance."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Replace H2 by H3 in that computation to form ξ=y(h_A+t), T_A=tP for Alice's first authentication flight. Bob accepts because ξR_A−h_A P=T_A, then publishes T_B=b x_B P and uses H4(b x_B T_A,h_A,h_B). The KGC knows t, so calculates the identical H4(tT_B,h_A,h_B).",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§V.B, Bob's verification, response and key, page 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The accepted T'_A=tP makes Bob's secret input equal to public T_B multiplied by t."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even without active impersonation, an issuing KGC retaining y recovers t=ξ/y−h_A from a recorded honest flight and computes H4(tT_B,h_A,h_B). Thus possession of the KGC-generated enrollment scalar gives passive session-key access as well as forgery.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§V.B, authentication request and negotiated key, pages 6–7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Using D_A=x_A y, this is ξ_A=y(h_A+a x_A)."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The conclusion explicitly states that a KGC with the master key cannot compute ξ because it lacks users' x, but its own registration-time y suffices. All operations use the paper's issued honest key; no key replacement or discrete logarithm is needed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§VI.C, Nonrepudiation, page 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This directly conflicts with the accepting KGC computation."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An issuing KGC can make the original verifier accept under an unreplaced user key, impersonate that user, and compute both active and recorded session keys, directly contradicting the claimed lack of KGC escrow and the protocol's KGC-resistance reasoning.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "section",
+      "location": "§IV.B, registration, page 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The KGC has generated the scalar needed for the attack."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "section",
+      "location": "§VI.C, page 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "States the directly contradicted exclusivity claim."
+    }
+  ],
+  "impact": "The issuing KGC can create accepted signatures and authentication messages for any enrolled user and derive their session keys, without learning that user's x.",
+  "limitations": [
+    "This execution assumes the actual issuing KGC keeps or uses its own per-user r/y at enrollment. A different, narrower experiment granting only s after all per-user issuance state is erased is not shown broken by s alone.",
+    "Nonzero inverses are required, as the scheme itself requires to register the user."
+  ],
+  "conclusion": "The claimed protection from a semi-trusted issuing KGC fails for the construction as written."
+}

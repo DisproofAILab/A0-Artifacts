@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-005",
+  "title": "The parallel prover wrapper unpacks a tree as a pair and cannot return its commitment",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Concrete parallel LPZK prover and aggregation",
+  "affected_claim_or_component": "Figure 13 RAMProver.get_output and Figure 6 reference commit interface",
+  "issue_core_idea": "The RAM step stores a commitment tree, but its output method treats that tree as a tuple and constructs a nested tuple incompatible with the stated commitment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The reference prover produces a commitment containing the generated z tree and a final field value; the parallel RAM wrapper identifies its final output as that commitment and each core's execution_info as a z tree.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L248-L255",
+          "start_line": 248,
+          "end_line": 255,
+          "explanation": "Displayed reference output type.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L497-L501",
+          "start_line": 497,
+          "end_line": 501,
+          "explanation": "Distinguishes full output from the per-core tree.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "When an initialized prover RAM step receives input it sets zc=gen_z(...), then zo=Some zc. Since gen_z returns z_t, a completed step leaves a tree rather than a pair in zo.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L261-L262",
+          "start_line": 261,
+          "end_line": 262,
+          "explanation": "Producer type.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L505-L513",
+          "start_line": 505,
+          "end_line": 513,
+          "explanation": "The exact value later consumed by get_output.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The output guard is true after this step, but get_output then destructures oget zo as (z,c). A z_t tree has no such pair decomposition, so the displayed method cannot yield an output on this honest reachable state.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L514-L518",
+          "start_line": 514,
+          "end_line": 518,
+          "explanation": "The wrong-typed consumer is reached when zo is Some zc.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even abstractly forcing a pair into zo would make its return Some(z,(get_a(...),c)), a nested pair instead of the reference (z,get_a(...)). Replacing the destructuring by z=oget zo and returning Some(z,get_a(...)) repairs this local output shape without repairing the independent aggregation and scheduler defects.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L274-L276",
+          "start_line": 274,
+          "end_line": 276,
+          "explanation": "Reference commitment constructor.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L514-L518",
+          "start_line": 514,
+          "end_line": 518,
+          "explanation": "Figure 13's nested output construction.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed parallel prover wrapper cannot supply the same commitment object as the sequential prover, so the claimed concrete parallel LPZK equivalence does not follow from this displayed interface.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L505-L518",
+      "start_line": 505,
+      "end_line": 518,
+      "explanation": "Producer and incompatible consumer in the same printed wrapper.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L248-L255",
+      "start_line": 248,
+      "end_line": 255,
+      "explanation": "Required output shape.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    }
+  ],
+  "impact": "Honest completed parallel prover executions have no well-typed commitment output in the displayed RAM wrapper, independently of whether the aggregate includes the right cores.",
+  "limitations": [
+    "Section 5 elsewhere describes a different commitment second-component type; this reinforces that the printed interfaces are inconsistent but prevents inferring the exact type of the separate, unavailable EasyCrypt development.",
+    "This is a defect of the paper's displayed algorithm and security-transfer interface, not demonstrated malfunction of extracted compiled software."
+  ],
+  "conclusion": "Figure 13's output method requires a type-correct tree-to-commitment construction before parallel LPZK can be compared to the reference prover."
+}

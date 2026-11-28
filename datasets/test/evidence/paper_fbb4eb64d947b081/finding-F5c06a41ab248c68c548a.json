@@ -1,0 +1,135 @@
+{
+  "issue_id": "A0-006",
+  "title": "Algorithm 7 cannot reproduce the pair and key counts in Table 4",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round differential attacks on SPEEDY-7-192",
+  "affected_claim_or_component": "Algorithm 7's recurrence for Table 4 and the 2^187.39 resource calculation",
+  "issue_core_idea": "The less-than-one branches update or test the wrong version of N_k, so literal Algorithm 7 produces different pair/key counts from the table that is said to be calculated by it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper states that Algorithm 7 calculates the time, remaining pairs N_p, and remaining keys N_k recorded in Table 4.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000682-L000690",
+          "start_line": 682,
+          "end_line": 690,
+          "explanation": "This is the caller/callee claim tested by concrete table rows.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In the SecondSboxSieve branch with old N_k p < 1, Algorithm 7 first overwrites N_k with 1 and only then computes N_p = N_p N_k p, losing the old multiplicity.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000715-L000723",
+          "start_line": 715,
+          "end_line": 723,
+          "explanation": "The assignment order makes the final expression use the new value rather than the old expected keys per pair.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "At Table 4 position 16 the incoming values are N_p=2^153, N_k=2^3, and p=2^-5.54, so the branch condition holds and literal Algorithm 7 returns N_p=2^(153-5.54)=2^147.46.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, positions 15-16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prior row supplies N_p=2^153 and N_k=2^3 for the literal substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Table 4 instead prints 2^150.46, exactly the value obtained from old N_p times old N_k times p = 2^(153+3-5.54).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, position 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table uses the natural simultaneous-update repair, not the printed sequential algorithm."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The FirstSboxSieve branch is also inconsistent at position 9: it tests only I_k p and ignores the incoming N_k=4, whereas the table combines old N_k I_k p to keep N_p=2^155 and set N_k=1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000706-L000714",
+          "start_line": 706,
+          "end_line": 714,
+          "explanation": "The recurrence does not combine the existing candidates with the newly imported key choices as Table 4 does.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, positions 5 and 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These values cannot result from the printed less-than-one branch."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural repair is to use the old N_k in the survival product and perform a simultaneous update; the table appears to use that repair, but the advertised accounting algorithm does not.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000698-L000723",
+          "start_line": 698,
+          "end_line": 723,
+          "explanation": "The algorithm's stated purpose makes the mismatch a construction error rather than an unrelated presentation issue.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The published recurrence does not generate the values used to derive the candidate counts and headline time. Although the table seems to embody a natural repair, the paper's stated computational-accounting procedure is internally inconsistent and not reproducible as written.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "pages 29-31, Algorithm 7 and Table 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithm and table exhibit the concrete incompatible outputs."
+    }
+  ],
+  "impact": "Readers cannot reproduce the recovery counts or resource analysis by executing the supplied accounting algorithm; literal execution propagates different pair populations into later steps.",
+  "limitations": [
+    "Table 4 and the final headline arithmetic appear to use the natural repaired recurrence, so this issue alone does not establish that the final 2^187.39 value is false after repair.",
+    "The finding concerns the printed quantitative procedure and its claimed connection to Table 4."
+  ],
+  "conclusion": "Algorithm 7 uses N_k incorrectly and therefore cannot be the procedure that generated Table 4."
+}

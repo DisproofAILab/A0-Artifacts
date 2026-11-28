@@ -1,0 +1,129 @@
+{
+  "issue_id": "A0-002",
+  "title": "Both generic transformed signers use a public key absent from their inputs",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Figures 2 and 3 PS-3 and BUFF transformations",
+  "affected_claim_or_component": "KGen* and Sign* in both generic transformations",
+  "issue_core_idea": "KGen* returns the unchanged base secret key, yet Sign*(sk,msg) reads pk to compute H(msg,pk); a generic base secret key need not determine the accompanying public key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper's signature-scheme interface gives Sign only (sk,msg), whereas KGen returns a pair (sk,pk); it does not require sk to include or recover pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000096-L000100",
+          "start_line": 96,
+          "end_line": 100,
+          "explanation": "The base signing interface does not pass pk.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figures 2 and 3 leave KGen*'s sk unchanged, then call Sign*(sk,msg) and immediately compute H(msg,pk). The verifier receives pk, but the signer has not been given it.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both normative transformer figures exhibit this unbound value."
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000165-L000171",
+          "start_line": 165,
+          "end_line": 171,
+          "explanation": "The OCR identifies the same two generic signing algorithms.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A concrete compatible base signature scheme can add an independent public nonce r to any correct base scheme: KGen outputs sk=sk0 and pk=(pk0,r); Sign uses sk0; Verify ignores r and calls the base verifier on pk0. Correctness is preserved, and sk0 need not contain r.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000096-L000102",
+          "start_line": 96,
+          "end_line": 102,
+          "explanation": "The generic interface permits such independently randomized public metadata.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For that legal base scheme, the transformed KGen* gives its signer sk0 alone. Two executions can hold sk0 and msg fixed while changing r, requiring different H(msg,(pk0,r)) values; the same Sign*(sk0,msg) cannot compute which required input corresponds to the generated pk.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The transformed key-generation output preserves the base secret-key input unchanged."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Packing pk into the transformed secret key at KGen* or explicitly passing pk into Sign* repairs the local contract. This does not by itself show a break of separately specified concrete schemes that already store their pk.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "page 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed signing interface is the precise construction defect."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The generic transformations are not executable as three-algorithm signature schemes for all base schemes allowed by the paper's own definition. Correctness or BUFF security for the printed generic scheme cannot be established until the signer is given the public key it hashes.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000096-L000102",
+      "start_line": 96,
+      "end_line": 102,
+      "explanation": "The allowed base signer is not promised pk.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "page 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Both transformed signers consume pk despite unchanged sk and two-argument Sign*."
+    }
+  ],
+  "impact": "The printed generic PS-3 and BUFF construction algorithms are underspecified for valid base signatures whose secret key does not encode their public key.",
+  "limitations": [
+    "This is an interface/correctness defect of the generic constructions as printed, not an attack on every concrete scheme that independently makes pk available to its signer.",
+    "A narrow signing-key or argument change removes this particular issue."
+  ],
+  "conclusion": "Both generic transformations must supply pk to Sign* before the hash-and-sign step is well defined."
+}

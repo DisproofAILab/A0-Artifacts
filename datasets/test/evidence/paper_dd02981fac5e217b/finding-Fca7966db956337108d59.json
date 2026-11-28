@@ -1,0 +1,236 @@
+{
+  "issue_id": "A0-006",
+  "title": "The fog hashes a pair but the honest client hashes the transmitted triple",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Pairing-based file-key encryption and recovery",
+  "affected_claim_or_component": "Procedure 1 ReEncrypt_AesKey; Procedure 3 Decrypt_AesKey; Fig. 3 honest execution",
+  "issue_core_idea": "The printed hash commitment is computed before c2 is included in c'', while the receiver hashes the three-field transmitted c''.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In the normative PDF, ReEncrypt_AesKey first assigns c''=(c'_1,c''_1), then calculates h3=H(c'') and stores it. Only on the next line does it send c''=(c'_1,c''_1,c2). Thus the literal committed object is the two-field tuple.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1, last three computation lines",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Immediately before this line c'' is assigned the pair (c'_1,c''_1); the transmitted c'' on the following line is the triple (c'_1,c''_1,c2)."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Decrypt_AesKey explicitly receives the three-field tuple, computes its hash, and passes that digest to Verify_KeyHash. The controller compares this digest with the stored h3 rather than applying any projection to a common tuple.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 7, Procedure 3, Decrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The client computes H(c'') on this received three-field object before calling Verify_KeyHash."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash accepts a caller-supplied digest and returns only its equality comparison with the stored digest.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "With an unambiguous tuple encoding, (A,B) and (A,B,c2) are distinct hash inputs. If efficiently sampled honest runs made these digests equal with non-negligible probability, those same runs would yield distinct-input collisions. Under the intended collision-resistance premise, the comparison therefore fails except with negligible probability.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1, last three computation lines",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Immediately before this line c'' is assigned the pair (c'_1,c''_1); the transmitted c'' on the following line is the triple (c'_1,c''_1,c2)."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 7, Procedure 3, Decrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The client computes H(c'') on this received three-field object before calling Verify_KeyHash."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000429-L000429",
+          "start_line": 429,
+          "end_line": 429,
+          "explanation": "This explicit premise resolves the theorem's 'collusion-resistant' wording as intended collision resistance.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the false branch in printed order: S seizes the honest fog's P4, returns P3+P4 to C, and the client returns Abort before key recovery. This contradicts the claimed successful honest retrieval and safe honest termination.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000416",
+          "start_line": 410,
+          "end_line": 416,
+          "explanation": "Procedure 3 places this penalty/refund solely on a false Verify_KeyHash result after the client's P3 deposit.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000507-L000510",
+          "start_line": 507,
+          "end_line": 510,
+          "explanation": "Figure 3 asserts successful honest key recovery and subsequent file recovery.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000336-L000338",
+          "start_line": 336,
+          "end_line": 338,
+          "explanation": "This is the security conclusion of the Section VI theorem; its proof also assumes honest executions terminate safely.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The local repair is to construct and hash the full transmitted triple before committing it. Separately executing that repaired path gives A=g^(y/(xt)), B=g^(xrt), e(A,B)^(1/y)=E^r, and c2/E^r=KF, so the intended honest PRE algebra is correct.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1, ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF uses the original unprimed c1, unlike the OCR. Together with c'_1=rk^(1/t) and rk=pkC^(1/skF), this determines the actual pairing relation."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000309-L000322",
+          "start_line": 309,
+          "end_line": 322,
+          "explanation": "Procedure 1 samples nonzero secret x and r, sets c1=pkF^r and c2=e(g,g)^r KF.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000417-L000420",
+          "start_line": 417,
+          "end_line": 420,
+          "explanation": "Payment occurs before computing KF=c2/e(c'_1,c''_1)^(1/skC).",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is a wrong-input computation in the printed specification, not an algebraic security break. Its direct correctness and settlement consequences are one issue; the other reported attacks were checked independently and survive this tuple-hashing repair.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1, last three computation lines",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Immediately before this line c'' is assigned the pair (c'_1,c''_1); the transmitted c'' on the following line is the triple (c'_1,c''_1,c2)."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 7, Procedure 3, Decrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The client computes H(c'') on this received three-field object before calling Verify_KeyHash."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000416",
+          "start_line": 410,
+          "end_line": 416,
+          "explanation": "Procedure 3 places this penalty/refund solely on a false Verify_KeyHash result after the client's P3 deposit.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The actual sender output does not meet the receiver's hash-input contract. An honest run takes the rejection and penalty path before the correct pairing-based recovery can execute.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "page 6, Procedure 1, last three computation lines",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Immediately before this line c'' is assigned the pair (c'_1,c''_1); the transmitted c'' on the following line is the triple (c'_1,c''_1,c2)."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "page 7, Procedure 3, Decrypt_AesKey",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The client computes H(c'') on this received three-field object before calling Verify_KeyHash."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000469-L000474",
+      "start_line": 469,
+      "end_line": 474,
+      "explanation": "Verify_KeyHash accepts a caller-supplied digest and returns only its equality comparison with the stored digest.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000507-L000510",
+      "start_line": 507,
+      "end_line": 510,
+      "explanation": "Figure 3 asserts successful honest key recovery and subsequent file recovery.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "As literally written, honest key delivery normally aborts and wrongly penalizes the honest fog.",
+  "limitations": [
+    "Tuple serialization is not specified; the derivation assumes the ordinary unambiguous encoding of tuples of different arity.",
+    "If the hash line was intended to refer to the complete later triple, this is a one-line specification correction. No claim is made that the corrected honest algebra fails.",
+    "The decisive tuple assignments were checked in the PDF. The OCR's separate extra prime in c''_1=c_1^t is an extraction error and is not reported as a finding."
+  ],
+  "conclusion": "Hash the same complete ciphertext tuple at commitment and receipt; the printed pair-to-triple change breaks honest correctness."
+}

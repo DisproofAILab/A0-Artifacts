@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-002",
+  "title": "The printed PS-3 and BUFF signers use a public key that is neither an input nor stored in the transformed secret key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic PS-3 and BUFF transformations",
+  "affected_claim_or_component": "Figures 2 and 3 and later claims that instantiate PS-3[H,Sigma] or BUFF[H,Sigma]",
+  "issue_core_idea": "KGen* returns the base secret key unchanged and Sign* receives only (sk,msg), yet its first operation reads pk, which is a free variable for a generic base signature scheme.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper's signature-scheme interface gives Sign exactly a secret key and a message; it does not supply the public key as a signing input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000100",
+          "start_line": 96,
+          "end_line": 100,
+          "explanation": "This fixes the declared input contract for both the base and transformed signing algorithms.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Both transformed key generators call the base KGen and return the same pair (sk,pk); neither replaces sk with a tuple containing pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000164-L000171",
+          "start_line": 164,
+          "end_line": 171,
+          "explanation": "No transformed secret-key state is created.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Sign*(sk,msg) then evaluates H(msg,pk). At this call site pk is neither a formal argument nor a component that KGen* put in sk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000165-L000170",
+          "start_line": 165,
+          "end_line": 170,
+          "explanation": "The literal first signing step reads an unavailable variable.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Therefore the generic algorithms cannot be executed for an arbitrary base scheme whose secret key does not independently contain or derive its public key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=7 L000159-L000173",
+          "start_line": 159,
+          "end_line": 173,
+          "explanation": "The transform is stated generically, without a premise that pk is recoverable from sk.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The natural local repair is to define sk*=(sk,pk) and parse it in Sign*. That repair makes the intended hash computation executable, but it is a different construction from the one printed.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2024/591.pdf page 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the missing-variable path in both transformation figures."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Security claims about the literal transforms presuppose executable KGen*, Sign*, and Verify* algorithms. Because Sign* cannot obtain pk under the declared interface, the printed construction does not define a signature scheme for every base Sigma and cannot directly support the generic or instantiated claims.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000165-L000171",
+      "start_line": 165,
+      "end_line": 171,
+      "explanation": "The key generator leaves sk unchanged while the signer reads pk.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Figures 2 and 3 are malformed as generic constructions, so later PS-3/BUFF statements apply only after an unstated secret-key augmentation or an equivalent scheme-specific repair.",
+  "limitations": [
+    "Some concrete schemes may already store or efficiently derive pk from sk, but the generic transform neither requires that property nor performs the augmentation.",
+    "The local repair is straightforward; this issue does not show an attack against the repaired transforms."
+  ],
+  "conclusion": "The public key is a missing signing variable in both printed transforms; the generic construction must store or derive it before its security claims are well defined."
+}

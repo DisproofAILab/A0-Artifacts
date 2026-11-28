@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-011",
+  "title": "The complete simple-extender simulator hardcodes an incompatible scratch width",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Simple domain-extender indifferentiability",
+  "affected_claim_or_component": "Appendix B.4's complete unitary implementation of the simulator used for Theorem 4",
+  "issue_core_idea": "Theorem 4 allows independent lengths m and ell, but Appendix B.4 allocates and tests a 3n-bit FindInput output, so the printed unitary is ill-typed whenever m+ell is not 3n.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 4 uses h1 inputs of m bits and second-stage inputs x2 of ell bits, making the recovered word w=(x1,x2) exactly m+ell bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=20 L000523-L000537",
+          "start_line": 523,
+          "end_line": 537,
+          "explanation": "These are the general parameter lengths governing FindInput's output.",
+          "pdf_page": 20,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Appendix B.4 instead tests a 3n-bit zero sentinel and allocates a 3n+1-qubit register for (b,w), then claims that same fixed-size scratch is returned to zero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=35 L000965-L000987",
+          "start_line": 965,
+          "end_line": 987,
+          "explanation": "The executable description hardcodes widths not implied by Theorem 4.",
+          "pdf_page": 35,
+          "pdf_end_page": 36
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For any admitted parameters with m+ell different from 3n, FindInput's (b,w) output cannot be XORed into the printed register with the declared type, and the subsequent H query receives the wrong input width.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2018/276.pdf pages 35-36, Appendix B.4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that this is the printed unitary width rather than an OCR artifact."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Replacing every 3n by m+ell and every 3n+1 by m+ell+1 restores the caller/callee type contract without changing the intended compute-query-uncompute pattern.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=20 L000523-L000537",
+          "start_line": 523,
+          "end_line": 537,
+          "explanation": "The theorem's actual word composition determines the corrected width.",
+          "pdf_page": 20,
+          "pdf_end_page": 21
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The appendix presents this as the complete unitary underlying the simulator, but that unitary cannot be executed with the general parameter types quantified by Theorem 4.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=35 L000965-L000987",
+      "start_line": 965,
+      "end_line": 987,
+      "explanation": "The hardcoded register is incompatible with a general m+ell-bit word.",
+      "pdf_page": 35,
+      "pdf_end_page": 36
+    }
+  ],
+  "impact": "The detailed simulator is undefined for part of the theorem's stated parameter space, so the construction channel does not literally instantiate the general theorem until its widths are repaired.",
+  "limitations": [
+    "The 3n width matches the paper's earlier illustrative choice m=2n and ell=n, but Theorem 4 is not restricted to that choice.",
+    "The width replacement is local and does not show insecurity of the repaired simulator."
+  ],
+  "conclusion": "Appendix B.4 must size its FindInput scratch by m+ell rather than hardcoding 3n."
+}

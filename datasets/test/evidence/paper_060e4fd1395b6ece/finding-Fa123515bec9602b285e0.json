@@ -1,0 +1,163 @@
+{
+  "issue_id": "A0-004",
+  "title": "ECDSA signing, verification, and threshold assembly do not handle zero divisors",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ECDSA algorithms and threshold signature assembly",
+  "affected_claim_or_component": "Algorithms 2.2 and 2.3, Protocol 3.6 step 10, and Hybrid H3 in the proof of Theorem 4.1",
+  "issue_core_idea": "The paper samples r and the threshold masks from all of Z_q but divides by r, s, and sum u_j without checking that these values are nonzero or defining rejection/resampling behavior.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read Algorithm 2.2 as written. It samples the nonce r uniformly from Z_q, which includes zero, and immediately defines s by division by r without a nonzero check or resampling rule.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000210",
+          "start_line": 204,
+          "end_line": 210,
+          "explanation": "At r = 0, the displayed field division is undefined.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read Algorithm 2.3. Verification divides by the signature scalar s, but neither signing nor verification excludes s = 0. A zero numerator in Algorithm 2.2 therefore produces another undefined division during verification.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The verifier contains no guard before inverting s.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Trace the same issue through the threshold protocol. Each party samples r_i and phi_i from all of Z_q, and the proof derives sum u_i = r phi, where r and phi are sums of those shares.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000364-L000374",
+          "start_line": 364,
+          "end_line": 374,
+          "explanation": "The component shares are sampled from domains that allow their sums to be zero.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=35 L000793-L000803",
+          "start_line": 793,
+          "end_line": 803,
+          "explanation": "The paper's own correctness derivation identifies the threshold denominator as a product of sampled field values.",
+          "pdf_page": 35,
+          "pdf_end_page": 35
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Inspect final assembly. Protocol 3.6 divides by sum u_j before it invokes ECDSAVerify and supplies no branch for a zero denominator, so the later verification condition cannot turn this case into an ordinary failure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000453-L000459",
+          "start_line": 453,
+          "end_line": 459,
+          "explanation": "The undefined division precedes the only stated validity check.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare these possible executions with Hybrid H3's exact correctness claim. The proof says verification always passes for all-honest signers and that the probability of a failed signature is zero, but the displayed computations are not defined when r = 0, phi = 0, or s = 0.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=35 L000789-L000807",
+          "start_line": 789,
+          "end_line": 807,
+          "explanation": "The exact claim omits the zero-divisor events created by the algorithms it analyzes.",
+          "pdf_page": 35,
+          "pdf_end_page": 35
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the issue as malformed computation: division is invoked outside its field domain, and no algorithmic rule converts those events into a defined output distribution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000218",
+          "start_line": 204,
+          "end_line": 218,
+          "explanation": "The primitive algorithms themselves expose the domain error.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "F_ECDSA calls ECDSASign as a black box, and the real protocol is compared to that ideal output. Because the algorithms and real assembly are partial on possible sampled values, their output distributions are not defined for every execution. Moreover, the proof's statements of perfect equality and zero all-honest failure probability are false as written. A statistical theorem could potentially account for these low-probability events, but this proof does not define or include them in its distance bound.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000218",
+      "start_line": 204,
+      "end_line": 218,
+      "explanation": "The base signing and verification algorithms permit undefined inversions.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000453-L000459",
+      "start_line": 453,
+      "end_line": 459,
+      "explanation": "The threshold construction repeats the same domain problem.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=35 L000789-L000807",
+      "start_line": 789,
+      "end_line": 807,
+      "explanation": "The proof makes an exact correctness statement incompatible with the possible zero-divisor events.",
+      "pdf_page": 35,
+      "pdf_end_page": 35
+    }
+  ],
+  "impact": "The stated ideal functionality and real protocol are not total algorithms, and the formal threshold-ECDSA proof omits possible executions while claiming exact all-honest correctness. Implementations must choose behavior not specified by the paper.",
+  "limitations": [
+    "For a large prime-order signing field, the relevant zero events are small-probability events, so this finding does not by itself show a practical high-probability forgery.",
+    "A rejection-and-resampling rule or an explicit failure rule plus corresponding statistical-distance accounting may repair the gap, but neither appears in the supplied algorithms or proof."
+  ],
+  "conclusion": "The ECDSA and threshold algorithms divide by values that can be zero, contradicting the proof's claim of always-defined, zero-failure honest execution."
+}

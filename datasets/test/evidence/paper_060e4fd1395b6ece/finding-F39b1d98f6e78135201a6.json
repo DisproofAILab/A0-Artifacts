@@ -1,0 +1,204 @@
+{
+  "issue_id": "A0-001",
+  "title": "A rushing signer can force low-s signatures outside the ideal signing distribution",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA realization (Theorem 4.1)",
+  "affected_claim_or_component": "Protocol 3.6 final fragment verification, Functionality 3.1 signature output, and Theorem 4.1",
+  "issue_core_idea": "The final check authenticates only the x-coordinate of the reconstructed nonce, so both s and -s verify and a corrupt signer can select the low-s representative after seeing honest fragments.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For n=t=2 with one corrupt signer, first run the ordinary VOLE and signing equations. The aggregate denominator U equals r times the joint mask, and numerator W equals the mask times the ECDSA numerator, hence s=W/U is valid whenever the inverses exist.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000312-L000324",
+          "start_line": 312,
+          "end_line": 324,
+          "explanation": "Gives the correlations and the resulting ECDSA ratio.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000443-L000459",
+          "start_line": 443,
+          "end_line": 459,
+          "explanation": "Identifies the actual construction's final numerator and denominator.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The corrupt signer receives the honest final fragment before sending its own in an asynchronous execution; it then knows W and U from that fragment and its own intended shares, and can choose whether to modify its outgoing w share.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "The adversary may schedule receipt before its own send.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000453-L000459",
+          "start_line": 453,
+          "end_line": 459,
+          "explanation": "The final fragments reach the other signers before the signature is computed.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "If s is in the upper half of the nonzero field representatives, send w_corrupt' = w_corrupt - 2W and leave u_corrupt unchanged; otherwise send the intended shares. The honest party reconstructs W'=-W in the first case, so its output is -s, and every successful output lies in the lower half.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000453-L000459",
+          "start_line": 453,
+          "end_line": 459,
+          "explanation": "This equation directly yields the manipulated output.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The final verifier still accepts: replacing s by -s replaces its reconstructed curve point R' by -R'; the two points share the same x-coordinate. Its acceptance condition does not compare the point's sign or impose a canonical s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The stated verification predicate is invariant under negation of R'.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the ideal experiment ECDSASign selects a uniform nonce r; pairing r with -r preserves r^x and maps s to -s. Thus its nonzero s is low with probability one half, while the ideal adversary may choose failure or release but cannot alter sigma. An environment checking the honest party's successful output for high-s distinguishes with advantage about one half, apart from negligible zero/undefined cases.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000204-L000210",
+          "start_line": 204,
+          "end_line": 210,
+          "explanation": "The nonce symmetry proves the ideal signature's sign is balanced.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000239-L000243",
+          "start_line": 239,
+          "end_line": 243,
+          "explanation": "The functionality fixes sigma and gives the adversary only fail/proceed control.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The proof assumes a single valid signature for fixed message, public key and nonce and its simulator compares the assembled s with one ideal s; that premise cannot justify the public x-coordinate-only acceptance check. The same final-share freedom is suggested by the provisional honest-majority construction, but no separate issue is inferred from its abbreviated sketch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000318-L000324",
+          "start_line": 318,
+          "end_line": 324,
+          "explanation": "The paper asserts the uniqueness needed to detect output offsets.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The simulator tests strict equality with one s, unlike the real verifier.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001889-L001897",
+          "start_line": 1889,
+          "end_line": 1897,
+          "explanation": "The provisional variant uses the same style of final verification.",
+          "pdf_page": 69,
+          "pdf_end_page": 70
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal corrupt signer can cause an honest signer to output a valid but adversarially sign-selected signature with a distribution unavailable to Functionality 3.1; consequently the claimed statistical realization does not hold as written.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000212-L000218",
+      "start_line": 212,
+      "end_line": 218,
+      "explanation": "Shows acceptance is invariant under s negation.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000453-L000459",
+      "start_line": 453,
+      "end_line": 459,
+      "explanation": "Allows the adversarial final-share substitution.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000239-L000243",
+      "start_line": 239,
+      "end_line": 243,
+      "explanation": "The ideal output is selected by the functionality, not the corrupted signer.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The main statistical UC claim fails in the one-corrupt, two-signer setting; a corresponding sign-choice issue may also affect the provisional honest-majority variant's final interpolation.",
+  "limitations": [
+    "A fixed always-negate strategy alone does not distinguish: uniform nonces make s and -s identically distributed. The attack specifically selects the sign after seeing the honest fragment.",
+    "The algebra excludes rare cases in which a required inverse or nonzero signature does not exist; it does not claim a key-recovery or ordinary ECDSA forgery attack.",
+    "The honest-majority variant gives only a short construction sketch, so its propagation is qualified."
+  ],
+  "conclusion": "The x-coordinate-only final check does not enforce the ideal functionality's signature distribution."
+}

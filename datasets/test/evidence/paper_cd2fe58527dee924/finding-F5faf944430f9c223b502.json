@@ -1,0 +1,146 @@
+{
+  "issue_id": "A0-002",
+  "title": "Tree generation reads an undefined parent at its first level",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC, Figure 1; IC-VSC, Figure 3",
+  "affected_claim_or_component": "Commit step 2 in both vector semi-commitment constructions",
+  "issue_core_idea": "At tree level e the parent-index loop uses i in [2^e], although only 2^(e-1) parent nodes exist; the first level already references node_(0,2), which was never set.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Both constructions initialize exactly one root tree node, node_(0,1).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000298-L000304, Figure 1",
+          "start_line": 298,
+          "end_line": 304,
+          "explanation": "Shows the only node initialized at depth zero.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000371-L000380, Figure 3",
+          "start_line": 371,
+          "end_line": 380,
+          "explanation": "The ideal-cipher version uses the same root initialization.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "At level e = 1, both displayed Commit loops direct the algorithm to process i in [2], namely i = 1 and i = 2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000301-L000304, Figure 1",
+          "start_line": 301,
+          "end_line": 304,
+          "explanation": "The random-oracle construction uses twice the number of available parent indices.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000373-L000380, Figure 3",
+          "start_line": 373,
+          "end_line": 380,
+          "explanation": "The ideal-cipher construction repeats this loop range.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substituting e = 1 and i = 2 into either update requires the input node_(0,2); neither initialization nor an earlier iteration produces such a depth-zero node.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000375-L000381, Figure 3 Commit step 2",
+          "start_line": 375,
+          "end_line": 381,
+          "explanation": "This is the parent node read by the update for every loop index.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Thus Commit cannot execute its stated tree recursion even at N = 2. Since both schemes take their seeds from the resulting depth-d nodes, their output commitments and openings are not defined by the displayed procedure.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000384-L000405, Figure 3 Commit steps 3-4",
+          "start_line": 384,
+          "end_line": 405,
+          "explanation": "The subsequent outputs depend on the tree nodes produced by the invalid loop.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The defect is the loop variable's range rather than a hardness assumption: the recursion requires the existing parents at level e-1, of which there are 2^(e-1), not 2^e.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000373-L000380, Figure 3 Commit step 2",
+          "start_line": 373,
+          "end_line": 380,
+          "explanation": "Pinpoints the erroneous loop variable range.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Neither published Commit algorithm is a total algorithm on its declared parameters: it reads an uninitialized tree node. The correctness and security statements for these exact constructions consequently require a corrected tree definition.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "L000300-L000304, Figure 1",
+      "start_line": 300,
+      "end_line": 304,
+      "explanation": "Same invalid indexing occurs in RO-VSC.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "L000371-L000381, Figure 3",
+      "start_line": 371,
+      "end_line": 381,
+      "explanation": "The first IC-VSC level requests an absent root child as its parent.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "Literal evaluation of either scheme halts on an undefined input before producing a complete tree, including for both Table 1 parameter sets.",
+  "limitations": [
+    "A reader can infer the intended loop range from an ordinary binary tree, but that inferred correction is absent from both displayed constructions. This does not demonstrate that the corrected scheme is insecure."
+  ],
+  "conclusion": "Commit step 2 has an incorrect parent-index range in both instantiations."
+}

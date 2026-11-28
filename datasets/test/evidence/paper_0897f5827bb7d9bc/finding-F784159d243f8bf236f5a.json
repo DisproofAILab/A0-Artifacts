@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-003",
+  "title": "The adaptor-signature functionality permits fresh signature acceptance with one honest co-signer",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-party authorization in F_AdaptSig and the LedgerLocks hybrid theorem",
+  "affected_claim_or_component": "Figure 9 verification corruption guard and its use by Figure 12 CheckAdapt in Theorem 3",
+  "issue_core_idea": "The forced-rejection rule protects only an entirely uncorrupted signer pair; with one corrupted signer it delegates acceptance of a fresh unauthorized signature to the adversary.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Consider a valid registered key v for two signers H and C in coherent session S=(H,C,s), where H is honest and C is corrupted. Choose a fresh message m for which no full signature or pre-signature has been generated. The signature lists for m are empty.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both key generation and signing require a session identifier beginning with the two signer identities."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Pre-signing creates a pending row with no full signature or witness. It does not add a full-signature entry to Q."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, second (Pre-)Signature Verification branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Forced rejection for a fresh message is conditional on both signers being uncorrupted."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Submit any signature value σ for verification and let the adversary answer the functionality's query with φ=1. The completeness branch does not apply because Q has no accepted signature. The forced-rejection branch also does not apply: its requirement that the signers are not corrupted is false because C is corrupted.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, second (Pre-)Signature Verification branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Forced rejection for a fresh message is conditional on both signers being uncorrupted."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, last (Pre-)Signature Verification branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "When earlier branches do not apply, the simulator/adversary's chosen bit is stored and returned."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The consistency branch has no existing record. The final branch therefore sets f=φ=1, records (m,σ,v,1), and returns acceptance. No contribution, approval or signing request from H is needed. This is an allowed behavior of the printed ideal functionality, not an attack on a concrete signature scheme.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, last (Pre-)Signature Verification branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "When earlier branches do not apply, the simulator/adversary's chosen bit is stored and returned."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Authorize TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal authorization operation asks the account owners for approval and only stores authorization when all necessary replies approve."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Propagate that allowed behavior into the ledger hybrid after coherently repairing its separate session-identifier defect. Let tx be a base-valid transaction controlled by the H/C account; H refuses authorization. The corrupt participant submits (tx,(σ)) to the base ledger. CheckAdapt calls F_AdaptSig verification in the key's session, obtains the allowed result 1, and conjoins it with CheckBase(tx,state)=1.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Validate Predicate CheckAdapt",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validation uses the outer sid, while generation used a derived sid'. Its expected transaction includes a signature vector, one coordinate per account."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Theorem 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the realization claim for the protocol in the adaptor-signature and base-ledger hybrid model."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the target G_LedgerLocks functionality, H's refusal prevents the account's authorization entry from being stored. CheckCond therefore returns 0 on the same transaction. The hybrid acceptance cannot implement the ideal all-owner authorization rule. The forced-rejection condition needs protection whenever at least one required signer remains honest, rather than only when both do.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Authorize TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal authorization operation asks the account owners for approval and only stores authorization when all necessary replies approve."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Validate Predicate CheckCond",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, second (Pre-)Signature Verification branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Forced rejection for a fresh message is conditional on both signers being uncorrupted."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The hybrid primitive does not guarantee the joint consent that Theorem 3 consumes. An adversary permitted by Figure 9 can authorize a fresh transaction without the remaining honest co-owner, whereas Figure 11 forbids that transaction.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 9, Figure 9, second (Pre-)Signature Verification branch",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Forced rejection for a fresh message is conditional on both signers being uncorrupted."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 9, Figure 9, last (Pre-)Signature Verification branch",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "When earlier branches do not apply, the simulator/adversary's chosen bit is stored and returned."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Validate Predicate CheckAdapt",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Validation uses the outer sid, while generation used a derived sid'. Its expected transaction includes a signature vector, one coordinate per account."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, Authorize TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ideal authorization operation asks the account owners for approval and only stores authorization when all necessary replies approve."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, Validate Predicate CheckCond",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+    }
+  ],
+  "impact": "The ideal adaptor-signature model lacks one-honest-signer authorization security. Even after fixing the ledger wrapper's session identifiers, it allows unauthorized ledger acceptance inconsistent with Theorem 3's target functionality.",
+  "limitations": [
+    "An overly permissive ideal functionality alone does not disprove Theorem 2: a simulator for a secure real scheme might choose only secure behavior.",
+    "The ledger propagation is explicitly evaluated after coherent session repair, since the literal printed account setup already stalls.",
+    "No forgery against a concrete adaptor-signature construction is claimed."
+  ],
+  "conclusion": "The one-corrupt-signer branch of Figure 9 is insufficient for the authorization guarantee required by LedgerLocks."
+}

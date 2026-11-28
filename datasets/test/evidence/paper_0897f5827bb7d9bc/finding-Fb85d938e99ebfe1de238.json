@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-002",
+  "title": "The adaptor-signature functionality permits fresh-message forgeries with one corrupted signer",
+  "taxonomy": {
+    "id": "3g",
+    "bucket": "definition issue",
+    "label": "incorrect quantifiers",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-party adaptor-signature functionality and the lock-enabling ledger realization",
+  "affected_claim_or_component": "Figure 9, second and fourth verification branches; Section 6's two-party unforgeability claim; Theorem 3",
+  "issue_core_idea": "The forced-rejection guard applies only when both signers are uncorrupted, so corrupting one signer lets the hybrid adversary accept an arbitrary fresh signature without the other owner's consent.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Set up a two-party account with registered key v, honest owner P0, and corrupted owner P1. Choose a fresh transaction message m for which neither a signature nor a pre-signature has been requested. Figure 11 explicitly supports corrupted owners, so this is a relevant case for the claimed ledger realization.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000669, Figure 11, state and corrupted parties",
+          "start_line": 669,
+          "end_line": 669,
+          "quote": "It maintains a set of corrupted parties in C",
+          "explanation": "The ledger functionality models corrupted account owners, including accounts with only one corrupted owner."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Follow Figure 9's verification branches for an arbitrary new signature string sigma on m. Completeness does not apply because Q has no accepting entry. The next branch requires that 'the signers are not corrupted'; with P1 corrupted this both-honest guard is false. The consistency branch also fails because this verification tuple is fresh.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000547-L000551, Figure 9, first three verification branches",
+          "start_line": 547,
+          "end_line": 551,
+          "quote": "the signers are not corrupted",
+          "explanation": "Forced rejection of an unsigned message is conditional on the signers being uncorrupted, rather than on at least one signer remaining honest."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The final branch now sets f = phi, with phi supplied by the adversary. Choosing phi = 1 makes sigma verify and inserts an accepting entry into Q. No joint signing request, witness, or computational forgery is needed. In the hybrid execution, the adversary occupies the interface labelled S in the functionality.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, verification request and final verification branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure confirms that the final branch accepts the adversarial verification answer and records it."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Propagate the accepted forgery through the claimed ledger construction. Corrupted P1 can bypass the honest Submit TX wrapper and submit the signed transaction directly to the base ledger. Figure 12 defines its CheckAdapt validity predicate by calling Figure 9's verification interface. For a single controlling account and a transaction satisfying CheckBase, the adversarial answer above makes every validity conjunct true.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Validate Predicate, CheckAdapt",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The base ledger relies on the functionality's answer, without a separate check that the honest owner authorized this message."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare the ideal ledger. If P0 refuses to authorize or lock this fresh transaction, Figure 11 cannot insert its account/transaction pair into L_Auths. Release also cannot help because there is no locked entry. CheckCond therefore rejects the transaction even though the corresponding hybrid ledger can accept it.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000679-L000683, Figure 11, Authorize TX",
+          "start_line": 679,
+          "end_line": 683,
+          "quote": "If b_i = 0, set auth-flag := 0",
+          "explanation": "A single honest owner's refusal prevents authorization."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000725-L000731, Figure 11, CheckCond",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "(AccountId_i, tx) ... in L_Auths",
+          "explanation": "The ideal ledger requires the missing authorization entry to validate the transaction."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Isolate the defect from primitive security. The problem is the corruption quantifier in the ideal rejection rule: it protects a fresh message only if both signers are honest, instead of protecting the honest signer's share when the other is corrupted. This is an incorrect quantifier in a security definition, not an attack on the DLOG assumption or on a concrete adaptor-signature scheme.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000522, Section 6, claimed two-party security properties",
+          "start_line": 522,
+          "end_line": 522,
+          "quote": "(two-party) unforgeability",
+          "explanation": "The functionality is advertised as providing two-party unforgeability, but the displayed corruption condition leaves the one-corrupted-signer case unprotected."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An owner of a two-party account must not be able to authorize an unrelated transaction without the other honest owner. Figure 9 nevertheless permits that behavior in the hybrid model. The ideal ledger forbids it, so the claimed hybrid realization in Theorem 3 cannot in general preserve account authorization as written.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000549-L000553, Figure 9, verification",
+      "start_line": 549,
+      "end_line": 553,
+      "quote": "Else, set f = phi",
+      "explanation": "This is the adversarial acceptance path after the both-honest guard fails."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000742, Theorem 3",
+      "start_line": 742,
+      "end_line": 742,
+      "quote": "UC-realizes ... in the ... hybrid model",
+      "explanation": "The theorem claims security using precisely the functionality with this permissive branch."
+    }
+  ],
+  "impact": "The displayed hybrid permits a single corrupted account owner to cause acceptance of a fresh, unauthorized spend. Consequently the ideal adaptor-signature functionality is too weak to support the stated joint-authorization guarantee of the ledger abstraction.",
+  "limitations": [
+    "This finding uses the literal reading of 'the signers are not corrupted' as requiring both signers to be uncorrupted. If the authors intended 'at least one signer is uncorrupted', that different guard must be stated explicitly.",
+    "This is an attack within the specified hybrid functionality, not a demonstrated forgery against a concrete secure two-party signature scheme.",
+    "The transaction is assumed to satisfy the independent CheckBase checks; the failure concerns account authorization only."
+  ],
+  "conclusion": "The functionality's corruption guard removes the honest co-owner's protection as soon as the other owner is corrupted, undermining Theorem 3's stated hybrid guarantee."
+}

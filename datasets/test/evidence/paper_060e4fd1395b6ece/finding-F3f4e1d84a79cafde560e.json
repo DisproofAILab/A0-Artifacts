@@ -1,0 +1,129 @@
+{
+  "issue_id": "A0-012",
+  "title": "Functionality 3.7 uses the wrong message-consistency and failure rule",
+  "taxonomy": {
+    "id": "3c",
+    "bucket": "definition issue",
+    "label": "incorrect winning condition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-2 Pipelinable threshold-ECDSA functionality",
+  "affected_claim_or_component": "Functionality 3.7 signing step 7 and the pipelining security extension",
+  "issue_core_idea": "The revised functionality tests raw message equality and makes mismatch failure depend on adversarial fail messages even when no signer is corrupt, while the real construction depends only on SHA2 images and fails automatically on unequal images.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Functionality 3.7 step 7 takes its mismatch branch when raw m values are inconsistent and then waits for a fail instruction for every signer.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.7 step 7, lines L000487-L000501",
+          "start_line": 487,
+          "end_line": 501,
+          "explanation": "This is the revised output condition and control path.",
+          "pdf_page": 23,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The preamble authorizes adversarial signing failure only if the signing set contains a corrupt party. Thus in an all-honest session with unequal SHA2 images, step 7 waits for messages the ideal adversary is not authorized to provide. The real protocol's mixed-hash aggregate is rejected except for the paper's at-most-t/q accidental-validity event.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.7 preamble, lines L000474-L000476",
+          "start_line": 474,
+          "end_line": 476,
+          "explanation": "No all-honest mismatch authorizes the fail messages for which step 7 waits.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Hybrid H4, lines L000809-L000825",
+          "start_line": 809,
+          "end_line": 825,
+          "explanation": "The paper's real-protocol analysis gives automatic failure for unequal hash images except for its bounded accidental-validity event.",
+          "pdf_page": 35,
+          "pdf_end_page": 36
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Conversely, for distinct messages m0 and m1 with SHA2(m0)=SHA2(m1), every message-dependent real term is identical to a common-message execution, so honest signing succeeds. Functionality 3.7 nevertheless takes the raw-message mismatch path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 pipelining marker, line L000385",
+          "start_line": 385,
+          "end_line": 385,
+          "explanation": "The extension changes the point at which the message is supplied.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 message computation, lines L000448-L000459",
+          "start_line": 448,
+          "end_line": 459,
+          "explanation": "The actual computation uses only the message's SHA2 image.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Pipelining description, lines L000466-L000472",
+          "start_line": 466,
+          "end_line": 472,
+          "explanation": "The extension changes message timing rather than the signing algebra.",
+          "pdf_page": 22,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Base Functionality 3.1 has the matching rule: it automatically fails on unequal SHA2 images and explicitly notes that raw-message comparison would require collision resistance, which the work does not assume.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.1, lines L000239-L000246",
+          "start_line": 239,
+          "end_line": 246,
+          "explanation": "The base definition states the exact distinction that the revised functionality gets wrong.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The revised ideal functionality disagrees with the pipelined real computation in both directions: it cannot promptly reproduce all-honest failures for different hash images, and it treats colliding but unequal messages as inconsistent even though the real algebra is identical. The paper allows otherwise-unbounded environments subject to polynomial invocation bounds, so the formal model cannot dismiss a supplied collision by assuming efficient collision resistance.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed pages 13, 20-22, and 21-22",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the raw-message predicate and adversary-mediated failure."
+    }
+  ],
+  "impact": "The pipelining security specification does not match the construction's observable behavior under the paper's no-assumption-on-SHA2 model.",
+  "limitations": [
+    "This issue concerns the pipelining extension, not the base Functionality 3.1 rule.",
+    "Replacing step 7 with base Functionality 3.1's automatic SHA2-image mismatch rule repairs both witnesses; alternatively, raw-message comparison would require a new collision assumption and a different environment scope."
+  ],
+  "conclusion": "Functionality 3.7 must compare SHA2 images and make all-honest mismatch failure automatic."
+}

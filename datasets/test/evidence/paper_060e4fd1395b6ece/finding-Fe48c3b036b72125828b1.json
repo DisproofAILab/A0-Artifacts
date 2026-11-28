@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-009",
+  "title": "Simulator 4.2 calls its ideal interfaces with malformed tuples",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA construction and Theorem 4.1",
+  "affected_claim_or_component": "Simulator 4.2 setup emulation and the H5-to-H6 transition in Theorem 4.1",
+  "issue_core_idea": "The simulator omits P(0) from the relaxed-keygen response it emulates and sends an abort message that Functionality 3.1 has no handler for, so it does not implement the printed caller/callee interfaces.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Functionality 3.2 sends the ideal adversary a five-field hon-poly tuple whose third payload is P(0).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000264-L000268",
+          "start_line": 264,
+          "end_line": 268,
+          "explanation": "This is the exact callee output shape Simulator 4.2 must emulate toward the adversary.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Simulator 4.2 receives pk=P(0) privately, but its emulated hon-poly tuple omits that field and sends only sid followed by the two collections.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=29 L000584-L000595",
+          "start_line": 584,
+          "end_line": 595,
+          "explanation": "The value is available but missing from the outgoing tuple.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A black-box adversary can branch on tuple arity, read the third field, or wait for the well-formed response. Simulator knowledge of pk does not make the adversary's received view identical.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000551-L000565",
+          "start_line": 551,
+          "end_line": 565,
+          "explanation": "Black-box emulation requires preserving the adversary-visible interface.",
+          "pdf_page": 27,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Functionality 3.1's setup accepts only indexed (abort,sid,i) messages, but Simulator 4.2 step 3 sends the unindexed (abort,sid), which reaches no printed handler.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000232-L000237",
+          "start_line": 232,
+          "end_line": 237,
+          "explanation": "This is Functionality 3.1's only setup abort input.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=28 L000569-L000576",
+          "start_line": 569,
+          "end_line": 576,
+          "explanation": "The simulator call omits the required party index.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Simulator step 6 later forwards the correctly indexed release or abort tuple, confirming that the unindexed step-3 call is not a general alternate interface.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=29 L000595-L000597",
+          "start_line": 595,
+          "end_line": 597,
+          "explanation": "The simulator itself uses the defined tuple elsewhere.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "These two direct interface substitutions prevent the simulator code from producing the ideal experiment claimed by the final hybrid transition, irrespective of whether local tuple repairs would make the surrounding strategy sound.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=38 L000883-L000909",
+          "start_line": 883,
+          "end_line": 909,
+          "explanation": "The final transition relies on Simulator 4.2 being an implementation of the printed ideal interfaces.",
+          "pdf_page": 38,
+          "pdf_end_page": 39
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof does not specify a simulator that actually communicates with the declared functionalities. Therefore the claimed identification of the final hybrid with the ideal experiment is not established for the simulator as printed.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=28 L000563-L000597",
+      "start_line": 563,
+      "end_line": 597,
+      "explanation": "This range contains both malformed simulator calls.",
+      "pdf_page": 28,
+      "pdf_end_page": 29
+    }
+  ],
+  "impact": "Theorem 4.1's simulation proof is incomplete as written because its final ideal execution is not syntactically the execution of the declared functionalities.",
+  "limitations": [
+    "Both repairs are local: add pk/P(0) to the outgoing tuple and translate setup aborts into indexed messages.",
+    "This issue is proof-side and does not independently demonstrate an attack on Protocol 3.6."
+  ],
+  "conclusion": "Simulator 4.2 must preserve the exact relaxed-keygen tuple and use Functionality 3.1's indexed abort interface before the final hybrid can equal the ideal experiment."
+}

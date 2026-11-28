@@ -1,0 +1,283 @@
+{
+  "issue_id": "A0-001",
+  "title": "Known relations among the precomputed generators break prefix linkability in both schemes",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Shared generator construction, the Figure 4 unit-vector proof, and the equations (65)-(67) pairing proofs supporting Theorems 1 and 2",
+  "affected_claim_or_component": "Prefix linkability in Theorems 1 and 2; Section 5 'Re-defining Generators'; Figure 4(a), equations (37)-(48); Figure 5, equations (68) and (74)-(76)",
+  "issue_core_idea": "The construction supplies G_i = P^{sk_i} R^{h_i} as vector-proof bases, although corruption makes nontrivial relations among those bases efficiently computable. The resulting commitments do not bind the proofs to one selection vector, allowing an accepted signature whose tag uses a secret outside the ring.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Work in the paper's own prefix-linkability game. Take an allowed ring of size n = 4 with distinct nonzero secrets s_i = sk_i. Corrupt the ring keys using CO. Choose two indices for which s = s_1 + s_2 is nonzero and differs from every ring secret; this holds except for accidental field equalities for ordinary random keys. Let b = (1,1,0,0) and u = h_1 + h_2. The adversary knows s and u, but s is not a secret key of any ring member. All scalar calculations below are modulo p.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 19, Appendix A, Definitions 1 and 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The corruption oracle reveals ring secrets, and the prefix-linkability game imposes no restriction excluding full corruption."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "Section 2, paragraph 'Ring Signature', L000108",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper defines public keys as P raised to the scalar secret, which is the key representation used in this derivation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Expand the prescribed bases: G_i = pk_i R^{h_i} = P^{s_i} R^{h_i}. For any vector d satisfying sum_i s_i d_i = 0 and sum_i h_i d_i = 0, product_i G_i^{d_i} = P^0 R^0 = 1. The two-by-four matrix with rows (s_i) and (h_i) always has a nonzero kernel vector, computable by field linear algebra after corruption. No logarithm between P and R is needed. Consequently, G^v = G^{v + a d} for every scalar a: these bases are not binding to the coordinate vector under the allowed corruption model.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 12, Section 5, '2. Re-defining Generators'; page 14, Section 6, '2. Knowledge of Secret Key in the Ring'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both constructions use powers of a single R with publicly known hash exponents, giving the displayed two-row relation. The mathematical notation is transcribed as R^{h_i} in the analysis."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "Section 5, footnote 2, L000388",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper itself identifies such generator relations as a threat to Bulletproofs soundness."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Prepare the common false ring-membership statement with genuine scalar openings. In DL, set cm = P^s Q^{r_cm} and A_hat = R^u Q^{r_hat}; in P, set cm = e(P,L)^s Q_T^{r_cm} and A_hat = e(R,L)^u Q_T^{r_hat}. Write r_A = r_cm + r_hat. Figure 3 accepts a Schnorr opening proof for u: its public inputs and verification equation do not require u to equal any h_i. The tag proof can also be executed honestly with s, yielding tag = Hash[f]^s. Thus neither auxiliary proof rejects this out-of-ring scalar; the remaining obligation is to pass the unit-vector checks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 12, Figure 3, equations (28)-(32); page 13, equations (34)-(35); page 16, equations (71)-(73)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 3 allows any scalar opening m and checks only its Schnorr commitment equation. Naming the honest witness h_i in a subroutine call does not publicly check membership in the ring's hash list."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 8, Figure 1, equations (4)-(7)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The two verification equations are satisfied by a prover who knows the actual opening s of cm, regardless of whether s belongs to the ring."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For the DL attack, use the weight-two vector b in place of the required unit vector c, and use c' = b - 1. Form A = G^b Q^{r_A}, B = G^{b-1} Q^{r_B}, and the random-mask commitments S_1 and S_2 exactly as in equation (37). Since G^b = P^s R^u, the first equation in (47), A = cm A_hat, holds. After receiving y,z, compute t_1,t_2 and T_1,T_2 exactly as in equations (39)-(41), using these vectors. This fixes all commitments before the x challenge, as required by the protocol.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 4(a), equations (33)-(42) and the first check in (47)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure specifies the unit-vector commitments, their challenge order, and the product check tying A to the two scalar commitments."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Let Y = (1,y,...,y^{n-1}), l_0 = b + x s_1 - z 1, and r = Y circ (b - 1 + x s_2 + z 1) + z^2 1. Expanding the constant term of their inner product gives <b-z1, Y circ (b-1+z1)+z^2 1> = (z-z^2) sum_i Y_i - n z^3 + 2z^2 = delta(y,z) + z^2, because b is binary and has weight two. The other coefficients are exactly t_1,t_2. Therefore <l_0,r> = delta(y,z) + z^2 + x t_1 + x^2 t_2. Send t_hat = delta(y,z) + x t_1 + x^2 t_2, the value required by the scalar polynomial check. Without a change of vector opening, the discrepancy would be the nonzero term z^2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 11, equations (25)-(26) and definition of delta(y,z); page 13, equations (39)-(45)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations define the unit-vector polynomial, its expected constant term, and the masked vectors whose expansion yields the discrepancy."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Use a nonzero kernel vector d from step 2. Whenever D = <d,r> is nonzero, set l = l_0 - (z^2/D)d. Then <l,r> = t_hat, while G^l = G^{l_0} because G^d = 1. The random masks make D nonzero except with negligible field probability; on a zero denominator the adversary can abort. This adjustment is made after x, precisely when the protocol allows the prover to produce the inner-product witness and responses. It requires only known scalars and no prediction of a verifier challenge.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 4(a), equations (42)-(48)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier receives group commitments to the masked vectors and then invokes the inner-product proof; it does not receive a binding coordinate opening established before the challenges."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "All four DL checks in (47) now hold. The A product check holds by step 4. The F,Q check holds because t_hat has constant delta and coefficients t_1,t_2, with tau_x = x tau_1 + x^2 tau_2. Set W_1 = G^l = G^{l_0}, W_2 = (H^{Y^{-1}})^r, r_W1 = r_A + x r_S1, and r_W2 = r_B + x r_S2. The two W checks then follow directly from the initial commitments; the shift along d is invisible in W_1. Finally, equation (48) has an actual satisfying witness (l,r), since <l,r> = t_hat. The adversary can therefore execute every segregated Bulletproofs fold honestly, including the base-case random-combination check. No compression soundness failure is being assumed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 4(a), equations (45)-(48), and Figure 4(b), equations (50)-(60)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The explicit W equations and recursive relation are all satisfied by the adjusted witness. The PDF's squared alpha exponents in equation (59) are used here."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "For the P attack, impose the additional condition that the three row vectors 1, (s_i), and (h_i) are linearly independent. This is an efficiently testable condition on a four-key corrupted ring and needs no hash collision or chosen hash output. Solve the three linear equations sum_i d_i = 1, sum_i s_i d_i = 0, and sum_i h_i d_i = 0. Such a d exists under that rank condition. Define a = b - d. Then sum_i a_i = 1, but G^a = G^b. The P sum constraint can therefore use a while the bit constraint uses b, and A cannot distinguish them.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 14, equations (61)-(63); page 15, paragraph before equation (65)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended unit-vector condition combines a sum-one constraint and binary-coordinate constraints, while the pairing construction reuses the same G_i that has the computable kernel."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "In P, let Q_T denote the commitment mask base. Set A = e(G,Lvec)^b Q_T^{r_A} = cm A_hat and B = e(G,H)^b Q_T^{r_B}, where Lvec = (L,...,L). For equation (65), provide Omega' = L'vec, Theta' = Lvec^{circ a}, and randomizers (0,0,r_A). Its first pairing equals e(L',L) because sum_i a_i = 1; its second equals the public e(L'vec,H); and its third equals e(G,Lvec)^a Q_T^{r_A} = A because G^a = G^b. Thus all three equations in the first Dory statement hold.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 15, equation (65) and its witness paragraph; page 16, Figure 5, equation (74)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed statement accepts arbitrary group-vector witnesses satisfying its three pairing equations. The witness using a satisfies exactly that statement."
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "For equation (66), instead provide Omega'' = G^{circ b}, Theta'' = H^{circ b}, with all three randomizers equal to r_B. Since b_i^2 = b_i coordinatewise, e(Omega'',Theta'') = e(G,H)^b, e(Omega'',H) = e(G,H)^b, and e(G,Theta'') = e(G,H)^b. After their masks, all three equal B. This proves that b is binary, but does not prove it has weight one: b has weight two, whereas the previous proof used a.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 15, equation (66) and its witness paragraph; page 16, Figure 5, equation (75)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The second Dory statement compares three masked pairing products with the same B. Each is genuinely satisfied by the weight-two binary vector."
+        }
+      ]
+    },
+    {
+      "step_number": 11,
+      "description": "For equation (67), provide Omega''' = G^{circ b}, Theta''' = Lvec, and randomizers (r_A,r_B,0). The three outputs are respectively e(G,Lvec)^b Q_T^{r_A} = A, e(G,H)^b Q_T^{r_B} = B, and e(G,Lvec), exactly as required. Thus the purported consistency check also accepts. It connects the first proof to the other two only through the nonbinding commitment A; it does not force a = b. All nine P pairing equations are true with explicit known witnesses, so complete Dory proofs, or batching of these true statements as described by the paper, do not repair the missing consistency.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 15, equation (67) and its witness paragraph; page 16, equations (76)-(77) and batching paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the claimed consistency guarantee. The actual equations are satisfied by b even though equation (65) used a different vector."
+        }
+      ]
+    },
+    {
+      "step_number": 12,
+      "description": "Complete the genuine Schnorr and tag proofs from step 3. The DL construction now has an accepting transcript for s by steps 4-7; the P construction has one by steps 8-11 under the rank condition. Both use the tag Hash[f]^{s_1+s_2} with a nonzero exponent, not an identity-tag corner case. The malicious signer knows the scalar it proves in each auxiliary proof. The error is therefore not failure of Schnorr or Dory knowledge extraction: the surrounding construction has failed to establish that this scalar belongs to a ring member.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 8, Figure 1; page 13, equation (49); page 16, equation (77)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both protocols finish with the same tag proof. An actual opening for the out-of-ring scalar suffices for its verification equations."
+        }
+      ]
+    },
+    {
+      "step_number": 13,
+      "description": "Produce one honest signature for each of the n distinct ring secrets, all under the same prefix f, and add the malicious signature. For any nonidentity Hash[f], exponentiation is injective in this prime-order group. The n honest tags are pairwise distinct, and the malicious tag differs from all of them because s is outside the ring's secret set. The paper's tag-based Link method therefore returns zero on every pair. These are n+1 verified, pairwise unlinked signatures for the same n-key ring: exactly the event Definition 5 requires to have negligible probability. Full corruption is permitted in that game.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "Section 3, 'Tags', L000196-L000199",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The construction implements linking through the secret-derived tag, so distinct exponents give unlinked signatures under a nonidentity prefix base."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 19, Definition 5; page 12, Theorem 1; page 16, Theorem 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The constructed transcripts satisfy the game's winning event and contradict the prefix-linkability parts of both security theorems, subject to the stated P rank condition."
+        }
+      ]
+    },
+    {
+      "step_number": 14,
+      "description": "Classify the shared error as a construction issue, 4d: the vector-proof subroutines are supplied generator parameters whose binding property is lost under allowed key corruption. The DL response shift and the P inconsistent-vector witnesses are two consequences of that same generator choice, not independent failures of the compression primitives. This derivation does not claim to win Definition 6's unforgeability game, which excludes corrupted public keys from the forgery ring.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "Page 12, 'Re-defining Generators'; page 16, equation (68); page 19, Definitions 5 and 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The faulty bases are part of the prescribed construction. The distinct corruption conditions of the two games delimit the demonstrated impact."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed unit-vector proofs are what should restrict the tag's secret to one public key in the ring. With computable generator relations, the DL proof can change the vector opening after challenges while keeping its commitment fixed, and the P proofs can use different vectors with the same A. Every displayed verification equation can still be satisfied. The resulting additional out-of-ring tag, combined with n honest tags, wins the stated prefix-linkability game. Thus the prefix-linkability portions of Theorems 1 and 2 do not hold for the published constructions under the stated conditions, even granting the intended completeness of the compression and auxiliary proof systems.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "Page 12, 'Re-defining Generators'; page 13, Figure 4(a), equations (37)-(48)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The claimed protection fails because corrupted secrets expose a kernel of the generator map, enabling the explicit DL response adjustment."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "Page 15, equations (65)-(67), especially the introduction to (67)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "A is intended to connect the sum proof to the bit proof, but G^a = G^b allows the explicit inconsistent P witnesses."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "Page 19, Definition 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The verified extra signature produces precisely the forbidden n+1-tag outcome."
+    }
+  ],
+  "impact": "A coalition controlling the ring keys can generate at least one additional accepted signature that does not link to any of the n legitimate keys' tags. This defeats the paper's n-key/n-tag bound and therefore the stated protection against repeated use under a prefix. The concrete counterexample uses a nonzero sum of two known secrets, does not invert or collide the hash, and does not recover a setup discrete logarithm.",
+  "limitations": [
+    "The demonstrated adversary corrupts all keys of a four-member ring. This is allowed by Definition 5; the report does not infer an attack on a ring with no corrupted keys.",
+    "The DL attack needs only a nonzero kernel vector of the two-row secret/hash matrix and a nonzero response denominator. The latter can fail with negligible field probability for random masks.",
+    "The specific P transcript additionally requires rank(1, sk, h) = 3, so that a kernel vector can be normalized to have coordinate sum one. This condition is explicit and efficiently testable; this report does not assert the same transcript works for every degenerate hash/key configuration.",
+    "Choose the two-key sum outside the ring secret set and choose a prefix with nonidentity hash base. Accidental equalities are excluded in the demonstrated instance; no special hash value needs to be forced.",
+    "The supplied paper gives the Dory relation interface but defers its full protocol and security proofs to an extended paper not included in the artifacts. The P attack provides satisfying witnesses for all stated relations and grants their intended completeness, rather than claiming a flaw in an unavailable Dory implementation.",
+    "No unforgeability, anonymity, or non-slanderability attack is established here. In particular, Definition 6 excludes corrupted keys from the forgery ring."
+  ],
+  "conclusion": "The common low-rank generator construction permits accepted signatures with a secret outside the ring and breaks the stated prefix-linkability guarantee. The DL and P attacks are two manifestations of the same loss of vector binding after key corruption."
+}

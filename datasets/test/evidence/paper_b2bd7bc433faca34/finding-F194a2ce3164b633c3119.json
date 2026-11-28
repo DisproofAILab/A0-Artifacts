@@ -1,0 +1,182 @@
+{
+  "issue_id": "A0-002",
+  "title": "The MEDS S-CEO query bounds use a different challenge alphabet than the construction defines",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MEDS S-CEO probability analysis and Table 2 query estimates",
+  "affected_claim_or_component": "Section 3.2's classification of MEDS parameter sets by the number of signing queries needed to obtain a non-surjective challenge vector",
+  "issue_core_idea": "The construction defines public-key and hash indices 0 through s, but the proof silently replaces that s+1-element set by 0 through s-1 and derives all query estimates with s elements.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the scheme-side index universe. The paper states that H maps into {0,...,s}^t and that the public key contains G0 through Gs, so the stated universe has N = s+1 indices.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=11 L000268-L000270",
+          "start_line": 268,
+          "end_line": 270,
+          "explanation": "Both declarations independently identify s+1 possible challenge/public-key indices.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The signature paragraph introduces a further incompatible range, writing h in {0,1}^t while still using h_i to select G_{h_i}. Thus the paper already lacks one consistent challenge alphabet before the probability calculation begins.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000274-L000276",
+          "start_line": 274,
+          "end_line": 276,
+          "explanation": "This range conflicts with the immediately preceding {0,...,s}^t declaration and shows that the index convention is not merely implicit.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The attack criterion itself is clear: a signature is vulnerable exactly when some public-key index j does not occur among the t coordinates of h, because that unused G_j can be changed without affecting verification.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000278-L000280",
+          "start_line": 278,
+          "end_line": 280,
+          "explanation": "This supplies the event whose probability and query cost must be calculated over the declared index universe.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "When translating that event into a balls-into-bins calculation, the proof changes the codomain to {0,...,s-1}, which contains only s values. It then uses ((s-1)/s)^t for one missing value and a union factor s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000280-L000299",
+          "start_line": 280,
+          "end_line": 299,
+          "explanation": "These are the s-element universe and probability used by the resource calculation.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For the construction as declared in step 1, one specified index is absent with probability ((N-1)/N)^t = (s/(s+1))^t, and the elementary union bound has factor N = s+1. The paper's ((s-1)/s)^t and factor s therefore calculate a different experiment.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=11 L000268-L000270 and L000286-L000299",
+          "start_line": 268,
+          "end_line": 299,
+          "explanation": "The two quoted formulas expose the off-by-one mismatch directly; the corrected probability follows by counting the N-1 allowed values in each of t independent coordinates.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The mismatch materially changes the query accounting. For the Table 2 entry s=5,t=192, the paper's approximation log2(ln(2)/(4/5)^192) is about 61.28, matching the reported 61; the declared six-value universe instead gives log2(ln(2)/(5/6)^192) about 49.97, a shift of more than eleven query bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000290-L000306 and Table 2",
+          "start_line": 290,
+          "end_line": 306,
+          "explanation": "The paper gives the approximation and identifies the table row as the query threshold; substituting the two internally competing alphabet sizes yields the stated values.",
+          "pdf_page": 12,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=13",
+          "location_type": "artifact_local",
+          "location": "Table 2 image, column with s=5 and t=192",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This table entry confirms which convention was used in the published resource estimate."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "There is also a complement error in the same derivation: A_l is defined as finding no non-surjective map, but the displayed bounds have the form 1-(1-p)^l, which is the probability of at least one occurrence. The following prose and table call the quantity an attack success probability, confirming the mismatch with the event definition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000282-L000306",
+          "start_line": 282,
+          "end_line": 306,
+          "explanation": "The defined no-attack event and the subsequent attack-probability interpretation are complements, yet the same symbol is used.",
+          "pdf_page": 12,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Classify the issue as faulty computational-resource accounting because the technical consequence is an incorrect number of signing queries and incorrect success probabilities for the stated MEDS parameterization, rather than a stylistic notation problem.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000282-L000306",
+          "start_line": 282,
+          "end_line": 306,
+          "explanation": "The affected claims are explicitly query and attack-probability bounds.",
+          "pdf_page": 12,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Table 2 and the secure/vulnerable discussion are justified by quantitative query bounds. Those bounds are computed for an s-symbol challenge vector, while the stated MEDS construction has s+1 public-key indices and initially declares an s+1-symbol hash range. Because the paper never reconciles the conventions, the table is not a calculation for the construction it defines.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=11 L000268-L000280",
+      "start_line": 268,
+      "end_line": 280,
+      "explanation": "This contains the incompatible construction and proof index sets.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=13",
+      "location_type": "artifact_local",
+      "location": "Table 2 image",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The table presents the resource conclusions affected by the mismatch."
+    }
+  ],
+  "impact": "The published signing-query thresholds and post-2^64-query success probabilities are not supported for the scheme parameters as written. Recalculation under the declared s+1-value range changes individual estimates substantially; for example, one reported 61-bit threshold is about 50 bits under that range. The broad observation that four of the six displayed parameter sets are vulnerable may survive this particular correction, but the quantitative evidence and exact security margins do not.",
+  "limitations": [
+    "The artifact does not reveal which convention is intended: the public-key/hash declarations may be off by one, or the probability calculation may be using the wrong alphabet.",
+    "The recalculation cited here tests internal consistency only and does not use an external MEDS specification.",
+    "The complement mismatch could be repaired by renaming A_l as the attack-success event, but that repair does not resolve the s versus s+1 resource calculation."
+  ],
+  "conclusion": "The MEDS S-CEO query analysis and Table 2 must be recomputed after fixing one challenge-index convention; as written, their resource bounds do not follow from the stated construction."
+}

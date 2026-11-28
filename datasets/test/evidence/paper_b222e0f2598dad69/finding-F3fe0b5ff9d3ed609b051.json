@@ -1,0 +1,191 @@
+{
+  "issue_id": "A0-001",
+  "title": "Generic ASIC extraction omits the verifier challenge from the eavesdropper's guaranteed view",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK protocol and formal CK forced revelation",
+  "affected_claim_or_component": "Section 6.2 Sigma-map/ASIC input and Section 6.3 CK-soundness assertion for the generic protocol",
+  "issue_core_idea": "The ASIC receives block-header inputs that reveal a Sigma response but need not reveal the verifier challenge r; without r, its eavesdropper cannot reconstruct the challenge values needed to extract the witness, even if a timely proof verifies.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the required output: for any admitted T-timed prover accepted by the verifier, the eavesdropper watching that prover's resource must output a valid witness, not merely see several hash requests.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=7 L000375-L000379",
+          "start_line": 375,
+          "end_line": 379,
+          "explanation": "The success probability must be matched by actual eavesdropper extraction.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Resolve the eavesdropper's information. It snoops calls to the resource; the paper explicitly disallows assuming that it sees the prover-verifier transcript when that channel is encrypted, and allows the resource to be on an outsourced host.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=6 L000322-L000325",
+          "start_line": 322,
+          "end_line": 325,
+          "explanation": "The verifier messages cannot silently be added to E's view.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=7 L000332-L000342",
+          "start_line": 332,
+          "end_line": 342,
+          "explanation": "Specifies the guaranteed query-only observation and possible remote E.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute the actual producers into the extractor: Figure 3 sends commitment a_i and challenge r_i between prover and verifier, while the ASIC hashes (B,v), with B=B[1]||B[2], response s=B[2] and challenge c=H(B[1]||r_i). Neither r_i nor a_i is required in the ASIC query; a pair of observed B values is not the pair (a_i,c,s),(a_i,c',s') required by special soundness.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000520-L000535",
+          "start_line": 520,
+          "end_line": 535,
+          "explanation": "The challenge depends on separate r, whereas B[2] supplies s.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=5 L000270-L000272",
+          "start_line": 270,
+          "end_line": 272,
+          "explanation": "Gives the precise inputs needed for special-soundness extraction.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute an admitted Schnorr instance: a key-holding enclave fixes a_i=g^{u_i}, receives an encrypted high-entropy r_i, and for several independently chosen headers B[1]_j computes c_j=H(B[1]_j||r_i), s_j=u_i+c_j w and B_j=B[1]_j||s_j. An outsourced plaintext ASIC mines v<beta for each B_j. On a puzzle hit the verifier computes the same c_j, checks g^{s_j}=a_i x^{c_j} for x=g^w, and counts the hit; at ASIC speed the stipulated honest threshold >y succeeds with the paper's high completeness probability within tau.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=5 L000278-L000284",
+          "start_line": 278,
+          "end_line": 284,
+          "explanation": "The paper expressly offers Schnorr as the concrete Sigma instance.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000523-L000525",
+          "start_line": 523,
+          "end_line": 525,
+          "explanation": "Defines the final acceptance predicate executed by the witness.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The ASIC host E learns B[1]_j,s_j,v but not the encrypted r_i. Guessing a lambda-bit r_i in polynomially many random-oracle queries is negligible. For nonzero Schnorr secret w, the hidden independent c_j make the visible responses s_j=u_i+c_j w uniformly distributed; E cannot compute w=(s_j-s_k)/(c_j-c_k) without the challenges, while public x=g^w does not reveal w under the intended discrete-log setting.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000533-L000535",
+          "start_line": 533,
+          "end_line": 535,
+          "explanation": "The missing high-entropy suffix is needed for each challenge value.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=7 L000332-L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The counterexecution uses plaintext ASIC queries, not encrypted queries to the resource.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare both sides of forced revelation: the verifier can accept a time-compliant ASIC proof with overwhelming probability, while this permitted resource eavesdropper cannot output the witness except by defeating the hidden challenge/discrete-log protections. Supplying r to E in plaintext would repair the Schnorr extraction interface; a generic Sigma extractor may also need an explicitly bound or supplied a.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000514-L000518",
+          "start_line": 514,
+          "end_line": 518,
+          "explanation": "This is the extraction conclusion not supported by the resource inputs as written.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated generic forced-revelation guarantee requires E to obtain a witness whenever a timely proof succeeds. The described ASIC interface can produce accepted proofs while hiding the challenge necessary to extract from E's observations, so the generic construction does not establish that guarantee under its own encrypted-channel model.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=6 L000322-L000338",
+      "start_line": 322,
+      "end_line": 338,
+      "explanation": "The paper expressly rejects relying on prover-verifier transcript visibility.",
+      "pdf_page": 6,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000520-L000535",
+      "start_line": 520,
+      "end_line": 535,
+      "explanation": "The construction specifies the actual ASIC-facing response field but derives c using separate r.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273 page 11, Figure 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Confirms that r_i is used at verification after its separate message to the prover."
+    }
+  ],
+  "impact": "A generic timely proof can verify even though the resource host has no way to calculate the special-soundness challenges, defeating the stated CK-soundness inference for this permitted communication arrangement.",
+  "limitations": [
+    "This witness uses an encrypted prover-verifier channel and high-entropy r, expressly permitted by the paper's general model; it does not show that the Ethereum implementation, whose r is blockchain-derived and publicly visible, has this defect.",
+    "The no-extraction conclusion uses the paper's random-oracle treatment and an appropriate hard-discrete-log Schnorr group; revealing r or including it in ASIC inputs would remove this witness."
+  ],
+  "conclusion": "The generic ASIC protocol must expose the verifier challenge to the resource eavesdropper, or narrow its forced-revelation claim to a model that guarantees that visibility."
+}

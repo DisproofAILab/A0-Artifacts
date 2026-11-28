@@ -1,0 +1,575 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Tags expose offline plaintext tests that bypass the claimed brute-force defense",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Tag security in Theorem 5.2 and the confidentiality, brute-force and collusion claims that use it",
+      "affected_claim_or_component": "Section 2.3(1),(3),(4); Theorem 5.2; Theorem 5.1 proof step (6); Sections 5.4.1 and 5.4.4",
+      "issue_core_idea": "For a stored tag (A,B)=(g^r,g^{rH(m)}), anyone can test a candidate m* by checking A^{H(m*)}=B. This is an exact offline hash test, not an access request subject to the proposed rate limit.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Use the paper's admitted insider, not a channel attacker. A semi-trusted CSP stores the deduplication tuple T=(tau,k,C) and is expressly allowed to try to learn its data content. Reading this stored tuple does not deviate from the protocol or violate the authenticated-channel assumption.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 3, Section 2.2, Inside adversary; page 5, Section 4.2.2 after equation (3)",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The insider has the stored tag, auxiliary key and ciphertext needed by the witness."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Write h=H(m), A=g^r and B=g^{rh}. The setup samples r in Z_p* and G has prime order p, so A is a generator. For a candidate m*, compute h*=H(m*) and A^{h*}. Equality A^{h*}=B is equivalent to r(h*-h)=0 mod p, hence to h*=h because r is nonzero and both hashes lie in Z_p*.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, setup key-sampling bullet and Section 4.2.2(1); page 4, Table 1, H row",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The actual tag exposes both sides of the candidate-hash equation; the sampler and hash range justify the equivalence."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Choose two candidate messages m0,m1 of equal length with distinct hashes, which can be checked publicly before examining a tag. A tag for m0 always satisfies B=A^{H(m0)}, while a tag for m1 never does. Thus the tag completely distinguishes these two plaintext alternatives, regardless of fresh r. This directly contradicts the asserted absence of useful data information and the indistinguishability part of tag consistency.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 3, Section 2.3(1),(3); page 7, Theorem 5.2",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The local two-candidate test reveals precisely such information and refutes the stated tag-hiding requirement."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "For a predictable target in a polynomial-size dictionary Sigma, repeat the same test locally for every entry. It costs one hash and one group exponentiation per candidate and makes zero data-access requests. Except for hash collisions, it identifies the target whenever the dictionary contains it. Section 5.4.1's bound of q access requests therefore does not bound this adversary's guesses, including in the predictable-data case explicitly considered there.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 7, Section 5.4.1, final paragraph",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The proposed mitigation counts protocol requests, whereas every witness computation is local to the stored tuple."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Carry the successful guess through the full ciphertext equations. Compute Y=g^h, K*=k XOR Y=(K XOR g^h) XOR g^h=K, then R*=C2/e(K*,g^alpha)=R, and finally D_{f(R*)}(C1)=m. The public g^alpha suffices; neither s nor the private scalar alpha is needed. Therefore the same witness defeats the predictable-data instance of the cloud-collusion claim, even for a single tuple-holding CSP.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, equations (1)-(3); page 6, equation (4); page 8, Section 5.4.4 Case (1)",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The offline test supplies that information, after which the printed recovery equations cancel exactly."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Check the proof support separately. Theorem 5.2 appeals to DDH, but the paper supplies an efficient symmetric nondegenerate pairing. For a DDH candidate (g^a,g^b,T), compare e(g^a,g^b) with e(g,T): equality is certain for T=g^{ab} and occurs only with probability 1/(p-1) for independent uniform nonidentity T. Thus the stated DDH rationale is unavailable in this setting. Independently, the direct candidate test already disproves the tag-hiding conclusion without solving DL or CDH.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 3, Definition 3.1; page 4, Definition 3.3; page 7, Theorem 5.2 proof",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The proof invokes a decisional assumption that its own public pairing can test; this does not justify joint tag secrecy."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Theorem 5.1's assertion that the tag gives no advantage is likewise unsupported when used to infer file confidentiality. However, its formal challenge plaintext is R, not m; if h is fixed independently of that challenge, the present witness does not by itself break that narrower R-only game. The established error is the false tag-hiding claim and its explicit predictable-data consequences, which fits taxonomy 5c rather than an unestablished generic ciphertext attack.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 6, Theorem 5.1 proof preamble; page 7, proof step (6) and Section 5.4.1",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Separates the false general tag-security inference from the narrower R-plaintext experiment actually described."
+            }
+          ]
+        },
+        {
+          "step_number": 8,
+          "description": "Fresh randomizers r and online rate limits leave A^{H(m*)}=B unchanged. Restricting confidentiality to sufficiently unpredictable messages would narrow the claim, but cannot support the written unrestricted tag-indistinguishability statement or the predictable-data rate-limit defense. Protecting predictable data requires changing what the stored/public tag permits the adversary to test, not merely repeating the existing query restriction.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, final paragraph before outsourcing request; page 7, Section 5.4.1",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The witness survives the paper's explicit freshness rule and its stated online mitigation."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The security part of Theorem 5.2 claims indistinguishability, while actual tags distinguish any two known distinct-hash alternatives perfectly. The proposed defense for predictable data limits access requests but the witness needs none. A tuple-holding insider can also derive the actual encryption key and decrypt after identifying the hash.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 4.2.2(1), equations (2)-(3)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The tag enables guess verification and the auxiliary key then turns a successful guess into exact key recovery."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 5.2 and Section 5.4.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proven offline witness contradicts the claimed defense in its stated predictable-data setting."
+        }
+      ],
+      "impact": "A semi-honest storage provider can determine which candidate plaintext was stored and decrypt predictable data using O(|Sigma|) local hash/exponentiation work, with no access-query budget and no cloud collusion. The claimed unconditional tag semantic security and rate-limit-based predictable-data protection do not hold.",
+      "limitations": [
+        "Full plaintext recovery requires an efficiently searchable candidate set containing the target; no generic polynomial-time recovery of arbitrary high-entropy data is established.",
+        "False candidate matches are possible on hash collisions; distinct-hash candidate discrimination is exact.",
+        "The witness uses the explicitly admitted stored-tuple insider. It does not assume an arbitrary external observer can intercept authenticated channels.",
+        "This finding does not independently refute Theorem 5.1's isolated R-only game when its tag hash is independent of the challenge bit."
+      ],
+      "conclusion": "The printed tag supports exact offline message tests, so the claimed tag hiding and predictable-data brute-force defense are false as stated."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Authentication hashes the entire decrypted credential instead of the token",
+      "taxonomy": {
+        "id": "4c",
+        "bucket": "construction issue",
+        "label": "incorrect variable usage",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "RSA-based registration and authentication required by the SED construction",
+      "affected_claim_or_component": "Section 4.2.1, Authentication bullet, and its use as the access/update precondition",
+      "issue_core_idea": "Honest RSA decryption gives D=H(pw)||omega, but the verifier compares H(A_i||D) with H(A_i||omega). The two hashes receive different strings, so normal honest login does not pass.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Start with successful honest registration. Let A_i=ID_i||H(pw). The normative PDF returns omega^{e_u} together with H(A_i||omega). Correct RSA decryption recovers omega, so the registration check can succeed and the user stores the token. The OCR's apparent clear omega field is not used in this analysis.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 4, Section 4.2.1, Registration bullet",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The PDF fixes the registration response and establishes the correctly registered token/hash pair."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "The honest login message encrypts the concatenation X=H(pw)||omega under the CSP RSA key. Assuming valid RSA message encoding and ordinary RSA correctness, the printed decryption D=((H(pw)||omega)^{e_c})^{d_c} returns exactly X, not just omega.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 4, Section 4.2.1, Authentication bullet, sent value and definition of D",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Identifies the actual producer of the value used by the verifier."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Substitute that actual D into the next printed check. It becomes H(A_i||H(pw)||omega) =? H(A_i||omega). Since the encoding of H(pw) is nonempty, the left input is longer and the two inputs are distinct. No parsing or reassignment removes the password-hash prefix before this check.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 4, Section 4.2.1, final authentication equality",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The consumer uses the whole decrypted credential where the comparison requires the token."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Consequently, accepting an honest login requires a hash collision between distinct strings. Under the stated random-oracle interpretation, a fresh such equality has probability 1/(p-1), since H ranges over Z_p*. More generally, correct authentication is not implied by RSA correctness or possession of the registered password and token.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 4, Table 1, H row and Section 4.2.1, final sentence",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The erroneous equality is the acceptance condition, not an unused auxiliary computation."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "This blocks the construction's normal honest path: setup generates later keys after authentication, access denies users who do not pass authentication, and updates also require it. These are completeness/correctness failures of the protocol gate; the witness does not show impersonation or disclosure of a credential.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, opening setup paragraph; page 6, Section 4.2.3 opening and Section 4.2.4 preamble",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Shows the direct consequence of honest rejection for the claimed cryptographic functionality."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "A natural local repair is to parse decrypted D into its password-hash and token fields and validate them against the registration record before hashing the token in the intended role. The printed defect is the use of D as though it were omega, classified as incorrect variable usage. This repair removes this mismatch but does not repair the separate access-integrity or Algorithm 1 defects.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 4, Section 4.2.1, Registration and Authentication bullets",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The registration binding identifies which semantic field the login comparison must reproduce."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Even a correctly registered honest user produces the wrong hash input for the printed acceptance test. Thus the construction does not implement its claimed authentication-dependent honest operations, except on accidental hash collisions.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 4, Section 4.2.1, Authentication bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Together with the definition of D, this equality establishes the honest mismatch."
+        }
+      ],
+      "impact": "Normal honest authentication fails, preventing the printed setup/access/update workflow from proceeding. The error affects protocol correctness rather than demonstrating a successful unauthorized login.",
+      "limitations": [
+        "The finding concerns the explicit protocol in this paper, not an external authentication protocol cited as inspiration.",
+        "The analysis grants correctly encoded RSA messages and RSA correctness; it does not rely on additional encoding defects.",
+        "The natural parsing/verification correction is local. Downstream findings are analyzed under their own declared preconditions or explicitly after this correction, not as reachable endpoints of the still-broken full workflow."
+      ],
+      "conclusion": "The login verifier consumes the wrong semantic value, so the printed authentication protocol lacks honest completeness."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "The access integrity equation rejects correctly decrypted honest data",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Data-access correctness and the integrity claim in Section 5.2",
+      "affected_claim_or_component": "Section 4.2.3, final verification bullet; Section 2.3(2); Section 5.2; comparison with Section 5.4.2",
+      "issue_core_idea": "For honest m'=m, the printed check e(g,K)=e(g^alpha,g^{H(m')}) requires h XOR s = alpha h modulo p, but the construction samples these values independently and never imposes that relation.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Analyze Data Access under its own stated precondition: the user has passed authentication, is in the ownership list, and knows h_j=h. This can equivalently be viewed after correcting A0-002. It does not assume that the faulty complete login path already reaches this point.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Pages 5-6, Section 4.2.3 opening and first bullet",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Defines the legitimate input contract for the independently specified access procedure."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Execute honest key recovery before testing integrity. The stored tuple has K=g^{h XOR s}, k=K XOR g^h and C2=e(K,g^alpha)R. Since h_j=h, the user's denominator uses k XOR g^{h_j}=K, so equation (4) returns the original R and symmetric decryption returns m'=m.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, equations (1)-(3); page 6, equation (4) and decryption bullet",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Shows that the actual input to the failing verification can be a correctly recovered honest plaintext."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Now execute the final check exactly as printed: e(g,K) =? e(g^alpha,g^{H(m')}). Put z=e(g,g), a generator of G_T, and v=(h XOR s) mod p. On m'=m the left side is z^v and the right side is z^{alpha h}. Thus acceptance requires v=alpha h mod p, not merely H(m')=h.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 6, Section 4.2.3, final bullet; page 3, Definition 3.1",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The normative equation and nondegenerate pairing turn the check into an unrelated exponent equality."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Check the setup law rather than assuming the required equality. Each CSP independently samples a nonzero alpha_i, and alpha is their product. Consequently alpha is uniform in Z_p* and independent of the user's fixed h,s; h is also nonzero. If v is nonzero modulo p there is exactly one accepting alpha=v/h, so honest acceptance probability is 1/(p-1). If v=0 modulo p, there is no accepting nonzero alpha. Correct data is therefore rejected with probability at least 1-1/(p-1).",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Section 4.2.1, user sampling and CSP ring generation; Section 4.2.2(1); page 4, Table 1",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The actual independent samplers provide no relation between the user's XOR-derived exponent and alpha h."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The defect applies to both owner branches. A first uploader may use its retained R directly; a subsequent uploader obtains R by equation (4), even if its personal keys differ from the stored ones. Both then present the same correct plaintext to the same failing integrity check. Rejecting it as corrupted contradicts the honest-recovery requirement and the correctness premise used in Section 5.2.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 6, Remark 2; page 3, Section 2.3(2); page 7, Section 5.2",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The requirement expressly includes subsequent uploaders, and both branches suffer the same final-check failure."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Compare the proof channel independently. The poison analysis instead checks e(g,g^{rH(m)}) =? e(g^r,g^{H(m')}). On honest data both sides equal z^{rh}; with distinct hashes they differ because r is nonzero. Thus Section 5.4.2 analyzes a different, hash-bound verifier and cannot justify the printed access equation. This mismatch is a consequence of the same incorrect access check, not a separate issue.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Pages 7-8, Section 5.4.2, verification equation spanning the page break",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The paper itself supplies a correct tag-based equality that differs materially from Data Access."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Replacing the access equality with that tag-based check removes this honest rejection, modulo the paper's hash-collision qualification. This is an invalid verification computation, classified as 4d. It is independent of the login and deduplication defects because it remains when their local control/credential corrections are made; it does not establish an undetected-tampering attack.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 6, final Data Access bullet; pages 7-8, Section 5.4.2",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The wrong equality triggers rejection of valid data; the alternative printed predicate identifies the local correction."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Honest decryption does not imply the printed verification equality. Under the actual key-generation law it almost always fails, so the access construction and the integrity analysis cannot support the claimed correct recovery by honest owners.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 4.2.2(1); page 6, final Data Access bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This actual key is not g^{alpha h}, which is what the printed final check requires on an honest plaintext."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 7, Section 5.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The security analysis relies directly on the correctness contradicted by the execution."
+        }
+      ],
+      "impact": "Untampered ciphertext decrypts correctly but is almost always reported as corrupted. This defeats the printed honest-access and integrity-verification functionality for both initial and subsequent owners.",
+      "limitations": [
+        "The execution starts at Data Access's explicitly assumed authenticated-owner precondition. The uncorrected authentication protocol fails earlier, as reported separately.",
+        "Acceptance can occur accidentally for the one matching nonzero alpha; the claim is overwhelming-probability rejection, not rejection for every key.",
+        "This is a correctness failure of the verification equation, not evidence that maliciously changed plaintext is accepted.",
+        "The tag-based verifier in the poison analysis supplies a plausible local correction; that correction does not remedy offline tag leakage."
+      ],
+      "conclusion": "The access verifier checks an exponent relation that honest key generation does not satisfy, invalidating its claimed honest correctness."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "Algorithm 1 returns before completing duplicate searches and ownership updates",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Deduplication and ownership-state correctness required for authorized data access",
+      "affected_claim_or_component": "Section 4.2.2, Algorithm 1 lines 4-18, and its ownership-list interface with Section 4.2.3",
+      "issue_core_idea": "The printed procedure nests the inter search inside one intra mismatch, returns zero on the first inter mismatch, and places ownership/upload operations after returns. Empty intra sets perform no work at all. Therefore it does not implement the stated detection and state-transition contract.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the intended contract from the paper. A duplicate search should return 1 exactly when a matching stored tag exists, and otherwise return 0. An inter-user match must add the new user's ID to the ownership list; a genuinely new file must be uploaded with a new list. The paper explicitly identifies Algorithm 1 as this procedure.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Section 4.2.2, paragraph before Intra-Deduplication and Inter-Deduplication bullets",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Establishes the output meaning and the state changes promised for each branch."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Execute the smallest valid initial state after granting authentication: the user's intra set is empty. Line 4 has zero iterations, so its nested inter loop is never entered. The procedure reaches its end without returning either 0 or 1, uploading the first ciphertext, or creating an ownership list. This holds even when the inter set already contains a matching file.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Algorithm 1 lines 3-4,8,18-19",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The printed outer loop dominates every successful search and storage operation, so the empty case has no defined result."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Check the nonempty match branches. A first intra match returns 1 at line 6 as expected. With an intra mismatch and a first inter match, however, line 10 returns 1 before line 11 can add ID_j to L. The output announces a duplicate, but the promised authorization state is unchanged; a subsequent access still fails its separate ID_j-in-L guard.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Algorithm 1 lines 5-11; page 6, first Data Access bullet",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The ownership update is unreachable under ordinary return semantics, and later access consumes precisely that missing state."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Test a legal standalone database input with an intra mismatch and an inter sequence [nonmatch, match]. Distinct nonmatching hashes and a later tag for the target produce these comparisons exactly. The first inter nonmatch immediately returns 0 at line 13, so the actual later matching tag is not examined. Similarly, a later intra match can be skipped by this nested early return. The result is a false negative, not merely a slower search.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Algorithm 1 lines 7-17",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Failure of a single comparison is treated as failure of the complete existential duplicate search."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Execute the remaining no-match boundaries. If an intra mismatch reaches an empty inter set, there is no explicit no-match result or upload. With a nonempty inter set containing no match, line 13 returns 0 before line 14 uploads C and creates L. Thus the no-match path also fails its storage/ownership postcondition. Both state-changing branches contain code after the decisive return.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Algorithm 1 lines 8,12-16",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "This required operation follows return 0 and is unreachable; empty inter iteration has no fallback operation."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Keep literal and repaired executions separate. The empty-intra counterexample starts from initialization. Nonempty-database examples are valid inputs to the specified procedure; they are not claimed reachable from its already-broken bootstrap without repair. The surrounding prose supplies the natural correction: finish the intra search, then the inter search; return 0 only after exhaustion; perform each ownership/storage update before returning. That correction removes these defects but is not what Algorithm 1 prints.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, Section 4.2.2(3)-(4), compared with Algorithm 1",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The prose describes a coherent intended no-match transition, in conflict with the algorithm's literal order and nesting."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The technical error is an invalid procedure that returns wrong or absent results and fails its required state postconditions, fitting taxonomy 4d. It affects cryptographic access correctness because legitimate ownership registration and retrieval depend on L, rather than only affecting a performance claim about deduplication speed. It remains after correcting authentication and the final access verifier.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+              "location_type": "pdf_page",
+              "location": "Page 5, inter-deduplication ownership rule; page 6, Data Access first bullet",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Shows the security-facing consumer of the ownership state that Algorithm 1 fails to produce."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The printed algorithm neither correctly decides the existence of a duplicate over its supplied sets nor performs the ownership/storage transitions it promises. These omissions prevent normal first uploads and subsequent-owner access, independently of the cryptographic equations.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 5, Algorithm 1 lines 4-18",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms return-before-update ordering and the nested search structure, not an OCR indentation artifact."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 5, Inter-Deduplication match bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The required successful-match postcondition is absent on the literal return path."
+        }
+      ],
+      "impact": "The printed procedure cannot initialize normal uploads, can miss existing duplicates, and does not register subsequent owners on its inter-match path. Honest users may therefore receive no usable stored object or fail authorized access despite the procedure reporting success.",
+      "limitations": [
+        "This finding is about Algorithm 1 as printed. The adjacent prose describes an implementable corrected traversal, so no claim is made that every implementation of the intended prose has this defect.",
+        "Authentication is granted as the procedure's precondition; a full uncorrected workflow already fails earlier at A0-002.",
+        "Existing-database witnesses are standalone inputs, or apply after fixing the empty-intra bootstrap. They are not represented as states reached through that still-broken bootstrap.",
+        "No unauthorized-ownership or data-destruction attack is inferred from code after a return."
+      ],
+      "conclusion": "Algorithm 1's control flow violates its duplicate-detection and ownership-state contract; its intended prose requires a substantive reordering of the printed procedure."
+    }
+  ],
+  "summary": "Four technical issues were established. Stored tags allow exact offline tests of candidate plaintexts, contradicting the tag-hiding claim and bypassing the proposed query limit for predictable data. Separately, honest authentication hashes the wrong decrypted value, honest retrieval applies an integrity equation unrelated to the encryption keys, and Algorithm 1 returns before completing searches and ownership/storage updates. The latter three are failures of the printed construction; the surrounding text suggests local corrections but does not make the printed algorithms correct.",
+  "limitations": [
+    "No external references or implementation source were used to complete unspecified details. The report distinguishes errors in the printed construction from attacks on an independently repaired implementation.",
+    "The paper does not fully specify a tag-unforgeability game. Public tag rerandomization was checked, but is not reported as a separate conventional fresh-message forgery attack.",
+    "A fixed-mask chosen-R attack depends on whether s is reused. Conflicting fresh-s language in Section 5.4.4 and the incomplete oracle key scope prevent an unconditional additional finding.",
+    "Poisoned-first-copy rejection was not promoted to an independent availability finding: Section 5.4.2 explicitly claims owner-side detection and concedes the cloud cannot detect the initial poisoned ciphertext.",
+    "The disclosed failed-storage limitation and the deferred cloud-collaboration details were not treated as new cryptographic flaws. Performance and experimental methodology were outside this audit's scope."
+  ]
+}

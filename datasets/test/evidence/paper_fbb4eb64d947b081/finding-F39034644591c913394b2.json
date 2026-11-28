@@ -1,0 +1,135 @@
+{
+  "issue_id": "A0-005",
+  "title": "The inverse-FTDDT theorem substitutes a uniform average for a fixed transition",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and its use in fixed-difference second-S-box filters",
+  "affected_claim_or_component": "Theorem 1's inverse probability formula and the filtering probabilities used by Algorithm 4 and Table 4",
+  "issue_core_idea": "Theorem 1 is phrased for a fixed delta_out but its proof computes only the arithmetic average over all members of Delta_out; those values can differ, and the paper does not prove that each sieve caller samples the member uniformly.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The theorem begins with a fixed output difference delta_out and assigns it FTDDT/2^(N+N_a), but the proof obtains that value by dividing the total FTDDT mass equally by every member of Delta_out.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Theorem 1, L000487-L000493",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The statement's fixed transition and the proof's uniform average are different probability objects."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The paper supplies a concrete counterexample within its own trail: delta_in=000010 and Delta_out=*0*000, whose four members are 0, 8, 32, and 40. It states that only outputs 8 and 32 have nonzero probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000692-L000730",
+          "start_line": 692,
+          "end_line": 730,
+          "explanation": "This identifies the exact fixed-input and output-set instance used by the attack.",
+          "pdf_page": 28,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Direct enumeration of the supplied Table 3 S-box gives DDT[2][0,8,32,40]=[0,8,4,0]. The four fixed inverse probabilities are therefore 0, 1/8, 1/16, and 0, whereas Theorem 1 returns the uniform average (0+8+4+0)/(64·4)=3/64, equal to none of them.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table gives all values needed to enumerate the four fixed DDT counts."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Algorithm 4 does not average over an independently uniform output member; it tests an exact equality y_0 xor y_1=delta_out for the concrete value reaching that call.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 4 L000377-L000390",
+          "start_line": 377,
+          "end_line": 390,
+          "explanation": "The caller consumes a fixed transition rather than the theorem's set average.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Appendix H says every SECONDSBOXSIEVE filtering probability in Table 4 is calculated from this inverse-FTDDT value, but it provides no lemma that the realized output-set member is uniform after the preceding, sequentially conditioned sieves.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000682-L000690",
+          "start_line": 682,
+          "end_line": 690,
+          "explanation": "This connects the false fixed-transition interpretation to the attack's cost table.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The valid repair is to state the theorem only as an average for a uniformly sampled set member, then either prove that distribution at every caller or use the exact DDT probability for each realized delta_out and recompute the sieve counts.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Theorem 1 proof, L000493",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof itself supports only the narrower averaged statement."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem is false for a fixed set member, as shown by the paper's own S-box and trail. Because the attack applies the average to exact equality filters without establishing uniformity, Theorem 1 does not justify the retained-pair and time estimates that cite it.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "theorem",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Theorem 1, L000487-L000493",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The theorem conflates a conditional fixed value with a uniform set average."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000686-L000694",
+      "start_line": 686,
+      "end_line": 694,
+      "explanation": "The attack resource analysis explicitly depends on the theorem's interpretation.",
+      "pdf_page": 28,
+      "pdf_end_page": 28
+    }
+  ],
+  "impact": "The inverse-FTDDT theorem is incorrect as stated, and the paper's fixed-sieve candidate and complexity estimates are not established by it. This affects the quantitative support for the differential key-recovery paths that reuse Algorithm 4.",
+  "limitations": [
+    "The counterexample proves the theorem statement false; it does not by itself prove every aggregate number in Table 4 is numerically wrong, because an independently proved ensemble average could sometimes recover the same value.",
+    "No such caller-side uniformity argument appears in the supplied artifacts."
+  ],
+  "conclusion": "An average over a truncated output set cannot be assigned to each fixed output difference, so Theorem 1 and its sieve use need a distribution premise or exact per-difference probabilities."
+}

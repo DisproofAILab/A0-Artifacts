@@ -1,0 +1,147 @@
+{
+  "issue_id": "A0-001",
+  "title": "Nested decapsulation uses undefined encapsulation keys",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3",
+  "affected_claim_or_component": "Figure 6 Decaps_N, steps 3-5; Theorem 3's claim for that nested combiner",
+  "issue_core_idea": "The decapsulator computes Ext(0, k1) and dPRF(k'e, k2) with unprimed k1 and k2, although only the primed component keys k'1 and k'2 are obtained in that procedure.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the claim being audited: Theorem 3 asserts that the nested construction is an IND-CCA-secure KEM under its stated primitive assumptions; KEM correctness requires a valid ciphertext to recover its encapsulated key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385-L000393 (Theorem 3)",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "Identifies the nested-combiner security claim.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The paper defines correctness by agreement between encapsulation and decapsulation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 6's encapsulator binds k1 and k2 to the component encapsulated keys, then uses both to calculate the returned hybrid key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000364-L000371 (Fig. 6, Encaps_N)",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "Shows the unprimed keys belong to the encapsulation procedure.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In its separate decapsulation procedure, the only keys recovered from the ciphertexts are k'1 and k'2; its inputs are the two secret keys and the two ciphertexts, not k1 and k2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000374 (Fig. 6, Decaps_N steps 1-2)",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "Shows what values are actually available to the decapsulator.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The next two decapsulation steps instead refer to k1 and k2, which are not bound in that algorithm; consequently k'e, k'd, and the returned key cannot be computed as written. The PDF reproduces these same unprimed subscripts.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13, Fig. 6, Decaps_N steps 3-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Direct PDF inspection confirms the variable mismatch is in the original figure."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare with the adjacent dualPRF decapsulator, which explicitly passes its locally recovered primed keys to dPRF; the nested version has a variable-use error rather than an alternative convention for passing keys between algorithms.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 12, Fig. 4, Decaps_dualPRF steps 1-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The companion algorithm uses locally defined primed keys."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Therefore even an honestly generated nested ciphertext lacks a defined decapsulation result under Figure 6. The claimed security of that displayed KEM cannot be established until the variable-use defect is corrected; this is a construction error, not merely a theorem-reference typo.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000385 (Fig. 6 and Theorem 3)",
+          "start_line": 372,
+          "end_line": 385,
+          "explanation": "The faulty decapsulation is the construction immediately preceding the security theorem.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An IND-CCA robustness claim for the displayed nested KEM presupposes an executable, correct decapsulation algorithm. Figure 6 has no values for two variables needed to compute the key, including on honestly generated ciphertexts.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "PDF page 13, Fig. 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The recovered key is primed but the subsequent computation refers to the unprimed key."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000372-L000377 (Fig. 6)",
+      "start_line": 372,
+      "end_line": 377,
+      "explanation": "The same mismatch also affects the second component key.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "An implementer following Figure 6 cannot derive the intended session key, and Theorem 3 does not apply to the algorithm as written.",
+  "limitations": [
+    "The natural interpretation is that k1 and k2 in the decapsulator should be k'1 and k'2; this finding concerns the displayed algorithm, not the security of that corrected version.",
+    "Theorem 3 refers to Fig. 4 although the nested algorithm is in Fig. 6; that separate cross-reference slip is not needed for this finding."
+  ],
+  "conclusion": "Figure 6 uses the wrong component-key variables in nested decapsulation, leaving its output undefined and its stated KEM guarantee unsupported as written."
+}

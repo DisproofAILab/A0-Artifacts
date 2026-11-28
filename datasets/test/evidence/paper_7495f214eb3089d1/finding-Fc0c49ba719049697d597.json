@@ -1,0 +1,155 @@
+{
+  "issue_id": "A0-002",
+  "title": "Hybrid decapsulators do not handle permitted component failure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-2",
+  "affected_claim_or_component": "Figures 3, 4, and 6 hybrid-KEM decapsulation; IND-CCA robustness claims in Theorems 1-3",
+  "issue_core_idea": "The component KEM interface can return ⊥, but the hybrid decapsulators do not test for ⊥ before parsing, XORing, or passing the component results into key-only functions.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the allowed input-KEM behavior: Decaps returns either a key in its key space or the distinguished failure value ⊥, so a valid instantiation need not produce a key for every ciphertext.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104 (KEM definition)",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The failure branch is expressly part of the component API.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The IND-CCA game calls Decaps on any ciphertext different from the challenge. In particular, a ciphertext with a component that causes ⊥ can be supplied by the adversary; the hybrid algorithm needs to define an oracle response on that path.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000145-L000159 (Fig. 2)",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "Except for the exact challenge, oracle queries are forwarded without a validity restriction.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In XtM, Figure 3 immediately destructures both component outputs into two key halves, XORs the key halves, and verifies a MAC. There is no preceding branch to return ⊥ if a component has failed; ⊥ cannot be split into the stipulated key halves.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, Fig. 3, Decaps_XtM steps 1-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure parses the decapsulated output directly; its only rejection check is the subsequent MAC check."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In dualPRF, Figure 4 likewise passes the two raw decapsulation results directly to dPRF. Theorem 2 types that function on K1 × K2; ⊥ is not a member of either stated key space.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 12, Fig. 4, Decaps_dualPRF steps 1-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "No failure check separates component decapsulation from the dual-PRF call."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000294-L000296 (Theorem 2)",
+          "start_line": 294,
+          "end_line": 296,
+          "explanation": "The theorem only types dPRF on component keys, not on failure.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Figure 6 also immediately passes the component results toward Ext and dPRF without a failure test. Its separate unprimed-key mistake is covered by A0-001; fixing those variables alone would still leave the ⊥ path undefined.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13, Fig. 6, Decaps_N steps 1-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure has no failure-handling branch after either decapsulation."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For any permitted component KEM that rejects at least one ciphertext, choose a combined ciphertext containing that component ciphertext and not equal to the challenge. Component decapsulation returns ⊥, after which the displayed hybrid operation is undefined instead of returning a key or ⊥. Thus the algorithms omit a necessary failure check under their own input-KEM definition.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104 (KEM definition)",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "Supplies the allowed failure outcome in the counterexample path.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000311-L000315 (Fig. 4)",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "Exhibits an unchecked key-only operation following decapsulation.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1-3 describe robust KEMs against chosen-ciphertext queries, yet their displayed decapsulators do not define a KEM output on allowed rejecting-component inputs. The IND-CCA oracle therefore lacks specified behavior on reachable queries for such instantiations.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "Input KEMs explicitly permit failure.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "PDF page 8, Fig. 3; PDF page 12, Fig. 4; PDF page 13, Fig. 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The checked original figures do not branch on a failed component decapsulation before key-only computations."
+    }
+  ],
+  "impact": "Hybrid decapsulation and the chosen-ciphertext security experiment are underspecified for ordinary rejecting component KEMs covered by the paper's KEM definition.",
+  "limitations": [
+    "The defect does not arise for a component KEM that always returns a key, or if an additional explicit convention propagates ⊥; no such convention is given for these figures.",
+    "This finding is an undefined-algorithm and proof-scope gap, not an exhibited key-recovery attack on a completed implementation."
+  ],
+  "conclusion": "The combiners need an explicit branch for component decapsulation failure before the stated IND-CCA guarantees cover rejecting KEMs."
+}

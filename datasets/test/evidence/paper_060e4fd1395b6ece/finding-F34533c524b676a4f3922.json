@@ -1,0 +1,92 @@
+{
+  "issue_id": "A0-002",
+  "title": "Functionality 3.1 sends both failure and a signature after an all-honest message mismatch",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-1 Threshold ECDSA realization",
+  "affected_claim_or_component": "Functionality 3.1 signing steps 5, 8, and 9 and Theorem 4.1",
+  "issue_core_idea": "The hash-mismatch failure step has no terminal transition or exclusive branch, so the later all-honest rule also releases the sampled signature.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "After receiving all sign requests, Functionality 3.1 samples sigma and step 5 sends failure to every signer when two SHA2 images differ.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.1, lines L000239-L000240",
+          "start_line": 239,
+          "end_line": 240,
+          "explanation": "This establishes the first output on the mismatch path.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Step 5 neither returns nor records completion and steps 6-8 are not an else-chain. Step 8 therefore also sends sigma when all signers are honest; step 9 comes afterward and only suppresses future messages.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.1, lines L000240-L000244",
+          "start_line": 240,
+          "end_line": 244,
+          "explanation": "The printed sequential rules cause a second output on the same activation.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In an all-honest two-signer session with different hash images, the literal ideal path gives each signer both outputs. Protocol 3.6 step 10 gives exactly one of signature or failure, and the paper's H4 calculation says mismatched images fail except with its bounded accidental-validity probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 step 10, lines L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "The real protocol emits one of two exclusive results.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Hybrid H4, lines L000809-L000825",
+          "start_line": 809,
+          "end_line": 825,
+          "explanation": "The proof models mismatched hash images as an honest failure except for its bounded accidental-validity event.",
+          "pdf_page": 35,
+          "pdf_end_page": 36
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An environment that checks whether an honest signer receives two outputs separates the literal ideal execution from Protocol 3.6. Thus the target functionality and the final syntactic idealization in Theorem 4.1 do not match as printed.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed page 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms that cleanup follows, rather than terminates, the mismatch and all-honest rules."
+    }
+  ],
+  "impact": "Functionality 3.1 is not a single-output specification on a legal all-honest input, and Theorem 4.1 cannot establish realization of that literal behavior.",
+  "limitations": [
+    "The intended behavior is evident and can be locally repaired by returning or marking the signing instance complete after step 5, or by making the later cases explicit alternatives."
+  ],
+  "conclusion": "The definition is missing a terminal state transition after mismatch failure."
+}

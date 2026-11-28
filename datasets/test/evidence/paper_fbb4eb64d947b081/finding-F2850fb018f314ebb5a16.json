@@ -1,0 +1,109 @@
+{
+  "issue_id": "A0-008",
+  "title": "The first- and second-S-box sieve pipeline has incompatible caller and callee contracts",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round differential key-recovery construction",
+  "affected_claim_or_component": "Algorithms 3, 4, and 6 and the Table 4 survivor pipeline",
+  "issue_core_idea": "Algorithm 6 passes wildcard sets and lists that Algorithms 3 and 4 do not accept or enumerate, and its final second-sieve call is malformed, so the printed sieve chain is not executable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 3 compares a concrete six-bit difference x0 xor x1 for equality with delta_out, but Algorithm 6 supplies patterns such as 0b*00*00. Section 3 defines such a pattern as a set, and Table 4 assigns its four-value membership probability 2^-4; literal equality cannot implement that filter.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000345-L000356 and L000624-L000630",
+          "start_line": 345,
+          "end_line": 630,
+          "explanation": "The callee expects equality to one value while the caller passes a wildcard set.",
+          "pdf_page": 16,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000684-L000688",
+          "start_line": 684,
+          "end_line": 688,
+          "explanation": "The resource table confirms that set membership, not equality to one encoding, was intended.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 4 declares a list [L_i,...,L_i+n-1] as input, but its function signature instead takes four unrelated scalar arguments. Its body loops over L_i twice and never binds intermediate x values that COMACTBIT and SAVEBIT consume.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000394",
+          "start_line": 375,
+          "end_line": 394,
+          "explanation": "The declaration, signature, and body do not define a common input contract.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Algorithm 6's first second-sieve call supplies six sets and a target difference. Substitution into Algorithm 4 leaves rows i+1 through i+n-2 unbound, so the Cartesian combination needed to compute x0, x1, y0, and y1 cannot occur.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000634",
+          "start_line": 624,
+          "end_line": 634,
+          "explanation": "The actual caller exposes the missing enumeration of every supplied list.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even after repairing Algorithm 4's list contract, Algorithm 6's final call is printed as SECONDSBOXSIEVE(L,L25,L26],L21): it lacks the opening list bracket and passes candidate set L21 where the prose says the final target is delta_in^21.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=27 L000670-L000672 and L000400-L000400",
+          "start_line": 400,
+          "end_line": 672,
+          "explanation": "The last caller remains ill-formed and supplies the wrong type for the target difference.",
+          "pdf_page": 17,
+          "pdf_end_page": 27
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "These failures occur on the central path that is supposed to filter 2^155 pairs into the reported survivors. The literal functions cannot perform the set-membership test or assemble the multi-row state required by the next S-box, so the resource table has no executable printed construction behind it.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf pages 16-17 and 26-27",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms all three caller/callee defects rather than OCR alone."
+    }
+  ],
+  "impact": "The full-round differential attack's key-recovery pseudocode cannot reach its claimed 180-bit candidate set or final brute-force verification as printed.",
+  "limitations": [
+    "The three defects are reported together because they affect one sieve pipeline and share the same claim impact; each nevertheless survives the local repair of the others.",
+    "The intended operations can be inferred in places, but reconstructing them requires new pseudocode and re-executing Table 4."
+  ],
+  "conclusion": "Algorithms 3, 4, and 6 do not form a type-correct, executable sieve pipeline."
+}

@@ -1,0 +1,164 @@
+{
+  "issue_id": "A0-005",
+  "title": "The differential-linear success calculation assumes false concentration of the pair count",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: pair-count distribution and success lower bound",
+  "affected_claim_or_component": "Appendix F normal model for |S| and resulting 45.31 percent success lower bound",
+  "issue_core_idea": "The attack enumerates an entire affine plaintext structure under shared fixed key bits. Its retained-pair count is a product of a few row-coset counts, not an approximately independent binomial count concentrated within the displayed normal distribution.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Appendix F models |S| as N(2^53.028,2^52.028), then lower-bounds success using Pr[|S| >= 2^53.027]. Analyze the intended retained pairs after granting both missing-key information and a membership guard; this avoids deriving probabilities from the undefined literal lookup.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F displayed distribution and success integral",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The narrow distribution and threshold are the explicit proof obligations used for the 45.31 percent lower bound."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 5 makes P a full 61-dimensional affine structure: nine independent row masks are 0x1b and five are 0x3b, and each corresponding S-box target difference is 0x04. Varying an active key coordinate only translates the complete row subspace; it does not resample independent acceptance trials for its plaintexts. Fixed inactive key coordinates select a row coset shared by every plaintext in that row.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, initial S2^0 and S3^0 grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete row masks expose the shared-state dependence behind all the paired inputs."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F first paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The construction uses all members of one affine structure, not independently sampled local trials."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Let T(x)=S^-1(S(x) xor 4). Enumerate the number of x in each row coset for which T(x) remains in that coset. For mask 0x1b, inactive offsets 0,4,32,36 give counts 10,8,16,8, respectively. For mask 0x3b, both offsets 0 and 4 give count 26. These are exact counts from the paper's permutation.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.21, Table 3, all S-box entries",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry permutation makes all six coset calculations finite and reproducible."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The row choices combine independently as a Cartesian product of allowed plaintext values. Also T is a fixed-point-free involution because the target difference is nonzero. Therefore the exact number of distinct unordered retained pairs is |S|=26^5 times product_{i=1..9}(n_i)/2. Duplicate deletion accounts for the single factor 1/2, not one factor per row.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Algorithm 5 partner formula and line 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed inverse-based partner rule pairs each accepted plaintext with exactly one distinct reverse partner."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For example, with all fixed row offsets zero, the count is exactly 26^5*10^9/2, whose base-two logarithm is 52.399551445. The structure does not produce independent Bernoulli acceptance samples merely because it contains 2^61 plaintexts; a fixed prefix and structure give a deterministic product count.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, initial red-coordinate structure",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Zero is a legal choice for every fixed coordinate, so this is a paper-permitted full-structure execution."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Even granting uniform random-key averaging over inactive offsets, each of the nine nonconstant row counts has law n=8 with probability 1/2, n=10 with probability 1/4, and n=16 with probability 1/4. Thus E[n]=10.5 and E[n^2]=121. The product law has mean 26^5*10.5^9/2, approximately 2^53.033055396, but variance (26^10/4)*(121^9-10.5^18), approximately 2^106.455964443, not 2^52.028.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F normal-distribution claim; p.21, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper's claimed distribution must account for the same shared key offsets that determine the exact Table 3 counts."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Enumerating the 4^9 equally likely inactive-offset combinations gives Pr[|S| >= 2^53.027]=86749/262144, approximately 0.330921173. The displayed normal model instead places this threshold many millions of its stated standard deviations below its mean and makes the probability essentially one. Small rounding of 6.972 cannot explain this difference; the correct mean is close, while the concentration is not.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F lower-bound line using threshold 2^53.027",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This exact tail probability is directly consumed by the displayed success lower-bound argument."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The local repair is to replace the independent-trial normal approximation with the finite shared-offset distribution and average the conditional key-recovery success over it. This remains necessary after repairing the missing key inputs, membership guard and runtime accounting. The failed lower-bound derivation does not itself prove that the true overall success rate is below 45.31 percent.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F success integral and definition of P_S'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The conditional success function must be integrated against the correct pair-count law."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The probability distribution used in the success proof is inconsistent with the full-structure construction. Its threshold event is substantially less likely than the displayed normal model implies, so the presented derivation does not establish the claimed lower bound.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "p.25, Appendix F pair-count distribution and success calculation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This success conclusion relies on the erroneous concentration model."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+      "location_type": "artifact_local",
+      "location": "Figure 5, fourteen initial active S-box rows",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The structure has only a small set of shared row-offset choices controlling all its members."
+    }
+  ],
+  "impact": "The reported 45.31 percent success lower bound needs a new calculation using the actual correlated pair-count distribution. Matching the average truncated transition probability is insufficient.",
+  "limitations": [
+    "The calculation is for the intended, membership-filtered pair set under a correctly keyed prefix; the literal algorithm has separate defects.",
+    "The exact mean differs slightly from the printed mean because the figure rounds per-row probabilities; the finding concerns the much larger variance and tail discrepancy.",
+    "No corrected overall key-recovery success rate is claimed."
+  ],
+  "conclusion": "The pair-count concentration assumption, and therefore the stated success-bound derivation, is invalid for the complete affine structure."
+}

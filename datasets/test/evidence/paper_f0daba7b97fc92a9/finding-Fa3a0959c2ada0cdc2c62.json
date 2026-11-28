@@ -1,0 +1,271 @@
+{
+  "issue_id": "A0-001",
+  "title": "The formal well-spread assumption uses maximum surprisal and admits concentrated ciphertexts",
+  "taxonomy": {
+    "id": "1c",
+    "bucket": "assumption issue",
+    "label": "incorrect write-up of an otherwise correctly named assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: Fujisaki-Okamoto building-block assumptions; component-7: quantum CCA security theorem",
+  "affected_claim_or_component": "Appendix F.1's definition of H_infinity and well-spread public-key encryption; Theorem 6, also summarized as Theorem 5; the concentration bounds used in Lemmas 40 and 42",
+  "issue_core_idea": "Defining H_infinity(X) as max_x(-log Pr[X=x]) makes the well-spread inequality certify the existence of a rare ciphertext rather than exclude a common one, so the displayed assumption does not imply the negligible ciphertext probabilities needed for the FO theorem.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the formal premise. Appendix F.1 defines H_infinity(X) = max_x(-log Pr[X=x]) and then requires H_infinity(Enc_P(pk,m)) to exceed a super-logarithmic function. A lower bound on this maximum only requires some positive-probability outcome to be sufficiently rare. The claimed bound on every ciphertext instead requires min_x(-log Pr[X=x]) = -log(max_x Pr[X=x]). This is a reversal of the extremum in the written assumption.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, entropy definition, L001501",
+          "start_line": 1501,
+          "end_line": 1501,
+          "explanation": "The maximum appears in the definition actually supplied by the paper.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, well-spread condition, L001541-L001547",
+          "start_line": 1541,
+          "end_line": 1547,
+          "explanation": "The intended universal probability bound is stronger than what the displayed entropy formula expresses.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Check the distributional implication directly. For lambda>=2, let B be a fair bit, let Z be an independent uniform (lambda-1)-bit string, and define T(B,Z)=0^(lambda-1) when B=0 and T(B,Z)=Z otherwise. Then Pr[T=0^(lambda-1)]=a=(1+2^(-(lambda-1)))/2, while every nonzero tag has probability 2^(-lambda). Thus the paper's maximum is lambda, a super-logarithmic value, despite a ciphertext atom of probability greater than 1/2. This calculation uses only positive-probability outcomes, so it does not depend on how the formula handles zero probabilities.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, entropy definition, L001501",
+          "start_line": 1501,
+          "end_line": 1501,
+          "explanation": "The auditor's explicit distribution evaluates this expression and disproves its asserted concentration implication.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Show that correctness and one-wayness do not repair this defect. For a self-contained conditional witness, take a public permutation f_pk on lambda-bit strings with an efficiently computable secret inverse, and assume inversion of f_pk on a uniform input is hard for quantum polynomial-time algorithms. Define Enc_P(pk,m;(B,Z))=(f_pk(m),T(B,Z)); decrypt by applying the secret inverse to the first component and ignoring the tag. Correctness is exact. Any inverter for this encryption yields an inverter for f_pk: given f_pk(m), sample an independent tag T, give the resulting ciphertext to the encryption inverter, and return its answer. The simulated ciphertext has exactly the distribution in the paper's one-way experiment. This is a conditional mathematical construction, not an assertion about an externally sourced implementation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, one-way experiment, L001555-L001560",
+          "start_line": 1555,
+          "end_line": 1560,
+          "explanation": "The witness and its elementary reduction use exactly the uniform-message inversion requirement stated in the paper.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Verify all the remaining written premises for the witness. For every fixed pk and m, the distribution of Enc_P(pk,m) has the tag probabilities from step 2, so its entropy under the paper's formula is at least lambda and passes the displayed well-spread test. If zero-probability outputs are included in the maximum, its value is infinite and the condition is weaker still. Choose Enc_S(k,m)=k XOR m and Dec_S(k,d)=k XOR d for lambda-bit messages and keys. This scheme is correct and perfectly one-time secure in the stated game because its challenge ciphertext is uniform independently of the challenge bit. Set the FO seed length n=lambda. Consequently, subject only to the explicitly stipulated inversion hardness of f_pk, these building blocks satisfy the theorem's literal formal premises.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, one-time encryption experiment, L001521-L001526",
+          "start_line": 1521,
+          "end_line": 1526,
+          "explanation": "A one-time pad meets this exact single-classical-challenge experiment, including against a quantum adversary.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Theorem 6, L001617",
+          "start_line": 1617,
+          "end_line": 1617,
+          "explanation": "The theorem requires only this symmetric guarantee in addition to the public-key conditions already checked.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Instantiate the actual FO encryption equations with these building blocks. Write G(delta,d)=(B,Z), a uniform lambda-bit coin string, and let H(delta) be the lambda-bit symmetric key. The challenge has d*=H(delta*) XOR m_b and c*=(f_pk(delta*),t*), where t*=T(G(delta*,d*)). In particular, t*=0^(lambda-1) with probability a from step 2. Both oracle outputs have length lambda, and their roles follow the displayed encryption and decryption algorithms.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, FO encryption, L001595-L001603",
+          "start_line": 1595,
+          "end_line": 1603,
+          "explanation": "Anchors the challenge's dependence on the G output and the symmetric ciphertext d.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Construct an allowed classical chosen-ciphertext query. Choose challenge messages m_0=0^lambda and m_1=1^lambda and fix a nonzero lambda-bit mask Delta. When t*=0^(lambda-1), submit (c*,d') with d'=d* XOR Delta; otherwise output 0 without querying. Because Delta is nonzero, this ciphertext is not the full challenge pair and is not excluded by the CCA game. Public-key decryption of c* gives delta*. Since (delta*,d') and (delta*,d*) are distinct G inputs and the adversary has made no random-oracle queries, the new tag T(G(delta*,d')) is independent of t* and equals zero with probability a. Exactly on that event, the FO reencryption check passes.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Hybrid 0 CCA oracle, L001623-L001626",
+          "start_line": 1623,
+          "end_line": 1626,
+          "explanation": "The original game forbids only the complete challenge pair, not all pairs sharing its public-key component.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, FO decryption check, L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "For the constructed public-key scheme, this check reduces to equality of the two tags, because the recovered seed and its permutation image are unchanged.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Compute the distinguishing advantage. If the query is accepted, its plaintext is H(delta*) XOR d'=m_b XOR Delta, which identifies b. Output the identified bit on acceptance and output 0 otherwise. The event that the challenge tag and the new tag are both zero has probability a^2. Hence Pr[output=1 | b=0]=0 and Pr[output=1 | b=1]=a^2, yielding the paper's distinguishing advantage a^2 >= 1/4. This uses one classical decryption query and zero adversarial random-oracle queries, so it is also a valid adversary in the stronger quantum model. The computation never inverts f_pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, FO symmetric decryption, L001611",
+          "start_line": 1611,
+          "end_line": 1611,
+          "explanation": "Substituting the one-time pad gives the exact recovered related plaintext.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, quantum CCA distinguishing requirement, L001566-L001569",
+          "start_line": 1566,
+          "end_line": 1569,
+          "explanation": "The game measures the difference of output probabilities between challenge bits; the calculated constant advantage violates this requirement.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Locate the failed proof obligations. Lemma 40 treats successful decryption of (c*,d') as a negligible-probability event by invoking the well-spread condition; in the witness it occurs with probability a^2. Lemma 42 likewise asserts that the coins producing any fixed ciphertext occupy a negligible fraction of all coins. For the ciphertext (f_pk(delta),0^(lambda-1)), that fraction is a>1/2. Thus the incorrect formula is directly relevant to the security argument rather than an unused definition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Lemma 40 proof, L001651",
+          "start_line": 1651,
+          "end_line": 1651,
+          "explanation": "The heavy ciphertext output invalidates the concentration premise of this deduction under the literal entropy formula.",
+          "pdf_page": 54,
+          "pdf_end_page": 54
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Lemma 42 proof, L001663",
+          "start_line": 1663,
+          "end_line": 1663,
+          "explanation": "The explicit tag distribution makes this fraction constant for a particular ciphertext.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Separate the formal error from the intended theorem and classify it. The prose definition of well-spread explicitly excludes the witness, but the displayed entropy condition admits it. The problem is therefore an incorrect write-up of the named well-spread assumption, taxonomy 1c. Replacing the entropy formula with -log(max_x Pr[X=x]), equivalently min_x(-log Pr[X=x]), removes this counterexample. No conclusion here refutes FO security under that corrected, intended condition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, explanation of well-spread, L001547",
+          "start_line": 1547,
+          "end_line": 1547,
+          "explanation": "This correct explanatory sentence both identifies the intended assumption and limits the finding to its contradictory formal write-up.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 51, Appendix F.1, opening entropy definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Independent PDF text extraction confirms that the maximum is present in the source PDF, not merely introduced by OCR."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The formal condition does not imply the negligible maximum ciphertext probability required by the proof. Under its literal interpretation, the conditional public-key scheme and one-time pad described above meet the stated premises but their FO transform has constant CCA distinguishing advantage. The accompanying prose states the stronger condition correctly, so the supported conclusion is that the theorem's formal premise is incorrectly written, not that the intended well-spread FO theorem is false.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.1, entropy definition, L001501",
+      "start_line": 1501,
+      "end_line": 1501,
+      "explanation": "The reversed extremum is the central formal error.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.1, well-spread public-key encryption, L001541-L001547",
+      "start_line": 1541,
+      "end_line": 1547,
+      "explanation": "This assumption relies on the preceding entropy definition and claims an inequivalent probability interpretation.",
+      "pdf_page": 52,
+      "pdf_end_page": 52
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.2, Theorem 6, L001617",
+      "start_line": 1617,
+      "end_line": 1617,
+      "explanation": "The incorrect assumption is a premise of the claimed quantum CCA guarantee.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.2, Lemma 42 proof, L001663",
+      "start_line": 1663,
+      "end_line": 1663,
+      "explanation": "The proof uses the stronger maximum-probability property that does not follow from the written formula.",
+      "pdf_page": 55,
+      "pdf_end_page": 55
+    }
+  ],
+  "impact": "A reader using the displayed entropy test could certify a one-way encryption scheme whose ciphertext has a constant-probability atom and then incorrectly apply Theorems 5 or 6. For the explicit conditional witness, one allowed classical decryption query distinguishes the FO challenge bit with advantage at least 1/4. The issue does not depend on quantum computational power and does not attack the core compressed-oracle equivalence result.",
+  "limitations": [
+    "The paper immediately describes the intended well-spread property correctly in prose. Treating that sentence as the controlling definition excludes the witness; the finding is about the contradictory formal entropy formula.",
+    "The encryption-level witness is conditional on a family of public permutations with efficient secret inversion and quantum-hard inversion on uniform inputs. Its correctness, preservation of the stated one-way property, entropy calculation, and CCA attack are derived explicitly; no external construction or paper is used as evidence.",
+    "The simpler distributional contradiction in step 2 is unconditional and already establishes that the displayed entropy bound does not imply the property used by the proof.",
+    "The witness uses lambda-bit public-key coins and lambda-bit symmetric keys, so both random-oracle output lengths agree and no key/coin length mismatch is involved."
+  ],
+  "conclusion": "Appendix F's formal well-spread assumption is incorrectly written: a maximum of negative log probabilities must not be used to justify negligible probability for every ciphertext. The stated FO guarantee needs the stronger condition expressed by the accompanying prose."
+}

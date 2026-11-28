@@ -1,0 +1,209 @@
+{
+  "issue_id": "A0-003",
+  "title": "A fog-chosen encrypted-file hash does not authenticate the agreed plaintext",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Public access-policy storage and file-hash verification",
+  "affected_claim_or_component": "Section IV-B file-authenticity guarantee, Procedure 2 Verify_FileIntegrity, Procedure 3 DecryptFile, and Section VI Cases I and IV",
+  "issue_core_idea": "The protocol compares an encrypted file only with the hash supplied by the same fog that creates it, and never compares the recovered plaintext with the file hash the parties are assumed to have agreed upon.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the intended authenticity reference: the requirement says neither fog nor cloud may forge a valid file for an honest recipient, and the assumptions say the participants have agreed upon an initial hash of f.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000164-L000166, authenticity requirement",
+          "start_line": 164,
+          "end_line": 166,
+          "explanation": "The claimed authenticity protection explicitly includes the fog.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000225-L000227, model assumptions",
+          "start_line": 225,
+          "end_line": 227,
+          "explanation": "Supplies the paper's own reference for distinguishing an intended file from a substituted one.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Trace the stored commitment: fog encrypts f to f' and itself calculates h1 = H(f'); the contract stores this encrypted-file hash, not an independently checked commitment linking f' to the agreed hash of f.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000315-L000325, Procedure 1",
+          "start_line": 315,
+          "end_line": 325,
+          "explanation": "Identifies the fog-originated encrypted-file hash used downstream.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Check what the cloud and controller actually verify: the cloud hashes the received f' and S compares that digest with the previously stored digest for f'. Equality proves consistency with the fog's own committed ciphertext, not that decrypting it yields the previously agreed plaintext f.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000348-L000353, Procedure 2 Verify_FileIntegrity",
+          "start_line": 348,
+          "end_line": 353,
+          "explanation": "The cloud checks only the encrypted file's hash.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000455-L000460, Procedure 4 Verify_FileHash",
+          "start_line": 455,
+          "end_line": 460,
+          "explanation": "The contract also compares only hashes of the encrypted file.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Consider a malicious fog that encrypts a different plaintext f_bad in place of the agreed f, computes the real hash of the resulting f_bad', and posts that hash as h1. The honest cloud's hash comparison succeeds for f_bad' without any hash collision or blockchain tampering.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000285-L000285, data-generation and storage description",
+          "start_line": 285,
+          "end_line": 285,
+          "explanation": "Fog controls the plaintext file being prepared for encryption and storage.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000319-L000325, Procedure 1 Encrypt_AesKey",
+          "start_line": 319,
+          "end_line": 325,
+          "explanation": "The malicious fog can commit the actual hash of the substituted encrypted file.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Follow delivery to the honest client: ReceiveFile's validity decision concerns the cloud's committed encoded ciphertext; DecryptFile then decrypts and returns f. Neither listed algorithm checks H of the recovered plaintext against the agreed H(f), so serving the same substituted ciphertext is not detected by these steps.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000395-L000425, Procedure 3 ReceiveFile and DecryptFile",
+          "start_line": 395,
+          "end_line": 425,
+          "explanation": "The client returns the decrypted file without a stated check of the agreed plaintext hash.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare with the proof's malicious-fog and fog/cloud-collusion analyses: they respectively dismiss fog substitution on an incentive assertion and assume that controller hash comparison rejects a jointly supplied wrong file. Neither argument rules out a fog that registers the correct hash of its own substituted ciphertext.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000340-L000342, Section VI Case I",
+          "start_line": 340,
+          "end_line": 342,
+          "explanation": "The proof does not give a cryptographic check against fog-originated file substitution.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000433-L000433, Section VI Case IV",
+          "start_line": 433,
+          "end_line": 433,
+          "explanation": "The collusion case relies on the same controller hash comparison.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The missing computation is a binding check between the received/decrypted file and the independently agreed plaintext hash. Without it, the theorem's authenticity guarantee for an honest recipient does not follow even when the assumed hash function is collision resistant.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000422-L000425, Procedure 3 final decryption",
+          "start_line": 422,
+          "end_line": 425,
+          "explanation": "The final client procedure returns the file without comparing it with the agreed reference.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Hash collision resistance protects against changing a file after its hash has been fixed; it does not stop a malicious fog from fixing the hash to its substituted file in the first place. The advertised authenticity of the intended plaintext and the proof's malicious-fog/collusion cases therefore remain unestablished by the listed checks.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000225-L000227, agreed file hash",
+      "start_line": 225,
+      "end_line": 227,
+      "explanation": "Identifies the intended-file reference the parties are assumed to have.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000324-L000325, fog file-hash commitment",
+      "start_line": 324,
+      "end_line": 325,
+      "explanation": "Shows that the verified ciphertext hash is generated by the fog itself.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000422-L000425, client DecryptFile",
+      "start_line": 422,
+      "end_line": 425,
+      "explanation": "Shows the final procedure does not compare the recovered plaintext to the agreed hash.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An honest cloud can accept and deliver a fog-substituted encrypted file, and the client can receive unintended data even though all published hash comparisons succeed.",
+  "limitations": [
+    "The paper assumes an initial hash of the intended plaintext is agreed; the finding is that its listed verification and client algorithms never use that reference for file authenticity.",
+    "A separately specified and enforced plaintext-hash check could change this conclusion; none appears in the audited protocol or proof."
+  ],
+  "conclusion": "A self-consistent hash of fog-chosen ciphertext does not authenticate the agreed plaintext file."
+}

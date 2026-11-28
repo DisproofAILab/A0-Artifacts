@@ -1,0 +1,105 @@
+{
+  "issue_id": "A0-005",
+  "title": "A co-signer is never given the condition required to lock a transaction",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C3: Theorem 3",
+  "affected_claim_or_component": "Figure 12 Lock TX messages and Figure 11 lock-tx",
+  "issue_core_idea": "The ledger protocol omits transmission of the chosen condition Y to the other owner, then instructs that owner to pre-sign using Y.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Consider an account jointly owned by honest A and B, and a transaction tx. A, as requester, chooses a registered condition Y independently of tx and receives (lock-tx,sid,tx,Y,A,B,vk). The ideal lock functionality includes Y in its request to the other owner B.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000687-L000695, Figure 11",
+          "start_line": 687,
+          "end_line": 695,
+          "quote": "(lock-req, sid, tx, $\\alpha, Y$)",
+          "explanation": "The ideal co-owner can examine and consent to the specified condition."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 12 gives Y to the initiating requester but sends B only (pre-auth-req,sid,tx,{A,B}) and then (sid',vk). Neither message includes Y, and the paper treats tx and Y as separate inputs.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000777-L000781, Figure 12",
+          "start_line": 777,
+          "end_line": 781,
+          "quote": "(pre-auth-req, sid, tx, $\\{P_0, P_1\\}$)",
+          "explanation": "The messages to the co-signers omit the lock condition."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Nevertheless the B signing instruction calls F_AdaptSig(sign,sid',tx,vk,Y,pre-signature) and stores the resulting Y-bound pre-signature. In two runs differing only in A's choice Y0 versus Y1 for the same tx, B receives identical messages; it cannot select the required run-specific Y in both.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000781-L000785, Figure 12",
+          "start_line": 781,
+          "end_line": 785,
+          "quote": "$Y$, pre-signature",
+          "explanation": "The subsequent call needs the untransmitted condition as an actual argument."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Once the separate account-session errors are repaired so the signers reach this step, an honestly consenting B has no defined value for Y and cannot complete the lock record the ideal functionality creates. Adding Y to the co-signer message and approval step is required; fixing session identifiers alone does not transmit it.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000691-L000695, ideal successful lock",
+          "start_line": 691,
+          "end_line": 695,
+          "quote": "store (AccountId, tx, $Y, \\perp$)",
+          "explanation": "The ideal lock result is conditional on a specified, agreed Y."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The real lock procedure cannot supply a required, independently chosen cryptographic condition to its co-signer, although the ideal functionality can lock on and record that condition.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000777-L000785, Figure 12 Lock TX",
+      "start_line": 777,
+      "end_line": 785,
+      "quote": "(sign, $sid'$, tx, $\\text{vk}$, $Y$, pre-signature)",
+      "explanation": "The signer must use Y after receiving messages that omit it."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000691-L000695, Figure 11 Lock TX",
+      "start_line": 691,
+      "end_line": 695,
+      "quote": "$\\alpha, Y$",
+      "explanation": "The ideal branch explicitly communicates the missing value."
+    }
+  ],
+  "impact": "Honest condition-dependent transaction locks, and hence their later releases, are not specified as executable by the purported realization.",
+  "limitations": [
+    "The literal Figure 12 protocol already stalls at its independent key-generation mismatch. This lock execution is tested after the narrow, explicitly counterfactual session and signer-order repairs; it is not described as a completed trace of the unmodified protocol.",
+    "The finding does not presume Y is secret forever; it only needs two legal choices of Y not encoded into the same tx or transmitted to the co-signer."
+  ],
+  "conclusion": "A necessary lock-condition message is missing from the ledger construction."
+}

@@ -1,0 +1,118 @@
+{
+  "issue_id": "A0-003",
+  "title": "The corrupt-Alice VOLE simulator indexes outside its challenge matrix",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Simulator 6.3 for a corrupt VOLE Alice",
+  "affected_claim_or_component": "Simulator 6.3 step 3, Lemma 6.2, and the corrupt-Alice branch of Theorem 6.1",
+  "issue_core_idea": "The simulator's offset calculation uses θ_{j,i} even though its matrix has only ℓ rows and j ranges over the longer OT batch of ξ rows; the needed coefficient for the receiver equation is θ_{i,k}.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the simulator's actual input shape: it sets ξ=κ+2λ_s and samples θ from Z_q^{ℓ×ρ}; its offset arrays are indexed by OT row j∈[ξ], check column k∈[ρ], and input column i∈[ℓ].",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001055-L001070",
+          "start_line": 1055,
+          "end_line": 1070,
+          "explanation": "This fixes the matrix domain and the number of rows traversed by the simulator.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the normative simulator instruction: δη_{j,k} contains Σ_{i∈[ℓ]}θ_{j,i}(α¹_{j,i}−α⁰_{j,i}+ã_{j,i}); when ℓ=2 and ξ>2, its j=3 term accesses θ_{3,i}, which is not an entry of the 2×ρ matrix. The missing k in the coefficient also prevents the asserted check-coordinate calculation.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical page 46, Simulator 6.3 step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the out-of-domain index is printed, not introduced by OCR."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001076-L001078",
+          "start_line": 1076,
+          "end_line": 1078,
+          "explanation": "The precise invalid index is present in the OCR copy as well.",
+          "pdf_page": 46,
+          "pdf_end_page": 46
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute the receiver's check coefficient, θ_{i,k}, into the simulator's expected residual. Bob's μ′ sums θ_{i,k}ḋ_{j,i}, and a correct row-j, column-k offset must therefore use θ_{i,k}; θ_{j,i} cannot encode that equation even for j≤ℓ unless a separate accidental equality holds.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000984-L000996",
+          "start_line": 984,
+          "end_line": 996,
+          "explanation": "The callee-side receiver equation gives the needed simulator coefficient.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Simulator 6.3 immediately uses the calculated residual to decide abort and extract a putative Alice input. For permitted ℓ=2,ξ≥3 this residual is undefined before those proof steps; replacing the sender's separate θ_{k,k} error does not correct the simulator. A local replacement θ_{j,i}→θ_{i,k} is required independently.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001082-L001104",
+          "start_line": 1082,
+          "end_line": 1104,
+          "explanation": "The undefined offset governs the simulator's subsequent branch and extracted share.",
+          "pdf_page": 46,
+          "pdf_end_page": 46
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The exhibited corrupt-Alice simulator cannot execute its advertised offset check on an ordinary valid OT row. Its proof of Lemma 6.2 and hence the displayed route to Theorem 6.1 therefore lack a defined simulation step. This does not by itself prove that no different simulator exists.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001069-L001078",
+      "start_line": 1069,
+      "end_line": 1078,
+      "explanation": "The matrix shape conflicts with the row index used in its offset computation.",
+      "pdf_page": 45,
+      "pdf_end_page": 46
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001034-L001038",
+      "start_line": 1034,
+      "end_line": 1038,
+      "explanation": "The theorem expressly relies on this corrupt-Alice proof path.",
+      "pdf_page": 44,
+      "pdf_end_page": 44
+    }
+  ],
+  "impact": "The paper's corrupt-Alice simulation proof is not executable as written even if the VOLE sender check is repaired.",
+  "limitations": [
+    "This is an error in the supplied simulator and proof, not a demonstrated attack on a separately corrected VOLE protocol; replacing the index with θ_{i,k} is a plausible local repair."
+  ],
+  "conclusion": "Simulator 6.3 must use the check-column coefficient θ_{i,k} before its corrupt-Alice proof obligation is defined."
+}

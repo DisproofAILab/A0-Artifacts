@@ -1,0 +1,163 @@
+{
+  "issue_id": "A0-001",
+  "title": "The RVOLE check parameter does not support Theorem 6.1 over its stated range of q",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Formal OT-based RVOLE security theorem and malicious-Alice proof",
+  "affected_claim_or_component": "Protocol 5.2 parameter rho, Claim 6.7, Lemma 6.2, and Theorem 6.1",
+  "issue_core_idea": "The paper sets rho = ceil(kappa/lambda_c) but later needs 1/q^rho <= 2^{-lambda_c}; that inequality fails whenever the field bit length kappa is smaller than lambda_c, even though Theorem 6.1 includes such primes q.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the scope of the claimed result: Theorem 6.1 quantifies over every prime q in [2^{nu(lambda)}], which supplies an upper bound but no lower bound tying the bit length of q to lambda_c.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=44 L001028-L001034",
+          "start_line": 1028,
+          "end_line": 1034,
+          "explanation": "The quantified family includes primes whose bit length is less than lambda_c, including primes that do not grow with the security parameter.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the protocol's check repetition parameter. With kappa = |q|, Protocol 5.2 defines rho as ceil(kappa/lambda_c), and the simulator repeats the same definition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "This fixes the number of field-valued check coordinates.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=45 L001055-L001057",
+          "start_line": 1055,
+          "end_line": 1057,
+          "explanation": "The malicious-Alice simulator uses the same parameter, so the proof cannot silently use a different value.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Locate the proof obligation that rho is meant to satisfy. Claim 6.7 says an inconsistent row passes all rho random field checks with probability 1/q^rho and then asserts that this is at most 2^{-lambda_c}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=52 L001314-L001322",
+          "start_line": 1314,
+          "end_line": 1322,
+          "explanation": "This inequality supplies the negligible error term used in the remaining hybrid analysis.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Evaluate the inequality under an allowed parameter case. If kappa < lambda_c, then rho = 1. Because q has only kappa bits, q < 2^{lambda_c}, hence 1/q > 2^{-lambda_c}, the opposite of the proof's asserted bound. For a fixed allowed prime q, this check failure probability is constant rather than negligible.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000178-L000190",
+          "start_line": 178,
+          "end_line": 190,
+          "explanation": "The paper defines kappa and lambda_c as distinct parameters, so kappa < lambda_c is not excluded by notation alone.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=44 L001028-L001031",
+          "start_line": 1028,
+          "end_line": 1031,
+          "explanation": "The formal theorem does not add the relation needed to rule out the counterexample parameter regime.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Trace the failed bound into the conclusion. The final malicious-Alice distance contains xi Q 2^{-lambda_c} specifically because Claim 6.7 replaced 1/q^rho by 2^{-lambda_c}; without the inequality, the stated negligible bound and hence Lemma 6.2 do not follow for all q in Theorem 6.1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=54 L001400-L001409",
+          "start_line": 1400,
+          "end_line": 1409,
+          "explanation": "The final proof bound directly incorporates the unsupported replacement made in Claim 6.7.",
+          "pdf_page": 54,
+          "pdf_end_page": 54
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the defect as an insufficient parameter choice: the central error is the chosen rho and the absence of a theorem-side restriction that makes its soundness target hold, rather than a presentation or citation problem.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "This is the specific parameter choice responsible for the unsupported soundness bound.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The malicious-Alice proof does not establish negligible soundness error for every q covered by Theorem 6.1. Since Lemma 6.2 is one of the two cases from which Theorem 6.1 is concluded, the theorem is overbroad as stated, and the claimed concrete realization of F_RVOLE is not justified without an additional parameter restriction or a different rho.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=44 L001028-L001034",
+      "start_line": 1028,
+      "end_line": 1034,
+      "explanation": "This is the result whose parameter range is too broad for the proof.",
+      "pdf_page": 44,
+      "pdf_end_page": 44
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=52 L001314-L001322",
+      "start_line": 1314,
+      "end_line": 1322,
+      "explanation": "This is the false inequality under an allowed parameter regime.",
+      "pdf_page": 52,
+      "pdf_end_page": 52
+    }
+  ],
+  "impact": "For permitted small or slowly growing fields, malicious-Alice consistency errors can occur with non-negligible probability, so the stated UC-realization theorem and any composition relying on that full parameter range are unsupported.",
+  "limitations": [
+    "The paper notes that for commonly intended non-pairing signing curves kappa = 2 lambda_c; that intended regime does not exhibit the kappa < lambda_c counterexample.",
+    "The finding concerns the formal range of Theorem 6.1 and any use outside a separately imposed large-field regime; it does not show an attack for every standard signing curve."
+  ],
+  "conclusion": "Theorem 6.1 requires a field-size restriction or a corrected rho; with the parameters stated in the paper, its malicious-Alice soundness bound is false for part of the quantified range."
+}

@@ -1,0 +1,443 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Design I compresses multiplier cross-products before the register, exposing an unmasked operand",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Design I two-share masked S-box and AES first-order probing security",
+      "affected_claim_or_component": "Equation (5), Figure 5, Theorem 2's Design I instance, and the serialized and round-based AES constructions using it",
+      "issue_core_idea": "Figure 5 lacks a register between Eq. (5)'s randomized four-product expansion and its two-share compression; a single glitch-extended probe of the compressed output consequently observes both shares of one secret-dependent multiplier operand.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the actual observation rule. A first-order adversary chooses one gate or wire before the cipher evaluation, and a glitch-extended probe of its output returns all registered inputs feeding that combinational computation. The simulator is not given the circuit's input, including its key.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000085-L000091, section 2.3",
+              "start_line": 85,
+              "end_line": 91,
+              "explanation": "The model cannot simulate an observation that directly determines a secret-dependent operand.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000090-L000091, section 2.3",
+              "start_line": 90,
+              "end_line": 91,
+              "explanation": "The quoted glitch rule applies to the registered fan-in, not only the value of the selected output wire.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Expand Eq. (5)'s first compressed share: p00=a⁰b⁰+r⁰ and p01=a⁰b¹+r¹ give x⁰=p00+p01=a⁰(b⁰+b¹)+r⁰+r¹. Here the unmasked four-bit operand is b=b⁰+b¹; the random terms mask the output value but do not remove either b share from its fan-in.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, equation (5)",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "These are the exact two product terms and their compressed output.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the printed timing rather than treating 'first' and 'second' substeps in Eq. (5)'s prose as separate clock cycles. In Figure 5, the F₂⁴ multiplier and its compressed outputs are inside the same S-box stage: the next dashed register is after, not between, the cross-product expansion and compression. Thus the b⁰ and b¹ consumed by x⁰ are registered inputs to the same combinational stage.",
+          "evidence": [
+            {
+              "file": "https://eprint.iacr.org/2021/734.pdf",
+              "location_type": "pdf_page",
+              "location": "page 9, Figure 5 and its caption",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The normative diagram places the multiplier within one interval between dashed boundaries; no internal register separates the two Eq. (5) substeps."
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000250-L000257, equation (5) explanation and Figure 5 caption",
+              "start_line": 250,
+              "end_line": 257,
+              "explanation": "The prose identifies the two logical substeps that the figure does not separate with a register.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Place the one allowed extended probe on x⁰'s compression output. Its returned registered fan-in includes b⁰ and b¹, so the adversary computes b=b⁰+b¹ with certainty. This reconstruction is independent of r⁰ and r¹ and does not require a second probe, a later query, or an assumption that random masks persist across encryptions.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000090-L000091, glitch extension",
+              "start_line": 90,
+              "end_line": 91,
+              "explanation": "The probe sees the two registered operand shares that feed the compressed output.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000243-L000251, equation (5)",
+              "start_line": 243,
+              "end_line": 251,
+              "explanation": "Both b shares are in the observed computation's full fan-in.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Connect this observation to a key-dependent AES input. Figure 1 and Section 5 feed a byte after AddRoundKey into the S-box; its linear input isomorphism acts share-wise. With fixed public plaintext zero, compare first-round input bytes 0x00 and 0x01 from two possible keys. The printed linear map takes 0x00 to 0x00 and 0x01 to 0xff, since each of its eight output equations contains input bit a₁. Whichever four-bit half is multiplier operand b is therefore 0x0 in the first case and 0xf in the second; the probe distinguishes the cases with probability one.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000187-L000196, input isomorphism",
+              "start_line": 187,
+              "end_line": 196,
+              "explanation": "Together with the other seven displayed equations, this confirms the stated linear-map contrast.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000331-L000336, AES architectures",
+              "start_line": 331,
+              "end_line": 336,
+              "explanation": "The key-dependent first-round byte reaches the multiplier in the AES constructions.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=3",
+              "location_type": "artifact_local",
+              "location": "Figure 1, AddRoundKey followed by SubBytes",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The paper's AES flow identifies where a known plaintext and key are combined before the S-box."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The exact one-probe views for these two key choices have disjoint values of b, violating input-independent first-order probe simulation. The guard is applied after the inner S-box computation and cannot hide the earlier multiplier probe. Theorem 2's first-order threshold argument and its use for either Design I AES architecture therefore do not establish—and as drawn contradict—the claimed glitch-extended security.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000366-L000380, Theorem 2 proof",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "The theorem depends on a property that the executed multiplier stage lacks.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000143-L000161, guard equations",
+              "start_line": 143,
+              "end_line": 161,
+              "explanation": "The guards alter the inner S-box output after its computation, not the registered fan-in exposed inside it.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The missing operation is an interstage register between the four re-masked products and compression, or a different multiplier that prevents one extended probe from collecting both operand shares. Merely inserting that register blocks this specific full-operand probe, but does not settle the separate Definition 1 mismatch in A0-002.",
+          "evidence": [
+            {
+              "file": "https://eprint.iacr.org/2021/734.pdf",
+              "location_type": "pdf_page",
+              "location": "page 9, Figure 5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The repair changes the explicitly drawn register structure and therefore the printed cycle schedule."
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000236-L000257, Design I latency and diagram",
+              "start_line": 236,
+              "end_line": 257,
+              "explanation": "Adding a register may change the advertised latency; it is not part of the reported five-cycle design.",
+              "pdf_page": 8,
+              "pdf_end_page": 9
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "A first-order glitch-extended probe in the printed Design I circuit reveals the complete key-dependent operand b. Its view is not independent of the cipher input, contradicting the first-order security property that Theorem 2 and the AES applications claim.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000085-L000091, probing model",
+          "start_line": 85,
+          "end_line": 91,
+          "explanation": "This is the adversary's permitted observation.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000240-L000251, equation (5)",
+          "start_line": 240,
+          "end_line": 251,
+          "explanation": "The compressed multiplier share depends on the complete b operand.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://eprint.iacr.org/2021/734.pdf",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure shows no register between the expansion and compression."
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000366-L000380, Theorem 2",
+          "start_line": 366,
+          "end_line": 380,
+          "explanation": "This is the affected formal security conclusion.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ],
+      "impact": "One allowed glitch-extended probe recovers four unmasked, key-dependent bits in a Design I S-box; the advertised first-order security of the printed five-cycle Design I AES architectures does not hold under the paper's own model.",
+      "limitations": [
+        "This conclusion concerns the register placement drawn in the normative Figure 5. No hardware netlist is provided to determine whether an undocumented extra register was inserted in a particular implementation.",
+        "The same witness does not apply to the separately specified three-share Designs II and III."
+      ],
+      "conclusion": "As drawn, Design I has a direct first-order glitch-probing leak; inserting a separating register or changing the multiplier is necessary to block this witness."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Design I's cross-product expansion is not non-complete under Definition 1",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 2's classification of Design I as a threshold implementation",
+      "affected_claim_or_component": "Definition 1's non-completeness requirement, equation (5)'s first expansion stage, and Theorem 2's Design I instance",
+      "issue_core_idea": "An Eq. (5) cross-product output depends on both indexed input shares of the two-share multiplier, contradicting the non-completeness condition that Theorem 2 asserts for every Design I stage; this remains true even if an intermediate register fixes A0-001.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Definition 1 specifies a masking of a function on jointly shared inputs and calls an output component non-complete if, between registers, it depends on at most s_x−1 indexed input shares. With s_x=2, a component must omit one of the two full input-share groups.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000107-L000125, Definition 1",
+              "start_line": 107,
+              "end_line": 125,
+              "explanation": "This is the exact condition that the theorem invokes.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Type the multiplier's two inputs a and b as one jointly masked input to F(a,b)=ab. Its indexed shares are X⁰=(a⁰,b⁰) and X¹=(a¹,b¹). Equation (5) explicitly creates the first expansion output p01=a⁰b¹+r¹, a separate member of the randomized four-product sharing.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, equation (5)",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "The displayed term combines the a coordinate from share group zero and the b coordinate from share group one.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000250-L000251, first expansion stage",
+              "start_line": 250,
+              "end_line": 251,
+              "explanation": "The paper treats each displayed cross-product as a produced masked output of this stage.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Fix r¹ and the other input coordinates. Changing a⁰ changes p01 when b¹ is nonzero, and changing b¹ changes p01 when a⁰ is nonzero. Thus p01 depends on both X⁰ and X¹, whereas Definition 1 permits at most one. Randomizing p01 changes its distribution but not this functional dependence.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000243-L000248, equation (5)",
+              "start_line": 243,
+              "end_line": 248,
+              "explanation": "Direct substitution of the two input-share coordinates proves dependence on both.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000117-L000119, non-completeness clause",
+              "start_line": 117,
+              "end_line": 119,
+              "explanation": "For two indexed shares the term exceeds the allowed dependence.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Insert, counterfactually, the minimal register that blocks A0-001, separating the four products from compression. The first registered expansion output is still p01=a⁰b¹+r¹, so it still uses both indexed input shares. A register may fix the direct one-probe exposure without making this stage a threshold implementation under the paper's Definition 1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, equation (5) and expansion description",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "The product's input dependence is unchanged by registering its result.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000107-L000125, Definition 1",
+              "start_line": 107,
+              "end_line": 125,
+              "explanation": "The proposed repair does not alter the first expansion interval's indexed-share dependencies.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The paper explicitly says Eq. (5)'s multiplier is non-complete in both stages, and Theorem 2 declares all three designs threshold implementations as defined in Definition 1. Substituting Design I's actual first expansion output into that definition refutes the Design I part of the theorem even under the local register repair; Designs II and III use different three-share formulas and are not implicated by this witness.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000250-L000251, Design I",
+              "start_line": 250,
+              "end_line": 251,
+              "explanation": "The local property claim contradicts the dependence check.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000366-L000380, Theorem 2",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "The theorem asserts this same property for Design I.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Classify this as a false theorem premise and statement, independently of the direct exposure in A0-001. Cross-index dependence alone does not prove an attack on a circuit with a correctly inserted register: its randomized product could require a separate direct probing-security argument. The paper's Definition 1 proof route nevertheless cannot establish the claimed Design I threshold-implementation property.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000342-L000380, section 6 and Theorem 2 proof",
+              "start_line": 342,
+              "end_line": 380,
+              "explanation": "The proof's final inference depends on the property that Eq. (5) violates.",
+              "pdf_page": 12,
+              "pdf_end_page": 14
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 2 expressly classifies Design I as a Definition 1 threshold implementation, but a named first-stage component fails that definition. Registering the products would remove the direct fan-in attack without making this classification correct, so this is a separate theorem and proof defect rather than merely a restatement of A0-001.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000109-L000125, Definition 1",
+          "start_line": 109,
+          "end_line": 125,
+          "explanation": "The formal indexed-share criterion.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000240-L000251, equation (5)",
+          "start_line": 240,
+          "end_line": 251,
+          "explanation": "The first expansion component reads both indexed input groups.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000366-L000380, Theorem 2",
+          "start_line": 366,
+          "end_line": 380,
+          "explanation": "The challenged theorem explicitly imports the failed condition.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ],
+      "impact": "Even with an added register blocking the direct leak, Design I cannot be certified by the threshold-implementation theorem as written; the claimed Definition 1 classification and its proof remain incorrect until the multiplier or proof route changes.",
+      "limitations": [
+        "This formal non-completeness failure, considered alone after the register repair, does not establish that every alternative Design I implementation leaks.",
+        "The three-share product sharing in equation (6) omits one of its three indexed input-share groups for each output; this specific observation does not refute Designs II or III."
+      ],
+      "conclusion": "Design I's four-product expansion is not non-complete by Definition 1, so the Design I instance of Theorem 2 remains false after the minimal repair for the separate probe leak."
+    }
+  ],
+  "summary": "The printed two-share multiplier in Design I compresses randomized cross-products before a register. Under the paper's glitch-extended probing model, one probe of that compression observes both shares of a four-bit, key-dependent operand. Separately, even inserting the missing register does not make the cross-product expansion non-complete under the paper's own threshold-implementation definition, so Theorem 2's classification of Design I remains false. The checks did not establish the same defects for Designs II or III.",
+  "limitations": [
+    "No source-level hardware netlist was supplied, so the findings address the specified algorithms and register diagram, not an independently tested physical implementation.",
+    "Claims about fixed masks across distinct AES encryptions were excluded because the paper does not establish that initialization schedule."
+  ]
+}

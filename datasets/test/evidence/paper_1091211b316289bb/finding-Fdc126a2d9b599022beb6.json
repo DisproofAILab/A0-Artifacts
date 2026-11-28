@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-004",
+  "title": "Unchecked server decryption share allows uncharged password guessing",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "hiding",
+  "affected_claim_or_component": "Figure 8 fine-grained refund check, Figure 1 DecO budget and Theorem 3.1",
+  "issue_core_idea": "The fine-grained rate-limiter checks other rate-limiters' final proofs but never verifies the server's final share, allowing a corrupt server to test a guess while falsely reporting success so the attempt is not counted.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose t=m=1, Q_Dec=1 and a polynomial-size password space of size N>2. Initially corrupt only the server I={0}; the game permits ChO with its participating corrupt-set argument empty, obtaining an honest (n*,C*) while the adversary knows the server's SKE and decryption exponents.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 1, Hid initial guard, ChO and DecO, PDF p. 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows the corruption and challenge call are legal with I={0}, ChO's I empty."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After the local nonce and decryption-handler input corrections identified in A0-001 and A0-003, the honest challenge has C_0=H_0(pw*,n*)X_0^a and C_1=H_1(pw*,n*)X_1^a M_b, where a is the rate-limiter's secret and X_j=H_j(n*). A DecO guess w using challenge n*,C* forms Z=C_0^{-1}H_0(w,n*)X_0^a=H_0(w,n*)/H_0(pw*,n*).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000195-L000205",
+          "start_line": 195,
+          "end_line": 205,
+          "explanation": "Supplies the honest challenge equation and threshold secret.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, first-phase computation of Z",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Supplies the exact guess-dependent relation after substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Follow the honest rate-limiter through its second and third phases. If σ is the sum of the two independently sampled rerandomization exponents, then the server can compute its genuine T_0=tilde U^{k_0}, receives T_1, and tests tilde V/(T_0T_1)=Z^σ. The test is always true for w=pw* and has probability at most 2/p for a wrong w (including a random-oracle collision or σ=0).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, rerandomization, joint decryption and final equality",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows how the server performs a genuine local guess test before choosing its outgoing refund message."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "After receiving T_1, the malicious server sends T_0^fake:=tilde V/T_1 and any π_{3,0} in Figure 8's extra round. For P={1}, the rate-limiter's proof check over P\\{1} is vacuous; it never checks π_{3,0}. It calculates T=T_0^fake T_1=tilde V and returns ε instead of the nonce n* regardless of the guess.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 8, dashed final server message and rate-limiter b_i, T and return, PDF p. 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The omitted server-proof check makes the fake share accepted as a refund."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Figure 1's DecO sees I={0}, b_0=true, but b_1=(0+|{i:n_i=n*}|≥1) is false because the honest rate-limiter returned ε. Thus DecCount stays zero on every guess. When the genuine test identifies pw*, the server uses the genuine, locally retained T'_0 and received T'_1 to obtain M_b=C_1/(tilde V'/(T'_0T'_1)); the forged T_0 was sent only for the rate-limiter's refund decision.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 1, DecO b_0/b_1 and final DecCount gate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Links ε to an uncharged decryption query."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, server's message recovery formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows how the correct guess exposes the challenge message."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Enumerating N polynomially many guesses costs polynomial work and yields the challenge bit with probability 1−O(N/p); the hiding advantage tends to 1/2, whereas Definition 1 at Q_Dec=1 allows only 1/N+negl(λ). Checking the server's proof for (G,K_0;tilde U,T_0) would reject the fake share except for a genuine equality.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000171-L000175",
+          "start_line": 171,
+          "end_line": 175,
+          "explanation": "Supplies the quantitative bound contradicted by the repaired-interface witness.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L001104-L001118",
+          "start_line": 1104,
+          "end_line": 1118,
+          "explanation": "Confirms the attacked mode is expressly included.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The unverified server share decouples a real password test from the returned rate-limiter nonce that controls the hiding game's query budget. After minimal repairs of earlier input-name defects, the fine-grained variant violates the claimed online-guess bound.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+      "location_type": "artifact_local",
+      "location": "Figure 8, rate-limiter peer-only proof check and success refund",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The server's final share is not authenticated to the refund decision."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+      "location_type": "artifact_local",
+      "location": "Figure 1, DecO budget update",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Rate-limiter ε suppresses the intended charge."
+    }
+  ],
+  "impact": "A corrupt server and no corrupt rate-limiters can test an entire polynomial-size password dictionary and recover the hidden challenge message in the fine-grained mode without consuming its permitted decryption budget.",
+  "limitations": [
+    "This is an execution of the intended fine-grained protocol after explicitly fixing Figure 3's received-nonce name and Figure 1's erroneous extra decryption argument. The unmodified printed challenge/decryption path stalls earlier, so the exploit is not claimed to be a literal uninterrupted execution of those malformed pseudocode lines.",
+    "The six-round coarse-grained variant always returns the nonce and charges these queries; the demonstrated refund bypass is specific to Figure 8.",
+    "The negligible false-positive calculation assumes the paper's random-oracle and hard prime-order-group parameter regime."
+  ],
+  "conclusion": "The fine-grained refund must verify the server's final decryption proof before returning ε."
+}

@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-004",
+  "title": "MEDS uses three incompatible challenge alphabets in one S-CEO analysis",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MEDS public-key index and challenge domain",
+  "affected_claim_or_component": "MEDS signature and verifier specification, S-CEO attack condition, Table 2 probabilities, and the MEDS row of Table 1",
+  "issue_core_idea": "The paper declares s+1 public-key matrices and an s+1-symbol hash range, then declares a binary challenge, while its occupancy calculation assumes exactly s symbols; these cannot define one verifier or one attack probability.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Record the first domain: H is said to output symbols in {0,...,s}, which has s+1 elements.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=11 L000266-L000268",
+          "start_line": 266,
+          "end_line": 268,
+          "explanation": "This fixes an s+1-symbol challenge alphabet.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The public key is correspondingly declared to contain G0 through Gs, also s+1 components.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=11 L000268-L000270",
+          "start_line": 268,
+          "end_line": 270,
+          "explanation": "This would align with the first alphabet, not with either later one.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The signature paragraph instead states that h is binary, and Verify selects G_(h_i). Under that literal domain, every G_j for j at least 2 is unreachable.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000274-L000276",
+          "start_line": 274,
+          "end_line": 276,
+          "explanation": "This executable branch basis consumes only G0 and G1.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "With the binary reading and s at least 4 in Table 2, changing an unused G2 yields a different public key with identical verification for every signature, giving a constant-time S-CEO win rather than the table's small probabilities.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=13",
+          "location_type": "artifact_local",
+          "location": "Table 2, row s",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Every listed parameter set has indices beyond the binary challenge range."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The probability analysis uses a third convention: maps from t positions to {0,...,s-1}, an s-element alphabet, and computes powers of (s-1)/s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000278-L000300",
+          "start_line": 278,
+          "end_line": 300,
+          "explanation": "These formulas apply to neither the stated binary alphabet nor the earlier s+1-symbol alphabet.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "If {0,...,s} is intended, occupancy must use s+1 bins; if {0,...,s-1} is intended, the key range and earlier hash range must change; if binary is intended, the claimed secure parameter sets disappear.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000296-L000306",
+          "start_line": 296,
+          "end_line": 306,
+          "explanation": "The classification depends on choosing and consistently applying one of these incompatible conventions.",
+          "pdf_page": 12,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier selection domain determines whether a public-key component is unused and determines the non-surjective-map probability. Because the paper gives three different domains, its MEDS S-CEO classifications and Table 2 cannot be derived from the printed construction.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=11 L000268-L000280",
+      "start_line": 268,
+      "end_line": 280,
+      "explanation": "The inconsistent domains appear in one continuous construction-and-proof path.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "The actual MEDS verifier domain is not well-defined by the paper, and the positive S-CEO parameter rows may be false under the literal binary specification.",
+  "limitations": [
+    "An external MEDS specification may make the intended indexing convention clear, but external material is not evidence for this audit and cannot repair the target paper's inconsistent text.",
+    "This issue does not challenge the conditional unused-component argument once a single alphabet is specified consistently."
+  ],
+  "conclusion": "The MEDS key indices, hash range, signature range, and occupancy calculation must be reconciled and Table 2 recomputed."
+}

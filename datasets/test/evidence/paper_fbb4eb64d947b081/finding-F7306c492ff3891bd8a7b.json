@@ -1,0 +1,267 @@
+{
+  "issue_id": "A0-001",
+  "title": "Compressed first-S-box values omit a common bit required by the row-15 key sieve",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: Full-round differential distinguisher and key recovery",
+  "affected_claim_or_component": "Algorithms 3 and 4 as composed in Algorithm 6, especially FIRSTSBOXSIEVE on row 19 and SECONDSBOXSIEVE for delta_in^15; Section 5.1's key-recovery correctness and cost justification.",
+  "issue_core_idea": "Algorithm 3 deletes difference-inactive state bits, but one such bit is part of a later nonlinear S-box input. Two input pairs with identical retained data require opposite decisions in the actual row-15 difference check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the required check. Section 5.1 uses the first-S-box lists and successive second-S-box checks to validate the input of the 5.5-round distinguisher. Algorithm 6 first creates L_19 with mask **000*, then uses that list in the checks for rows 14 and 15. Thus a correct candidate key must be tested using the actual second-S-box input values, not only their differences.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000632-L000636",
+          "start_line": 632,
+          "end_line": 636,
+          "explanation": "The row-19 list discards columns 2, 3, and 4 before it is used in the second-S-box checks for rows 14 and 15.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000400-L000400",
+          "start_line": 400,
+          "end_line": 400,
+          "explanation": "The row-15 check is an explicit part of the full-round attack, not an unused helper routine.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Track the state information actually retained. Algorithm 3 computes both 6-bit S-box outputs but compresses them to the mask's active positions. For **000*, only columns 0, 1, and 5 remain. In particular, column 4 is erased even when both members of the pair have value 1 there; a zero difference specifies equality, not a zero common value.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000354-L000359",
+          "start_line": 354,
+          "end_line": 359,
+          "explanation": "Algorithm 3 retains only the state bits allowed to differ by its output mask, together with the guessed key.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000632-L000636",
+          "start_line": 632,
+          "end_line": 636,
+          "explanation": "The row-19 list discards columns 2, 3, and 4 before it is used in the second-S-box checks for rows 14 and 15.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Apply SC's exact bit mapping. Second-S-box input bit (15,4) comes from first-S-box output bit (15+4,4)=(19,4). For the six columns of input row 15, Algorithm 6's masks retain the needed values from rows 15,16,17,18, and 20, but omit this value from row 19. The resulting retained input mask is 111101. Algorithm 4 only combines the compressed values before calling S-box, so that common column-4 value is not supplied.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000086-L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "SC sends first-S-box row 19, column 4 to the second-S-box input at row 15, column 4.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000624-L000636",
+          "start_line": 624,
+          "end_line": 636,
+          "explanation": "The masks for rows 15 through 20 determine the retained input positions of the row-15 S-box.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000384-L000389",
+          "start_line": 384,
+          "end_line": 389,
+          "explanation": "Algorithm 4 builds an S-box input from the compressed list values and then applies the nonlinear S-box; it does not restore discarded common values.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Give two indistinguishable compressed inputs. In hexadecimal let the actual row-15 input pair be (0x16,0x37), or instead (0x14,0x35). Both pairs have input difference 0x21=100001 and differ from each other only in the common column-4 bit of weight 0x02. Projection onto 111101 gives (0x14,0x35) in both cases. These changes can be made solely to the common first-S-box output bit (19,4), leaving every stored value and guessed key in the relevant first-S-box lists unchanged. The row-19 output-difference mask **000* is satisfied in both cases.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000632-L000636",
+          "start_line": 632,
+          "end_line": 636,
+          "explanation": "The row-19 list discards columns 2, 3, and 4 before it is used in the second-S-box checks for rows 14 and 15.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000086-L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "SC sends first-S-box row 19, column 4 to the second-S-box input at row 15, column 4.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000354-L000359",
+          "start_line": 354,
+          "end_line": 359,
+          "explanation": "Algorithm 3 retains only the state bits allowed to differ by its output mask, together with the guessed key.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Evaluate the required nonlinear operation using Table 3. The first pair gives S(0x16) XOR S(0x37)=0x2c XOR 0x3c=0x10. The second gives S(0x14) XOR S(0x35)=0x3e XOR 0x1e=0x20. Figure 3 requires output difference 0x10=010000 at row 15. Therefore the first pair must pass and the second must fail, although the specified compressed inputs are identical.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3, inputs 0x14, 0x16, 0x35, and 0x37",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table gives S(0x14)=0x3e, S(0x16)=0x2c, S(0x35)=0x1e, and S(0x37)=0x3c. These four entries suffice to check the counterexample."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=15",
+          "location_type": "artifact_local",
+          "location": "Figure 3, first strip, S_2^0 and S_3^0, zero-indexed row 15",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The desired output difference at row 15 of S_3^0 is 010000. Its input row has a forced-zero difference at column 4, not a forced-zero state value."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Derive the correctness gap and classify it. A deterministic combination of these retained values cannot make both required decisions. Filling the missing bit with zero, for example, rejects the valid first pair. Retaining or recomputing the common bit from the original plaintext and key would distinguish the cases, but Algorithms 3-4 do not perform that operation and COMACTBIT is described only as combining the supplied state bits. This is a malformed nonlinear S-box computation on incomplete state data, rather than an objection to the differential trail itself.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000384-L000389",
+          "start_line": 384,
+          "end_line": 389,
+          "explanation": "Algorithm 4 builds an S-box input from the compressed list values and then applies the nonlinear S-box; it does not restore discarded common values.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000354-L000359",
+          "start_line": 354,
+          "end_line": 359,
+          "explanation": "Algorithm 3 retains only the state bits allowed to differ by its output mask, together with the guessed key.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000390-L000394",
+          "start_line": 390,
+          "end_line": 394,
+          "explanation": "The later SAVEBIT operation saves values from the supplied lists; it does not recover a value already erased by Algorithm 3.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed key-recovery procedure requires these sieves to implement actual partial encryption. The explicit indistinguishability counterexample shows that the supplied compressed state is insufficient for one of its prescribed tests. Consequently the specified algorithm does not establish that correct keys survive, and the attack's correctness and Table 4 cost justification require a revised state-retention or recomputation procedure.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000354-L000359",
+      "start_line": 354,
+      "end_line": 359,
+      "explanation": "Algorithm 3 retains only the state bits allowed to differ by its output mask, together with the guessed key.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000632-L000636",
+      "start_line": 632,
+      "end_line": 636,
+      "explanation": "The row-19 list discards columns 2, 3, and 4 before it is used in the second-S-box checks for rows 14 and 15.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000086-L000086",
+      "start_line": 86,
+      "end_line": 86,
+      "explanation": "SC sends first-S-box row 19, column 4 to the second-S-box input at row 15, column 4.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000384-L000389",
+      "start_line": 384,
+      "end_line": 389,
+      "explanation": "Algorithm 4 builds an S-box input from the compressed list values and then applies the nonlinear S-box; it does not restore discarded common values.",
+      "pdf_page": 17,
+      "pdf_end_page": 17
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 21, Appendix A, Table 3, inputs 0x14, 0x16, 0x35, and 0x37",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The table gives S(0x14)=0x3e, S(0x16)=0x2c, S(0x35)=0x1e, and S(0x37)=0x3c. These four entries suffice to check the counterexample."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=15",
+      "location_type": "artifact_local",
+      "location": "Figure 3, first strip, S_2^0 and S_3^0, zero-indexed row 15",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The desired output difference at row 15 of S_3^0 is 010000. Its input row has a forced-zero difference at column 4, not a forced-zero state value."
+    }
+  ],
+  "impact": "The full-round differential key-recovery algorithm is incomplete as specified: the row-15 sieve can discard a locally valid candidate or accept an invalid one. Section 5.1's claimed chosen-plaintext key recovery, and reuse of the same sieve in its chosen-ciphertext extension, are not justified by this pseudocode without restoring the omitted state bit.",
+  "limitations": [
+    "The counterexample establishes a local algorithmic failure, not that SPEEDY is secure or that the displayed 5.5-round differential cannot occur.",
+    "The lists also retain guessed keys, and the caller has the original plaintexts. An augmented routine could use them to recompute the missing common value, but that computation and its cost are not specified.",
+    "The attack diagram was visually checked because its color-coded bit positions are not preserved by figure OCR.",
+    "No unprovided implementation was inspected; an implementation may retain more state than the printed algorithms."
+  ],
+  "conclusion": "The row-15 nonlinear sieve cannot be implemented correctly from the state values that Algorithms 3-4 specify retaining. The missing common value must be made available before the published key-recovery argument applies."
+}

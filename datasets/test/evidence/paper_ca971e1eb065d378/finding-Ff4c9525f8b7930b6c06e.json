@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-002",
+  "title": "Product batching lets an identically zero gate residual hide an invalid multiplication",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Section 2 IT-LPZKv1 construction with product-based batching",
+  "affected_claim_or_component": "Section 2, Figure 2 and the batch equations at L000194 and L000202, for batching parameter t=2",
+  "issue_core_idea": "Multiplying residuals does not enforce every multiplication constraint: after seeing its correlated randomness, the prover can make one residual the zero polynomial, so the product check accepts independently of another gate's nonzero error.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the scope and exact operation. Section 2 claims information-theoretic security for IT-LPZK and presents batching for general size t. The prover sends a product of c_j values, and the verifier checks product(e''_j)=alpha^t*n_batch. In particular, t=2 checks e''_g*e''_h=alpha^2*n_batch. Unlike A0-001, the following counterexample performs this batch check exactly as specified.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194-L000202: batch generation and verification",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "The compression operation is a product, not an independently weighted sum or separate verification of each gate.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Expand a gate residual before choosing the attack. Define each apparent wire value by w_i=b_i+m_i, with additions propagated as in the protocol, so e_i=a_i*alpha+w_i. For a multiplication k with inputs i,j, choose m'_k=a_i*a_j-a'_k. Substituting the paper's formulas gives e''_k=(w_i*w_j-w_k)+alpha*(a_i*w_j+a_j*w_i-a_k-b'_k). Thus the constant term records multiplication error, while the coefficient of alpha is known to the prover. A gate with both terms zero contributes a zero polynomial to every batch.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186-L000200: correlations and multiplication equations",
+          "start_line": 186,
+          "end_line": 200,
+          "explanation": "The chosen m' cancels the quadratic term in the explicit expansion; the remaining terms follow directly from the verifier equation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a fixed false statement, before observing randomness: C(u,v)=((u*v)*0)+1, with required output zero. Its two multiplication gates are g=u*v and h=g*0; its final addition is h+1. The inputs 0 and 1 are public constants, supported by the circuit syntax. For every witness (u,v), the actual output is one, so this statement is outside the language over every finite field.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000196: desired circuit output",
+          "start_line": 196,
+          "end_line": 196,
+          "explanation": "Anchors the claimed output-zero relation used by the counterexample.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000210-L000218: circuit syntax",
+          "start_line": 210,
+          "end_line": 218,
+          "explanation": "The example uses only supported constants, addition, and multiplication.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Force the first residual to vanish identically. On the event a_u!=0, choose apparent inputs u=0 and v=(a_g+b'_g)/a_u after receiving the prover's coefficients. Set w_g=0, m_g=-b_g, and m'_g=a_u*a_v-a'_g. These values respect w_g=u*v. The residual's linear coefficient is a_u*v+a_v*u-a_g-b'_g=0, and its constant term is also zero. Consequently e''_g=0 for every alpha, without knowing alpha or changing the fixed false statement.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186-L000191: sampled coefficients and prover's gate values",
+          "start_line": 186,
+          "end_line": 191,
+          "explanation": "The relevant input coefficient is random, and all coefficients used in this assignment are supplied to the prover.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Put an actual arithmetic error in the second multiplication. Claim w_h=-1 instead of the true value w_g*0=0, using m_h=-1-b_h and m'_h=a_g*a_0-a'_h, where a_0 is the public-zero wire's coefficient. The expansion from step 2 gives e''_h=1-alpha*(a_h+b'_h). In particular its constant term is one, so this gate is invalid and its residual is not the zero polynomial. Send n_batch=0 for the batch containing g and h. Since e''_g=0, the verifier's batch equation is 0=alpha^2*0 for every alpha, regardless of this error.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000199-L000202: residual and product acceptance equations",
+          "start_line": 199,
+          "end_line": 202,
+          "explanation": "The nonzero error contributes to e''_h, but multiplication by the zero residual removes it from the tested batch.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Verify the output check as well. Encode the public-one wire honestly as e_1=a_1*alpha+1. The forged h value gives e_h=a_h*alpha-1. The final addition therefore has e_out=(a_h+a_1)*alpha. The dealer's addition rule sets a_out=a_h+a_1, which the prover knows, so sending n_1=a_out makes e_out=n_1*alpha+0. Both the output test and the specified batch test now pass for every challenge, despite C(u,v) being identically one.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186: addition-wire correlations",
+          "start_line": 186,
+          "end_line": 186,
+          "explanation": "Gives the output coefficient used in the forged n_1.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194-L000202: n_1, addition evaluation, and final check",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "The claimed -1 cancels the public one at the final addition while preserving the affine output equation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Account for the attack probability and adversary permissions. Input coefficient a_u is uniformly random, so a_u!=0 with probability 1-1/q. Conditional on that event, every verifier challenge is accepted. Thus the unconditional false-statement acceptance probability is at least 1-1/q. Only the apparent witness and proof depend on the prover's received randomness; the false circuit is fixed throughout. The attack needs no knowledge of the secret alpha and no extra oracle, corrupted dealer, or computational assumption.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000184-L000188: dealer model and information supplied to prover",
+          "start_line": 184,
+          "end_line": 188,
+          "explanation": "All adversarial calculations use exactly the dealer coefficients that the protocol discloses to its prover.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Separate the two failures and classify this one. This counterexample remains valid when the verifier carries out every Section 2 batch and output check; adding the omitted Figure 8 checks alone would not make this product batching sound. Its scope is t=2, not Theorem 3.2's t=1 case. The wrong operation is compression of independent gate constraints by multiplication, so the issue is an invalid computation rather than a missing assumption or an adversary-model mismatch.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000330: scope of the stated formal soundness result",
+          "start_line": 330,
+          "end_line": 330,
+          "explanation": "Explicitly limits the numeric formal theorem to t=1, keeping this separate batching finding within its demonstrated scope.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A product can be zero because just one factor is zero. Here the prover can deliberately make a valid gate's residual identically zero after seeing its coefficients. The resulting product identity gives no information about an invalid gate in the same batch. The explicit false circuit demonstrates failure of soundness, rather than merely a loose probability estimate.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "PDF page 5, Figure 2, Final message and Batched checks; accompanying batching paragraphs",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Native PDF extraction confirms that the batch operation is multiplication, matching the OCR and the counterexample's premise."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000154-L000156: IT-LPZKv1 security and chosen construction",
+      "start_line": 154,
+      "end_line": 156,
+      "explanation": "The described batch construction is presented as part of a secure LPZK protocol, not as an intentionally unsound relaxation.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    }
+  ],
+  "impact": "For batching size two, a fixed unsatisfiable statement is accepted with probability at least 1-1/q by the verifier of Section 2 even when its gate-batch and output checks are all executed. This invalidates the general product-batching construction as a sound arithmetic-circuit proof. The failure probability approaches one as the field grows.",
+  "limitations": [
+    "This finding concerns the product batching explicitly presented in Section 2. It does not independently refute Theorem 3.2's t=1 case or establish that the external implementation uses batching greater than one.",
+    "The counterexample uses the supported constants zero and one and a circuit with two multiplications in one batch. The supplied description imposes no restriction excluding this circuit or forbidding these gates from being batched together.",
+    "The attack succeeds on a_u!=0; no success claim is needed for a_u=0. Its probability lower bound is therefore 1-1/q, not an unconditional probability-one claim."
+  ],
+  "conclusion": "The product batch check can hide a nonzero multiplication error behind a deliberately zero residual. The Section 2 batching rule is unsound for t=2 independently of the omitted-check defect in Figure 8."
+}

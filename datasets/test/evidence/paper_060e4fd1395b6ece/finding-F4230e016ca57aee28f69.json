@@ -1,0 +1,154 @@
+{
+  "issue_id": "A0-002",
+  "title": "The OT functionality's repeated corrupt-Alice branch exposes Bob's choices",
+  "taxonomy": {
+    "id": "3e",
+    "bucket": "definition issue",
+    "label": "excessive leakage to the adversary",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization (Theorem 6.1)",
+  "affected_claim_or_component": "Functionality 5.1 corrupt-Alice branch, Protocol 5.2 sampling, and Theorem 6.1",
+  "issue_core_idea": "Both OT clauses run when Alice is corrupt; the second marks Bob's selected entry with an Alice-known value and returns both entries to Alice, revealing Bob's private choice bits.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Functionality 5.1 has two successive clauses both guarded by 'If Alice is corrupt'. The first accepts Alice's OT messages; the second accepts her chosen gamma and writes gamma into the entry selected by honest Bob's secret beta, while sampling the other entry.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 41 (printed page 39), Functionality 5.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms the duplicated guard rather than an OCR transcription error."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use a corrupt Alice and an honest Bob. Supply a fixed publicly recognized vector gamma_j, for instance the zero vector, in the second clause. Under the coordinatewise reading of its assignment, the pair delivered to Alice has gamma_j at position beta_j and an independent uniform X element at the other position. Alice recovers every beta_j except when the other value coincidentally equals gamma_j, with total error at most xi/|X|.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000937-L000944",
+          "start_line": 937,
+          "end_line": 944,
+          "explanation": "The selected-versus-random pair is sent to Alice by the functionality.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Honest Bob chooses beta before Alice receives the pair and computes b as the public gadget's inner product with beta. Alice therefore computes b before the VOLE multiplication, using only the prematurely disclosed choices.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000950-L000960",
+          "start_line": 950,
+          "end_line": 960,
+          "explanation": "Connects the leaked OT selection bits to Bob's protected VOLE sample.",
+          "pdf_page": 41,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "An environment privately receives honest Bob's sampled b, withholds it from Alice, and checks Alice's guess sent after she receives ready but before multiplication. In the real OT-hybrid experiment Alice guesses correctly except with probability at most xi/|X|; in ideal random VOLE the honest b goes only to Bob, and corrupt Alice receives only ready, so an ideal simulator not given b can guess it only with its prior probability, approximately 1/q for the paper's long random gadget.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000299-L000300",
+          "start_line": 299,
+          "end_line": 300,
+          "explanation": "The ideal functionality does not disclose b to the corrupt Alice.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001229-L001231",
+          "start_line": 1229,
+          "end_line": 1231,
+          "explanation": "The paper bounds the gadget-derived sample's distance from uniform.",
+          "pdf_page": 50,
+          "pdf_end_page": 50
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This violates the corrupt-Alice case of the VOLE realization without using the later multiplication check. Correcting the repeated guard to 'If Bob is corrupt' removes the leak; the honest-OT clause separately needs to assign gamma as the selected messages before its final output.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000937-L000944",
+          "start_line": 937,
+          "end_line": 944,
+          "explanation": "A guard repair prevents Alice from entering the second branch.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001022-L001034",
+          "start_line": 1022,
+          "end_line": 1034,
+          "explanation": "The theorem includes the corrupt-Alice case.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The hybrid functionality grants a corrupt Alice information about an honest Bob's hidden VOLE input that the target VOLE functionality withholds. A black-box simulation cannot hide a value the real corrupt party can already compute before the environment discloses it.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "page 41 (printed page 39), Functionality 5.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Both displayed branches have this same guard."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000954-L000960",
+      "start_line": 954,
+      "end_line": 960,
+      "explanation": "The disclosed choice bits determine the honest VOLE secret.",
+      "pdf_page": 41,
+      "pdf_end_page": 42
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000300-L000300",
+      "start_line": 300,
+      "end_line": 300,
+      "explanation": "The target functionality does not give Alice b.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "The advertised corrupt-Alice VOLE security fails under the natural coordinatewise interpretation of the printed OT functionality; independently, its honest and corrupt-Bob clauses leave necessary OT outputs undefined.",
+  "limitations": [
+    "The PDF writes a whole vector gamma where a selected coordinate gamma_i is required. Taken strictly as a scalar assignment, the functionality is already ill-typed; the explicit privacy witness uses the minimal coordinatewise interpretation, leaving the duplicated guard unchanged.",
+    "A full correction of the guard and the missing honest selected-output assignment removes this particular choice leak.",
+    "This is a failure of the proposed VOLE theorem in its printed OT hybrid, not a break of Protocol 3.6 when supplied an independent correct ideal VOLE."
+  ],
+  "conclusion": "The supplied OT model must be corrected before it can support the claimed VOLE security."
+}

@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-001",
+  "title": "D-circuit outputs depend on the unspecified unitary dilation",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Definitions 9.2-9.3: D-circuits and EQPT_c computation",
+  "affected_claim_or_component": "The assertion after Definition 9.2 that C[Phi_1,...,Phi_k] is well-defined independently of the chosen dilations; the corresponding assertion in Section 2.1; and the transition from canonical implementations to the general model in Lemma 9.5.",
+  "issue_core_idea": "The channel condition constrains a dilation only on inputs with a fresh zero ancilla. An intervening operation can move the state outside that image, where the inverse depends on the unspecified unitary extension. Definition 9.2 therefore lacks information needed to determine its output channel.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Take the allowed special case k=1. Let X be the system qubit and Z a fresh ancilla qubit. Definition 9.2 permits the D-circuit that applies G, flips X, and applies G^{-1}; the middle gate acts only on X, and the circuit uses each special gate exactly once in the required order.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, L002424-L002429",
+          "start_line": 2424,
+          "end_line": 2429,
+          "explanation": "The counterexample obeys the exact syntactic restrictions, including no direct access to the dilation ancilla.",
+          "pdf_page": 78,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose the channel Phi(rho)=|0><0| Tr(rho), which resets X and is implementable in constant time. Define U_0=SWAP_{X,Z} and U_1=CNOT_{X->Z} SWAP_{X,Z}, where the rightmost gate is applied first. Both are constant-size unitaries. For every input |psi>_X, both send |psi>_X|0>_Z to |0>_X|psi>_Z: after SWAP the CNOT control is zero. By linearity, tracing out Z implements the same Phi for every input density matrix. Thus both choices satisfy the definition's dilation equation, and even agree exactly on the entire clean-ancilla input subspace.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, dilation requirement, L002428",
+          "start_line": 2428,
+          "end_line": 2428,
+          "explanation": "This is the complete stated requirement on the chosen dilation; the two explicitly constructed unitaries satisfy it.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Evaluate the permitted D-circuit on system input |0>. With U_0, the joint basis-state sequence, ordered as XZ, is |00> -> |00> -> |10> -> |01>. The last step is U_0^{-1}=SWAP. After discarding Z, the output system is |0> with certainty.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, substitution and output, L002429-L002430",
+          "start_line": 2429,
+          "end_line": 2430,
+          "explanation": "The calculation follows the prescribed forward/inverse substitution and final ancilla trace.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Repeat with U_1. The state after the forward gate is again |00>, and the middle flip again gives |10>. But U_1^{-1}=SWAP CNOT_{X->Z}, so the inverse acts as |10> -> |11> -> |11>. After discarding Z, the output system is |1> with certainty. A computational-basis measurement distinguishes the two resulting output channels perfectly on this input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, L002428-L002430",
+          "start_line": 2428,
+          "end_line": 2430,
+          "explanation": "Both substitutions are expressly allowed; their computed outputs differ after the required partial trace.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same C and the same Phi therefore produce two different outputs, contradicting the asserted well-definedness. The underlying reason is visible in the calculation: the forward clean-input image consists of states with X=0, whereas the middle flip produces X=1. Agreement, even exact agreement, of the dilations on clean inputs does not constrain their inverses on these new states. Local-isometry equivalence of forward channel representations does not establish the stronger inverse-access invariance asserted here.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Well-definedness assertion after Definition 9.2, L002432",
+          "start_line": 2432,
+          "end_line": 2432,
+          "explanation": "The explicit pair of outputs falsifies this assertion, not merely a proposed implementation detail.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check whether the paper resolves the choice by making Figure 1's coherent implementation part of the definition. It explicitly says the opposite: the Figure 1 dilation is not part of the definition. Definition 9.3 then defines EQPT_c by applying these D-circuits to EQPT_m computations and charges their expected runtime, without supplying the missing unitary-extension information.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.1, L000341",
+          "start_line": 341,
+          "end_line": 341,
+          "explanation": "This rules out reading the formal model as already restricted to the particular implementation later analyzed.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.3, L002436",
+          "start_line": 2436,
+          "end_line": 2436,
+          "explanation": "The ambiguous D-circuit operation is directly used to define the computational class.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The ambiguity also matters for resource reasoning. For an n-qubit reset channel, let U_Q=W_Q SWAP, where W_Q applies an arbitrary unitary Q to Z only when X equals e=10...0. On clean inputs SWAP sets X=0^n, so U_Q still implements exactly the same reset channel. The D-circuit's middle gate flips the first system bit. The inverse now yields Q^{-1}|psi> on X and |e> on Z. Thus the same efficient channel can hide arbitrary additional inverse behavior in its dilation, although Definition 9.3 charges only the channel implementation's expected time and the small D-circuit. This algebraic extension explains why dilation independence is necessary for the proposed resource measure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.3, runtime formula, L002436",
+          "start_line": 2436,
+          "end_line": 2436,
+          "explanation": "The declared runtime does not account separately for arbitrary behavior in a chosen dilation's extension.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Finally compare the approximation proof with the formal definition. Claim 9.4 analyzes the Figure 1 implementation, and Lemma 9.5 replaces the special gates with those coherent implementations. Since the preceding counterexample disproves dilation independence, choosing that implementation cannot be justified as an output-preserving substitution for every dilation allowed by Definition 9.2. The canonical-implementation argument therefore does not establish the claimed result for the abstract model as defined. The primary classification is 3d: the definition omits unitary-extension information needed to specify its operation; the downstream proof gap is part of this same issue.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Claim 9.4, L002440",
+          "start_line": 2440,
+          "end_line": 2440,
+          "explanation": "The truncation guarantee has a particular-implementation hypothesis.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Proof of Lemma 9.5, L002480",
+          "start_line": 2480,
+          "end_line": 2480,
+          "explanation": "This replacement requires precisely the invariance that the counterexample shows is false.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Definition 9.2's output is not determined by its specified inputs C and Phi_i. Definition 9.3 consequently does not define the advertised dilation-independent computational model. Lemma 9.5's canonical-implementation proof cannot, on the stated invariance argument, establish the general approximation guarantee or its hardness-preservation consequences for arbitrary permitted dilations. This is a demonstrated mathematical ambiguity, with perfectly distinguishable outputs even for constant-size gates.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2021/1543.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 79 (printed page 76), Definition 9.2 and the paragraph immediately following it",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both the unrestricted dilation choice and the well-definedness assertion; they are not OCR-only artifacts."
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "Section 2.1, L000341",
+      "start_line": 341,
+      "end_line": 341,
+      "explanation": "The paper explicitly claims the invariance falsified by the two-dilation counterexample.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    }
+  ],
+  "impact": "The principal simulation model is not well-defined as stated, and its claimed relationship to efficient circuit approximation needs a specified implementation or a stronger, justified equivalence restriction. Results formulated using that model, including the state-preserving extraction and zero-knowledge claims, cannot rely on the asserted channel-only semantics without resolving this defect.",
+  "limitations": [
+    "This counterexample concerns arbitrary unitary dilations allowed by Definition 9.2. It does not show that the explicitly specified Figure 1 implementation fails its approximation guarantee.",
+    "The paper's concrete simulators select coherent implementations. This finding does not demonstrate a transcript-level attack on GMW, Feige-Shamir, or Goldreich-Kahan, and does not establish that their results cannot be recovered under an implementation-specific model.",
+    "The arbitrary-Q extension demonstrates missing resource information algebraically; no outside hardness result is used to assert a particular Q is computationally hard."
+  ],
+  "conclusion": "A fixed channel and an allowed D-circuit can yield output |0> or |1> solely according to an unspecified dilation choice. The claimed dilation-independent EQPT_c definition and its use in the general approximation argument therefore require correction."
+}

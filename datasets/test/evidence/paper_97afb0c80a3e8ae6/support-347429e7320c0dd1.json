@@ -1,0 +1,884 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Variable-time estimation can return the wrong projector subspace",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Variable-runtime singular-vector estimation and its extractor/simulator callers",
+      "affected_claim_or_component": "VarEstimate Step 2, Theorem 6.4(3), Theorem 8.2's extractor, and the EDT call in Lemma 13.5",
+      "issue_core_idea": "After measuring projector B, VarEstimate invokes Flip[A,B] on the B-rejecting branch; Flip produces an A-image state, although Theorem 6.4 promises a B-image state, while downstream callers require an A-image state before their next transformation.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the algebraic roles: v_{j,1} belongs to the image of A and w_{j,1} to the image of B. Flip[A,B] is specified to turn v_{j,0}, the A-complement vector, into v_{j,1}. The printed VarEstimate instead measures B in its last step and sends its B=0 result to Flip[A,B].",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001576-L001577",
+              "start_line": 1576,
+              "end_line": 1577,
+              "explanation": "The last measurement is B, and the named flip is oriented toward A.",
+              "pdf_page": 57,
+              "pdf_end_page": 57
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001537-L001545",
+              "start_line": 1537,
+              "end_line": 1545,
+              "explanation": "This fixes Flip's input and output subspaces.",
+              "pdf_page": 56,
+              "pdf_end_page": 56
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Use a two-dimensional permitted Jordan block A=|0⟩⟨0| and B=|β⟩⟨β|, where |β⟩=√0.99|0⟩+√0.01|1⟩. Then v₁=|0⟩, w₁=|β⟩, v₀=|1⟩, and w₀=−√0.01|0⟩+√0.99|1⟩. A B=0 outcome therefore supplies w₀, not Flip's required v₀; the vectors are distinct.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001028-L001034",
+              "start_line": 1028,
+              "end_line": 1034,
+              "explanation": "Jordan's lemma permits this noncommuting rank-one projector instance.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The procedure calls Threshold with an unassigned γ in Steps 1(c,d); isolate the independent direction error by making the natural parameter repair γ=2^{-k}. At k=1 the first B measurement gives w₀ with probability 0.01. For the complementary projector pair, v₀ has squared singular value 0.99, above threshold 1/2; the stated Threshold guarantee gives successful output v₀ with probability at least 1−δ'. Since the trace distance between w₀ and v₀ is 0.1, Threshold-success followed by another B=0 occurs on actual w₀ with probability at least 0.99(1−δ')−0.1, bounded below by a positive constant.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001528-L001535",
+              "start_line": 1528,
+              "end_line": 1535,
+              "explanation": "This supports the complementary-pair threshold branch and its poststate.",
+              "pdf_page": 56,
+              "pdf_end_page": 56
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001569-L001577",
+              "start_line": 1569,
+              "end_line": 1577,
+              "explanation": "The repair is explicitly counterfactual: γ is unassigned in the printed path.",
+              "pdf_page": 57,
+              "pdf_end_page": 57
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "On the final B=0 branch the state is w₀. Flip[A,B] first applies A; with probability 0.01 it obtains A=1 and stops immediately with v₁=|0⟩, not w₁=|β⟩. Combining the preceding constant-probability events yields at least roughly 0.01·0.89·0.01 of output in the wrong state, independently of negligible δ.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001539-L001547",
+              "start_line": 1539,
+              "end_line": 1547,
+              "explanation": "The printed Flip branch can terminate in A's image before any B-directed conversion.",
+              "pdf_page": 56,
+              "pdf_end_page": 56
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001559-L001565",
+              "start_line": 1559,
+              "end_line": 1565,
+              "explanation": "Theorem 6.4's B-image promise conflicts with this constant-probability output.",
+              "pdf_page": 57,
+              "pdf_end_page": 57
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The downstream extractor says the same estimation call returns to its input C or D_r subspace; GK's EDT next calls Transform[A→B], whose input premise is an A-image vector. Those A-image expectations cannot both agree with Theorem 6.4's B-image promise, and the actual B/Flip branches do not establish either uniform contract. Replacing the last B measurement with A and revising the theorem's intermediate output is a substantive repair that must be proved; correcting γ alone does not fix this mismatch.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001778-L001792",
+              "start_line": 1778,
+              "end_line": 1792,
+              "explanation": "The extraction caller needs the input image to be preserved.",
+              "pdf_page": 62,
+              "pdf_end_page": 62
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002990-L002998",
+              "start_line": 2990,
+              "end_line": 2998,
+              "explanation": "EDT's next subroutine requires the A-to-B transformation input contract.",
+              "pdf_page": 96,
+              "pdf_end_page": 96
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The printed intermediate estimator cannot satisfy the claimed subspace guarantee for all admitted projectors, and the central extraction and simulation proofs rely on incompatible versions of that guarantee. This invalidates the stated interface justification, not necessarily the existence of corrected simulators.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2021/1543.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 57, Section 6.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The direction-critical algorithm is confirmed in the source PDF."
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001539-L001565",
+          "start_line": 1539,
+          "end_line": 1565,
+          "explanation": "The flip and estimator promise different output images.",
+          "pdf_page": 56,
+          "pdf_end_page": 57
+        }
+      ],
+      "impact": "Theorems 6.4 and 8.2 and the GK simulator's EDT justification cannot all use the stated estimator contract without a corrected algorithm and proof.",
+      "limitations": [
+        "The displayed constant-probability counterexecution makes the separate natural repair γ=2^{-k}; as printed, the unassigned γ already prevents a literal Threshold call. No break of a corrected zero-knowledge protocol is established.",
+        "The witness concerns noncommuting projectors with squared singular value 0.99; coincident projectors do not expose this direction mismatch."
+      ],
+      "conclusion": "The B-measurement/Flip pairing is a substantive subspace error in a shared proof component."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Parallel repetition fails when special soundness is vacuous",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Parallel repetition of special soundness",
+      "affected_claim_or_component": "Lemma 5.8's unrestricted (k,g)-special-soundness premise and (k²,g^t)-PSS conclusion",
+      "issue_core_idea": "For k>|R|, the premise requires extraction only from impossible distinct-challenge tuples, but repetition admits consistent, admissible challenge-vector tuples without any witness.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Definition 5.2 requires a witness only from k pairwise distinct challenges in R. Set k=3 and R={0,1}; no such input exists, so any complete protocol meets this special-soundness condition vacuously. Lemma 5.8 does not restrict |R|.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001276-L001280",
+              "start_line": 1276,
+              "end_line": 1280,
+              "explanation": "This is the sole challenge-domain premise of special soundness.",
+              "pdf_page": 48,
+              "pdf_end_page": 48
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001318-L001320",
+              "start_line": 1318,
+              "end_line": 1320,
+              "explanation": "The repetition lemma omits |R|≥k.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "A sound instantiation also exists: use language L={0}, give x=0 an honest witness and accepting transcript, and let the verifier's first message be uniform vk∈{0,1}^λ. It accepts false x=1 only when vk=0^λ, independently of binary challenge r and response. An adversary's false-statement acceptance probability is at most 2^{-λ}, even if it chooses x after seeing vk; completeness on x=0 is one.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001083-L001098",
+              "start_line": 1083,
+              "end_line": 1098,
+              "explanation": "The paper's protocol interface admits this simple public-coin complete system; its false-instance acceptance is also negligible.",
+              "pdf_page": 42,
+              "pdf_end_page": 42
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "For the repeated protocol, fix all t first verifier messages to vk=0^λ and the false instance x=1. Every transcript now accepts. Draw k²=9 independent challenge vectors from the uniform R^t oracle, attach identical first messages and arbitrary responses, and use g that checks acceptance. All nine partial transcripts satisfy the repeated consistency predicate, while their challenge-vector marginal is 9-admissible.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001290-L001304",
+              "start_line": 1290,
+              "end_line": 1304,
+              "explanation": "The PSS definition permits arbitrary fixed prefixes and polynomially many uniform challenge-vector queries.",
+              "pdf_page": 48,
+              "pdf_end_page": 49
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001320-L001336",
+              "start_line": 1320,
+              "end_line": 1336,
+              "explanation": "The claimed conclusion and extractor must handle this repeated input.",
+              "pdf_page": 49,
+              "pdf_end_page": 50
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Because x=1 has no witness, no PSS extractor succeeds on this admissible, consistent distribution, whereas Definition 5.6 requires success 1−negl. The repeated argument's rare all-zero verifier keys do not exempt it: the definition quantifies over distributions supported on consistent prefixes, not only normally sampled first messages.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001300-L001304",
+              "start_line": 1300,
+              "end_line": 1304,
+              "explanation": "Universal quantification covers even an infrequent but valid fixed verifier prefix.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The proof's search for a coordinate with k distinct challenges cannot succeed because each coordinate remains binary; its uniform BAD estimate is one rather than the claimed small bound. Adding |R|≥k is a necessary local condition for that step.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001332-L001358",
+              "start_line": 1332,
+              "end_line": 1358,
+              "explanation": "The extracted coordinate and the probability bound implicitly require at least k possible challenge values.",
+              "pdf_page": 50,
+              "pdf_end_page": 50
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "A premise can hold vacuously while the conclusion is false even for a sound, complete protocol; this disproves Lemma 5.8 in its stated generality.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001276-L001280",
+          "start_line": 1276,
+          "end_line": 1280,
+          "explanation": "The false premise is vacuous on the chosen challenge domain.",
+          "pdf_page": 48,
+          "pdf_end_page": 48
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001320-L001320",
+          "start_line": 1320,
+          "end_line": 1320,
+          "explanation": "The conclusion is contradicted by the explicit admissible distribution.",
+          "pdf_page": 49,
+          "pdf_end_page": 49
+        }
+      ],
+      "impact": "The general PSS parallel-repetition lemma needs a challenge-space qualification; applications already using a sufficiently large challenge space are not disproved by this example.",
+      "limitations": [
+        "The counterdistribution fixes rare first-verifier messages, which is legal under Definition 5.6's universal distribution quantifier; its ordinary honest-key probability is negligible.",
+        "This does not assert an efficient attack on instantiations that explicitly use |R|≥k."
+      ],
+      "conclusion": "Lemma 5.8 is false as universally stated because |R|≥k is missing."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "Exponential inverse success probability is called polynomial admissibility",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Guaranteed extraction and challenge admissibility",
+      "affected_claim_or_component": "Theorem 8.2(3) and Lemma 8.17 versus Definitions 5.4–5.5",
+      "issue_core_idea": "The theorem calls an O(1/γ)-sampled challenge distribution admissible under a definition requiring polynomial sampling, although its allowed γ can be exponentially small.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "A Q-admissible distribution can select outputs among an expected Q uniform challenge-oracle samples; Definition 5.5 calls it admissible only if some Q is polynomial in λ. Theorem 8.2(3) instead ranges over every γ>δ^{1/3} and names the output O(1/γ)-admissible under Definition 5.5, with δ=2^{-λ} in the algorithm.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001290-L001300",
+              "start_line": 1290,
+              "end_line": 1300,
+              "explanation": "This is the polynomial-query restriction being applied.",
+              "pdf_page": 48,
+              "pdf_end_page": 49
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001810-L001814",
+              "start_line": 1810,
+              "end_line": 1814,
+              "explanation": "The theorem allows exponential 1/γ while citing polynomial admissibility.",
+              "pdf_page": 63,
+              "pdf_end_page": 63
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001778-L001778",
+              "start_line": 1778,
+              "end_line": 1778,
+              "explanation": "The algorithm fixes a negligible δ, making its cube root still exponentially small.",
+              "pdf_page": 62,
+              "pdf_end_page": 62
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Take k=1 and a complete, sound four-message public-coin protocol for L={0}: fixed vk,a, uniform r∈{0,1}^λ, and acceptance for x=0 exactly when z=r; other instances reject. Its honest prover always replies r. A QPT malicious prover responds z=r only for S, the challenges with the first ⌈λ/4⌉ bits zero, and otherwise responds with bitwise complement r.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001703-L001708, L001810-L001814",
+              "start_line": 1810,
+              "end_line": 1814,
+              "explanation": "For k=1 the partial-collapsing prerequisites are empty; the toy argument lies in the theorem's quantified domain.",
+              "pdf_page": 63,
+              "pdf_end_page": 63
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "For this prover γ=|S|/|R|=2^{-⌈λ/4⌉}, greater than 2^{-λ/3} for sufficiently large λ, and well above the estimator's abort guard λ√δ. Condition on initial acceptance: the acceptance projector has support only on r∈S. A successful first extracted challenge r₁ therefore belongs to S with probability 1−negl, under the theorem's own accepted-state guarantees.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001734-L001743, L001776-L001788",
+              "start_line": 1776,
+              "end_line": 1788,
+              "explanation": "The initial projector, guard, and first challenge measurement fix the accepted challenge support.",
+              "pdf_page": 62,
+              "pdf_end_page": 62
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "A sampler using at most expected polynomial Q independent uniform challenges has probability at most Q·2^{-⌈λ/4⌉} of seeing any member of S, even if it selects sample indices adaptively. It must output one of its samples. Thus its output has negligible S-mass, whereas the alleged extracted law has S-mass 1−negl; their statistical distance is near one, not negligible.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001290-L001298",
+              "start_line": 1290,
+              "end_line": 1298,
+              "explanation": "The sampler is forced to select from queried uniform challenges.",
+              "pdf_page": 48,
+              "pdf_end_page": 49
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Lemma 8.17's own sampling argument costs expected O(1/p) queries, and after conditioning O(1/γ); for this γ it is exponential. Restricting the statement to inverse-polynomial γ, or describing only Q-admissibility with Q=O(1/γ), repairs the mismatch. Corollary 8.19 explicitly derives an inverse-polynomial γ from its nonnegligible failure event, so that downstream use is not defeated by this counterexample.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002300-L002320",
+              "start_line": 2300,
+              "end_line": 2320,
+              "explanation": "The paper derives a bound that need not be polynomial.",
+              "pdf_page": 74,
+              "pdf_end_page": 75
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002349-L002355",
+              "start_line": 2349,
+              "end_line": 2355,
+              "explanation": "The cited corollary uses only the narrower parameter range.",
+              "pdf_page": 76,
+              "pdf_end_page": 76
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 8.2's distribution clause and Lemma 8.17 fail for an allowed exponentially rare accepting prover; this is a false quantitative statement, not an attack on an honest protocol.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001298-L001300",
+          "start_line": 1298,
+          "end_line": 1300,
+          "explanation": "Polynomial query complexity is part of admissibility.",
+          "pdf_page": 49,
+          "pdf_end_page": 49
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002300-L002310",
+          "start_line": 2300,
+          "end_line": 2310,
+          "explanation": "The lemma repeats the broader, invalid threshold.",
+          "pdf_page": 74,
+          "pdf_end_page": 75
+        }
+      ],
+      "impact": "The general theorem cannot claim polynomial-sample admissibility at all stated acceptance probabilities, though its downstream nonnegligible-acceptance use may survive a narrower statement.",
+      "limitations": [
+        "The support argument uses the theorem's intended accepting-state execution; the printed VarEstimate also has the separate interface defect A0-001.",
+        "The counterexample concerns the distributional clause, not proof of knowledge for the toy honest prover."
+      ],
+      "conclusion": "The threshold γ>δ^{1/3} is insufficient for Definition 5.5 admissibility."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "The commitment-binding game accepts an identical opening twice",
+      "taxonomy": {
+        "id": "3c",
+        "bucket": "definition issue",
+        "label": "incorrect winning condition",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Statistical and computational commitment binding",
+      "affected_claim_or_component": "Section 3.4 binding experiment and commitment-binding premises",
+      "issue_core_idea": "The binding win test compares commitment strings but never requires the two opened messages to differ, so a trivial replay wins against every commitment scheme.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The experiment generates ck, accepts a four-tuple (m₀,ω₀,m₁,ω₁), and outputs 1 on equality of the two recomputed commitments; no distinct-message condition appears in its complete test.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001052-L001056",
+              "start_line": 1052,
+              "end_line": 1056,
+              "explanation": "This is the entire winning predicate.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "For any ck, a QPT adversary chooses any valid m,ω and returns (m,ω,m,ω). The two calls have identical inputs, so their outputs are equal with probability one without finding any binding collision.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001038-L001056",
+              "start_line": 1052,
+              "end_line": 1056,
+              "explanation": "The game places no restriction on this efficiently generated tuple.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The definition requires every unbounded adversary, or every non-uniform QPT adversary, to win with negligible probability. The explicit QPT adversary wins with probability one, making both printed binding predicates unsatisfiable for ordinary deterministic Commit.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001058-L001061",
+              "start_line": 1058,
+              "end_line": 1061,
+              "explanation": "The demanded upper bound is contradicted directly.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Section 5 uses commitment binding to infer consistent openings, while the Feige–Shamir analysis and its preliminaries refer to binding commitments. Under the paper's literal game none exists; adding m₀≠m₁ to the win test is the narrow repair. That repair does not itself supply the separate perfect-binding premise missing in A0-006.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001429-L001445",
+              "start_line": 1429,
+              "end_line": 1445,
+              "explanation": "The flawed definition is relevant to the paper's commitment-based extraction path.",
+              "pdf_page": 53,
+              "pdf_end_page": 53
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002800-L002814",
+              "start_line": 2800,
+              "end_line": 2814,
+              "explanation": "The later binding dependency must be interpreted separately after repairing this game.",
+              "pdf_page": 90,
+              "pdf_end_page": 91
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The paper's own statistical/computational binding definition cannot certify any normally executable commitment, so results relying on that defined assumption need the corrected winning condition to have the intended meaning.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2021/1543.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 41, Section 3.4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The omitted inequality is confirmed in the source PDF."
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001052-L001061",
+          "start_line": 1052,
+          "end_line": 1061,
+          "explanation": "The definition imposes negligible success despite the equality replay.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ],
+      "impact": "The binding assumption is unusable as defined; this is a definition defect, not a way to equivocate a real commitment. The separate collapse-binding game and unique-message-binding lemma have different checks and are not refuted.",
+      "limitations": [
+        "Requiring m₀≠m₁ repairs this specific game error. No attack on Theorem 1.4, which explicitly assumes collapse binding, follows from the replay."
+      ],
+      "conclusion": "The binding game's missing distinct-message condition makes its claimed security predicate false for every ordinary commitment."
+    },
+    {
+      "issue_id": "A0-005",
+      "title": "Unique valid witnesses do not make the trivial predicate witness-binding",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Unique-witness to state-preserving extraction",
+      "affected_claim_or_component": "Corollary 10.6's application of Definition 10.2 and Lemma 10.3; analogous assertion in Corollary 10.7",
+      "issue_core_idea": "The witness-binding experiment permits arbitrary adversarial witness-register strings, but the corollary sets its validity predicate to one and infers binding from uniqueness only among valid witnesses.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The adversary in Definition 10.2 supplies an arbitrary quantum witness register with x and a; Pred is measured before f(W). With Pred=1, this step filters no invalid strings. The corollary nevertheless asserts that Pred=1 and f=Id are witness-binding whenever the language has a unique valid witness.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002525-L002536",
+              "start_line": 2525,
+              "end_line": 2536,
+              "explanation": "The game's witness register is adversarially chosen, not restricted to valid witnesses.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002627-L002629",
+              "start_line": 2627,
+              "end_line": 2629,
+              "explanation": "This is the incorrect inference used by the corollary.",
+              "pdf_page": 84,
+              "pdf_end_page": 84
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Fix any x,a and two distinct same-length strings u,v, with v invalid even if u is the unique valid witness. The adversary supplies (|u⟩+|v⟩)/√2 in W and no auxiliary register. Both strings pass Pred=1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002527-L002530",
+              "start_line": 2527,
+              "end_line": 2530,
+              "explanation": "The chosen state is allowed and is never screened by the constant-one predicate.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "When b=0 the state remains the pure superposition. When b=1, computing Id into an ancilla, measuring the ancilla and uncomputing produces the equal mixture of |u⟩ and |v⟩. A final projection onto the original superposition gives output 1 with probabilities 1 and 1/2 respectively: a constant distinguishing gap.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002529-L002536",
+              "start_line": 2529,
+              "end_line": 2536,
+              "explanation": "These operations exactly dephase the two different Id values and return them for testing.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The gap contradicts Definition 10.2's negligible bound, so Corollary 10.6 has not established Lemma 10.3's witness-binding premise as written. Corollary 10.7 makes the same Pred=1 inference for f(x,w)=g(x) only on valid witnesses; an invalid v with f(x,v)≠g(x) yields the same test. Restricting Pred to valid witnesses, if compatible with the extractor's output, is a possible local repair.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002543-L002548",
+              "start_line": 2543,
+              "end_line": 2548,
+              "explanation": "The failed premise is required by the invoked transfer lemma.",
+              "pdf_page": 82,
+              "pdf_end_page": 82
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002633-L002639",
+              "start_line": 2633,
+              "end_line": 2639,
+              "explanation": "The same unfiltered-string reasoning extends to nonconstant f on invalid strings.",
+              "pdf_page": 84,
+              "pdf_end_page": 85
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The printed proof of the broad unique-/partial-witness corollaries relies on a premise that is false in their own witness-binding game. It does not show that the state-preserving extractor itself is insecure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002525-L002536",
+          "start_line": 2525,
+          "end_line": 2536,
+          "explanation": "The unfiltered measurement yields the explicit distinguishing execution.",
+          "pdf_page": 81,
+          "pdf_end_page": 81
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002627-L002639",
+          "start_line": 2627,
+          "end_line": 2639,
+          "explanation": "The proof wrongly promotes uniqueness of valid values into a game over arbitrary strings.",
+          "pdf_page": 84,
+          "pdf_end_page": 85
+        }
+      ],
+      "impact": "Corollaries 10.6–10.7 need a correctly restricted predicate or another argument before they can invoke Lemma 10.3. The separate commit-and-prove instantiation uses a nontrivial commitment-checking predicate and is not broken by this witness.",
+      "limitations": [
+        "A direct argument on the actual guaranteed extractor's overwhelmingly valid output might establish the intended corollaries; this finding is limited to the asserted witness-binding premise and proof.",
+        "The partial-witness extension is affected only when f differs on an invalid string."
+      ],
+      "conclusion": "Pred=1 is not witness-binding merely because valid NP witnesses are unique."
+    },
+    {
+      "issue_id": "A0-006",
+      "title": "Feige–Shamir extraction invokes unstated perfect binding",
+      "taxonomy": {
+        "id": "1d",
+        "bucket": "assumption issue",
+        "label": "missing assumption",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Delayed-witness proof of knowledge for Feige–Shamir",
+      "affected_claim_or_component": "Lemma 12.1, Claim 12.2 and their use in Theorem 12.3",
+      "issue_core_idea": "The delayed-witness proof declares its commitments only post-quantum non-interactive, but derives worst-case special soundness and undetectable partial openings by explicitly relying on perfect or stronger binding.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Lemma 12.1 assumes existence of post-quantum non-interactive commitments; Theorem 12.3 similarly assumes a post-quantum non-interactive Com. Section 3.4 distinguishes statistical and computational binding, and neither local hypothesis says that the selected Com is perfectly binding.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002790-L002800",
+              "start_line": 2790,
+              "end_line": 2800,
+              "explanation": "This is the stated, unqualified building-block premise.",
+              "pdf_page": 90,
+              "pdf_end_page": 90
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001052-L001061",
+              "start_line": 1052,
+              "end_line": 1061,
+              "explanation": "The paper treats weaker binding notions as distinct from perfect binding.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "The delayed-witness verifier accepts a zero challenge by checking a fully opened committed cycle matrix; for a one challenge it checks zeros at nonedges of a mapped input graph. The proof then asserts that perfect binding makes two accepting responses reveal a Hamiltonian cycle and states Claim 12.2 without a binding qualification.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002808-L002820",
+              "start_line": 2808,
+              "end_line": 2820,
+              "explanation": "The proof uses a stronger premise than the theorem's commitment premise.",
+              "pdf_page": 91,
+              "pdf_end_page": 91
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "To see the exact dependence, take a non-Hamiltonian empty graph G and a challenge-zero response fully opening the first-message commitments to the adjacency matrix of a cycle C_n. On challenge one, all positions are nonedges of G; if the same commitment at each cycle-edge position has another valid opening to zero, open those positions as zero and reuse zeros elsewhere. Both responses pass their literal checks with the same first message, but there is no witness for G. Computational binding does not exclude the existence of such pairs for an unbounded choice of transcripts, while Claim 12.2 quantifies over all accepted pairs.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002808-L002823",
+              "start_line": 2808,
+              "end_line": 2823,
+              "explanation": "The two verifier branches permit the described double-opening substitution absent a perfect-binding premise.",
+              "pdf_page": 91,
+              "pdf_end_page": 91
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001276-L001280",
+              "start_line": 1276,
+              "end_line": 1280,
+              "explanation": "Special soundness is a worst-case transcript property, not a QPT-only double-opening game.",
+              "pdf_page": 48,
+              "pdf_end_page": 48
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The paper also calls measuring zero-challenge opened bits undetectable because the committed values are determined. Its partial-collapsing discussion explicitly lists statistical or collapse binding as sufficient, not ordinary computational binding. Thus a classical binding-collision reduction alone would not fill the quantum measurement step.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L001122-L001137",
+              "start_line": 1122,
+              "end_line": 1137,
+              "explanation": "The source identifies stronger assumptions for the relevant partial-collapsing measurement.",
+              "pdf_page": 43,
+              "pdf_end_page": 43
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002821-L002823",
+              "start_line": 2821,
+              "end_line": 2823,
+              "explanation": "This quantum step needs its own binding/uniqueness justification.",
+              "pdf_page": 91,
+              "pdf_end_page": 91
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Lemma 12.1's knowledge extractor uses Claim 12.2 after its two accepting responses, and Theorem 12.3 consumes that delayed-witness argument for soundness and simulation. A proof can be repaired by specifying suitable perfect/statistical binding together with the required hiding, or by proving separate negligible bad-event and quantum partial-collapsing reductions under a weaker scheme; neither is supplied at this interface.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "L002829-L002856",
+              "start_line": 2829,
+              "end_line": 2856,
+              "explanation": "This traces the missing premise into the claimed Feige–Shamir support chain.",
+              "pdf_page": 91,
+              "pdf_end_page": 92
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The printed proof applies perfect-binding special soundness and a quantum partial-measurement property without establishing them for the generic commitment premise. This leaves a proof gap for the asserted Feige–Shamir instantiation, not a demonstrated efficient attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002794-L002814",
+          "start_line": 2794,
+          "end_line": 2814,
+          "explanation": "These adjacent statements expose the missing-strength assumption.",
+          "pdf_page": 90,
+          "pdf_end_page": 91
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002850-L002856",
+          "start_line": 2850,
+          "end_line": 2856,
+          "explanation": "The dependent theorem does not add the needed binding qualifier.",
+          "pdf_page": 92,
+          "pdf_end_page": 92
+        }
+      ],
+      "impact": "The delayed-witness knowledge property and its use in the Feige–Shamir security proof require either a stronger selected commitment or a new argument for the weaker premise.",
+      "limitations": [
+        "No QPT prover capable of finding a double opening is exhibited; a perfectly binding, otherwise suitable commitment would remove the displayed special-soundness obstruction.",
+        "This is independent of A0-004: even after correcting that game's distinct-message test, computational binding does not itself become perfect binding."
+      ],
+      "conclusion": "The proof's perfect-binding and quantum partial-collapsing premises are missing from its stated generic commitment assumption."
+    }
+  ],
+  "summary": "The audit found six independent technical issues in the stated extraction results and their prerequisites. A singular-vector routine does not preserve the subspace required by its callers; two extraction lemmas overclaim their conclusions for permitted boundary cases; the printed commitment-binding game and a witness-binding corollary admit elementary counterexamples; and the Feige–Shamir proof invokes a stronger commitment property than its hypothesis states. These conclusions distinguish false written claims and missing proof premises from attacks on the underlying protocols, which have not been established.",
+  "limitations": [
+    "The report audits the supplied paper's written definitions, algorithms, and proofs; it does not assert attacks on repaired constructions.",
+    "Some results invoke independently cited technical primitives whose external proofs were outside the supplied artifacts and were not used as evidence."
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "issue_id": "A0-008",
+  "title": "Allowed honest keys make trapdoor and token generation divide by zero",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Definition 4 and concrete Td/TokG correctness",
+  "affected_claim_or_component": "Receiver KG, Td, TokG, and Section IV.B's correctness assertion",
+  "issue_core_idea": "Receiver keys and hash outputs range over Zp, but Td and TokG invert expressions that can be zero, with no defined failure or resampling rule.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Receiver KG samples y1,y2,y3 from Zp, whereas UKG explicitly samples mu,nu from Zp*. Thus y2=y3=0 is a permitted honest key event with probability 1/p^2; it is not excluded by an inherited nonzero convention.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000297-L000303",
+          "start_line": 297,
+          "end_line": 303,
+          "explanation": "Receiver key generation allows y2=y3=0.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000327-L000328",
+          "start_line": 327,
+          "end_line": 328,
+          "explanation": "Concrete UKG samples both update-key components independently from the nonzero field.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For this key, every keyword has d_w=y2*H1(X^y1,w)+y3=0. Td must compute g^(r3/d_w), which is undefined in Zp even when r3=0. No zero-denominator branch is specified.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000315-L000318",
+          "start_line": 315,
+          "end_line": 318,
+          "explanation": "The trapdoor has coordinates g^r3 and g^(r3/(y2 H1(X^y1,w)+y3)).",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000297-L000303",
+          "start_line": 297,
+          "end_line": 303,
+          "explanation": "Receiver key generation allows y2=y3=0.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same key gives kappa=y2*H2(X^y1)+y3=0. TokG then computes (kappa-nu)/(mu*kappa), whose denominator is zero and numerator is -nu!=0. Thus the honest update path also lacks a defined token.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000327-L000331",
+          "start_line": 327,
+          "end_line": 331,
+          "explanation": "TokG returns an explicit scalar that enables public local ciphertext updates.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000327-L000328",
+          "start_line": 327,
+          "end_line": 328,
+          "explanation": "Concrete UKG samples both update-key components independently from the nonzero field.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Definition 4 requires matching-keyword original and updated tests to accept with probability exactly one, and Section IV.B asserts this definition. A positive-probability honest execution that cannot produce the required trapdoor or token does not satisfy that exact contract. More generally, for a fixed hash value, uniform y3 makes either denominator zero with probability 1/p.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000183-L000198",
+          "start_line": 183,
+          "end_line": 198,
+          "explanation": "Definition 4 requires exact probability-one acceptance for matching original and updated keyword tests.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000363-L000375",
+          "start_line": 363,
+          "end_line": 375,
+          "explanation": "The concrete construction is asserted to satisfy Definition 4.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000297-L000303",
+          "start_line": 297,
+          "end_line": 303,
+          "explanation": "Receiver key generation allows y2=y3=0.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The nonzero-denominator branch works: original Test cancels to r1*r3=d_w*r1*r3/d_w, and updated UTest cancels as stated. This localizes the defect to the admitted zero branch rather than asserting a general correctness failure.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000315-L000318",
+          "start_line": 315,
+          "end_line": 318,
+          "explanation": "The trapdoor has coordinates g^r3 and g^(r3/(y2 H1(X^y1,w)+y3)).",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000327-L000331",
+          "start_line": 327,
+          "end_line": 331,
+          "explanation": "TokG returns an explicit scalar that enables public local ciphertext updates.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000357-L000360",
+          "start_line": 357,
+          "end_line": 360,
+          "explanation": "The complete updated matching predicate determines the local-update witness.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A repair must define a nonzero-domain setup/resampling rule or a specified negligible abort with correspondingly relaxed correctness. For kappa=0, assigning an arbitrary scalar token alone does not implement the intended cancellation: C3=1 forces C5=1, independently of the missing value.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000327-L000331",
+          "start_line": 327,
+          "end_line": 331,
+          "explanation": "TokG returns an explicit scalar that enables public local ciphertext updates.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000334-L000347",
+          "start_line": 334,
+          "end_line": 347,
+          "explanation": "CUpd deterministically preserves the original first four ciphertext components and adds C5=C3^Delta.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000183-L000198",
+          "start_line": 183,
+          "end_line": 198,
+          "explanation": "Definition 4 requires exact probability-one acceptance for matching original and updated keyword tests.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The honest samplers include inputs for which the printed algorithms are not defined, whereas the claimed matching-keyword correctness is exact and contains no abort allowance.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000297-L000303",
+      "start_line": 297,
+      "end_line": 303,
+      "explanation": "Receiver key generation allows y2=y3=0.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000315-L000318",
+      "start_line": 315,
+      "end_line": 318,
+      "explanation": "The trapdoor has coordinates g^r3 and g^(r3/(y2 H1(X^y1,w)+y3)).",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000327-L000331",
+      "start_line": 327,
+      "end_line": 331,
+      "explanation": "TokG returns an explicit scalar that enables public local ciphertext updates.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000183-L000198",
+      "start_line": 183,
+      "end_line": 198,
+      "explanation": "Definition 4 requires exact probability-one acceptance for matching original and updated keyword tests.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000363-L000375",
+      "start_line": 363,
+      "end_line": 375,
+      "explanation": "The concrete construction is asserted to satisfy Definition 4.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "The construction is not a total algorithm on its stated honest domain and does not meet Definition 4's exact correctness assertion as printed.",
+  "limitations": [
+    "The failing mass is negligible for cryptographic p; no nonnegligible privacy break or key recovery is inferred.",
+    "The y2=y3=0 witness establishes the defect without assumptions about random-oracle outputs; additional zero-denominator events can occur on otherwise nonzero keys.",
+    "A conventional explicit domain/abort repair can address the issue, but is not part of the printed algorithms."
+  ],
+  "conclusion": "Permitted zero denominators leave Td and TokG undefined and invalidate the paper's exact correctness claim on that branch."
+}

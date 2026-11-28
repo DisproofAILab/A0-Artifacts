@@ -1,0 +1,180 @@
+{
+  "issue_id": "A0-002",
+  "title": "Merkle-Damgard encoding removes bad output values before the goodness check",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Appendix D's Merkle-Damgard indistinguishability proof, Lemma 28",
+  "affected_claim_or_component": "Appendix D.4, transition from Hybrid 1 to encoded Hybrid 2 and its asserted exact equivalence; the good-database premise used in Lemma 31",
+  "issue_core_idea": "Hybrid 1 checks the complete compressed database, but Hybrid 2 first moves terminal pairs into E and checks only the remaining D. A collision or IV-valued output in a moved pair can therefore escape the check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "A good database has no equal output values and no output equal to IV. Hybrid 1 checks that property after every h query. Hybrid 2 instead applies Decode, the compressed query, Encode, and finally a goodness check of D. Encode removes terminal pairs from D into E, so these are different predicates on the same underlying query result.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, goodness definition, L1195",
+          "start_line": 1195,
+          "end_line": 1195,
+          "explanation": "The rest of the same line also excludes output IV; both conditions concern all pairs in the database being checked.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Hybrid 2 ordering, L1266-L1271",
+          "start_line": 1266,
+          "end_line": 1271,
+          "explanation": "The goodness check follows encoding, when D no longer contains the terminal output values.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use a genuine prefix-free code S consisting of all exactly-two-block strings. Let N=2^n, IV=0^n, choose z_0!=IV, and choose blocks A,B. Define two distinct compression inputs a=(IV,A), b=(z_0,B). A database entry at a completes the terminal input b exactly when its output is z_0. The input a itself is not terminal for this code.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.1-D.2, MD and completion rules, L1176-L1193",
+          "start_line": 1176,
+          "end_line": 1193,
+          "explanation": "The fixed two-block code satisfies the printed prefix-free condition, and the completion equations give the stated condition on a's output.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Make nonzero phase queries at a and b, with phase labels r,s, and then output 1 if the simulation has not aborted. The first query produces N^(-1/2) sum_y (-1)^(r dot y)|{(a,y)}>. Its goodness check retains precisely y!=IV. No pair is encoded at this point, so both hybrids have the same unnormalized surviving state.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Hybrid 1, L1241-L1246",
+          "start_line": 1241,
+          "end_line": 1246,
+          "explanation": "This specifies the first projection and permits computing unconditional output probabilities, including its abort probability.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, compressed-query composition, L321-L335",
+          "start_line": 321,
+          "end_line": 335,
+          "explanation": "Conjugating this phase action by the printed decompression maps an absent entry to the nonzero Fourier character used in the execution.",
+          "pdf_page": 14,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Immediately after the second compressed query, the common unnormalized state is N^(-1) sum_{y!=IV,v} (-1)^(r dot y+s dot v)|{(a,y),(b,v)}>. The full database is good exactly when v differs from both IV and y. Hybrid 1 therefore survives both checks with probability (N-1)(N-2)/N^2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, full goodness predicate, L1195",
+          "start_line": 1195,
+          "end_line": 1195,
+          "explanation": "Together with collision-freeness, this excludes exactly the two second-output values IV and y for each retained first output.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In Hybrid 2, whenever y=z_0, Encode moves (b,v) into E as ((A,B),v). The residual database is then just {(a,z_0)}, which passes goodness for every v, including v=IV and v=z_0. There are N accepted pairs in that row. For each of the remaining N-2 first-output values, neither pair moves, and N-2 second-output values pass. Hybrid 2's survival probability is therefore ((N-2)^2+N)/N^2, exceeding Hybrid 1's by exactly 2/N^2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Encode, L1249-L1252",
+          "start_line": 1249,
+          "end_line": 1252,
+          "explanation": "The terminal pair's output is preserved in E but removed from the database subjected to the following check.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, post-encoding check, L1269-L1271",
+          "start_line": 1269,
+          "end_line": 1271,
+          "explanation": "No check of the moved values in E is included in this update.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This calculation uses reachable states and defined encoding rules, not an arbitrary bad-database response. On the chosen support, a has no completion; when b moves, the retained pair (a,z_0) and E's label (A,B) determine b uniquely and preserve v. Thus the stated encoding is injective on this support. The adversary stops after the second query, so no unspecified later Decode behavior is needed. The resulting output probabilities contradict an exact equivalence of the two hybrids.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, encoding/inverse claim and exact hybrid passage, L1262-L1275",
+          "start_line": 1262,
+          "end_line": 1275,
+          "explanation": "The argument invokes the earlier exact Encode/Decode hybrid conversion, but here Encode changes the database on which goodness is tested. The printed probability subscripts are inconsistent; the issue is the substantive hybrid conversion, not those subscripts.",
+          "pdf_page": 44,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Checking goodness before Encode, or checking the output values of both D and E afterward, removes this discrepancy. The proof must then reestablish its hybrid comparisons and the full-goodness premise used for reversible processing in Lemma 31. This is independent of A0-001: correcting intermediate decompression checks does not restore values removed from this later predicate, and correcting this predicate does not validate the consistency proof's cancellation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Lemma 31 proof, L1303-L1307",
+          "start_line": 1303,
+          "end_line": 1307,
+          "explanation": "The following proof consumes goodness of the database being processed, making preservation of the intended predicate a material proof obligation.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The encoded hybrid does not implement the same abort measurement as the preceding hybrid. The explicit positive difference invalidates the claimed exact proof conversion, and later reliance on full database goodness needs a corrected check or an additional quantified error argument.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.4, Lemma 28, L1233-L1239",
+      "start_line": 1233,
+      "end_line": 1239,
+      "explanation": "This is the indistinguishability claim whose hybrid proof contains the mismatched goodness measurement.",
+      "pdf_page": 44,
+      "pdf_end_page": 44
+    }
+  ],
+  "impact": "The Merkle-Damgard indistinguishability proof is incomplete at the encoded-hybrid transition. The witness gives a negligible 2/N^2 discrepancy, not a non-negligible distinguisher against the actual simulator or a refutation of quantum indifferentiability.",
+  "limitations": [
+    "The witness uses n>=1 and a fixed two-block prefix-free code; it does not rely on an empty codeword or an unusual encoding.",
+    "The paper has inconsistent probability subscripts around Lemma 30. The finding concerns the explicitly printed algorithm order and distinct survival probabilities, independently of correcting those subscripts.",
+    "A corrected predicate and revised error accounting may preserve the headline security result."
+  ],
+  "conclusion": "Encode does not preserve the goodness test as printed: terminal outputs removed into E must remain covered by the proof's abort condition."
+}

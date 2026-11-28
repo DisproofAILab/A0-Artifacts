@@ -1,0 +1,199 @@
+{
+  "issue_id": "A0-001",
+  "title": "Both commitment algorithms read undefined parent nodes",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC Commit algorithms",
+  "affected_claim_or_component": "Figure 1 and Figure 3, Commit Steps 1-2; their use as the constructions governed by Lemmas 3-7",
+  "issue_core_idea": "The expansion loop uses i in [2^e] at depth e, although it needs parents at depth e-1; the first level already reads an uninitialized second root.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose the explicitly allowed power-of-two size N=2, so d=1. Each Commit algorithm initializes only node[0,1]=root. The convention [n]={1,...,n} makes the first loop's index set [2]={1,2}.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000086-L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "Indices are one-based; the same paragraph defines byte encoding only for integers 0 through 255.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000300-L000304",
+          "start_line": 300,
+          "end_line": 304,
+          "explanation": "Figure 1 initializes one root but iterates over twice the available parents.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000371-L000380",
+          "start_line": 371,
+          "end_line": 380,
+          "explanation": "Figure 3 has the same parent-index range.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "At e=1,i=1 the algorithm produces node[1,1] and node[1,2] from node[0,1]. At e=1,i=2 it next evaluates node[0,2]. Neither initialization nor the first iteration assigns node[0,2].",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 11 (printed page 437), Figure 1, Commit Steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only initialized depth-zero node is the root, and the displayed recurrence reads node[e-1,i]."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 439), Figure 3, Commit Steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal-cipher recurrence has the identical undefined parent access."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "RO-VSC therefore calls H_tree on an undefined parent; IC-VSC calls sigma and E using that undefined parent. The algorithms cannot reach their specified message/commitment return on this literal execution. Every N>=2 encounters the same first-level failure before later levels matter.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000300-L000304",
+          "start_line": 300,
+          "end_line": 304,
+          "explanation": "Figure 1 initializes one root but iterates over twice the available parents.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000371-L000380",
+          "start_line": 371,
+          "end_line": 380,
+          "explanation": "Figure 3 has the same parent-index range.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The natural correction is i in [2^(e-1)]. This visits exactly the existing parents. In either construction, the two corrected children XOR to their parent, so XORing all leaves recovers root as required by Definition 2. This is a repaired execution, not behavior supplied by the printed loop.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=8 L000215-L000221",
+          "start_line": 215,
+          "end_line": 221,
+          "explanation": "This is the correlation property that the repaired recurrence satisfies.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000371-L000380",
+          "start_line": 371,
+          "end_line": 380,
+          "explanation": "Figure 3 has the same parent-index range.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The error is an invalid computation in the supplied construction, not an adversary violating a game restriction. The security lemmas cannot be applied to the literal undefined Commit algorithm merely by reasoning about the intended tree. Correcting this loop does not fix the separate returned-state defect below.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=8 L000206-L000209",
+          "start_line": 206,
+          "end_line": 209,
+          "explanation": "Definition 1 requires an actual returned commitment, opening information, and messages.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000310-L000313",
+          "start_line": 310,
+          "end_line": 313,
+          "explanation": "Commit returns only internal nodes below the root, whereas Open requests nodes including depth d.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000405-L000411",
+          "start_line": 405,
+          "end_line": 411,
+          "explanation": "The IC opening information likewise omits all leaves and the root.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An allowed honest input has no defined Commit output. The printed constructions therefore do not implement the stated interface until the parent range is corrected; security reasoning about a well-formed tree does not supply the missing execution.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 11 (printed page 437), Figure 1, Commit Steps 1-2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The range and initialization were checked in the PDF."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 13 (printed page 439), Figure 3, Commit Steps 1-2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The same error is present in the IC construction."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000086-L000086",
+      "start_line": 86,
+      "end_line": 86,
+      "explanation": "Indices are one-based; the same paragraph defines byte encoding only for integers 0 through 255.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    }
+  ],
+  "impact": "The literal RO-VSC and IC-VSC commitment procedures are undefined for every nontrivial tree size, including the advertised signature parameter sets.",
+  "limitations": [
+    "This is a printed algorithm defect with a clear local correction, not a cryptanalytic attack on the corrected tree.",
+    "No behavior of an implementation or the unavailable full-version algorithms is inferred."
+  ],
+  "conclusion": "Replace the child-level count with the parent-level count before using either printed construction."
+}

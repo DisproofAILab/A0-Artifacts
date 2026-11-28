@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-005",
+  "title": "The atomic-swap safety predicate reverses both timelock inequalities",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Atomic-swap safe-timelock predicate",
+  "affected_claim_or_component": "Figure 13 safe predicate and the Section 8.1 claim that it ensures enough time before h_B and h_A",
+  "issue_core_idea": "Because a larger timelock leaves more blocks before a refund becomes valid, each safety conjunct must place the timelock after the required-work bound, but Figure 13 uses '<' and therefore accepts deadlines that are too early while rejecting sufficiently late ones.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the direction of time: a transaction with timelock tl can be included only once the current blockheight is at least tl, so increasing h delays the refund and creates more reaction time.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000820-L000823",
+          "start_line": 820,
+          "end_line": 823,
+          "quote": "only be included starting from ... blockheight ... |state| >= tl",
+          "explanation": "This fixes the monotonic meaning of the timelock values used in safe."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let B1 be ub_A-to-B(#safe_A) + 2·#safe_B. The paper says B1 is the number of B-chain blocks needed for the relevant A-chain inclusion plus dtx_B and ctx_A before h_B.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001056-L001058",
+          "start_line": 1056,
+          "end_line": 1058,
+          "quote": "taking up to ub ... and ... 2 · #safe blocks before reaching timelock h_B",
+          "explanation": "This identifies the right-hand-side work bound in the first conjunct."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Having at least B1 blocks available from current height n_B requires h_B - n_B to be at least B1, equivalently h_B >= n_B + B1 (up to the paper's strict-bound convention).",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001058-L001060",
+          "start_line": 1058,
+          "end_line": 1060,
+          "quote": "there is still enough time ... before reaching timelock h_B",
+          "explanation": "The text requires the deadline to follow, rather than precede, the current height plus required duration."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Figure 13 uses the opposite test h_B < n_B + B1. For example, h_B = n_B + 1 satisfies it whenever B1 > 1 although only one block remains; conversely, a comfortably late h_B = n_B + B1 + 1 fails it.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "equation",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md Figure 13 safe predicate",
+          "start_line": null,
+          "end_line": null,
+          "quote": "h_B < n_B + ub_A-to-B(#safe_A) + 2 · #safe_B",
+          "explanation": "Substitution into the printed inequality gives both the unsafe accepted case and the safe rejected case."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The second conjunct has the same reversal. The paper computes the A-chain height when Bob learns B's outcome and says h_A must still be at least #safe_A blocks later, which requires h_A to exceed the computed height plus #safe_A.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001058-L001058",
+          "start_line": 1058,
+          "end_line": 1058,
+          "quote": "is still at least #safe_A before h_A",
+          "explanation": "This prose states the required order for h_A and the computed reaction point."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Instead, Figure 13 tests h_A < computed-height + #safe_A, accepting precisely the cases in which h_A arrives before the stated reaction margin has elapsed.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "equation",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md Figure 13 safe predicate",
+          "start_line": null,
+          "end_line": null,
+          "quote": "h_A < n_A + ub_B-to-A(...) + #safe_A",
+          "explanation": "The printed comparator is opposite to the order required by the accompanying explanation."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The later execution argument relies on the original validity check to guarantee that Bob has #safe_A time to submit ctx_B before h_A; the reversed predicate does not establish that premise.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001060-L001064",
+          "start_line": 1060,
+          "end_line": 1064,
+          "quote": "thanks to the original validity check ... enough time (#safe_A)",
+          "explanation": "This shows where the malformed predicate is used in the security reasoning."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Classify the defect as an invalid computation in the construction because the safe predicate uses the wrong comparison operator in both of its formal checks.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000834",
+          "start_line": 830,
+          "end_line": 834,
+          "quote": "safe ... h_B < ... and h_A < ...",
+          "explanation": "Both wrong-direction operations occur in the displayed algorithmic predicate."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The predicate claimed to enforce adequate reaction windows is anti-monotone in each refund deadline: moving a deadline later can turn safe to false, while moving it dangerously close can turn safe to true. Consequently, the predicate cannot justify the subsequent claim that Bob and Alice retain the stated number of blocks to react.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "equation",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md Figure 13 safe predicate",
+      "start_line": null,
+      "end_line": null,
+      "quote": "h_B < ... and h_A < ...",
+      "explanation": "These are the reversed comparisons."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001058-L001062",
+      "start_line": 1058,
+      "end_line": 1062,
+      "quote": "enough time ... before h_A",
+      "explanation": "This is the security consequence the comparisons are supposed to establish."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 page 13, Figure 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms that both less-than signs are present and are not OCR substitutions."
+    }
+  ],
+  "impact": "The case-study setup can accept timelocks that leave too little time for the deposits and claims described by the paper, exposing the asset-loss executions that the timing check is intended to rule out; it also rejects later deadlines that provide more time.",
+  "limitations": [
+    "The supplied conference paper presents the atomic swap as a case study and defers its full protocol description; no standalone UC theorem for the swap appears in the supplied artifact.",
+    "The finding is limited to the printed safe predicate and the security reasoning that explicitly relies on it; reversing the comparators may be a concise repair, but other timing details were not assumed correct."
+  ],
+  "conclusion": "Both comparisons in safe point in the wrong direction, so the predicate does not establish the reaction-time guarantees claimed for the atomic swap."
+}

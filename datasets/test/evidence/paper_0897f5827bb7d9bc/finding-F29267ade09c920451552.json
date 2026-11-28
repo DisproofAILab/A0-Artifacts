@@ -1,0 +1,193 @@
+{
+  "issue_id": "A0-007",
+  "title": "The ledger protocol omits the invited owner's account-creation approval",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Conditional-ledger realization",
+  "affected_claim_or_component": "Figure 11's account-creation approval exchange versus Figure 12's receiving-party account-generation arm",
+  "issue_core_idea": "The ideal account interface asks the invited owner for approval and honors refusal, but the printed protocol immediately invokes key generation without implementing that approval/denial exchange.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For a proposed account between initiator A and invited owner B, Figure 11 first sends B an acc-req and waits for b_B. If B replies 0, account creation stops before the first account-req to the simulator. Approval is therefore a prescribed part of the account interface, not a simulator-chosen detail.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000671-L000675",
+          "start_line": 671,
+          "end_line": 675,
+          "quote": "If any $b_i = 0$, then ignore the request.",
+          "explanation": "The invited owner's approval is requested and checked before the functionality sends its first account request to the simulator."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Figure 12, the initiator sends a proposed session to B. The receiving-party arm then invokes F_AdaptSig keygen immediately and only afterward waits for the verification key. It neither produces the specified acc-req nor obtains a positive owner response before this invocation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, receiving party P'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiving party directly invokes key generation; the printed arm contains no owner approval request, reply or denial branch."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000761-L000765",
+          "start_line": 761,
+          "end_line": 765,
+          "quote": "Invoke",
+          "explanation": "The OCR identifies the same direct receiving-party key-generation sequence."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the executions at the point before key generation or simulator response. The ideal path has an owner-facing invitation and a refusal branch; the printed real path has neither. This I/O-contract mismatch does not require an account identifier to be returned, a key-generation response to arrive, or an assumed timeout.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000671-L000675",
+          "start_line": 671,
+          "end_line": 675,
+          "quote": "If any $b_i = 0$, then ignore the request.",
+          "explanation": "The invited owner's approval is requested and checked before the functionality sends its first account request to the simulator."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, receiving party P'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiving party directly invokes key generation; the printed arm contains no owner approval request, reply or denial branch."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The malformed honest session constructor in A0-005 does not supply the missing approval. Moreover, a corrupted initiator A can send t=(A,B,u) directly to B's printed receiving arm and submit its own keygen request under t. B immediately issues the matching request, and Figure 9's party-first guard passes before any invited-owner approval. No completed key output or local account-state update is needed for this comparison; the later response-envelope/session corrections remain A0-005's separate obligation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, receiving party P'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiving party directly invokes key generation; the printed arm contains no owner approval request, reply or denial branch."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A correctly chosen party-first session passes the subroutine's guard."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Correcting session order alone leaves this omitted exchange intact. Conversely, inserting acc-req/acc-rep and stopping on denial before keygen does not correct the session arguments. The approval omission is therefore a separate failed account-creation requirement rather than a downstream consequence of A0-005.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000671-L000675",
+          "start_line": 671,
+          "end_line": 675,
+          "quote": "If any $b_i = 0$, then ignore the request.",
+          "explanation": "The invited owner's approval is requested and checked before the functionality sends its first account request to the simulator."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, receiving party P'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiving party directly invokes key generation; the printed arm contains no owner approval request, reply or denial branch."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Section 7 presents Figure 12 as the ledger protocol used in Theorem 3; only the security proof is deferred. As printed, that protocol does not implement the ideal account-approval behavior. The established conclusion is this construction-contract omission, not unauthorized spending or a fully formal scheduling-level UC impossibility.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000660-L000660",
+          "start_line": 660,
+          "end_line": 660,
+          "quote": "given in Figure 12",
+          "explanation": "The supplied figure is presented as the protocol, rather than as an explicitly incomplete account-approval sketch."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000740-L000742",
+          "start_line": 740,
+          "end_line": 742,
+          "quote": "UC-realizes",
+          "explanation": "Theorem 3 relates this protocol to the functionality whose account interface includes approval."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proposed realization omits a specified owner decision and its associated output before key generation. The ideal interface permits the invited owner to reject creation at that point, whereas the printed receiving-party code has no such interaction or branch.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000671-L000675",
+      "start_line": 671,
+      "end_line": 675,
+      "quote": "If any $b_i = 0$, then ignore the request.",
+      "explanation": "The invited owner's approval is requested and checked before the functionality sends its first account request to the simulator."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Account Generation, receiving party P'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The receiving party directly invokes key generation; the printed arm contains no owner approval request, reply or denial branch."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Key Generation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "A correctly chosen party-first session passes the subroutine's guard."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000660-L000660",
+      "start_line": 660,
+      "end_line": 660,
+      "quote": "given in Figure 12",
+      "explanation": "The missing exchange occurs in the construction supplied for the claimed realization."
+    }
+  ],
+  "impact": "The ledger protocol does not implement the advertised account-creation consent interface. An explicit invited-owner approval/denial phase is required independently of the session-contract repairs.",
+  "limitations": [
+    "This is a printed specification/I/O-contract finding. No asset-theft attack or fully formal scheduling-level UC impossibility is claimed.",
+    "The argument does not assume that the malformed original honest session successfully generates a key, that the protocol returns an account identifier, or that an unspecified timeout is observable.",
+    "The malicious correct-session execution establishes the premature keygen invocation only; it does not assume that later mismatched response envelopes or session-dependent operations succeed.",
+    "An explicit approval exchange before keygen is a local repair; the supplied Figure 12 does not include it."
+  ],
+  "conclusion": "The receiving owner must be asked for approval, and refusal must stop account creation before key generation."
+}

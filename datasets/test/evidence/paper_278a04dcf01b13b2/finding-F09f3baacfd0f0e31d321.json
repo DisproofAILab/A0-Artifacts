@@ -1,0 +1,266 @@
+{
+  "issue_id": "A0-001",
+  "title": "Claim 1 applies a single-tweak switching bound to many tweaks",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "CHILOW-(32+tau) truncated-PRF and joint-security claims",
+  "affected_claim_or_component": "Section 3.7, Claim 1, the second and third advantage inequalities",
+  "issue_core_idea": "The statistical deviation caused by truncating permutations accumulates across queried tweaks, but Claim 1 charges only the single-permutation term evaluated at the maximum number of queries per tweak.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the permitted parameters n=32 and tau=8. For every fixed key and tweak, D32 prime is a permutation of the 2^32 full blocks. Consequently each 8-bit output prefix has exactly 2^24 full-block preimages. This balance property is deterministic and does not require assuming independence or pseudorandomness across tweaks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000446-L000446",
+          "start_line": 446,
+          "end_line": 446,
+          "explanation": "D32 prime is a 32-bit tweakable block cipher, and the PRF returns its first 8 or 16 bits.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000496-L000516",
+          "start_line": 496,
+          "end_line": 516,
+          "explanation": "The specified full-width D32 prime path has invertible rounds before the final output truncation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose 32 distinct 64-bit tweaks. At each tweak, independently sample a uniform ordered pair of distinct 32-bit inputs and query only the truncated-PRF oracle on those inputs. Return 1 exactly when none of the 32 pairs has equal tags. There are 64 queries total and two per tweak, within both caps. The joint game permits the identical strategy by ignoring its other oracles.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000603-L000609",
+          "start_line": 603,
+          "end_line": 609,
+          "explanation": "Both the truncated-PRF and joint-security lines are bounded by t/2^128 plus one f_Stam term at the maximum per-tweak query count.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000613-L000617",
+          "start_line": 613,
+          "end_line": 617,
+          "explanation": "The joint game supplies separate forward, inverse and PRF oracles and defines q as total queries, not pairs of primitive calls.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For any fixed real key and tweak, the first input's prefix class contains 2^24 inputs. Conditional on a distinct second input, exactly 2^24-1 of the remaining 2^32-1 inputs have the same prefix. Thus the real pair-collision probability is p_P=(2^24-1)/(2^32-1).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000446-L000446",
+          "start_line": 446,
+          "end_line": 446,
+          "explanation": "D32 prime is a 32-bit tweakable block cipher, and the PRF returns its first 8 or 16 bits.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The real collision indicators are independent even if all tweak permutations are correlated through the key: condition on that key and all permutations, then each indicator depends on independently sampled input-pair coins and has the same key-independent probability p_P. Averaging over the key preserves this product law. The real probability of output 1 is therefore (1-p_P)^32.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000442-L000446",
+          "start_line": 442,
+          "end_line": 446,
+          "explanation": "The concrete ACE2 instance uses E=D32 inverse and the shared-key PRF obtained by truncating D32 prime.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000446-L000446",
+          "start_line": 446,
+          "end_line": 446,
+          "explanation": "D32 prime is a 32-bit tweakable block cipher, and the PRF returns its first 8 or 16 bits.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the ideal PRF game, the two distinct inputs at each distinct tweak are different random-function arguments. Each pair collides with probability p_F=1/256, independently of the other pairs. Its output-1 probability is (255/256)^32. Hence the signed advantage is Delta=(1-p_P)^32-(255/256)^32=6.5735050763e-9.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000613-L000617",
+          "start_line": 613,
+          "end_line": 617,
+          "explanation": "The joint game supplies separate forward, inverse and PRF oracles and defines q as total queries, not pairs of primitive calls.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Substituting n=32,tau=8,q_t=2 into the printed formula gives f_Stam=sqrt(255/2)/(2^32-1)=2.6290281194e-9. More directly, Delta is at least 32*(255/256)^32/(2^32-1), already above that bound. This efficient 64-query test fits a time budget t=2^40, whose extra t/2^128=2^-88 cannot cover the gap. Nonzero-difference sampling can be capped at two draws per pair, with total abort probability at most 32*2^-64, still far too small to affect the contradiction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000603-L000609",
+          "start_line": 603,
+          "end_line": 609,
+          "explanation": "Both the truncated-PRF and joint-security lines are bounded by t/2^128 plus one f_Stam term at the maximum per-tweak query count.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000623-L000626",
+          "start_line": 623,
+          "end_line": 626,
+          "explanation": "The displayed f_Stam formula is a single-permutation switching bound.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The same legal test therefore contradicts both the standalone PRF and joint-security inequalities. A repair needs a justified multi-tweak distance, for example a conservative sum of the individual switching bounds. This is an incorrect quantitative claim, not a failure to invert the cipher. It is independent of the reduction's query-cap mismatch.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000603-L000609",
+          "start_line": 603,
+          "end_line": 609,
+          "explanation": "Both the truncated-PRF and joint-security lines are bounded by t/2^128 plus one f_Stam term at the maximum per-tweak query count.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000613-L000617",
+          "start_line": 613,
+          "end_line": 617,
+          "explanation": "The joint game supplies separate forward, inverse and PRF oracles and defines q as total queries, not pairs of primitive calls.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000623-L000626",
+          "start_line": 623,
+          "end_line": 626,
+          "explanation": "The displayed f_Stam formula is a single-permutation switching bound.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The final ACE2 bound uses this false primitive premise, but the witness alone does not refute that final numerical bound: obtaining two tag observations per tweak through encryption entails q_n=2, and the additional q_e(q_n-1)/2^32 term already dominates this collision signal. Claim 2 and ACE3 do not use this truncated PRF.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000628-L000634",
+          "start_line": 628,
+          "end_line": 634,
+          "explanation": "The final ACE2 inequality invokes Claim 1 using ACE query counts directly and advertises q_e+q_d at most 2^40 and q_n+q_d at most 2^8.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000642-L000660",
+          "start_line": 642,
+          "end_line": 660,
+          "explanation": "The 40-bit instance uses a single full-width primitive, then derives robust and ordinary ACE bounds.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed upper bound is exceeded by an explicit admissible distinguisher for every fixed-key permutation implementation of D32 prime. The derivation fails because a bound for one truncated permutation is applied to an oracle exposing many tweak slices without accounting for their accumulated statistical deviation.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000446-L000446",
+      "start_line": 446,
+      "end_line": 446,
+      "explanation": "D32 prime is a 32-bit tweakable block cipher, and the PRF returns its first 8 or 16 bits.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000603-L000609",
+      "start_line": 603,
+      "end_line": 609,
+      "explanation": "Both the truncated-PRF and joint-security lines are bounded by t/2^128 plus one f_Stam term at the maximum per-tweak query count.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000613-L000617",
+      "start_line": 613,
+      "end_line": 617,
+      "explanation": "The joint game supplies separate forward, inverse and PRF oracles and defines q as total queries, not pairs of primitive calls.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000623-L000626",
+      "start_line": 623,
+      "end_line": 626,
+      "explanation": "The displayed f_Stam formula is a single-permutation switching bound.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "Claim 1's truncated-PRF and joint advantage guarantees are false as printed. The subsequent ACE2 analysis cannot rely on that quantitative premise unchanged.",
+  "limitations": [
+    "The witness is a distinguishing test, not key recovery or an authentication forgery.",
+    "It does not directly falsify the final ACE2 advantage inequality, whose other terms can mask this particular signal.",
+    "It does not challenge D32's standalone strong-PRP claim or the untruncated D40 claim."
+  ],
+  "conclusion": "Claim 1 must account for the complete multi-tweak query profile rather than only the maximum per-tweak count."
+}

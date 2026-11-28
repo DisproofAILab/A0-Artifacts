@@ -1,0 +1,191 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 5 reads ciphertexts outside the collected plaintext structure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-differential-linear-4",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 lines 3–6 and its sieved-pair distribution",
+  "issue_core_idea": "The routine computes a partner that need not belong to the collected structure, then reads its ciphertext without checking membership.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Resolve the available data. Appendix F collects ciphertexts for one 61-bit plaintext structure P. Algorithm 5 receives this collected ciphertext map C indexed by plaintext, not an oracle defined on every 192-bit value.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5 inputs",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "C contains the collected data."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the printed path. For every p in P, line 3 computes p'; lines 4–5 immediately read C[p] and C[p']; line 6 adds the pair. No dominating guard tests p' in P.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use a fully known zero key, independently of A0-001. Choose the zero-fixed structure in Figure 5 and a plaintext whose row 1 is 0x10 and whose other rows are zero. This row is allowed because its support is contained in mask 0x1b.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compute the partner row. Table 3 gives S(0x10)=0x1a and S(0x35)=0x1e=0x1a xor 0x04, hence p'_row1=0x35. Its bits outside mask 0x1b are 0x35 AND NOT 0x1b=0x24, which is nonzero. Thus the full partner lies outside P.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The published permutation supplies the exact S-box and inverse entries used in the counterexamples."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Carry that result into the consumer. C[p'] was not collected, so line 5 has no defined value on this permitted input. Adding another encryption query would change the printed data and work accounting.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test the repair and pair count. A guard p' in P before the lookup skips this input. With complete key information, the nonzero-difference partner map is a fixed-point-free involution; if every partner were available, duplicate deletion would give exactly 2^60 pairs, not the claimed mean 2^53.028. Structure membership is therefore also necessary to implement the advertised thinning.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, displayed distribution of |S|",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed distribution has mean 2^53.028, incorporating filtering beyond duplicate removal."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed routine is undefined on a permitted plaintext. Its pair set and the sample distribution used in the 45.31% success estimate are not generated by the stated code.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Algorithm 5, lines 1–8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 24, Figure 5, initial and final state grids",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 21, Appendix A, Table 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The published permutation supplies the exact S-box and inverse entries used in the counterexamples."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Appendix F, opening paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+    }
+  ],
+  "impact": "Algorithm 5 requires a membership guard or a different, fully accounted collection procedure before its pair count and success estimate are meaningful.",
+  "limitations": [
+    "The guard repairs this lookup defect, not the independent key-input or loop-cost issues.",
+    "No response is specified for a missing map entry; the finding does not assume such a response yields an attack."
+  ],
+  "conclusion": "A necessary collected-structure membership check is missing before the partner-ciphertext lookup."
+}

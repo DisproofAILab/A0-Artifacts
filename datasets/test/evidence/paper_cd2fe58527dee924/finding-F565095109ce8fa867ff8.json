@@ -1,0 +1,162 @@
+{
+  "issue_id": "A0-002",
+  "title": "The EUF-CMA sketch resamples fixed secret-key roots without justification",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "EUF-CMA security game sequence",
+  "affected_claim_or_component": "Theorem 2 proof sketch, transition G_1 to G_2",
+  "issue_core_idea": "G_2 replaces tree roots by fresh random values and attributes the whole transition to H_3 pseudorandomness, but Section 4.1 fixes those roots to the secret key and defines H_3 as producing only the salt.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For a lambda-bit secret key, extract the actual root-generation rule: every repetition uses root = sk. It is not a fresh seed generated from the signed message.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 4.1, first modification, L000543-L000545",
+          "start_line": 543,
+          "end_line": 545,
+          "explanation": "The scheme explicitly fixes the roots, including across repetitions and signatures for one key.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract H_3's role separately. Its output space is {0,1}^(2lambda), and its output is the salt. Replacing keyed H_3 by a random function therefore randomizes the salt while leaving the separately assigned root = sk unchanged.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 4.1, salt generation, L000551-L000552",
+          "start_line": 551,
+          "end_line": 552,
+          "explanation": "The stated function range and use do not include per-repetition root outputs.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the claimed hybrid. G_2 explicitly resamples both the 2lambda-bit salt and the tau lambda-bit root seeds, and then says the difference reduces to H_3 PRF security. The root resampling is an additional change not performed by substituting the H_3 oracle.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 2, G_2, L000860",
+          "start_line": 860,
+          "end_line": 860,
+          "explanation": "The problematic root change is explicit, not inferred from an omitted algorithm.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 24 (printed page 450), G_2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the asserted justification for the combined salt-and-root change."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The change also affects the scheme's secret-sharing invariant. Definition 2 makes the XOR of the seed portions equal to the root, and the paper removes Delta sk precisely because root = sk. After the stated resampling, those shares instead reconstruct the sampled root. This is not merely a different way of sampling the salt, and preserving the signing distribution would require an additional argument or a change to share correction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Correlated sharing and Definition 2, L000213-L000221",
+          "start_line": 213,
+          "end_line": 221,
+          "explanation": "The correlation is an intentional construction invariant used to eliminate a transmitted correction.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The later appeal to MIH does not supply the stated G_2 justification: G_5 changes unopened messages, whereas G_2 has already changed the roots. Moreover, Definition 4 starts all instances from a single common root and preserves cross-instance seed-sum correlation in its randomized branch. That correlated message replacement is not an argument that substituting the H_3 oracle randomizes the roots.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 2, G_5, L000866",
+          "start_line": 866,
+          "end_line": 866,
+          "explanation": "The hiding argument is attached to a different, later modification.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 4, root and correlation, L000245-L000253",
+          "start_line": 245,
+          "end_line": 253,
+          "explanation": "One common root is used in all instances, with an explicit correlation adjustment for later randomized instances.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Consequently, a correct H_3 PRF replacement does not produce G_2 as written. The unsupported claim is the asserted game transition, not the truth of the PRF assumption. The supplied sketch therefore does not establish Theorem 2 for the fixed-root construction through this sequence of games.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 2, G_2, L000860",
+          "start_line": 860,
+          "end_line": 860,
+          "explanation": "This attributes root generation to H_3 despite the distinct fixed-root rule in Section 4.1.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 2's published game sequence changes a secret-key-dependent invariant using a PRF substitution that changes only the salt. No argument in the supplied sketch bounds that additional change. This is an incorrect claim about a proof transition, classified as 5c, and leaves the stated EUF-CMA reduction unsupported as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Section 4.1, L000545-L000552",
+      "start_line": 545,
+      "end_line": 552,
+      "explanation": "The root and salt are generated by distinct rules in the actual construction description.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Theorem 2, G_2, L000860",
+      "start_line": 860,
+      "end_line": 860,
+      "explanation": "The game nevertheless randomizes the roots under the salt-PRF justification.",
+      "pdf_page": 24,
+      "pdf_end_page": 24
+    }
+  ],
+  "impact": "The supplied EUF-CMA proof sketch cannot justify its reduction bound for the fixed-root rBN++ construction without correcting this transition and checking subsequent games. The finding does not establish that the scheme itself is forgeable.",
+  "limitations": [
+    "The supplied paper explicitly labels this a proof sketch and defers full signing algorithms and a full proof to another version that is not part of the clean artifacts.",
+    "The reference to random root seeds could be stale text. If G_2 is intended to randomize only the salt, that correction must be made explicit and the remaining simulation checked.",
+    "A distribution mismatch in internal state alone is not a demonstrated external distinguisher; the established issue is the unsupported proof transition."
+  ],
+  "conclusion": "H_3 pseudorandomness does not justify resampling roots that the construction fixes to sk; G_2 requires correction or a separate security argument."
+}

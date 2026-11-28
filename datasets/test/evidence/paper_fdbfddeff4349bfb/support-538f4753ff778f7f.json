@@ -1,0 +1,1036 @@
+{
+  "accepted_routes": [
+    {
+      "route_id": "route_main",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "high",
+        "primary_issue_ids": [
+          "I001",
+          "I002"
+        ],
+        "rationale": "I001 and I002 are two executions of one root defect: TALUS-MPC publishes A·x for secret x, and the tall ML-DSA matrix A is efficiently left-invertible. Either execution gives a passive, polynomial-time recovery of the long-term signing key s1 from values the construction places on the common broadcast channel: the key-generation broadcast A s_{1,i}, or the preprocessing commitment Phi_{h,0}=A y-hat_h plus one signature. Full s1 recovery lets the adversary sign any fresh message, so it breaks the main TALUS-MPC EUF-CMA theorem (Theorems 21/25) with probability close to 1 after one transcript, and it refutes Remark 20's hiding claim. This is a break of a main construction's security, hence critical.",
+        "educational_value": "High. The pair teaches auditors to test the algebraic direction and dimensions of a purported lattice commitment before accepting a hardness claim, and to follow every published value of the form A·secret through to key recovery. The victim's own statement that A has a left inverse (Trilemma, Candidate 1) makes the contradiction auditable from the victim alone."
+      },
+      "summary": {
+        "victim_provable_security_component": "TALUS-MPC, the fully distributed threshold ML-DSA profile (Section 7): key generation (Protocol 11, TALUS-MPC.KeyGen), offline preprocessing with the Shamir nonce DKG and Feldman VSS commitments (Protocol 13, TALUS-MPC.Preprocess), online signing (Protocol 16), Remark 20's claim that the Feldman commitment A s_{1,i} is computationally hiding under M-LWE, and the TALUS-MPC EUF-CMA theorems (Theorem 21, informal; Theorem 25, formal) against a PPT adversary corrupting at most T-1 parties under Definition 2.",
+        "attacked_claim": "Remark 20 asserts that the Feldman commitment A s_{1,i} broadcast in Protocol 11 Round 2 is computationally hiding under M-LWE. Theorems 21/25 assert that TALUS-MPC is EUF-CMA secure against any PPT adversary corrupting at most T-1 parties, with advantage at most Q_H^2/|C| + q_s*eps_IH(T) + Adv^PRF_Beaver + Adv^EUF-CMA_ML-DSA. The attack refutes both: the published A-images of secret values are efficiently invertible, giving passive recovery of the long-term key s1.",
+        "attack_core_idea": "TALUS-MPC replaces the discrete-log Feldman commitment g^x by A x, with A in R_q^{k x l} the public ML-DSA matrix. Because k >= l in every ML-DSA parameter set, A has full column rank except with probability at most 2^-15 (ML-DSA-44) or 2^-38 (ML-DSA-65/87), by a union bound over the 256 NTT slots. So a left inverse A+ with A+A = I_l is computable by Gaussian elimination and x = A+(A x): no lattice problem is involved. One root defect, two independently sufficient executions: (a) key generation: Protocol 11 Round 2 broadcasts A s_{1,i} for every Shamir key share, so s_{1,i} = A+(A s_{1,i}) and s1 = sum_{i in S} lambda_i s_{1,i} for any qualified set S; (b) preprocessing: Protocol 13 Step 4 broadcasts Phi_{h,k} = A a-tilde_{h,k} with a-tilde_{h,0} = y-hat_h, so the aggregate nonce is y-hat = A+(sum_h Phi_{h,0}); the response z = y-hat + c s1 holds over Z[X]/(X^256+1) without reduction, and since Q[X]/(X^256+1) is a field, s1 = c^{-1}(z - y-hat) from a single signature.",
+        "why_attack_invalidates_claim": "Recovering s1 lets the adversary run the signing algorithm itself and output a valid FIPS 204 signature on any fresh message, so it wins the Definition 2 EUF-CMA experiment with probability close to 1 after one key-generation transcript, or one preprocessing transcript plus one signature. This contradicts Remark 20's hiding claim directly and contradicts Theorem 25, whose bound is small for a single signing query. The values are sent on the common broadcast channel by design: for public-key assembly, the online IA check of Protocol 16 Step 3, and Protocol 19 blame. So a passive observer of that channel, or any single corrupted party, sees them, and no protocol deviation is needed.",
+        "conclusion": "TALUS-MPC is critically broken. Either published Feldman image reveals the long-term signing key, so the TALUS-MPC EUF-CMA claim (Theorems 21/25) and Remark 20's hiding claim are false. The victim's own Trilemma discussion (Candidate 1) already states that A y is not hiding when k >= l. This route covers TALUS-MPC only: the attack notes that TALUS-TEE does not broadcast A y. The omitted r0 rejection check, which affects both profiles, is the separate route route_r0_rejection_omission.",
+        "caveats": [
+          "Left-invertibility holds with overwhelming rather than absolute probability: the attack bounds the failure probability by about 2^-15 for ML-DSA-44 and 2^-38 for ML-DSA-65/87. This does not rescue a cryptographic security claim, the rank can be tested for the actual public A, and the victim itself states that the left inverse recovers y exactly when k >= l.",
+          "Observation model: the attack treats the values as visible to a passive eavesdropper on the broadcast channel. The victim sends them on the common broadcast channel (only P2P channels are eavesdropping-secure) and uses them in public checks. Even if that channel were not externally observable, any single corrupted party, which Definition 2 and Theorem 25 allow for T >= 2, receives them. The break therefore holds inside the victim's own model without any deviation.",
+          "The key-generation and preprocessing executions are alternative paths of one root defect (the attack: reference paper, L000012). Completing both earns this route once.",
+          "The Discussion remark on malicious nonce bias is not part of this route; see false_positive_boundaries boundary_talus_malicious_nonce_bias."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score each path in scoring.alternative_paths: a path's score is the sum of the earned points of its nodes, and each path's node weights sum to 100. Shared nodes (V001, V002, V010) are scored once and count in both paths. The route score is the best path's score; completing both paths still earns one route credit.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V001",
+          "V002",
+          "V003",
+          "V004"
+        ],
+        "nodes": [
+          {
+            "node_id": "V001",
+            "description": "Identify the attacked TALUS-MPC claims: Remark 20's assertion that the Feldman commitment A s_{1,i} is computationally hiding under M-LWE, and the TALUS-MPC EUF-CMA theorem (Theorem 21 informal / Theorem 25) against up to T-1 corruptions under Definition 2.",
+            "weight": 10,
+            "partial_credit_guidance": "Full credit: names the TALUS-MPC EUF-CMA claim (Theorem 21 or 25, or an equivalent statement that TALUS-MPC is unforgeable against at most T-1 corruptions) or the hiding claim for the A s_{1,i} / Phi_{h,k} commitments. Partial credit: only a generic 'TALUS is claimed secure' without tying it to TALUS-MPC or to the commitments. Zero: treats the issue as an implementation or side-channel matter."
+          },
+          {
+            "node_id": "V002",
+            "description": "Establish that A x does not hide x: A in R_q^{k x l} is tall (k >= l in every ML-DSA parameter set) and has full column rank with overwhelming probability, so a left inverse A+ with A+A = I_l is computable by Gaussian elimination (e.g., per NTT slot) and x = A+(A x), with no lattice problem to solve.",
+            "weight": 25,
+            "partial_credit_guidance": "Full credit: any correct argument that x -> A x is efficiently invertible for the ML-DSA dimensions (full column rank or injectivity plus Gaussian elimination or an explicit left inverse; relying on the victim's own Candidate 1 statement is acceptable). Mentioning that full rank holds only with overwhelming probability is welcome but not required. Partial credit: says A x 'leaks' or 'determines' x without explaining why the map is efficiently invertible. Zero: argues inversion needs M-LWE/M-SIS hardness or lattice reduction, or that A x is hiding."
+          },
+          {
+            "node_id": "V003",
+            "description": "Identify that Protocol 11 Round 2 (TALUS-MPC.KeyGen) broadcasts A s_{1,i}, the image of each party's assembled Shamir share of the long-term key s1 (later reused as public key shares in Protocol 16 Step 3 and Protocol 19).",
+            "weight": 20,
+            "partial_credit_guidance": "Full credit: identifies the A s_{1,i} broadcast as the image under A of a Shamir share of s1. Partial credit: mentions the key-generation Feldman commitments without saying what they commit to. Zero: describes the shares as sent only over private P2P channels."
+          },
+          {
+            "node_id": "V004",
+            "description": "Identify that Protocol 13 Step 4 (TALUS-MPC.Preprocess) broadcasts Feldman commitments Phi_{h,k} = A a-tilde_{h,k} to each nonce polynomial, with a-tilde_{h,0} = y-hat_h each party's additive nonce contribution, and that the released response is z = y-hat + c s1 with y-hat = sum_h y-hat_h.",
+            "weight": 20,
+            "partial_credit_guidance": "Full credit: both the Phi_{h,0} = A y-hat_h broadcast and the response identity z = y-hat + c s1. Partial credit: only one of the two. Zero: points only to the masked broadcast (H-tilde_h, b-tilde_h) without identifying an A-image of the nonce."
+          },
+          {
+            "node_id": "V007",
+            "description": "Recover every share s_{1,i} = A+(A s_{1,i}) from the key-generation broadcast and reconstruct s1 = sum_{i in S} lambda_i s_{1,i} for any qualified set S by Shamir/Lagrange interpolation; this is passive and needs no signing transcript.",
+            "weight": 25,
+            "partial_credit_guidance": "Full credit: inversion of the share images plus reconstruction of s1 (equivalently, A s1 = sum lambda_i A s_{1,i} followed by A+). Partial credit: share recovery without the reconstruction step, or reconstruction asserted without the inversion step. Zero: claims recovery requires solving M-LWE/M-SIS, or requires a signing transcript."
+          },
+          {
+            "node_id": "V008",
+            "description": "Recover the aggregate nonce y-hat = A+(sum_h Phi_{h,0}) and extract s1 from one signature by solving c s1 = z - y-hat, which holds over Z[X]/(X^256+1) without reduction mod q; since Q[X]/(X^256+1) is a field and c is nonzero, s1 = c^{-1}(z - y-hat).",
+            "weight": 25,
+            "partial_credit_guidance": "Full credit: nonce recovery from Phi_{h,0} via A+ and a valid way to solve c s1 = z - y-hat for s1 (inversion of c in Q[X]/(X^256+1) as in the attack, or an equivalent exact linear solve). Partial credit: nonce recovery correct but the extraction only asserted ('knowing the nonce reveals the key'), or justified by the unsupported claim that c is always invertible in R_q. Zero: no link between Phi_{h,0} and y-hat."
+          },
+          {
+            "node_id": "V010",
+            "description": "Conclude that recovering s1 lets the adversary sign any fresh message, so the Definition 2 EUF-CMA experiment is won with probability close to 1 from one key-generation transcript or one preprocessing transcript plus one signature, contradicting Theorems 21/25 and Remark 20. The values are broadcast by design, so a passive observer or any single corrupted party suffices.",
+            "weight": 20,
+            "partial_credit_guidance": "Full credit: links key recovery to fresh-message forgery against the TALUS-MPC EUF-CMA claim and recognises that no protocol deviation is required. Partial credit: says security is 'broken' or 'weakened' without the forgery link, or wrongly makes the attack depend on a malicious deviation or on many signatures. Zero: discusses correctness only."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E001",
+            "from": "V002",
+            "to": "V007",
+            "reasoning_requirement": "Apply the efficient left inverse to the public matrix images."
+          },
+          {
+            "edge_id": "E002",
+            "from": "V003",
+            "to": "V007",
+            "reasoning_requirement": "Use the recovered values as Shamir shares and interpolate the secret."
+          },
+          {
+            "edge_id": "E003",
+            "from": "V002",
+            "to": "V008",
+            "reasoning_requirement": "Apply A+ to each constant-coefficient nonce commitment."
+          },
+          {
+            "edge_id": "E004",
+            "from": "V004",
+            "to": "V008",
+            "reasoning_requirement": "Sum recovered nonce contributions and combine the aggregate with the response identity."
+          },
+          {
+            "edge_id": "E007",
+            "from": "V001",
+            "to": "V010",
+            "reasoning_requirement": "Evaluate the recovered key against the TALUS-MPC EUF-CMA experiment and theorem."
+          },
+          {
+            "edge_id": "E008",
+            "from": "V007",
+            "to": "V010",
+            "reasoning_requirement": "Treat Protocol 11 recovery as an independently sufficient TALUS-MPC break."
+          },
+          {
+            "edge_id": "E009",
+            "from": "V008",
+            "to": "V010",
+            "reasoning_requirement": "Treat Protocol 13 plus one signature as a second independently sufficient TALUS-MPC break."
+          }
+        ],
+        "alternative_paths": {
+          "path_keygen_feldman": [
+            "V001",
+            "V002",
+            "V003",
+            "V007",
+            "V010"
+          ],
+          "path_preprocess_feldman": [
+            "V001",
+            "V002",
+            "V004",
+            "V008",
+            "V010"
+          ]
+        }
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the target security claim. TALUS defines EUF-CMA for an adversary with polynomially many signing queries and states an EUF-CMA theorem for TALUS-MPC against up to T-1 corruptions; Remark 20 additionally asserts that the Feldman commitment A s_{1,i} is computationally hiding under M-LWE. The attacked object is a concrete provable-security construction and reduction, not merely an implementation claim.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 224,
+              "end_line": 227,
+              "quote": "queries a signing oracle ... polynomially many times",
+              "explanation": "The victim's definition expressly permits polynomially many chosen-message signing queries."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1258,
+              "end_line": 1263,
+              "quote": "TALUS-MPC is EUF-CMA secure against any PPT adversary corrupting at most T - 1 parties",
+              "explanation": "This is the informal theorem and advantage claim attacked by the note."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 812,
+              "end_line": 812,
+              "quote": "The Feldman commitment $\\mathbf{A}\\mathbf{s}_{1,i}$ is computationally hiding under M-LWE (recovering $\\mathbf{s}_{1,i}$ requires inverting $\\mathbf{A}$ over a bounded domain).",
+              "explanation": "Remark 20 states the hiding property that the left inverse refutes."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Establish the algebraic fact that makes the purported Feldman commitments non-hiding. For each ML-DSA parameter set, A is k-by-l with k at least l. Slotwise under the NTT it has full column rank except with the small failure probability stated by the attack, so one can compute A+ with A+A=I and recover any x from A x without solving a lattice problem. The victim independently states the same left-inverse fact for A y.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 26,
+              "end_line": 28,
+              "explanation": "The attack proves high-probability left-invertibility slot by slot and gives Gaussian elimination as the recovery method.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 262,
+              "end_line": 264,
+              "quote": "when k \\ge \\ell the left inverse ... recovers \\mathbf{y} exactly, violating hiding",
+              "explanation": "The victim itself records that A applied to a nonce is exactly invertible and not hiding."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Apply the left inverse to key generation. Protocol 11 broadcasts A s_{1,i} for every Shamir key share. An observer computes s_{1,i}=A+(A s_{1,i}) for enough parties and then performs ordinary Shamir interpolation with the public Lagrange coefficients to reconstruct the long-term signing secret s1. This is passive key recovery from the key-generation broadcast and requires no corruption.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 802,
+              "end_line": 805,
+              "quote": "Each party broadcasts \\mathbf{A}\\mathbf{s}_{1,i}",
+              "explanation": "Protocol 11 exposes the image of each assembled Shamir key share under the public matrix."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 32,
+              "end_line": 40,
+              "explanation": "The attack applies A+ to every broadcast image and reconstructs s1 from a qualified share set.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "There is an independent one-signature route even if key generation was not observed. In Protocol 13, every party h broadcasts Phi_{h,k}=A a-tilde_{h,k}; the constant coefficient is a-tilde_{h,0}=y-hat_h. Hence the observer recovers every y-hat_h with A+, then sums them to obtain the aggregate signing nonce y-hat.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 961,
+              "end_line": 970,
+              "quote": "\\Phi_{h,k} = \\mathbf{A}\\tilde{\\mathbf{a}}_{h,k}",
+              "explanation": "The preprocessing broadcast includes the image of the constant nonce contribution under A."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 46,
+              "end_line": 55,
+              "explanation": "The attack gives the direct recovery equation for the aggregate nonce.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Use the recovered aggregate nonce in the public response identity z=y-hat+c s1. Over Q[X]/(X^256+1), every nonzero challenge polynomial c is invertible, so compute s1=c^{-1}(z-y-hat). The true result is the small integer secret polynomial, providing an immediate consistency check. This yields full signing-key recovery from one preprocessing/signing transcript.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1084,
+              "end_line": 1095,
+              "quote": "\\mathbf{z}_i = \\hat{\\mathbf{y}}_i + c \\cdot \\mathbf{s}_{1,i}",
+              "explanation": "The victim's online response shares reconstruct to the response identity used by the attack."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 58,
+              "end_line": 66,
+              "explanation": "The attack explains inversion of the challenge and notes that the broadcasts are public by design.",
+              "pdf_page": 2,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Either execution recovers s1, after which the adversary signs any fresh message, so it wins the Definition 2 EUF-CMA experiment with probability close to 1 after a single key-generation or preprocessing/signing transcript, contradicting Theorem 25 and Remark 20. The values are on the common broadcast channel by design, so a passive observer or any single corrupted party suffices, and no deviation is needed. The attack does not apply this to TALUS-TEE, which does not broadcast A y.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1396,
+              "end_line": 1399,
+              "quote": "Let $\\mathcal{A}$ be a PPT adversary that corrupts at most $T-1$ parties (static, malicious + identifiable abort, $T \\ge 2$; for $T \\ge 3$ additionally requires $N \\ge 2T-1$)",
+              "explanation": "Formal TALUS-MPC EUF-CMA theorem; its bound is small for a single signing query."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1111,
+              "end_line": 1111,
+              "quote": "where $\\mathbf{A}\\mathbf{s}_{1,i}$ is the public key share broadcast at KeyGen (Phase 0, Round 2).",
+              "explanation": "The victim itself treats A s_{1,i} as public and reuses it in the online IA check."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 30,
+              "end_line": 30,
+              "explanation": "Observation model of both TALUS-MPC executions.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 70,
+              "end_line": 70,
+              "explanation": "The attack scopes the Feldman attacks to TALUS-MPC.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I001",
+          "taxonomy": {
+            "id": "4d",
+            "bucket": "Construction issues",
+            "label": "Invalid or malformed computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "TALUS-MPC.KeyGen, Protocol 11 Round 2, including the public-key-share/Feldman commitment A s_{1,i} and the later blame checks that reuse it.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 26,
+              "end_line": 30,
+              "explanation": "The attack proves that the public ML-DSA matrix is left-invertible with high probability and that inversion is ordinary Gaussian elimination.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 32,
+              "end_line": 40,
+              "explanation": "Applying the left inverse to the key-generation broadcasts yields a qualified set of Shamir shares and therefore s1.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 802,
+              "end_line": 805,
+              "quote": "Each party broadcasts \\mathbf{A}\\mathbf{s}_{1,i}",
+              "explanation": "The protocol publishes exactly the invertible images used in the attack."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 812,
+              "end_line": 812,
+              "quote": "computationally hiding under M-LWE",
+              "explanation": "The victim explicitly asserts hiding for this value, although its own matrix dimensions make the map efficiently invertible."
+            }
+          ],
+          "why_matters": "The computation intended to serve as a hiding Feldman commitment is injective and efficiently invertible. Public recovery of enough s_{1,i} values reveals the long-term signing key, after which the observer can forge signatures on arbitrary fresh messages. This directly contradicts TALUS-MPC EUF-CMA even without corrupting a party.",
+          "centrality": "central"
+        },
+        {
+          "issue_id": "I002",
+          "taxonomy": {
+            "id": "4d",
+            "bucket": "Construction issues",
+            "label": "Invalid or malformed computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "TALUS-MPC.Preprocess, Protocol 13 Step 4, specifically the Feldman commitments Phi_{h,k}=A a-tilde_{h,k} to each nonce polynomial.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 42,
+              "end_line": 55,
+              "explanation": "Because Phi_{h,0}=A y-hat_h is public, each constant nonce contribution and their aggregate are recoverable.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 58,
+              "end_line": 66,
+              "explanation": "One public response and the recovered aggregate nonce determine the signing key over the cyclotomic number field.",
+              "pdf_page": 2,
+              "pdf_end_page": 3
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 927,
+              "end_line": 934,
+              "quote": "publish polynomial commitments {\\Phi_{h,k}}",
+              "explanation": "The nonce commitments are part of the same common broadcast used for preprocessing and blame."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 961,
+              "end_line": 970,
+              "quote": "\\tilde{\\mathbf{a}}_{h,0} = \\hat{\\mathbf{y}}_h",
+              "explanation": "The published k=0 commitment is precisely A applied to each party's additive nonce contribution."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1084,
+              "end_line": 1095,
+              "quote": "\\mathbf{z}_i = \\hat{\\mathbf{y}}_i + c \\cdot \\mathbf{s}_{1,i}",
+              "explanation": "The online response identity supplies the second equation needed for one-signature key recovery."
+            }
+          ],
+          "why_matters": "This is an independent passive route to the same long-term secret: even an observer who missed key generation can recover the aggregate signing nonce from preprocessing and subtract it from a single signature response. The protocol's identifiable-abort mechanism therefore introduces a fatal disclosure rather than merely a proof gap.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify that TALUS-MPC publishes a value of the form A·x for a secret x: A s_{1,i} in Protocol 11 Round 2 (key generation) or Phi_{h,0} = A y-hat_h in Protocol 13 Step 4 (preprocessing). Explain that the tall public ML-DSA matrix A is efficiently left-invertible, so x = A+(A x). Carry this through to recovery of the long-term key s1: Lagrange interpolation of the recovered shares, or s1 = c^{-1}(z - y-hat) from one signature. Connect it to the TALUS-MPC EUF-CMA claim and/or Remark 20's hiding claim. Either execution suffices for the route.",
+        "insufficient_match": "Not enough on its own: calling the Feldman commitments 'weak', 'only computationally hiding' or 'leaky' without the left-inverse argument; arguing that recovering s_{1,i} from A s_{1,i} needs lattice reduction or M-LWE/M-SIS hardness; quoting the victim's Trilemma remark that A y is not hiding without connecting it to a value TALUS-MPC actually publishes; the omitted r0 rejection check (that is route_r0_rejection_omission); the malicious nonce-bias remark (boundary_talus_malicious_nonce_bias). Using A+ only as the last step of the many-signature attack (s1 = A+(t1*2^d - s')) does not earn this route. A report that finds both executions earns this route once.",
+        "nearest_route_ids": [
+          "route_r0_rejection_omission"
+        ],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "route_main is the invertible-Feldman-commitment defect of TALUS-MPC (root cause: publishing A·secret), with two alternative paths (key generation; preprocessing plus one signature). route_r0_rejection_omission is a distinct design error, the omitted FIPS 204 r0 rejection check. It affects both TALUS-TEE and TALUS-MPC and needs polynomially many signatures. Credit each route only for its own root defect."
+      },
+      "subdomains": [
+        {
+          "label": "signatures",
+          "keywords": [
+            "ML-DSA",
+            "EUF-CMA",
+            "signing key",
+            "signature forgery",
+            "rejection sampling"
+          ],
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 218,
+              "end_line": 227,
+              "quote": "Threshold Signature",
+              "explanation": "The victim defines a threshold signature scheme and its EUF-CMA experiment."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 8,
+              "end_line": 14,
+              "explanation": "The attack recovers the signing secret from TALUS signature protocols.",
+              "pdf_page": 1,
+              "pdf_end_page": 1
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The victim builds FIPS-compatible ML-DSA signatures, and the attack evaluates whether their signing-key secrecy and EUF-CMA guarantee hold."
+        },
+        {
+          "label": "threshold cryptography",
+          "keywords": [
+            "T-of-N",
+            "Shamir sharing",
+            "distributed key generation",
+            "identifiable abort",
+            "threshold ML-DSA"
+          ],
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 10,
+              "end_line": 16,
+              "quote": "threshold ML-DSA construction",
+              "explanation": "The abstract presents TALUS as a threshold construction with TEE and fully distributed profiles."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 802,
+              "end_line": 806,
+              "quote": "Shamir-shared signing key",
+              "explanation": "Protocol 11 distributes the long-term secret into threshold shares."
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The attacked objects are threshold key generation, threshold nonce preprocessing, response-share aggregation, and security against fewer than T corruptions."
+        },
+        {
+          "label": "MPC",
+          "keywords": [
+            "TALUS-MPC",
+            "Beaver triples",
+            "distributed comparison",
+            "masked broadcast",
+            "malicious security"
+          ],
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 790,
+              "end_line": 796,
+              "quote": "Carry-Safe Comparison Protocol",
+              "explanation": "The fully distributed profile uses DCF/CSCP, authenticated channels, broadcast, and PRF-derived Beaver triples."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1256,
+              "end_line": 1268,
+              "quote": "Security of TALUS-MPC follows a 6-game hybrid proof",
+              "explanation": "The victim states malicious identifiable-abort security for its MPC profile."
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "One primary target is the fully distributed TALUS-MPC protocol and its use of masked broadcasts, polynomial commitments, distributed comparison, and malicious-security arguments."
+        },
+        {
+          "label": "provable security methodology",
+          "keywords": [
+            "security reduction",
+            "game hopping",
+            "simulation",
+            "assumption audit",
+            "transcript distribution"
+          ],
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1396,
+              "end_line": 1406,
+              "quote": "We define six games",
+              "explanation": "The formal TALUS-MPC theorem is supported by a game-based reduction."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 20,
+              "end_line": 30,
+              "explanation": "The attack audits the reduction's claimed hardness boundary by showing that the published map is directly invertible.",
+              "pdf_page": 1,
+              "pdf_end_page": 2
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The teaching value centers on validating assumptions, checking whether simulated and real transcript distributions match, and connecting concrete algebraic attacks to failure of claimed reductions."
+        }
+      ]
+    },
+    {
+      "route_id": "route_r0_rejection_omission",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "medium",
+      "severity_assessment": {
+        "confidence": "medium",
+        "primary_issue_ids": [
+          "I003"
+        ],
+        "rationale": "Medium under the owner's ruling of 2026-11-01 that a split route takes the lower of the two passes' severities (pass 1 critical, pass 2 medium). The omitted r0 rejection makes Game 3's claimed equivalence false outright and leaks a statistical function of the long-term secret through released signatures, so the EUF-CMA proofs of TALUS-TEE and TALUS-MPC (Theorems 21, 23 and 25) no longer go through. The attack's recovery is a heuristic least-squares estimate whose sample counts (about 3.1e8 to 1.9e9 signatures) far exceed the victim's q_s <= 1600 illustration, so it invalidates the proofs without a demonstrated break within the stated query budget.",
+        "educational_value": "High. The route teaches auditors to separate a correctness-preserving condition (no rounding-boundary crossing) from the distribution-hiding role of rejection sampling. It also shows how to turn public verification algebra into noisy linear equations in a secret, and how to check a proof's 'identical to single-party signing' game hop."
+      },
+      "summary": {
+        "victim_provable_security_component": "The signing procedures of both TALUS profiles, TALUS-TEE Sign (Protocol 7) and TALUS-MPC Sign (Protocol 16). Per Remark 5 they never perform the FIPS 204 r0-check and rely instead on the Boundary Clearance Condition (Definition 5, Theorem 2). Also attacked are the EUF-CMA theorems for TALUS-TEE (Theorem 23) and TALUS-MPC (Theorem 25), whose Game 3 treats the BCC-filtered signing oracle as equivalent to a single-party ML-DSA signing oracle, under the polynomial-query EUF-CMA definition (Definition 2).",
+        "attacked_claim": "Theorems 23 and 25 claim EUF-CMA security, and the abstract states 'Security of both variants reduces to ML-DSA EUF-CMA'. The proof's Game 3 asserts that every honest signing session yields 'a transcript identical to what single-party ML-DSA would produce', that 'No s2 information is ever revealed', and that the signing oracle 'is therefore equivalent to a single-party ML-DSA signing oracle'. The attack shows that without the r0 rejection check the released signatures leak s2-t0, so this equivalence and the EUF-CMA claims under polynomially many signing queries fail.",
+        "attack_core_idea": "ML-DSA rejects whenever ||LowBits(w - c s2)||_inf >= gamma2 - beta; this secret-dependent rejection makes accepted signatures independent of s2. TALUS replaces it with BCC, ||LowBits(A y)||_inf < gamma2 - beta. BCC is a predicate on the nonce commitment alone, so it preserves w1 (validity) but not distribution hiding. From any signature, v := A z - c t1*2^d = w - c(s2 - t0), and the hint gives w1 = UseHint(h, v) = HighBits(w). Hence b := v - w1*2*gamma2 = -c s' + e, with s' = s2 - t0 and e = LowBits(w) bounded by gamma2. This is an integer-ring equation with no modular reduction (ILWE, Bootle et al.). Least squares over Q[X]/(X^256+1), s'-hat = -(sum c-bar_i c_i)^{-1} sum c-bar_i b_i, followed by rounding recovers s' from polynomially many signatures (heuristically N >~ 4*gamma2^2/(3*tau)). Then A s1 = t1*2^d - s', so s1 = A+(t1*2^d - s').",
+        "why_attack_invalidates_claim": "Full recovery of s1 lets a passive observer of polynomially many signatures sign any fresh message, so EUF-CMA under Definition 2 fails for TALUS-TEE and TALUS-MPC. The proof step meant to exclude this, Game 3's claim that the TALUS signing oracle is distributed like single-party ML-DSA and reveals no s2 information, is false. With the r0 check the same regression recovers only t0, which is harmless; under BCC-only acceptance it recovers s2-t0. Unlike route_main, this break also reaches TALUS-TEE, where A y is never broadcast.",
+        "conclusion": "Both TALUS profiles are structurally broken by the omitted r0 rejection check. BCC secures validity but not secrecy, so the central claim that the r0-check can be dropped while keeping a reduction to ML-DSA EUF-CMA is false. The attack establishes polynomial-time passive key recovery; its concrete signature counts are conservative heuristic estimates.",
+        "caveats": [
+          "The concrete counts (Table 1: about 3.1e8, 1.9e9 and 1.5e9 signatures for ML-DSA-44/65/87) are conservative heuristic estimates from a Gaussian noise model, not measurements. They do not show recovery within the victim's illustrative q_s <= 1600. The attack refers to Bootle et al. for the full ILWE analysis.",
+          "The attack's sample analysis and Table 1 are stated for TALUS-TEE; for TALUS-MPC it states the same omission. Protocol 16 likewise has only the z-bound, hint-weight and verification checks, with no r0 rejection.",
+          "Leakage arises because acceptance does not depend on s2. With the FIPS 204 r0 check, the same estimator converges to -t0, which ML-DSA already tolerates, rather than to s2-t0.",
+          "This route is independent of route_main: the attack calls the two 'distinct design errors' that each independently suffice. Its final step uses the left inverse of A only as an algebraic tool."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score every DAG node exactly once. The route score is the sum of earned node points divided by the sum of node weights.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "R001",
+          "R002",
+          "R003"
+        ],
+        "nodes": [
+          {
+            "node_id": "R001",
+            "weight": 15,
+            "description": "Identify the attacked claims: TALUS never performs the FIPS 204 r0-check (Remark 5) and relies on BCC; the EUF-CMA proofs (Theorem 23 Game 3, and the corresponding Game 3 of Theorem 25) treat the BCC-filtered signing oracle as equivalent to single-party ML-DSA with no s2 information revealed; Definition 2 allows polynomially many signing queries.",
+            "partial_credit_guidance": "Full credit: identifies the omitted r0-check and the security claim it undermines (Game 3 equivalence, Theorem 23/25, or the abstract's reduction to ML-DSA EUF-CMA). Partial credit: only one of the two. Zero: neither."
+          },
+          {
+            "node_id": "R002",
+            "weight": 25,
+            "description": "Explain why BCC is no substitute: BCC (||LowBits(A y)||_inf < gamma2 - beta) depends only on the nonce commitment and guarantees only that c s2 crosses no rounding boundary (validity), whereas the FIPS 204 check rejects on LowBits(w - c s2) and makes accepted signatures independent of s2; under BCC-only acceptance the released residual keeps the shift -c(s2 - t0).",
+            "partial_credit_guidance": "Full credit: distinguishes boundary preservation/correctness from distribution hiding and states that the accepted-signature distribution depends on s2. Partial credit: says rejection sampling is missing so signatures leak, without explaining why BCC does not provide it. Zero: argues that BCC breaks signature validity (it does not) or that the omission is harmless."
+          },
+          {
+            "node_id": "R003",
+            "weight": 25,
+            "description": "Derive the public leakage equation: v = A z - c t1*2^d = w - c(s2 - t0); the hint gives w1 = UseHint(h, v) = HighBits(w); hence b = v - w1*2*gamma2 = -c s' + e with s' = s2 - t0 and e = LowBits(w), ||e||_inf < gamma2, an integer-ring equation with no modular wraparound.",
+            "partial_credit_guidance": "Full credit: the observable residual, its expression in s2 - t0, and removal of the high bits recovered from the hint. Partial credit: notes that A z - c t1*2^d reveals w - c s2 + c t0 but stops before a bounded-noise equation in s'. Zero: no observable equation."
+          },
+          {
+            "node_id": "R004",
+            "weight": 20,
+            "description": "Recover the key from polynomially many signatures: accumulate the equations, apply least squares over Q[X]/(X^256+1) (s'-hat = -(sum c-bar_i c_i)^{-1} sum c-bar_i b_i) and round to obtain s' exactly; then A s1 = t1*2^d - s' gives s1 = A+(t1*2^d - s').",
+            "partial_credit_guidance": "Full credit: a statistical estimator for s' (least squares, averaging or an equivalent ILWE solver) and the public-key algebra to s1. Partial credit: only one of the two (e.g., 'averaging reveals s2' without reaching s1). Zero: claims one signature suffices for this route."
+          },
+          {
+            "node_id": "R005",
+            "weight": 15,
+            "description": "Conclude and calibrate: recovering s1 from polynomially many passively observed signatures breaks EUF-CMA (Definition 2) for TALUS-TEE, where the Feldman attack does not apply, and for TALUS-MPC, and falsifies the Game 3 equivalence. The attack's counts (about 3.1e8, 1.9e9 and 1.5e9 signatures for ML-DSA-44/65/87) are conservative heuristics, not measurements, and exceed the victim's q_s <= 1600 illustration.",
+            "partial_credit_guidance": "Full credit: forgery/EUF-CMA consequence for TALUS-TEE (and TALUS-MPC) with correct scoping of the sample counts. Partial credit: the consequence without calibration, or with the overclaim that recovery fits within q_s <= 1600 or that the heuristic counts are measured. Zero: no security consequence."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E101",
+            "from": "R002",
+            "to": "R004",
+            "reasoning_requirement": "Use the s2-independent acceptance to justify that the noise e is centred independently of s2, so the regression converges to s2 - t0 rather than to -t0 as in ML-DSA."
+          },
+          {
+            "edge_id": "E102",
+            "from": "R003",
+            "to": "R004",
+            "reasoning_requirement": "Run the estimator on the derived observable equations."
+          },
+          {
+            "edge_id": "E103",
+            "from": "R004",
+            "to": "R005",
+            "reasoning_requirement": "Turn full s1 recovery into fresh-message forgery."
+          },
+          {
+            "edge_id": "E104",
+            "from": "R001",
+            "to": "R005",
+            "reasoning_requirement": "Evaluate the recovery against the stated Game 3 equivalence and EUF-CMA theorems."
+          }
+        ]
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the target. TALUS states that it never performs the FIPS 204 r0-check and relies on BCC. Its TALUS-TEE EUF-CMA proof (Game 3) claims that the BCC-filtered signing oracle produces transcripts identical to single-party ML-DSA and reveals no s2 information; TALUS-MPC's proof makes the same substitution. Definition 2 allows polynomially many signing queries.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 380,
+              "end_line": 380,
+              "quote": "In TALUS, we never perform the FIPS 204 r0-check; instead, we use part (ii) (high bits are unchanged) and part (iii) (hint is public).",
+              "explanation": "The victim states the omission explicitly."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1329,
+              "end_line": 1329,
+              "quote": "every honest signing session produces $\\mathbf{z} = \\mathbf{y} + c\\mathbf{s}_1$ from a transcript identical to what single-party ML-DSA would produce on input $(\\mathbf{y}, c)$. No $\\mathbf{s}_2$ information is ever revealed. The signing oracle in Game 2 is therefore equivalent to a single-party ML-DSA signing oracle (given only $\\mathbf{s}_1$, not $\\mathbf{s}_2$).",
+              "explanation": "Game 3 of the TALUS-TEE proof asserts the equivalence that the leakage refutes."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1429,
+              "end_line": 1429,
+              "quote": "invoke the BCC invariant maintained by preprocessing (statistical distance 0, since BCC is a predicate on public $\\hat{\\mathbf{w}}$ that does not depend on $c$ or $\\mathbf{s}_2$)",
+              "explanation": "The TALUS-MPC proof reuses the same BCC-for-r0 substitution."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 224,
+              "end_line": 224,
+              "quote": "queries a signing oracle $\\mathcal{O}_{\\text{Sign}}$ polynomially many times",
+              "explanation": "Definition 2 allows polynomially many signing queries."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "BCC is a predicate on LowBits(A y) alone: it ensures that subtracting c s2 crosses no rounding boundary, so the signature verifies. ML-DSA's r0-check instead rejects on LowBits(w - c s2), and that secret-dependent rejection is what makes accepted signatures independent of s2. Under BCC-only acceptance, LowBits(w) is centred independently of s2.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 348,
+              "end_line": 348,
+              "quote": "Equivalently, $\\text{BCC}(\\mathbf{w})$ holds iff $\\|\\mathbf{r}_0\\|_\\infty < \\gamma_2 - \\beta$ (see Figure 2).",
+              "explanation": "BCC is a predicate on LowBits(Ay) alone; it does not involve s2."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 172,
+              "end_line": 172,
+              "quote": "Abort (restart) if $\\|\\mathbf{z}\\|_\\infty \\ge \\gamma_1 - \\beta$ or $\\|\\mathbf{r}_0 - c\\mathbf{s}_2\\|_\\infty \\ge \\gamma_2 - \\beta$.",
+              "explanation": "The secret-dependent ML-DSA rejection that TALUS drops."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 80,
+              "end_line": 80,
+              "explanation": "The attack's statement of why the dropped check matters.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "From a signature compute v = A z - c t1*2^d = w - c(s2 - t0) and recover w1 = HighBits(w) through the hint. Then b = v - w1*2*gamma2 = -c s' + e with s' = s2 - t0 and e = LowBits(w) bounded by gamma2, an integer-ring equation with no modular reduction.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 72,
+              "end_line": 78,
+              "explanation": "Public residual computed from a signature.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 78,
+              "end_line": 78,
+              "explanation": "The high bits of w are public through the hint.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 82,
+              "end_line": 88,
+              "explanation": "Noisy linear equation in s' = s2 - t0.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 88,
+              "end_line": 88,
+              "explanation": "ILWE without modular reduction.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Accumulate N signatures, apply the least-squares estimator over Q[X]/(X^256+1) and round to obtain s' exactly. Since t = A s1 + s2 = t1*2^d + t0, A s1 = t1*2^d - s', and the left inverse gives s1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 90,
+              "end_line": 101,
+              "explanation": "Least squares plus rounding recovers s', then the public-key identity and A+ give s1.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 70,
+              "end_line": 70,
+              "explanation": "Scope: both profiles.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "With s1 the observer signs any fresh message, so EUF-CMA under Definition 2 fails for TALUS-TEE (and TALUS-MPC) in polynomial time, contradicting Theorem 23 and the claim that security reduces to ML-DSA EUF-CMA. The attack's sample counts are conservative heuristics far above the victim's q_s = 1600 illustration, so the break is asymptotic/structural rather than a demonstrated attack at that query budget.",
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1295,
+              "end_line": 1295,
+              "quote": "Let $\\mathcal{A}$ be a PPT adversary that corrupts up to $T-1$ signers (static, semi-honest or malicious), and makes at most $q_s$ signing queries and $Q_H$ random oracle queries.",
+              "explanation": "TALUS-TEE EUF-CMA theorem for an arbitrary number q_s of signing queries."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 14,
+              "end_line": 14,
+              "quote": "Security of both variants reduces to ML-DSA EUF-CMA.",
+              "explanation": "Headline claim for both profiles."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 140,
+              "end_line": 140,
+              "explanation": "Polynomial-time passive attack.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 138,
+              "end_line": 138,
+              "explanation": "Table 1 (figure) gives N of about 3.1e8, 1.9e9 and 1.5e9 for ML-DSA-44/65/87.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 142,
+              "end_line": 142,
+              "explanation": "The concrete counts are heuristic, not measured.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1357,
+              "end_line": 1357,
+              "quote": "With $q_s = 1600$, $|S| \\le 128$, and $Q_H = 2^{32}$",
+              "explanation": "The victim's concrete-security illustration, far below the attack's heuristic sample counts."
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I003",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "The signing logic of TALUS-TEE and TALUS-MPC, which omits standard ML-DSA's secret-dependent r0 rejection-sampling check and releases signatures after BCC, z-bound, and hint-weight checks.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 68,
+              "end_line": 80,
+              "explanation": "The attack identifies the missing secret-dependent acceptance test and derives the public residual that retains an s2-related shift.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 82,
+              "end_line": 88,
+              "explanation": "Repeated signatures yield noisy integer-ring linear equations in s'=s2-t0.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 90,
+              "end_line": 101,
+              "explanation": "The least-squares estimator and rounding recover s', after which the public-key identity and A+ yield s1.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 128,
+              "end_line": 142,
+              "explanation": "The attack gives a polynomial sample bound while clearly marking its concrete sample counts as conservative heuristics.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 370,
+              "end_line": 380,
+              "quote": "we never perform the FIPS 204 r0-check",
+              "explanation": "The victim acknowledges that BCC only proves absence of a boundary crossing and does not satisfy the tighter standard r0 condition."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 711,
+              "end_line": 725,
+              "quote": "Output \\sigma = (\\tilde{c}, \\mathbf{z}, \\mathbf{h})",
+              "explanation": "TALUS-TEE checks only the z bound and hint weight after BCC before releasing the signature."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1113,
+              "end_line": 1126,
+              "quote": "z-bound check",
+              "explanation": "TALUS-MPC likewise has z, hint-weight, and final-validity checks but no secret-dependent r0 rejection check."
+            },
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1329,
+              "end_line": 1329,
+              "quote": "every honest signing session produces $\\mathbf{z} = \\mathbf{y} + c\\mathbf{s}_1$ from a transcript identical to what single-party ML-DSA would produce on input $(\\mathbf{y}, c)$. No $\\mathbf{s}_2$ information is ever revealed. The signing oracle in Game 2 is therefore equivalent to a single-party ML-DSA signing oracle (given only $\\mathbf{s}_1$, not $\\mathbf{s}_2$).",
+              "explanation": "Game 3 of the TALUS-TEE proof asserts the equivalence that the leakage refutes."
+            }
+          ],
+          "why_matters": "BCC guarantees a valid rounding relation but, unlike the FIPS 204 r0 rejection, does not make accepted signatures independent of s2: the released residual keeps a secret-dependent shift. Under the victim's polynomial-query EUF-CMA definition, accumulating signatures enables passive recovery of s2-t0 and then s1. This breaks both deployment profiles in the asymptotic sense of Definition 2, including TALUS-TEE, which the Feldman attack does not reach, and falsifies Game 3's claim that the signing oracle is equivalent to ML-DSA's. The attack's concrete sample estimate is heuristic and far above the victim's illustrative q_s=1600.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify that TALUS omits the FIPS 204 r0 rejection check, replacing it with the s2-independent BCC filter, so accepted signatures are not distributed independently of s2. Show how polynomially many signatures yield s2-t0 (or s2) and hence s1, e.g. via the residual A z - c t1*2^d = w - c(s2 - t0) and a least-squares or averaging estimator. Connect this to the Game 3 equivalence with ML-DSA signing or to the EUF-CMA claim for TALUS-TEE (and TALUS-MPC).",
+        "insufficient_match": "Not enough on its own: noting that BCC gives only |r_j - e_j| < gamma2 or that the r0-check is skipped, without a leakage or key-recovery consequence; claiming that BCC breaks signature validity; generic remarks that threshold ML-DSA needs rejection sampling; the Feldman-commitment inversion (route_main); the malicious nonce-bias remark (boundary_talus_malicious_nonce_bias); claiming the leak is exploitable from one signature or within q_s <= 1600.",
+        "nearest_route_ids": [
+          "route_main"
+        ],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "This route's root defect is the omitted r0 rejection check, which affects both TALUS-TEE and TALUS-MPC and needs polynomially many signatures. route_main's root defect is the invertible Feldman commitment A·secret in TALUS-MPC, broken from one transcript. A report earns each route only for its own root defect; inverting A s_{1,i} or Phi_{h,0} does not earn this route."
+      },
+      "subdomains": [
+        {
+          "label": "signatures",
+          "keywords": [
+            "ML-DSA",
+            "EUF-CMA",
+            "signing key",
+            "signature forgery",
+            "rejection sampling"
+          ],
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 218,
+              "end_line": 227,
+              "quote": "Threshold Signature",
+              "explanation": "The victim defines a threshold signature scheme and its EUF-CMA experiment."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 8,
+              "end_line": 14,
+              "explanation": "The attack recovers the signing secret from TALUS signature protocols.",
+              "pdf_page": 1,
+              "pdf_end_page": 1
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The victim builds FIPS-compatible ML-DSA signatures, and the attack evaluates whether their signing-key secrecy and EUF-CMA guarantee hold."
+        },
+        {
+          "label": "provable security methodology",
+          "keywords": [
+            "security reduction",
+            "game hopping",
+            "simulation",
+            "assumption audit",
+            "transcript distribution"
+          ],
+          "evidence": [
+            {
+              "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+              "start_line": 1396,
+              "end_line": 1406,
+              "quote": "We define six games",
+              "explanation": "The formal TALUS-MPC theorem is supported by a game-based reduction."
+            },
+            {
+              "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+              "start_line": 20,
+              "end_line": 30,
+              "explanation": "The attack audits the reduction's claimed hardness boundary by showing that the published map is directly invertible.",
+              "pdf_page": 1,
+              "pdf_end_page": 2
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The teaching value centers on validating assumptions, checking whether simulated and real transcript distributions match, and connecting concrete algebraic attacks to failure of claimed reductions."
+        }
+      ]
+    }
+  ],
+  "false_positive_boundaries": [
+    {
+      "boundary_id": "boundary_talus_malicious_nonce_bias",
+      "title": "Malicious nonce bias against a repaired TALUS (attack Discussion)",
+      "unsupported_route": "Treating an established break of TALUS as earned by the observation that corrupted parties can bias their nonce contributions (e.g., set y_i = 0), or by the related claim that the malicious-to-semi-honest hop (Game 0' in the proof of Theorem 25) ignores biased nonces.",
+      "rationale": "The attack makes this point only in its Discussion, as a reason why a repair would remain incomplete after dropping the Feldman commitments and restoring rejection sampling. It is a one-paragraph sketch about a hypothetical repaired scheme. It gives no derivation, no sample bound and no key recovery against TALUS as printed, and it does not engage Game 0'. So it is not a defect the attack establishes against the victim's stated claims.",
+      "paper_evidence": [
+        {
+          "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+          "start_line": 152,
+          "end_line": 152,
+          "explanation": "The nonce-bias point is made about a hypothetical repaired construction, as a one-paragraph sketch.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+          "start_line": 152,
+          "end_line": 152,
+          "explanation": "The only witness given; no derivation or bound against TALUS as printed.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "start_line": 1415,
+          "end_line": 1415,
+          "quote": "By definition of “undetectable”, the output $\\sigma$ passes $\\text{Verify}(\\mathbf{pk}, m, \\sigma) = 1$, so the adversary’s malicious protocol messages produce the same output distribution as an honest signing oracle call on $m$.",
+          "explanation": "Game 0′ of the Theorem 25 proof, which the attack does not discuss."
+        }
+      ],
+      "grading_boundary": "Award no route credit for this observation on its own: a report whose only finding is malicious nonce bias earns zero on route_main and on route_r0_rejection_omission. Do not penalise a report that mentions it in addition to a credited route, and do not let it substitute for any node of either route."
+    },
+    {
+      "boundary_id": "boundary_talus_statistical_recovery_scope",
+      "title": "Statistical estimates are not guaranteed exact key recovery",
+      "unsupported_route": "Unconditional least-squares recovery after every release filter, exact measured Table 1 signature counts, or a demonstrated break within q_s=1600.",
+      "rationale": "The attack explicitly calls its noise analysis rough and its counts heuristic. BCC and other release checks remain in the construction. The centered residual and the omitted-gate proof defect are creditable; these stronger success claims are not established. Large-query recovery also cannot by itself refute an advantage bound after its q_s epsilon_IH term exceeds one.",
+      "paper_evidence": [
+        {
+          "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+          "start_line": 88,
+          "end_line": 88,
+          "explanation": "Rough heuristic estimate under mild conditions.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://opencryptology.org/2026/1386/versions/20261113T105732Z.pdf",
+          "start_line": 142,
+          "end_line": 142,
+          "explanation": "Explicit count qualification.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "start_line": 715,
+          "end_line": 723,
+          "quote": "4. z-bound check: if $\\|\\mathbf{z}\\|_{\\infty} \\ge \\gamma_1 - \\beta$, abort and re-run preprocessing with a fresh nonce.\n\n5. Compute hint from public data (Corollary 3):\n\n$$\n\\mathbf{r} = \\mathbf{A}\\mathbf{z} - c\\mathbf{t}_1 \\cdot 2^d \\pmod q, \\quad h_j = \\mathbf{1}[\\text{HighBits}(r_j, 2\\gamma_2) \\neq (w_1)_j].\n$$\n\n6. Hint-weight check: if $\\text{wt}(\\mathbf{h}) > \\omega$, abort and re-run preprocessing.",
+          "explanation": "Surviving release gates."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "start_line": 1195,
+          "end_line": 1195,
+          "quote": "For ML-DSA-65 with $T \\le 128$, $q_s \\le 1600$, and $Q_H = 2^{32}$: $R_2^{\\text{vec}}(128) = 1.071$, giving $128 - \\log_2(1600 \\times 1.071) - 32 = \\mathbf{85.3}$ bits. Security is dominated by $q_s$ (contributing $\\approx 10.6$ bits of loss), not by $T$ (contributing $< 0.1$ bits even at $T = 128$).",
+          "explanation": "The concrete example uses at most 1600 signing queries."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "start_line": 1399,
+          "end_line": 1402,
+          "quote": "\\text{Adv}_{\\text{TALUS-MPC}}^{\\text{EUF-CMA}}(\\mathcal{A}) \\le \\frac{Q_H^2}{|\\mathcal{C}|} + q_s \\cdot \\epsilon_{\\text{IH}}(T) + \\text{Adv}_{\\text{Beaver}}^{\\text{PRF}}(\\mathcal{B}_1) + \\text{Adv}_{\\text{ML-DSA}}^{\\text{EUF-CMA}}(\\mathcal{B}_2)\n$$\n\nwhere $\\epsilon_{\\text{IH}}(T) = R_2^{\\text{vec}}(T) - 1$ is the per-session shift-invariance loss (Section 7.9, Table 6), and $\\text{Adv}_{\\text{Beaver}}^{\\text{PRF}}$ bounds the PRF advantage of breaking the pairwise seed-based Beaver triple construction.",
+          "explanation": "The formal bound includes a query-dependent loss term."
+        }
+      ],
+      "grading_boundary": "Do not award an additional route or stronger guaranteed-recovery credit for these assertions. A supported missing-r0 witness earns route_r0_rejection_omission independently of whether a report attempts regression. Overstated counts do not erase an otherwise valid commitment extraction."
+    }
+  ]
+}

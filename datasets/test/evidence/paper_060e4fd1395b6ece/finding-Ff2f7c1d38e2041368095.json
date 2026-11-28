@@ -1,0 +1,219 @@
+{
+  "issue_id": "A0-001",
+  "title": "Opposite signature scalars let one corrupt signer split honest outputs",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Protocol 3.6 realizing Functionality 3.1 under Theorem 4.1",
+  "affected_claim_or_component": "Protocol 3.6, signing steps 8-10; Algorithm 2.3; Theorem 4.1",
+  "issue_core_idea": "Final verification checks the x-coordinate of the recovered nonce point, not whether that point is the agreed nonce R, so a corrupt signer can make different honest parties accept s and -s in the same signing session.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Compare the ideal and real outputs: Functionality 3.1 samples one sigma for a signing ID and can release or withhold that same sigma per party, whereas Protocol 3.6 lets each party assemble its own scalar from individually received fragments.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "The functionality does not offer a command to replace the signature for just one honest recipient.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000456-L000459",
+          "start_line": 456,
+          "end_line": 459,
+          "explanation": "Each recipient uses the fragments it receives to form its own scalar.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Derive the two accepted scalars from Algorithm 2.3. For nonzero s, write Q = (SHA2(m)G + r^x pk)/s. Replacing s by -s changes Q into -Q; elliptic-curve point negation preserves its x-coordinate. Thus if (s,r^x) passes this algorithm, (-s,r^x) also passes, provided s is nonzero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The acceptance predicate observes only the x-coordinate, which is unchanged by negating the recovered point.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose the permitted case n=t=3 with two honest signers A,B and one statically corrupt signer C, all requesting the same message. Have C follow all commitment, VOLE, consistency, and public-key checks, and receive both honest (w,u) fragments before sending its own last-round fragments; the protocol sends each fragment to every other signer and the network is asynchronous.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "One corrupt party and rushing delivery are within the stated model.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000441-L000459",
+          "start_line": 441,
+          "end_line": 459,
+          "explanation": "The last-round values are sent point-to-point, and recipients assemble after receiving all of them.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "From the honest fragments and C's correctly computed fragment, C obtains U=u_A+u_B+u_C and s_0=(w_A+w_B+w_C)/U. It sends its normal (w_C,u_C) fragment to A but sends (w_C-2s_0 U,u_C) to B. Then A computes s_0, while B computes (s_0 U-2s_0 U)/U=-s_0. C needs neither the signing secret nor a forged VOLE result; it changes only its final point-to-point fragment.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000453-L000459",
+          "start_line": 453,
+          "end_line": 459,
+          "explanation": "The recipient-specific fragment enters the final ratio linearly; no subsequent consistency check authenticates it.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "With honest preliminary computations, (s_0,r^x) verifies. Step 2 then establishes that (-s_0,r^x) also verifies. Except for negligible degenerate values U=0 or s_0=0, both honest parties therefore output success with the same session ID and distinct signatures.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000318-L000324",
+          "start_line": 318,
+          "end_line": 324,
+          "explanation": "The paper establishes that honest correlated fragments assemble a valid ECDSA scalar.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "Both opposite scalars satisfy the only acceptance check.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "An environment can compare the two honest output scalars. In the real execution they are opposite and nonzero; in the ideal execution the functionality can fail a recipient or deliver the same stored sigma to both, but cannot deliver two different successful signatures. This separates the executions under an allowed static corruption and contradicts Theorem 4.1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "All successful ideal recipients receive the same signature value.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000551-L000559",
+          "start_line": 551,
+          "end_line": 559,
+          "explanation": "The formal claim requires indistinguishability for this adversary and environment.",
+          "pdf_page": 27,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The issue is a missing construction-level check, not merely a proof typo: the proof asserts that a fixed message, public key, and nonce admit exactly one valid signature and its simulator tests equality with one s, whereas the actual verification algorithm accepts both s and -s and the protocol performs no check tying the recovered point to the full nonce R.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000823-L000825",
+          "start_line": 823,
+          "end_line": 825,
+          "explanation": "This proof premise overlooks verification's opposite-scalar symmetry.",
+          "pdf_page": 36,
+          "pdf_end_page": 36
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The proposed simulator likewise treats any second valid scalar as a failure.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated functionality cannot emulate two different successful signatures for the same signing ID, but the real protocol permits precisely that with overwhelming probability. Its verification of the x-coordinate does not enforce the full agreed nonce point, and the proof's claimed uniqueness is false for Algorithm 2.3.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000212-L000218",
+      "start_line": 212,
+      "end_line": 218,
+      "explanation": "This predicate accepts both opposite nonzero scalar signatures.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000456-L000459",
+      "start_line": 456,
+      "end_line": 459,
+      "explanation": "The protocol allows recipient-specific fragments and uses this permissive predicate as its final test.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000239-L000244",
+      "start_line": 239,
+      "end_line": 244,
+      "explanation": "The ideal world cannot emit two distinct successes for the same signing instance.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "A malicious participant can cause honest signers in the same group and session to report different valid signatures, giving a directly observable real/ideal distinguishing event and defeating the stated threshold UC realization for t at least 3.",
+  "limitations": [
+    "The explicit two-honest-recipient distinguisher uses t=3; the argument does not require a claimed failure for every threshold configuration.",
+    "It excludes negligible cases where the assembled denominator or signature scalar is zero; the paper's algorithms themselves do not specify handling these exceptional values."
+  ],
+  "conclusion": "The final signing check fails to bind a successful scalar to the agreed full nonce point, so the formal single-signature realization claim is false as written."
+}

@@ -1,0 +1,222 @@
+{
+  "issue_id": "A0-003",
+  "title": "A false client-supplied digest triggers the stated penalty against an honest fog",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Controller key-delivery escrow and penalties; malicious-client fairness case",
+  "affected_claim_or_component": "Procedure 3 Decrypt_AesKey false branch, Procedure 4 Verify_KeyHash, Figure 2, and Section VI Case III",
+  "issue_core_idea": "The stated refund/penalty decision accepts an unverified digest from the potentially malicious client. The client can report any unequal hash after receiving the correct key ciphertext, retain the key, and invoke the specified transfer of the fog's deposit.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Corrupt only C and leave F and Cl honest. Use an authorized request and honor the stricter Figure 2 sequencing: both P3 and P4 are already escrowed before F delivers the key ciphertext. C obtains the correct f' through the normal Judge exchange, paying the cloud as required. No bypass of an initial deposit is part of this witness.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 2, Locks P4 / Locks P3 preceding Share c''",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The witness respects the upfront client escrow shown in the sequence diagram."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000411-L000412, Decrypt_AesKey entry",
+          "start_line": 411,
+          "end_line": 412,
+          "explanation": "Client prepayment does not prevent the subsequent false-hash deviation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After receiving T=(A,B,c2), C already has every input needed to recover K_F: its secret y and the ciphertext. With the source equations, e(A,B)^(1/y)=Z^r and c2=Z^r K_F. C privately obtains K_F and decrypts f'. This computation need not wait for or obey the honest client's later Abort instruction.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "pages 6-7, re-encryption output and Decrypt_AesKey equation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All decryption inputs have been delivered before the hash-based payment decision."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000422-L000425, DecryptFile",
+          "start_line": 422,
+          "end_line": 425,
+          "explanation": "The recovered key and stored nonce give C the requested data.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Let h be the reference digest stored in public S. Instead of supplying H(T), C supplies h_bad=h XOR a nonzero one-bit mask. Thus h_bad is a valid digest of the proper length and h_bad differs from h deterministically. The client is not asked to supply a preimage or prove that the submitted digest describes the ciphertext actually delivered by F.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000412-L000413, client hash submission",
+          "start_line": 412,
+          "end_line": 413,
+          "explanation": "The controller is called with a digest computed locally by the client, whose behavior may be malicious.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000152, public blockchain model",
+          "start_line": 152,
+          "end_line": 152,
+          "explanation": "C can read the reference digest and choose a certainly different one without guessing or finding a collision.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the full printed Verify_KeyHash function on h_bad: it compares h_bad with h, finds inequality and returns false. The specified Procedure 3 false branch then seizes F's P4 and gives P3+P4 to C. Since C had deposited P3, its net escrow gain is P4, while it also retains K_F and f. F loses its deposit and receives no key-service fee despite correct delivery.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474, complete Verify_KeyHash",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "An arbitrary unequal digest is sufficient for the failed-verification result; the function does not authenticate delivery evidence.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000414-L000416, Decrypt_AesKey false branch",
+          "start_line": 414,
+          "end_line": 416,
+          "explanation": "The protocol explicitly attaches seizure and compensation to that result.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For positive P4, this is an expressly profitable malicious-client deviation, succeeding deterministically under the stated settlement rule with constant extra work and no collision, forged signature, bribery or interference. The client's local Abort cannot revoke a key it has already computed. Section VI's assertion that an upfront P3 deposit leaves C no incentive is therefore not valid for this branch.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000514, final security-analysis paragraph",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "The proposed deviation yields both retained data and the fog's collateral despite that reasoning.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000170-L000171, fairness requirements",
+          "start_line": 170,
+          "end_line": 171,
+          "explanation": "Correct delivery should pay F and require C to pay, rather than penalize F at C's unsupported assertion.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Separate the controller from the Judge exchange: file complaints require a valid proof of misbehavior, but the key-hash path supplies no comparable proof of the ciphertext actually received. Case III's discussion of collision resistance for false file complaints therefore does not justify the key penalty. The missing computation is verification of authenticated, attributable delivery evidence before penalizing F, not an additional hash-strength assumption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000429, Case III file-complaint argument",
+          "start_line": 429,
+          "end_line": 429,
+          "explanation": "This argument addresses a different contract and does not constrain a key digest supplied to S.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 8, Procedure 4 Verify_KeyHash, complete function",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "There is no proof or authenticated ciphertext opening in the controller's comparison interface."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Repair the pair/triple hashing inconsistency counterfactually so an honest key receipt would pass. C can still submit h_bad and trigger exactly the same false result. Similarly, proving that F committed a correct key does not prove C's reported hash is truthful. Thus this receiver-evidence failure remains separate from both the honest tuple error and a malicious sender's wrong-key commitment.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474, Verify_KeyHash",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "The verifier still trusts the adversarially supplied digest after either other local repair.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 2, key-integrity failure branch returning P3+P4 to C",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The sequence diagram confirms that the stated key-integrity outcome governs this collateral transfer."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Under the paper's explicit penalty rule, an honest fog is penalized despite correct key delivery and a malicious client receives both the service and a refund plus collateral. This contradicts Case III accountability/fairness and supplies a concrete incentive omitted by the security analysis.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000414-L000416, key-integrity failure settlement",
+      "start_line": 414,
+      "end_line": 416,
+      "explanation": "The purported evidence of fog misconduct is only the client's unsupported digest.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000431, Case III conclusion",
+      "start_line": 431,
+      "end_line": 431,
+      "explanation": "Honest F and Cl do not prevent this client-originating penalty manipulation.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "If the stated settlement is enforced, a malicious authorized client can take an honest fog's P4 collateral, avoid the P3 key-service fee and retain the correct file. Hashing a correct ciphertext or requiring the initial client deposit does not prevent this outcome.",
+  "limitations": [
+    "Procedure 4 prints a Boolean-return comparison, while Procedure 3 and Figure 2 specify the monetary effects. Table IX treats Verify_KeyHash as a read operation. The finding concerns the security of the stated settlement rule; no transaction sequence against deployed contract code was tested or inferred.",
+    "If an unavailable implementation requires additional authenticated proof before any penalty, that would block this witness but would be an additional security condition absent from the printed key-hash rule.",
+    "The witness assumes positive collateral P4 and respects both deposits before delivery. It remains after the honest ciphertext-tuple correction."
+  ],
+  "conclusion": "A digest selected by the receiver cannot establish sender misbehavior; using it as the penalty predicate makes the stated key escrow unfair to an honest fog."
+}

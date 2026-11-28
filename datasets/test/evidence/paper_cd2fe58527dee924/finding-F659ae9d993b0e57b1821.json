@@ -1,0 +1,151 @@
+{
+  "issue_id": "A0-003",
+  "title": "The RO-VSC and IC-VSC algorithms contain out-of-range tree accesses and an ill-typed verification test",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Figures 1 and 3 and the VSC security lemmas",
+  "affected_claim_or_component": "Commit and Verify for both RO-VSC and IC-VSC",
+  "issue_core_idea": "Both construction figures execute the tree recurrence over twice the valid parent range and then compare the commitment vector with a scalar coordinate, so the printed algorithms are neither executable nor well typed.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The preliminary GGM recurrence establishes the valid shape: at level e, there are 2^e nodes generated from the 2^{e-1} parents at the preceding level.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=5 L000124-L000130",
+          "start_line": 124,
+          "end_line": 130,
+          "explanation": "This gives the paper's own valid parent-index range for a binary GGM tree.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "RO-VSC instead loops over i in [2^e] and creates children 2i-1 and 2i from node_{e-1,i}.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000300-L000305",
+          "start_line": 300,
+          "end_line": 305,
+          "explanation": "The loop has twice as many parent indices as exist at level e-1.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "At the first level, the iteration i = 2 reads node_{0,2}, although Commit initialized only node_{0,1}; it also writes node_{1,3} and node_{1,4} even though level 1 should contain two nodes. Thus Commit has an undefined read for every nontrivial tree.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 11, Fig. 1, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure confirms both the single initialized root and the out-of-range loop."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "IC-VSC repeats exactly the same parent-range error, so the ideal-cipher construction is not spared by using a different expansion formula.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000371-L000381",
+          "start_line": 371,
+          "end_line": 381,
+          "explanation": "Figure 3 uses the same invalid loop bound and parent subscript.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Each Verify algorithm declares the supplied commitment as a vector (com_i^*)_{i in [N]}, reconstructs a vector com, and then tests com = com_i^* for every i. This compares an N-component vector with a single component rather than comparing com_i with com_i^*.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000318-L000321 and L000421-L000427",
+          "start_line": 318,
+          "end_line": 427,
+          "explanation": "The types established in the Verify signature make the printed equality ill typed in both figures.",
+          "pdf_page": 11,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because Commit must read nonexistent state and Verify lacks a valid acceptance comparison, Figures 1 and 3 do not define the algorithms whose security Lemmas 3, 4, 6, and 7 analyze.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=10 L000270-L000289 and L000435-L000441",
+          "start_line": 270,
+          "end_line": 441,
+          "explanation": "The lemma subjects are explicitly the constructions from the malformed figures.",
+          "pdf_page": 10,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "These are invalid indexing and incompatible-type operations inside the construction algorithms, which directly match taxonomy 4d.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 11 and 13, Figs. 1 and 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both malformed computations appear in the authoritative figure renderings."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Security lemmas cannot establish properties of the stated constructions when the algorithms themselves do not determine outputs. The subsequent rBN++ theorems instantiate IC-VSC, so they also require a corrected construction that is not the one formally printed.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 11, Fig. 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the RO-VSC out-of-range loop."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 13, Fig. 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the IC-VSC vector/scalar verification comparison."
+    }
+  ],
+  "impact": "As printed, neither VSC instantiation is a complete executable scheme, so their correctness, hiding, and extractability claims do not attach to a well-defined construction.",
+  "limitations": [
+    "Replacing [2^e] with [2^{e-1}] and com with com_i in the comparison appears to be a plausible editorial repair, but the supplied artifact does not state those corrections.",
+    "This issue concerns the formal algorithms as published; it does not establish that an implementation used the same malformed indices."
+  ],
+  "conclusion": "The two VSC constructions require unstated algorithmic corrections before their security claims can be evaluated."
+}

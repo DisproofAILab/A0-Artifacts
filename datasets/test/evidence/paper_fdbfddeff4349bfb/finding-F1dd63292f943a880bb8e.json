@@ -1,0 +1,129 @@
+{
+  "issue_id": "A0-006",
+  "title": "Honest refresh derives different pairwise seeds at the two endpoints",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Proactive key refresh and next-epoch preprocessing",
+  "affected_claim_or_component": "Algorithm 1 line 10; Lemma 16; Theorem 35 induction; Protocol 13 pairwise-mask cancellation",
+  "issue_core_idea": "Each endpoint hashes its own index first, so the supposedly shared refreshed seed is derived from different ordered inputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The base protocol requires one shared seed s_ij=s_ji for every unordered pair. Its high masks cancel because each pair produces the same PRF value with opposite signs.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Shared-seed setup and mask cancellation",
+          "start_line": 796,
+          "end_line": 796,
+          "quote": "shared PRF seed",
+          "explanation": "Pairwise agreement is a required input invariant."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Protocol 13 mask definition",
+          "start_line": 903,
+          "end_line": 909,
+          "quote": "contributes",
+          "explanation": "Cancellation depends on both endpoints using an identical pair value."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 1 runs at every party i and loops over every j different from i. Its line 10 computes H(label||i||j||f_i(j)||f_j(i)), with no canonical pair ordering.",
+      "evidence": [
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v2",
+          "location_type": "pdf_page",
+          "location": "page 61, Algorithm 1 lines 9-11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The literal loop and ordered hash inputs are confirmed in the normative algorithm."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For pair {1,2}, party 1 hashes (label,1,2,f1(2),f2(1)), while party 2 hashes (label,2,1,f2(1),f1(2)). These inputs differ even if the two polynomial evaluations happen to coincide. In the random-oracle model the outputs agree only with the hash-collision probability.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Algorithm 1 seed update",
+          "start_line": 2057,
+          "end_line": 2061,
+          "quote": "talus-refresh",
+          "explanation": "The indices and evaluation arguments reverse between endpoint executions, and the new states overwrite the old shared seeds."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Feed the resulting endpoint states into the next preprocessing session. They derive different session keys and generally different pairwise high masks, so the sum of signed masks need not be zero; their purported Beaver randomness also disagrees. This fails during an all-honest recovery and does not require corruption within the prohibited recovery window.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Session derivation and mask use",
+          "start_line": 895,
+          "end_line": 909,
+          "quote": "All subsequent per-session PRF evaluations",
+          "explanation": "The next session consumes the mismatched refreshed seeds directly."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Recovery-window model",
+          "start_line": 2067,
+          "end_line": 2069,
+          "quote": "no party is under adversarial control",
+          "explanation": "The witness respects the recovery assumption."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 35 says the refreshed epoch satisfies the same conditions as epoch 1. It does not: seed agreement is missing. Canonicalizing both endpoint IDs and the corresponding evaluation order repairs this specific bug, but not the separate public-image and nonce-reveal issues.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Theorem 35 inductive step",
+          "start_line": 2119,
+          "end_line": 2128,
+          "quote": "same conditions as epoch 1",
+          "explanation": "The proof consumes a state invariant that the printed update does not preserve."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 1 does not return the shared pairwise state required by the base protocol. Therefore its honest post-refresh correctness and the induction reducing each new epoch to the static protocol are unsupported as written.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "Algorithm 1 line 10",
+      "start_line": 2058,
+      "end_line": 2058,
+      "quote": "talus-refresh",
+      "explanation": "The wrong argument ordering is the local cause."
+    }
+  ],
+  "impact": "An honest refresh can invalidate subsequent mask cancellation and comparison preprocessing. Erasing old state cannot restore agreement between distinct hash outputs.",
+  "limitations": [
+    "This failure concerns pairwise seeds in TALUS-MPC; the TEE share-only refresh has no such seed step.",
+    "The zero-constant share update itself preserves the aggregate signing secret.",
+    "This local bug is repairable by canonical ordering; no attack on the random oracle is claimed."
+  ],
+  "conclusion": "The two endpoints must derive their refreshed shared seed from the same ordered transcript."
+}

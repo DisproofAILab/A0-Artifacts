@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-006",
+  "title": "Verify_ROM routes gate evaluations through wrong-shaped or undefined variables",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 4.1 ROM certified LPZK",
+  "affected_claim_or_component": "Figure 8 parity and output-gate branches",
+  "issue_core_idea": "Figure 8 supplies a scalar coordinate to a generally multivariate gate in one branch and an entirely undefined vector to every output gate.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The circuit definition makes each g_j a degree-two polynomial on the tuple of wires indexed by I_j, so its input is generally a vector rather than the output coordinate j.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385#page=10 L000637-L000639",
+          "start_line": 637,
+          "end_line": 639,
+          "explanation": "This is the declared gate signature.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In the I_{1-tau} branch, Figure 8 prints g_j(v^1_{alpha,j}), a single entry. For fan-in greater than one this call is ill-typed and does not match the prover's g_j(a1 z+b1) computation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385#page=11 L000779-L000783",
+          "start_line": 779,
+          "end_line": 783,
+          "explanation": "The printed argument is the wrong object.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Using the actual gate-input subvector repairs that branch: g_j(v1)-alpha v2 expands to (D-b2)alpha+g_j(b1)=a4 alpha+b4. This confirms the defect is the argument routing rather than the intended algebra.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385#page=10 L000682-L000685 and L000716-L000718",
+          "start_line": 682,
+          "end_line": 685,
+          "explanation": "The prover side identifies the vector that the verifier must evaluate.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The output branch then prints y_j=g_j(v), but Verify_ROM has no variable v; its inputs and locals are v_alpha and v_alpha^1 through v_alpha^4.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385#page=11 L000757-L000789",
+          "start_line": 757,
+          "end_line": 789,
+          "explanation": "The variable used by the output branch is never assigned.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The surrounding prose does not resolve the branch: it instead says g_j(a), where a is held by the prover and is likewise unavailable to Verify_ROM. Thus every circuit with output gates reaches an undefined call.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385#page=11 L000734-L000744",
+          "start_line": 734,
+          "end_line": 744,
+          "explanation": "The prose substitutes another unavailable object rather than defining the figure's v.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier is not a well-defined algorithm on the layered circuits quantified by Theorem 4.1. One material branch has the wrong input type, and the mandatory output branch has no input value at all.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385 page 11, Figure 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithm confirms both variable-usage defects."
+    }
+  ],
+  "impact": "The printed ROM verifier cannot evaluate general multivariate gates or complete circuits with output gates, independently of its PoPD defects.",
+  "limitations": [
+    "The scalar call is well typed for a genuinely unary gate, but Theorem 4.1 covers arbitrary degree-two gates.",
+    "Replacing both arguments with the appropriate v_alpha gate-input subvectors repairs this routing issue but leaves A0-003 through A0-005."
+  ],
+  "conclusion": "Figure 8 does not provide valid gate inputs on two of its security-critical branches."
+}

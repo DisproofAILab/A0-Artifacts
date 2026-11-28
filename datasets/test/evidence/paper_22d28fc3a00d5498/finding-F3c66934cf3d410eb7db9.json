@@ -1,0 +1,163 @@
+{
+  "issue_id": "A0-004",
+  "title": "Ouroboros-R invokes a partial 3-RSR operation that the paper never defines or analyzes",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Ouroboros-R decapsulation and 3-RSR",
+  "affected_claim_or_component": "Figure 6 Ouroboros-R.Decap, Algorithm 2, Theorem 4.4 as applied to Ouroboros-R, Table 6 DFR, and KEM correctness",
+  "issue_core_idea": "Figure 6 binds only two outputs from a full three-output 3-RSR call; the omitted third recovery cannot satisfy Algorithm 2 when the third parity-check block is the identity, so the table actually relies on an unstated partial-recovery algorithm and bound.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 2 takes an ell-block parity-check matrix and explicitly outputs ell spaces E_j, computing an intersection for every j from 1 through ell.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=24 L000581-L000590",
+          "start_line": 581,
+          "end_line": 590,
+          "explanation": "At ell=3, the defined return value has three support spaces and includes the j=3 computation.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 6 instead assigns only (E_1,E_2) from 3-RSR((h_0,h_1,1),s,r_1,r_2,r_3) and hashes their sum. The paper gives no projection or partial-RSR convention.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6 Ouroboros-R.Decap",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The caller's two-value binding does not match Algorithm 2's three-value output contract."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Instantiate the third block. Its coefficient vector is the multiplicative identity, so F_3=<1>, d_3=1, its sole basis element is 1, and Algorithm 2 computes E_3^out=1^{-1}S=S.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6 KGen/Decap third check block",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The literal third block fixes d_3=1 and F_3 to the one-dimensional identity support."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=24 L000585-L000590",
+          "start_line": 585,
+          "end_line": 590,
+          "explanation": "With one basis element equal to 1, the intersection is exactly S.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On the full-span branch used by the correctness proof, dim(S)=mu=sum_j r_jd_j=r_1d_1+r_2d_2+r_3. Positive r_1d_1 and r_2d_2 make mu>r_3, so E_3^out=S cannot be the advertised r_3-dimensional support.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=20 L000481-L000487",
+          "start_line": 481,
+          "end_line": 487,
+          "explanation": "This is the success branch used to identify the syndrome space with the complete product sum.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=22 L000541-L000549",
+          "start_line": 541,
+          "end_line": 549,
+          "explanation": "The theorem assigns the complete syndrome-space dimension used in the substitution.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute d_3=1 into Theorem 4.4's j=3 intersection term: its fractional factor is raised to zero, leaving q^(mu-r_3)>1. Thus the full theorem cannot yield a meaningful Ouroboros-R DFR. For the 128-bit row, mu=4*4+4*4+5=37, so this term is 2^32 while Table 6 reports 2^-33.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=22 L000545-L000549",
+          "start_line": 545,
+          "end_line": 549,
+          "explanation": "This is the exact term whose d_3=1 substitution is vacuous.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 6 Our Ouroboros-R 128-bit row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The concrete row cannot come from the full j=1,2,3 sum in Theorem 4.4."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The honest algebra explains the intended repair: c_0-h_0c_1=h_1e_1-h_0e_0+e, and only Supp(e_0), Supp(e_1) enter Hash(E_1+E_2). A valid repair needs a separately defined partial 3-RSR that computes only j=1,2 and a new DFR theorem whose intersection terms range only over requested supports.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6 Encap and Decap",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The construction needs only the first two supports, but the cited algorithm/theorem do not define that projection."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal subroutine call has the wrong return contract, and full 3-RSR provably cannot meet its third-output requirement for the identity block. The cited Theorem 4.4 is therefore not the theorem that supports Table 6 or Ouroboros-R decapsulation correctness.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=24 L000581-L000590",
+      "start_line": 581,
+      "end_line": 590,
+      "explanation": "The defined algorithm is full recovery.",
+      "pdf_page": 24,
+      "pdf_end_page": 24
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+      "location_type": "artifact_local",
+      "location": "Figure 6 Ouroboros-R.Decap",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The construction actually requires and binds a partial return."
+    }
+  ],
+  "impact": "Ouroboros-R's printed decapsulation is malformed and its published DFR is not justified by the invoked full-recovery theorem. KEM correctness needs a partial-recovery algorithm and proof that are absent from the paper.",
+  "limitations": [
+    "The first two support intersections may work under a correctly defined partial algorithm; this finding does not show that the naturally repaired construction returns the wrong key.",
+    "A repaired partial-3-RSR DFR would still need to address the independent probability-model defect in A0-003."
+  ],
+  "conclusion": "Figure 6 and Table 6 rely on an unstated partial 3-RSR variant, not Algorithm 2 and Theorem 4.4 as printed."
+}

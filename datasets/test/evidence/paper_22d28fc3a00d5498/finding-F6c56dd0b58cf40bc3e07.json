@@ -1,0 +1,140 @@
+{
+  "issue_id": "A0-001",
+  "title": "The KEM IND-CPA game reveals the real challenge key",
+  "taxonomy": {
+    "id": "3e",
+    "bucket": "definition issue",
+    "label": "excessive leakage to the adversary",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: KEM IND-CPA experiment and Lake/Ouroboros-R security theorems",
+  "affected_claim_or_component": "Appendix A.4 experiment steps 3–4 and Definition A.8; the Lake KEM part of Theorem 5.2 and Theorem 5.3 for Ouroboros-R",
+  "issue_core_idea": "Step 3 sends the genuine pair (c,K) to the adversary, and step 4 challenges it on the same c with either that K or an independent random key. Comparing the two disclosed keys distinguishes the challenge without solving any decoding problem.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the experiment's information flow. After public-key generation, step 3 performs one encapsulation and explicitly returns both its ciphertext c and its genuine key K to the adversary. The adversary can retain K.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix A.4, experiment steps 2–3, L000904–L000905",
+          "start_line": 904,
+          "end_line": 905,
+          "explanation": "K is explicitly given to the adversary, rather than merely computed internally by the challenger.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Step 4 does not sample a new encapsulation. It reuses c and K from step 3, setting K*=K when b*=0 and sampling a random key K* when b*=1. Thus the challenge concerns the already-disclosed genuine key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix A.4, experiment step 4, L000906",
+          "start_line": 906,
+          "end_line": 906,
+          "explanation": "The two branches are directly comparable with the stored K.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Define a polynomial-time adversary that outputs b=0 exactly when K*=K and outputs b=1 otherwise. Conditional on b*=0, the equality always holds, so the adversary wins with probability 1. Conditional on b*=1, an independent uniform key equals the fixed stored K with probability 1/N, where N=|K-space|, so the adversary wins with probability 1-1/N.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix A.4, experiment steps 3–5, L000905–L000907",
+          "start_line": 905,
+          "end_line": 907,
+          "explanation": "These steps provide both equality-test inputs and define the winning event used in the calculation.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Since b* is uniform, the success probability is (1/2)·1+(1/2)·(1-1/N)=1-1/(2N). Definition A.8 therefore assigns this adversary advantage 1/2-1/(2N). This is at least 1/4 for every nontrivial key space N≥2 and is not negligible. The calculation does not require any assumption about the distribution of the genuine key K.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix A.4, Definition A.8 advantage formula, L000909–L000912",
+          "start_line": 909,
+          "end_line": 912,
+          "explanation": "This is the precise advantage measure contradicted by the equality test.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Apply the contradiction to the paper's claims. Theorem 5.2 claims IND-CPA security for Lake KEM, and Theorem 5.3 claims it for Ouroboros-R KEM. Their random-oracle and decoding assumptions cannot stop an adversary that only compares the keys supplied by the experiment. Locker and RQC are PKE claims governed by the separate Appendix A.5 experiment and are not contradicted by this particular test.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Theorem 5.2, L000650",
+          "start_line": 650,
+          "end_line": 650,
+          "explanation": "The Lake portion is a KEM security claim and hence uses the affected definition.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Theorem 5.3, L000676",
+          "start_line": 676,
+          "end_line": 676,
+          "explanation": "Ouroboros-R is the other KEM covered by the affected security notion.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The technical error is excessive leakage in the security definition: the experiment gives away the genuine challenge key before testing its indistinguishability. This is not a cryptanalytic weakness of Hash or of the decoding assumptions, and the counterexample does not imply an attack in a game that keeps the genuine key private.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 38, Appendix A.4, experiment steps 3–4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF independently confirms that the key disclosure is present in the paper, not introduced by OCR."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "No KEM with a nontrivial key space can satisfy Definition A.8 under the written experiment. Consequently, the Lake and Ouroboros-R IND-CPA theorems cannot hold with that definition, irrespective of the hardness of their underlying problems.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 38, Appendix A.4, experiment and Definition A.8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Together with step 3, this exposes a deterministic comparison that contradicts the negligible-advantage requirement."
+    }
+  ],
+  "impact": "An efficient adversary has advantage 1/2-1/(2|K-space|) in the stated KEM experiment. The formal IND-CPA claims for Lake and Ouroboros-R are therefore invalid as written.",
+  "limitations": [
+    "This is a defect in the experiment, not an established attack on either concrete KEM when its encapsulated key is kept secret.",
+    "The likely intended experiment could compute (c,K) internally in step 3 without returning K; that interpretation is not what the supplied PDF states.",
+    "This finding does not apply to the separately defined PKE IND-CPA game."
+  ],
+  "conclusion": "The real encapsulated key must remain private in the KEM challenge experiment; the current disclosure makes the stated security guarantee impossible."
+}

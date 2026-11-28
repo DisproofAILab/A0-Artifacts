@@ -1,0 +1,134 @@
+{
+  "issue_id": "A0-001",
+  "title": "Honest Fog hashes a pair but the Client verifies a triple",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Honest FairShare key and file retrieval",
+  "affected_claim_or_component": "Procedure 1 ReEncrypt_AesKey, Procedure 3 Decrypt_AesKey, Figure 3 honest execution and the Section VI all-honest premise",
+  "issue_core_idea": "The Fog commits H(c'') while c'' has two coordinates, then sends a newly assigned three-coordinate c''; the honest Client hashes and verifies the latter.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose any honest initialized keys x=sk_F and y=sk_C and nonzero encryption and re-encryption coins r,t. The Fog's re-encryption assignment first creates the pair (a,b), with a=rk_{F→C}^{1/t} and b=c_1^t.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L309-L312 and L328-L332, Procedure 1",
+          "start_line": 309,
+          "end_line": 332,
+          "explanation": "Fixes the two-field value at the time of the first assignment.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The next printed instruction stores h_3=H((a,b)); only after this hash does the Fog reassign and transmit c''=(a,b,c_2), which has an additional coordinate.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L332-L334, Procedure 1",
+          "start_line": 332,
+          "end_line": 334,
+          "explanation": "Establishes both the instruction order and changed hash input.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "An honest Client receives the three-field tuple, computes h'_3=H((a,b,c_2)), and Controller S compares this digest to the stored H((a,b)). Distinct, unambiguously encoded tuples do not pass this equality except on a hash collision.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L410-L416, Procedure 3; L469-L474, Procedure 4",
+          "start_line": 410,
+          "end_line": 416,
+          "explanation": "The consumer hashes the full received tuple and sends its digest to the equality check.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On that honest mismatch, the printed false branch seizes Fog's P_4 deposit, gives it to Client and aborts before computing K_F; the true branch and subsequent AES decryption are unreachable on this honest path.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L413-L425, Procedure 3",
+          "start_line": 413,
+          "end_line": 425,
+          "explanation": "Shows the dominating error branch and the later key operation that it skips.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The result contradicts the advertised all-honest retrieval and fair incentive. The pairing arithmetic would yield the right key if reached: for pk_F=g^x and pk_C=g^y, a=g^{y/(xt)}, b=g^{xrt}, hence e(a,b)^{1/y}=e(g,g)^r; the failure is the mismatched hash input, not that pairing identity.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L319-L334 and L410-L420, Procedures 1 and 3",
+          "start_line": 319,
+          "end_line": 334,
+          "explanation": "Provides the producer algebra for the unexecuted correct key calculation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L486-L510, Figure 3",
+          "start_line": 486,
+          "end_line": 510,
+          "explanation": "Shows the honest success path the printed hash inputs fail to realize.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Even if every party follows the printed procedures and all primitives are secure, the key-verification comparison rejects and wrongfully penalizes Fog instead of delivering the file.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "page 6, Procedure 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original PDF confirms the pair-before-hash and triple-after-hash ordering; it is not an OCR artifact."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L410-L420, Procedure 3",
+      "start_line": 410,
+      "end_line": 420,
+      "explanation": "Client hashes the three-field received value and aborts on inequality.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "Honest key retrieval fails and an honest Fog loses its deposit rather than receiving the promised payment.",
+  "limitations": [
+    "The conclusion uses the natural interpretation that encodings of two- and three-field tuples are distinct; no tuple serialization is specified. Hashing the final transmitted triple before storing Meta_2 would fix this honest-path defect, but not the separate adversarial findings below."
+  ],
+  "conclusion": "The printed hash/verification interface defeats honest correctness and fair settlement."
+}

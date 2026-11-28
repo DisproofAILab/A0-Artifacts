@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-007",
+  "title": "Lemma 9.5's approximation proof drops the squared number of coherent subcomputations",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "runtime-model",
+  "affected_claim_or_component": "Lemma 9.5's stated O(t/ε²) circuit-size bound and its displayed proof",
+  "issue_core_idea": "The proof assigns error ε/k to each of k approximation pairs but does not charge the resulting k² factor in each pair's circuit-size guarantee.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 9.3 defines total running time t=|D|+2Σ_i t_i, where t_i is the expected time of the ith measured-runtime computation. It does not multiply that quantity by the number k of coherent forward/inverse pairs. The overview expressly allows multiple interleaved pairs, so k is not a standing constant.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.3",
+          "start_line": 2436,
+          "end_line": 2436,
+          "explanation": "This fixes the quantity denoted t in Lemma 9.5.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.1, generalization to multiple calls",
+          "start_line": 395,
+          "end_line": 397,
+          "explanation": "The model includes a variable collection of distinct forward/inverse pairs, although the actual ZK simulators use a simpler form.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Claim 9.4 provides an approximation circuit for one pair with size O(t_i/γ²). Lemma 9.5 sets γ=ε/k for every pair so that the triangle inequality bounds the total error by kγ=ε.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Claim 9.4 and Lemma 9.5 proof",
+          "start_line": 2440,
+          "end_line": 2443,
+          "explanation": "The single-pair approximation cost is quadratic in inverse error.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Lemma 9.5 replacement construction",
+          "start_line": 2478,
+          "end_line": 2480,
+          "explanation": "The proof explicitly chooses the per-pair error ε/k before composing the circuits.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substituting that error into the guaranteed size gives O(t_i k²/ε²) per pair. Summing the displayed replacement circuits therefore yields the bound O(|D|+k²Σ_i t_i/ε²), which is generally O(k²t/ε²), not the stated O(t/ε²). The definition of t has no hidden k² factor that cancels this substitution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.3 and Lemma 9.5",
+          "start_line": 2478,
+          "end_line": 2488,
+          "explanation": "The proof accounts for the accumulated error, but not the larger circuit sizes caused by that error allocation.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The paper's later separation arguments themselves retain this dependence: they replace a coherent-runtime adversary of expected time T with a circuit of size O(Tℓ²)≤O(T³), where ℓ counts coherent subcomputations. This is consistent with the direct substitution above, not with silently treating the count as constant.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Lemma A.3 approximation step",
+          "start_line": 3317,
+          "end_line": 3319,
+          "explanation": "The later proof explicitly tracks the count of subcomputations.",
+          "pdf_page": 105,
+          "pdf_end_page": 105
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Theorem A.4 approximation step",
+          "start_line": 3404,
+          "end_line": 3406,
+          "explanation": "The squared count appears again in the second separation argument.",
+          "pdf_page": 108,
+          "pdf_end_page": 108
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Changing the lemma's bound to include k² makes the displayed resource derivation consistent; alternatively a different approximation argument would be needed for the tighter bound. Since polynomial k preserves polynomial size, this accounting defect alone does not refute inverse-polynomial approximability or polynomial-hardness preservation, and the one-pair actual simulators do not incur a growing k² overhead.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Lemma 9.5 statement and model overview",
+          "start_line": 2478,
+          "end_line": 2480,
+          "explanation": "The unsupported part is the precise quantitative bound for this construction, not the weaker polynomial-size conclusion.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Actual simulator structure",
+          "start_line": 397,
+          "end_line": 397,
+          "explanation": "The paper limits its actual simulators to the simpler single-pair structure, narrowing this issue's direct protocol impact.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof's own per-pair accuracy choice supplies only a circuit-size guarantee with an additional k² factor. It does not justify the sharper quantitative bound stated in Lemma 9.5.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2021/1543.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 80, Lemma 9.5 and first proof paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative text confirms both the O(t/ε²) statement and γ=ε/k substitution."
+    }
+  ],
+  "impact": "Readers cannot use the displayed proof to obtain the stated linear-in-t approximation bound independently of the number of coherent subcomputations. The supported bound has additional polynomial overhead.",
+  "limitations": [
+    "This establishes faulty accounting in the provided construction, not a lower bound ruling out a different O(t/ε²) approximation method.",
+    "Polynomial approximability survives after including k²; the issue alone does not show the model can break a polynomial hardness assumption.",
+    "The separate dilation-semantics issue remains even if this resource calculation is repaired."
+  ],
+  "conclusion": "Lemma 9.5 must account for the ε/k accuracy allocation or supply a different proof of its tighter size bound."
+}

@@ -1,0 +1,123 @@
+{
+  "issue_id": "A0-003",
+  "title": "Algorithm 6 uses the plaintext difference to deduce the last-round key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "7-round differential key-recovery algorithm",
+  "affected_claim_or_component": "Algorithm 6, line 5, for deriving the 36 active bits of k_7",
+  "issue_core_idea": "The prose requires ciphertext-side values to derive k_7, but Algorithm 6 instead passes m_0 xor m_1 and delta_out to the DDT step, ignoring c_0 and c_1 at the point where the last-round key is recovered.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The key-recovery prose places the first recovery step at the ciphertext end and explicitly says that C_0 xor C_1 is used to deduce the 36 active bits of k_7.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000367-L000371",
+          "start_line": 367,
+          "end_line": 371,
+          "explanation": "This states the intended last-round recovery input unambiguously.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 6 receives both plaintexts and ciphertexts for each pair, so c_0 and c_1 are available to implement the prose step.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000609-L000620",
+          "start_line": 609,
+          "end_line": 620,
+          "explanation": "The required ciphertext variables are part of the loop state and are not unavailable inputs.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Despite those inputs, the key-deduction line uses m_0 xor m_1 with delta_out and does not use c_0 or c_1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000616-L000623",
+          "start_line": 616,
+          "end_line": 623,
+          "explanation": "This is the exact incorrect variable use in the formal pseudocode.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The plaintext difference is fixed by the chosen input structure and describes the beginning of the extended trail; it does not provide the actual final-round values needed to enumerate k_7 candidates. Substituting it for the ciphertext pair therefore does not implement the stated last-round DDT recovery.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000369",
+          "start_line": 365,
+          "end_line": 369,
+          "explanation": "The paper distinguishes the chosen plaintext-structure condition from the ciphertext-side key-recovery observation.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The conflict is a construction-level variable error, not merely notation: Algorithm 6 as written cannot perform its first key-recovery step, although replacing the plaintext arguments with ciphertext-side data is strongly indicated by the surrounding prose.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf page 26, Algorithm 6 line 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original PDF confirms that the wrong variables are present in the paper, not introduced by OCR."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The formal key-recovery algorithm does not match the operation used in the prose and cannot derive the last-round key candidates from the values it names. This prevents Algorithm 6 from being a correct specification of the attack and weakens the reproducibility of the claimed 7-round result.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000367-L000369",
+      "start_line": 367,
+      "end_line": 369,
+      "explanation": "This is the prose version of the required computation.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf page 26, Algorithm 6 line 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the conflicting computation in the formal algorithm."
+    }
+  ],
+  "impact": "A direct implementation of Algorithm 6 will derive the initial k_7 candidate set from the wrong side of the cipher and will not execute the described last-round recovery. The algorithm must be corrected before its candidate counts and filtering flow can be reproduced reliably.",
+  "limitations": [
+    "The surrounding prose clearly points to ciphertext-side data, so this may be a local pseudocode error rather than a flaw in the intended attack strategy.",
+    "Correcting the variable use does not by itself validate the later complexity table."
+  ],
+  "conclusion": "Algorithm 6's first recovery step uses m_0 and m_1 where the attack requires c_0 and c_1."
+}

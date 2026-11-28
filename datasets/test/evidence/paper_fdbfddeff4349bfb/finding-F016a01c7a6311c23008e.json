@@ -1,0 +1,129 @@
+{
+  "issue_id": "A0-005",
+  "title": "Blame discloses a nonce after releasing its key-dependent signing response",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Protocols 16 and 19, Lemma 8, and Theorems 25 and 26",
+  "affected_claim_or_component": "Protocol 19 opening O_h on a post-signing verification failure",
+  "issue_core_idea": "The blame opening reveals the nonce-polynomial constants of a session for which honest signers have already transmitted z_i=hat{y}_i+c s_{1,i}.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In the online round every signer sends z_i=hat{y}_i+c s_{1,i}; only after collecting and aggregating these values does the assembler run the mandatory pre-output Verify step.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001088-L001125",
+          "start_line": 1088,
+          "end_line": 1125,
+          "quote": "Each signer $i \\in S$ computes and sends:",
+          "explanation": "Fixes the order: key-dependent response first, final validity decision later."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "If the per-party online check finds no culprit but the aggregated signature fails Verify, Protocol 19 asks each honest party to broadcast its nonce constant hat{y}_h and every coefficient of the nonce polynomial used for that same session.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001223-L001235",
+          "start_line": 1223,
+          "end_line": 1235,
+          "quote": "Each party $h \\in S$ broadcasts an opening:",
+          "explanation": "Identifies the specified post-response nonce opening and its trigger."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Sum the opened nonce polynomials to recover F(i)=hat{y}_i for every signer, or sum their constant terms to obtain hat{y}=F(0). The already-observed responses then give c s_{1,i}=z_i-hat{y}_i and c s_1=z-hat{y}, all for the same challenge.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000935-L000952",
+          "start_line": 935,
+          "end_line": 952,
+          "quote": "\\hat{\\mathbf{y}}_i = \\sum_{h \\in S} g_h(i)",
+          "explanation": "Shows how the opened coefficients reconstruct the exact nonce in each response."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On challenges invertible in R_q, recover s_1=c^{-1}(z-hat{y}) or any honest share s_{1,i}=c^{-1}(z_i-hat{y}_i). The paper states that challenge invertibility holds with overwhelming probability; discarding a nonce after its response was sent does not undo this disclosure.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002268-L002274",
+          "start_line": 2268,
+          "end_line": 2274,
+          "quote": "$c$ is invertible over $R_q$ with overwhelming probability",
+          "explanation": "Establishes the relevant algebraic extraction condition from the paper itself."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The paper expressly treats blame openings as safe because a failed nonce was supposedly never used in a valid signing session. That compares against the wrong event: the key-dependent online response has already been sent whether or not the resulting signature verifies. This fails independently of any public A-times-nonce commitments.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001244-L001254",
+          "start_line": 1244,
+          "end_line": 1254,
+          "quote": "the nonce is discarded after the failed session",
+          "explanation": "Pinpoints the claimed safety rationale that overlooks the earlier response."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A malicious party can induce a later verification failure while honest parties' response shares have been broadcast; opening the corresponding nonce exposes the signing key. The privacy simulator cannot produce these jointly consistent nonce/response pairs without the key, and an abort is not a harmless loss of a signing query.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001090-L001125",
+      "start_line": 1090,
+      "end_line": 1125,
+      "quote": "If the result is 0, discard $\\sigma$",
+      "explanation": "Final verification, which can trigger blame, occurs after the response broadcast."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001223-L001235",
+      "start_line": 1223,
+      "end_line": 1235,
+      "quote": "broadcasts an opening:",
+      "explanation": "Specifies disclosure of the nonce polynomials for the already-used session."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001385-L001394",
+      "start_line": 1385,
+      "end_line": 1394,
+      "quote": "independent of $\\mathbf{s}_{1,h}$",
+      "explanation": "The blame-privacy proof argues independence of the nonce alone, omitting its correlation with an already-sent response."
+    }
+  ],
+  "impact": "A post-response blame execution can reveal long-term signing shares, defeating malicious-IA unforgeability and privacy even if both public matrix-product commitment leaks are repaired.",
+  "limitations": [
+    "The attack uses a failed Verify event that leads to Protocol 19; a failure caught by Protocol 16's earlier per-party response check does not by itself cause the specified full nonce opening.",
+    "Key extraction from one such session uses an invertible challenge, which the paper says occurs with overwhelming probability."
+  ],
+  "conclusion": "Protocol 19 cannot safely reveal the nonce of a session after Protocol 16 has sent responses derived from that nonce."
+}

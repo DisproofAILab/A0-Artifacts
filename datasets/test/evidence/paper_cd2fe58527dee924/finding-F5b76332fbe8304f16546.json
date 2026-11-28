@@ -1,0 +1,135 @@
+{
+  "issue_id": "A0-002",
+  "title": "The G2 PRF hop also randomizes roots that are not outputs of H3",
+  "taxonomy": {
+    "id": "5d",
+    "bucket": "proof issue",
+    "label": "missing lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 2 EUF-CMA proof",
+  "affected_claim_or_component": "The transition from G1 to G2 and the subsequent G5 hiding-game invocation",
+  "issue_core_idea": "PRF security of the salt-only H3 call does not justify replacing the construction's fixed secret-key roots with independent random roots; the extra change has no supporting reduction.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 4.1 fixes every correlated-tree root to sk, or its most significant lambda bits. These roots are part of the signing construction, not fresh per-repetition PRF outputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 4.1, first major change",
+          "start_line": 545,
+          "end_line": 545,
+          "explanation": "All repetitions share the same secret-key-derived root.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The same section defines H3 with output length 2lambda and uses H3(sk,mu,rho) to generate the salt only. Replacing this PRF by a random function therefore changes the salt's source but leaves every root fixed to the same secret-key prefix.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 4.1, salt generation",
+          "start_line": 552,
+          "end_line": 552,
+          "explanation": "The stated H3 output is a 2lambda-bit salt, not a salt plus tau root seeds.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "G2 instead samples both the salt and a tuple of tau lambda-bit root seeds uniformly, and attributes the whole transition to H3's PRF security. That transition replaces additional values outside the callee PRF's output. For tau>=2, the original root tuple is equal in every position with probability one, whereas an independently uniform tuple has that property with probability M^-(tau-1). This internal-distribution comparison identifies the unsupported change; it is not asserted to be a public signature distinguisher.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 2 proof, G2",
+          "start_line": 860,
+          "end_line": 860,
+          "explanation": "G2 expressly includes root replacement in the hop charged to the salt PRF.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The extra change also loses the common-root premise of the hiding experiment later invoked in G5. Definition 4 first samples a single root and uses it for all instances. Independent G2 roots do not instantiate that experiment. A natural local repair is to randomize only the salt in G2 and retain the secret-key roots; that repairs this particular distribution mismatch without proving the rest of the deferred simulation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 4, setup and Commit calls",
+          "start_line": 245,
+          "end_line": 248,
+          "explanation": "The hiding game commits every instance using the same sampled root.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 2 proof, G5",
+          "start_line": 866,
+          "end_line": 866,
+          "explanation": "This later proof step consumes the common-root hiding interface.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Thus the missing obligation is a valid indistinguishability argument for the non-PRF root replacement, or deletion of that replacement. This is a specific unsupported printed hop rather than a complaint that the full proof was deferred. Theorem 2's PRF term does not establish this hop as written.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 2 bound and G2",
+          "start_line": 850,
+          "end_line": 860,
+          "explanation": "The displayed bound charges a PRF advantage, but the visible game changes more than the stated PRF output.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written game sequence is not justified by the claimed H3 reduction and does not preserve the subsequent hiding lemma's root distribution. The provided sketch therefore does not establish Theorem 2 by the stated sequence.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Section 4.1 fixed roots and salt source",
+      "start_line": 545,
+      "end_line": 552,
+      "explanation": "The producer separates fixed roots from H3-generated salt.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Page 24, G2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative artifact confirms the extra root randomization is printed, not an OCR artifact."
+    }
+  ],
+  "impact": "The EUF-CMA sketch needs a corrected G2 and a rechecked G5 invocation; its present PRF justification is insufficient.",
+  "limitations": [
+    "The full signing algorithms and full EUF-CMA proof are expressly deferred in the supplied paper.",
+    "A salt-only G2 repair removes this particular error. No independent forgery or false full theorem is established here."
+  ],
+  "conclusion": "The PRF hop has an unsupported additional root change; it must be removed or independently justified."
+}

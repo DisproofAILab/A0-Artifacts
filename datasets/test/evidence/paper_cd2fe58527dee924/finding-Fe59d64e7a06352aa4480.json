@@ -1,0 +1,135 @@
+{
+  "issue_id": "A0-006",
+  "title": "The proof computes the multiplication check with local instead of opened global alpha",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "rBN++ EUF-KO theorem and proof handlers",
+  "affected_claim_or_component": "Algorithm 3 MultCheck call, its definition on page 20, and Theorem 1's Bad_3 argument from Lemma 1",
+  "issue_core_idea": "The proof routine passes each party's alpha share into MultCheck_2, while the protocol being simulated multiplies every party's y share by the broadcast sum alpha.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The stated BN++ subprotocol forms local alpha_i=epsilon*x_i+a_i, then broadcasts and sums these shares to a global alpha. Its party check is v_i=epsilon*z_i-alpha*y_i+c_i for a single multiplication gate.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000149-L000158",
+          "start_line": 149,
+          "end_line": 158,
+          "explanation": "The consumer is the globally opened alpha, not the local share.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The proof defines MultCheck by first computing alpha_i=MultCheck_1(epsilon,m_i) and passing that local alpha_i as the third argument of MultCheck_2(epsilon,m_i,alpha_i). No global sum is computed at this call.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000677-L000690",
+          "start_line": 677,
+          "end_line": 690,
+          "explanation": "Gives the actual caller arguments and callee signature.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitution yields simulated total V_sim=sum_i(epsilon*z_i-alpha_i*y_i+c_i), instead of protocol total V_true=sum_i(epsilon*z_i-alpha*y_i+c_i), alpha=sum_i alpha_i. Their difference contains the omitted cross-party products -sum_(i != t) alpha_i*y_t.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000150-L000155",
+          "start_line": 150,
+          "end_line": 155,
+          "explanation": "This protocol equation supplies the global term used in the subtraction.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000679-L000687",
+          "start_line": 679,
+          "end_line": 687,
+          "explanation": "The literal proof-call substitution supplies only local values.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For N=2,C=1 in characteristic two, take x_1=x_2=z_1=z_2=0, a_1=a_2=1, y_1=1,y_2=0,c=1. Then alpha_1=alpha_2=1 and broadcast alpha=0. The bad helper dot product makes V_true=1, while the local-alpha computation has V_sim=1-1=0 for every epsilon. With c=0 instead, the honest helper gives V_true=0 but V_sim=1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000147-L000162",
+          "start_line": 147,
+          "end_line": 162,
+          "explanation": "This is the stated soundness predicate contradicted by the explicit local-share substitution.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Algorithm 3 tests the simulated sum for zero to mark Succ_1, and the Bad_3 estimate cites Lemma 1's 1/|F| bound. The explicit incorrect helper is always marked successful by this simulation, so the lemma does not justify that proof step. Passing global alpha to every party is a distinct natural repair.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000614-L000624",
+          "start_line": 614,
+          "end_line": 624,
+          "explanation": "Identifies the affected actual check in the proof handler.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000727-L000730",
+          "start_line": 727,
+          "end_line": 730,
+          "explanation": "Theorem 1 uses the Lemma 1 soundness probability at this mismatched operation.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof's programmed first-challenge success event is not the MPC acceptance event covered by Lemma 1; its stated Bad_3 probability and the dependent EUF-KO bound are unsupported.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "pages 6, 18, and 20–21",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Confirms the protocol-to-simulator-to-bound chain in the normative text."
+    }
+  ],
+  "impact": "A malformed proof computation can classify an invalid helper relation as passing for every challenge, rather than with the soundness probability used in Theorem 1.",
+  "limitations": [
+    "The displayed partial-share witness checks the proof routine and Lemma 1 interface; the supplied paper does not show a complete legal signature forgery.",
+    "The expression in MultCheck_2 also writes an unsubscripted alpha on its right side; reading that as global alpha leaves an unavailable global input in the printed per-party call."
+  ],
+  "conclusion": "The first-challenge soundness step does not follow from the multiplication-check protocol actually specified."
+}

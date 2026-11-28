@@ -1,0 +1,166 @@
+{
+  "issue_id": "A0-012",
+  "title": "Two-party additive nonce is reconstructed with key-share coefficients",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-party additive nonce shortcut",
+  "affected_claim_or_component": "Section 7.3.1 two-party optimization; Protocol 16 online response aggregation; Theorem 17 nonce-reconstruction step",
+  "issue_core_idea": "The advertised two-party shortcut makes nonce shares additive with unit coefficients, but Protocol 16 still multiplies each nonce share by its Shamir key-share reconstruction coefficient.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Select the paper's explicit T=2 shortcut: it replaces Shamir nonce evaluation with additive nonce pieces y1,y2 satisfying y=y1+y2, but states that key reconstruction retains lambda_1=2 and lambda_2=−1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000826-L000828",
+          "start_line": 826,
+          "end_line": 828,
+          "quote": "unit coefficients",
+          "explanation": "The special nonce branch uses addition rather than Shamir nonce reconstruction."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000828-L000828",
+          "start_line": 828,
+          "end_line": 828,
+          "quote": "key-share reconstruction retains the standard Lagrange coefficients",
+          "explanation": "The key and nonce pieces require different coefficients in this branch."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Follow the actual online interface: each signer sends z_i=y_i+c*s1_i, but Protocol 16 forms the aggregate z by multiplying the entire response, including its nonce part, by lambda_i.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001090-L001094",
+          "start_line": 1090,
+          "end_line": 1094,
+          "quote": "\\mathbf{z}_i = \\hat{\\mathbf{y}}_i + c \\cdot \\mathbf{s}_{1,i}",
+          "explanation": "The response combines nonce and key shares before aggregation."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001113-L001113",
+          "start_line": 1113,
+          "end_line": 1113,
+          "quote": "Aggregate: $\\mathbf{z} = \\sum_{i \\in S} \\lambda_i \\mathbf{z}_i",
+          "explanation": "The same Lagrange coefficients are applied to both terms."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute the advertised mode with S={1,2}: z=2*y1−y2+c*(2*s1,1−s1,2)=(2*y1−y2)+c*s1. Its commitment was computed for y1+y2. Their nonce terms differ by y1−2*y2, which need not vanish for independently sampled bounded pieces; for example y1=e,y2=0 gives online nonce 2e but committed nonce e.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000828-L000828",
+          "start_line": 828,
+          "end_line": 828,
+          "quote": "$\\hat{\\mathbf{y}} = \\hat{\\mathbf{y}}_1 + \\hat{\\mathbf{y}}_2$",
+          "explanation": "The public nonce uses unit coefficients."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001113-L001113",
+          "start_line": 1113,
+          "end_line": 1113,
+          "quote": "\\sum_{i \\in S} \\lambda_i \\mathbf{z}_i",
+          "explanation": "The online nonce component instead uses (2,−1)."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Theorem 17 substitutes z=y+c*s1 into the verifier equation. In the shortcut, that step is false even if the separate MPC public-key assembly defect is repaired: the verifier receives A*(2y1−y2) where the preprocessed w1 was produced from A*(y1+y2). No stated BCC, response-bound, or hint-weight argument bounds the resulting A*(y1−2y2) error.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001132-L001134",
+          "start_line": 1132,
+          "end_line": 1134,
+          "quote": "Shamir reconstruction gives $\\mathbf{z} = \\hat{\\mathbf{y}} + c\\mathbf{s}_1$",
+          "explanation": "The correctness proof uses an equality absent from the additive shortcut."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The optimized path also says it bypasses nonce-polynomial evaluations, while Protocol 16's pre-aggregation blame check computes A*y_i from commitments to those very polynomial coefficients. A coherent repair must retain compatible Shamir nonce shares or scale each additive nonce contribution by the inverse of its key-share interpolation coefficient and supply corresponding blame inputs.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000828-L000828",
+          "start_line": 828,
+          "end_line": 828,
+          "quote": "bypass Shamir polynomial evaluation",
+          "explanation": "The specialized branch removes the producer used by the generic blame formula."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001099-L001111",
+          "start_line": 1099,
+          "end_line": 1111,
+          "quote": "from the public Feldman commitments broadcast at preprocessing",
+          "explanation": "The online check still assumes commitments to the omitted evaluations."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The optimized two-party protocol's printed signer outputs do not meet the nonce identity used by its verifier correctness proof, so that proof does not establish the claimed correct signing behavior for the advertised additive-nonce branch.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000828-L000828",
+      "start_line": 828,
+      "end_line": 828,
+      "quote": "nonce decomposes additively",
+      "explanation": "The promised nonce mode and its unit aggregation."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001113-L001113",
+      "start_line": 1113,
+      "end_line": 1113,
+      "quote": "Aggregate: $\\mathbf{z} = \\sum_{i \\in S} \\lambda_i \\mathbf{z}_i",
+      "explanation": "The incompatible online reconstruction."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001132-L001134",
+      "start_line": 1132,
+      "end_line": 1134,
+      "quote": "Shamir reconstruction gives $\\mathbf{z} = \\hat{\\mathbf{y}} + c\\mathbf{s}_1$",
+      "explanation": "The failed theorem dependency."
+    }
+  ],
+  "impact": "The advertised low-communication 2-of-2 mode lacks the claimed honest nonce/signature consistency even after an independent public-key repair; the generic blame step also lacks its required nonce-polynomial commitments.",
+  "limitations": [
+    "Protocol 13's default nonce DKG does use Shamir evaluations and does not have this particular nonce-aggregation mismatch; the issue is scoped to the advertised T=2 shortcut that expressly bypasses them.",
+    "The algebra refutes the stated reconstruction premise but does not assert that every generated signature fails verification; accidental acceptance is possible.",
+    "The separate MPC public-key assembly error A0-002 is not treated as part of this optimized nonce defect."
+  ],
+  "conclusion": "The two-party optimized path needs a nonce-response mapping compatible with its additive nonce commitment and the online blame check."
+}

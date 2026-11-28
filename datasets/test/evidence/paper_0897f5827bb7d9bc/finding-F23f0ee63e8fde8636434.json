@@ -1,0 +1,184 @@
+{
+  "issue_id": "A0-010",
+  "title": "The submission guard rejects transactions approved for a nonowner requester",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger hybrid",
+  "affected_claim_or_component": "Figure 12 Submit TX local K guard versus Authorize TX and Figure 11 submission",
+  "issue_core_idea": "Submission checks the requester's own account-key list instead of allowing a transaction backed by the owners' cached authorization signatures.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Both ideal and concrete authorization interfaces permit a requester P distinct from the account owners. The ideal asks every owner for approval; the concrete asks the two named owners and stores the returned signature in P's Q.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Authorize TX and Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A nonowner requester asks all account owners; validation depends on their authorization, not the later submitter's membership."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Authorize TX heading and final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "An arbitrary requester can obtain a signature from the two named approving owners and cache it locally."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After session addressing is repaired, choose remote requester R with K_R empty and a registered account v owned by A,B. R requests authorization of a valid tx; A and B approve and sign. The final concrete authorization step gives Q_R an entry (tx,v,σ).",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Authorize TX heading and final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "An arbitrary requester can obtain a signature from the two named approving owners and cache it locally."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, state and Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only account generation populates the party-local key list in the printed protocol."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "No authorization step inserts v into K_R. That list is populated through R's own account generation, and R has not generated or joined this account.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, state and Account Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only account generation populates the party-local key list in the printed protocol."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Authorize TX heading and final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "An arbitrary requester can obtain a signature from the two named approving owners and cache it locally."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "When R submits tx, the first Submit TX guard tests v∈K_R and ignores the request. It never reaches the Q lookup that would find the legitimate signature.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX first bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "K contains the submitting party's own jointly generated account keys, not all authorized accounts."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Unlike Release, this existing wrapper collects all required signatures and sends their vector."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the ideal ledger, the same approvals stored (v,tx) in L_Auths. With the same valid CheckBase result, CheckCond accepts regardless of whether R owns the account; submission is an inherited ledger interface with no owner-membership guard.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Authorize TX and Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A nonowner requester asks all account owners; validation depends on their authorization, not the later submitter's membership."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, preamble and Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Submission uses authorization of tx, not the submitting party's local key ownership."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A repair may rely on the cached signatures and globally registered account identities, or explicitly record authorized remote keys. The current party-local K test is not the right account domain; repairing Release's signature vector alone does not change it.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX first bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "K contains the submitting party's own jointly generated account keys, not all authorized accounts."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Unlike Release, this existing wrapper collects all required signatures and sends their vector."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The protocol permits and completes remote authorization but subsequently forbids the requester from exercising that authorization. This conflicts with the ideal ledger's authorization-based acceptance contract.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Authorize TX heading and final bullet",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "An arbitrary requester can obtain a signature from the two named approving owners and cache it locally."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Submit TX first bullet",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "K contains the submitting party's own jointly generated account keys, not all authorized accounts."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 11, Authorize TX and Validate Predicate",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "A nonowner requester asks all account owners; validation depends on their authorization, not the later submitter's membership."
+    }
+  ],
+  "impact": "An honestly authorized transaction can be silently refused solely because its requester is not an account owner, narrowing the ledger interface advertised by the realization.",
+  "limitations": [
+    "This is an accessibility/correctness defect, not an unauthorized-spending attack.",
+    "The witness has an existing valid Q entry, so it does not request submission without authorization.",
+    "As with other downstream Figure 12 findings, the execution is stated after the independent session error is corrected."
+  ],
+  "conclusion": "The submission guard must use authorization evidence rather than only the submitter's own account list."
+}

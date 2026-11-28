@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-002",
+  "title": "The generic PS-3 and BUFF signers read an unavailable public key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic PS-3 and BUFF transforms",
+  "affected_claim_or_component": "Figures 2 and 3, generic transformed correctness, and Proposition 11's PS-3[H,Sigma] construction",
+  "issue_core_idea": "Sign* is declared with inputs (sk,msg) but computes H(msg,pk), while KGen* returns the original separate sk and pk and never stores pk in the transformed secret key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the base interface: KGen returns separate secret and public keys, and Sign receives only sk and msg.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000100",
+          "start_line": 96,
+          "end_line": 100,
+          "explanation": "This establishes the caller/callee contract for a generic base signature scheme.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute that interface into PS-3: KGen* returns the same sk and pk, while Sign*(sk,msg) immediately reads pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000165-L000167",
+          "start_line": 165,
+          "end_line": 167,
+          "explanation": "No line binds pk inside Sign* or augments the transformed secret key.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same substitution fails for the BUFF transform, whose Sign* has the same unbound pk read.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000169-L000171",
+          "start_line": 169,
+          "end_line": 171,
+          "explanation": "The missing variable is common to both generic constructions.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Therefore the correctness call Sign*(sk*,msg) stalls for any valid base scheme whose secret key does not determine or store pk; the paper's generic signature-scheme definition permits exactly such schemes.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000102",
+          "start_line": 96,
+          "end_line": 102,
+          "explanation": "Nothing in the generic interface adds a public-key recovery algorithm or requires pk to be embedded in sk.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Proposition 11 names the malformed generic PS-3 construction directly, so the proposition cannot be instantiated as printed even if an in-place scheme-specific modification could be repaired.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=28 L000683-L000685",
+          "start_line": 683,
+          "end_line": 685,
+          "explanation": "This proposition consumes the generic transform rather than merely an informal scheme-specific signer.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local repair is to make sk* contain both sk and pk and have Sign* parse both before hashing; Verify* can keep pk as its explicit input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000165-L000171",
+          "start_line": 165,
+          "end_line": 171,
+          "explanation": "Changing the transformed secret-key return value is necessary; merely changing the Sign* body cannot bind the missing variable.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A generic transform must define executable KGen*, Sign*, and Verify* algorithms for every base scheme admitted by its interface. Here Sign* is not a function of its declared inputs, so generic correctness and Proposition 11's construction are undefined as written.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000100",
+      "start_line": 96,
+      "end_line": 100,
+      "explanation": "The base contract does not supply pk.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=8 L000165-L000171",
+      "start_line": 165,
+      "end_line": 171,
+      "explanation": "Both transformed signers violate that contract.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Figures 2 and 3 do not define generic signature schemes, and Proposition 11 lacks an executable construction until the transformed secret key or signing interface is changed.",
+  "limitations": [
+    "A scheme-specific signer may already be able to derive its complete public key from its secret key; that can repair that particular in-place variant but does not repair the generic figures.",
+    "This issue is a construction-interface defect, not an attack on a naturally repaired transform."
+  ],
+  "conclusion": "The transformed key generation must store pk in sk* or Sign* must receive a public-key derivation/input explicitly."
+}

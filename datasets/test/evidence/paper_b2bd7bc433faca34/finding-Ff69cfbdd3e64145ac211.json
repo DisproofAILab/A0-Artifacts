@@ -1,0 +1,226 @@
+{
+  "issue_id": "A0-001",
+  "title": "The wNR game does not ensure that the message is unknown to the second adversarial stage",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Weak non-resignability game, Definition 2, and the resulting positive wNR/full-BUFF classifications",
+  "affected_claim_or_component": "Figure 1's wNR game, Definition 2, and the positive wNR results for CROSS, HAETAE, HAWK, RACCOON, and PROV",
+  "issue_core_idea": "Requiring A_0's message to be uniformly distributed does not make it unknown to A_1, because the game lets A_0 correlate that message with the public key that both stages receive.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the intended wNR guarantee: the second-stage attacker should receive a signature on a message it does not know and should re-sign that same hidden message under a different public key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000110-L000110",
+          "start_line": 110,
+          "end_line": 110,
+          "explanation": "The prose explicitly makes message secrecy the premise of non-resignability.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the formal data flow: after key generation, the game sends pk to A_0, uses A_0(pk) as msg, and later sends the same pk and the resulting signature to A_1. The game passes no challenger-generated hidden message and states no independence requirement between msg and pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=7 L000122-L000128",
+          "start_line": 122,
+          "end_line": 128,
+          "explanation": "These are the exact inputs and outputs of the two adversarial stages.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The only additional restriction says that A_0 outputs a uniformly random message. Uniform marginal distribution is not independence from pk and does not imply that a party holding pk cannot reconstruct the message.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=7 L000155-L000155",
+          "start_line": 155,
+          "end_line": 155,
+          "explanation": "Definition 2 states uniformity but does not state independence, unpredictability given pk, or any separation between the stages.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Instantiate the missing condition in the paper's own random-oracle setting. Let A_0(pk) return H(pk), using an unambiguous encoding of pk. For each fixed pk, H(pk) is uniform over the oracle range, so A_0 meets the stated uniform-output restriction; because H is public and A_1 also receives pk, A_1 recomputes the exact same msg as H(pk).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000092-L000092",
+          "start_line": 92,
+          "end_line": 92,
+          "explanation": "This supplies the public random-oracle model used by the counterexample and by several positive analyses.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=7 L000122-L000128",
+          "start_line": 122,
+          "end_line": 128,
+          "explanation": "Both stages receive the public value needed to evaluate the same oracle input.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Once A_1 knows msg, it runs KGen to obtain a fresh pair (sk̄, pk̄), repeating if pk̄ = pk, computes siḡ = Sign(sk̄, msg), and returns (siḡ, pk̄). For the analyzed schemes, fresh public-key collision is negligible, and signature correctness makes Verify(pk̄, msg, siḡ) accept with overwhelming probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000102",
+          "start_line": 96,
+          "end_line": 102,
+          "explanation": "The paper's correctness definition supplies the acceptance guarantee for the fresh signature.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=7 L000127-L000128",
+          "start_line": 127,
+          "end_line": 128,
+          "explanation": "A fresh distinct key and a correct signature satisfy the complete wNR winning condition.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Therefore the formal wNR game does not realize its unknown-message premise. The positive HAWK and PROV arguments in particular infer security from msg, h̄, or both being unknown, but the admissible correlated-message adversary makes them known and wins without confronting the scheme-specific hardness arguments.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=22 L000556-L000556",
+          "start_line": 556,
+          "end_line": 556,
+          "explanation": "This is the premise invalidated in the HAWK proof.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=32 L000813-L000813",
+          "start_line": 813,
+          "end_line": 813,
+          "explanation": "This is the corresponding premise in the PROV proof.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Because full BUFF security is defined to require wNR, the defect also prevents the stated game from supporting the full-BUFF classifications. This is a missing condition in a security definition, not a presentation-only ambiguity: the missing independence or challenger-sampling step admits a concrete efficient winning strategy.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=7 L000155-L000157",
+          "start_line": 155,
+          "end_line": 157,
+          "explanation": "The conjunction propagates the wNR definition failure to the broader claim.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=5",
+          "location_type": "artifact_local",
+          "location": "Table 1, wNR column",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table shows which positive classifications are affected."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The wNR proofs analyze an attacker that cannot recover the challenge message, but Definition 2 does not enforce that restriction. An adversary satisfying the stated uniform-output condition can make the message a public-key-dependent random-oracle value, recover it in the second stage, and win solely from signature correctness. Consequently, the formal game does not establish the claimed positive wNR results, and any full-BUFF classification that includes those results is unsupported under the definition as written.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2024/591.pdf page 7, Figure 1 and Definition 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the defective game interface and its only stated message-distribution restriction."
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000092-L000092",
+      "start_line": 92,
+      "end_line": 92,
+      "explanation": "A public random oracle makes the correlated uniform-message counterexample explicit.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000102",
+      "start_line": 96,
+      "end_line": 102,
+      "explanation": "Correctness completes the efficient winning strategy after A_1 reconstructs msg.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=22 L000556-L000556",
+      "start_line": 556,
+      "end_line": 556,
+      "explanation": "This representative positive proof assumes exactly the property absent from the game.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=33 L000833-L000841",
+      "start_line": 833,
+      "end_line": 841,
+      "explanation": "The conclusion identifies the broader set of positive wNR conclusions at risk.",
+      "pdf_page": 33,
+      "pdf_end_page": 34
+    }
+  ],
+  "impact": "The formal wNR notion is trivially winnable in the random-oracle setting under its literal stated restriction, so the five positive wNR entries and the corresponding full-BUFF guarantees are not proved by the paper's game. The paper's message-independent wNR attacks may remain valid attacks, but the positive side of the classification requires a corrected definition and new proofs.",
+  "limitations": [
+    "The finding concerns the wNR definition and positive wNR/full-BUFF claims; it does not negate the paper's attacks that do not use knowledge of the message.",
+    "If 'uniformly random message' was intended to mean a message sampled independently of pk by the challenger and hidden from A_1, that intended restriction would block the counterexample, but neither Figure 1 nor Definition 2 states it.",
+    "The counterexample is stated in the random-oracle setting used by the paper; a corrected standard-model definition would likewise need an explicit independence or hidden-sampling condition."
+  ],
+  "conclusion": "Definition 2 is missing the condition that makes msg genuinely hidden from A_1. As written, a uniformly distributed but publicly reconstructible message yields a trivial wNR win and leaves the positive wNR and full-BUFF results unsupported."
+}

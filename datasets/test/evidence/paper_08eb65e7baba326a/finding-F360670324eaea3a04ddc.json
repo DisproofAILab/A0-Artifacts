@@ -1,0 +1,188 @@
+{
+  "issue_id": "A0-004",
+  "title": "Querying both encoded CPuf opening candidates defeats ExtPuf extraction",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 2 ExtPuf extractability",
+  "affected_claim_or_component": "ExtPuf's P_R query interface, ComResp, Definition 3 extraction and binding, Theorem 2, and the PUF-based UC composition",
+  "issue_core_idea": "ExtPuf allows the committer to query P_R on both encoded Naor-style opening candidates, while the hiding ComResp commitment conceals which queried response corresponds to the opening that will later be accepted.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The visible CPuf construction sends c = sigma_S xor (r AND b^|r|). Thus the transcript has two algebraic opening candidates: z0=c for bit 0 and z1=c xor r for bit 1, with the honest candidate selected by b.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=13 L000228-L000230",
+          "start_line": 228,
+          "end_line": 230,
+          "explanation": "Substituting b=0 and b=1 produces the two candidate openings used by the witness.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "ExtPuf asks the committer to query P_R on Encode(st_S) and later commits to the resulting response tuple in ComResp. The paper imposes only a polynomial hardware-query bound, so querying both encoded candidates is legal.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=13 L000230-L000242",
+          "start_line": 230,
+          "end_line": 242,
+          "explanation": "This is the extraction-facing query interface.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=6 L000088-L000088",
+          "start_line": 88,
+          "end_line": 88,
+          "explanation": "Two queries are within the paper's stated adversary restriction.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a hidden bit beta, make an honestly openable ComBit for beta, and query P_R in a fixed order on Encode(z0) and Encode(z1). Fuzzy-process both answers, but use ComResp to commit only to the tuple for z_beta. The two-query list is independent of beta.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=15 L000279-L000287",
+          "start_line": 279,
+          "end_line": 287,
+          "explanation": "The construction has no one-query guard and hides the selected response in a commitment.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Later open ComBit to beta and ComResp to the corresponding response tuple. The receiver re-queries P_R on Encode(z_beta), applies FuzRep with the committed helper data, and accepts. Querying the other codeword earlier does not make this actual opening invalid.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=15 L000289-L000295",
+          "start_line": 289,
+          "end_line": 295,
+          "explanation": "The selected honest-style branch passes the complete visible receiver check.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The commitment-phase extractor sees the same two encoded queries for beta=0 and beta=1. CPuf is assumed statistically hiding, so ComBit hides beta and ComResp hides which response tuple was selected. Error correction only addresses nearby queries; it does not make two distinct codeword queries unique.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=7 L000107-L000111",
+          "start_line": 107,
+          "end_line": 111,
+          "explanation": "The CPuf premise hides the selected bit and response commitment during extraction.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=13 L000234-L000242",
+          "start_line": 234,
+          "end_line": 242,
+          "explanation": "This stated ECC role does not exclude querying both full codewords.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Definition 3 now has no valid extractor response: bottom is followed by the accepting decommitment above, while either bit output is wrong for the statistically hidden opposite variant with non-negligible probability. The missing computation is a binding or uniqueness mechanism that identifies one query as the actually openable value.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=7 L000115-L000121",
+          "start_line": 115,
+          "end_line": 121,
+          "explanation": "The two hidden variants violate the extraction or binding clause for every extractor output.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 2 therefore does not establish an IdealExtCom object for Theorem 1, and the PUF-based unconditional UC composition loses its premise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=14 L000242-L000244",
+          "start_line": 242,
+          "end_line": 244,
+          "explanation": "The execution contradicts the theorem's extraction content.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=12 L000218-L000220",
+          "start_line": 218,
+          "end_line": 220,
+          "explanation": "This identifies the affected downstream PUF composition.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's extraction argument assumes that an observed P_R query identifies the opening, but the construction permits both encoded candidate openings to be queried and hides which response was committed. The required commitment-phase extractor therefore cannot satisfy Definition 3.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=13 L000230-L000244",
+      "start_line": 230,
+      "end_line": 244,
+      "explanation": "The two-codeword execution directly refutes the visible uniqueness premise of the extraction argument.",
+      "pdf_page": 13,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=15",
+      "location_type": "artifact_local",
+      "location": "Figure 2, Commitment Phase steps 3-4 and Decommitment Phase step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative figure exposes no uniqueness or one-query condition."
+    }
+  ],
+  "impact": "ExtPuf is not shown to meet the paper's own straight-line extraction definition, so Theorem 2 and the malicious-PUF UC commitment composition are unsupported by the visible construction.",
+  "limitations": [
+    "The paper defers the formal CPuf and F_PUF specifications and the full fuzzy-integrated proof; the witness uses the exact simplified CPuf equation and Figure 2 interface that the paper presents to justify extraction.",
+    "The execution assumes the natural polynomial parallel extension needed for ComResp to commit to its response string; without such an extension, Figure 2 instead has an unresolved caller-domain gap.",
+    "This issue is independent of A0-005: increasing the ECC distance does not stop queries to both distinct codewords."
+  ],
+  "conclusion": "ExtPuf does not ensure that an observed P_R query uniquely identifies the opening, so the commitment-phase extractor can be left with two hidden, valid candidates."
+}

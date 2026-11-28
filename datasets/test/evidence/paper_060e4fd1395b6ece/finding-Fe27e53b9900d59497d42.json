@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-001",
+  "title": "Negating an assembled ECDSA scalar defeats the claimed unique-signature check",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ecdsa-security",
+  "affected_claim_or_component": "Theorem 4.1; the fixed-nonce uniqueness claim in sections 3.2 and 4; Simulator 4.2 step 17",
+  "issue_core_idea": "For the same message, public key, and opened nonce point R, both (s, x(R)) and (-s, x(R)) pass the paper's ECDSA verification algorithm, although the proof's simulator allows only its exact sampled scalar s.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the paper's verification equation: it divides SHA2(m)·G + x(R)·pk by the supplied scalar and accepts if the resulting point has x-coordinate x(R).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000204-L000218",
+          "start_line": 204,
+          "end_line": 218,
+          "explanation": "Gives the exact signing and acceptance equations used in the derivation.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let s be the nonzero honest signing scalar for nonzero nonce R=r·G. Verification of (s,x(R)) computes R′=R. Replacing s by -s computes R′=-R; elliptic-curve negation preserves the x-coordinate, so verification also accepts (-s,x(R)). These are distinct except for negligible exceptional scalar choices.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000204-L000218",
+          "start_line": 204,
+          "end_line": 218,
+          "explanation": "The signature contains the x-coordinate rather than the signed point R; the verification condition cannot distinguish R from -R.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The proof nevertheless asserts that fixing the message, public key, and nonce gives exactly one valid signature; this assertion is false for its own verification algorithm even with R fixed as a point.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000823-L000825",
+          "start_line": 823,
+          "end_line": 825,
+          "explanation": "This is the specific false claim used in the signing hybrids.",
+          "pdf_page": 36,
+          "pdf_end_page": 36
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In the allowed two-party threshold case, the honest party sends its fragment (w_h,u_h) before receiving the corrupt party's fragment. After learning it, the corrupt signer can replace its nominal (w_c,u_c) with (-2w_h-w_c,u_c). This changes the reconstructed scalar from (w_h+w_c)/(u_h+u_c)=s to -s without altering the opened nonce point or the denominator.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000441-L000459",
+          "start_line": 441,
+          "end_line": 459,
+          "explanation": "The protocol sends unprotected final fragments and tests only ECDSA verification, so the specified replacement passes.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The honest real-world party therefore outputs the valid negated signature, but Simulator 4.2 step 17 sends 'proceed' only when the reconstructed scalar equals its ideal scalar s; for -s it instead asks the ideal functionality to fail. This contradicts the proof's asserted identical real/ideal behavior.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000741-L000749",
+          "start_line": 741,
+          "end_line": 749,
+          "explanation": "Identifies the exact scalar-equality test that mistakes a valid negated signature for failure.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "The ideal functionality releases its sampled signature or a failure, not a chosen alternate scalar.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is not merely a failed choice of simulator: the adversary can privately choose whether to negate only after the nonce R and honest fragment are disclosed. An environment that knows this choice and the opened R checks whether the verification point computed from the honest output equals R or -R accordingly. In the real execution that relation follows the choice; in the ideal execution the functionality's signature scalar and x-coordinate must already be fixed to embed its nonce before that fresh choice, while the functionality gives no later choice of sign. Hence the stated ideal interface cannot generally reproduce this observable correlation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000635-L000660",
+          "start_line": 635,
+          "end_line": 660,
+          "explanation": "The simulation obtains the ideal signature and fixes the opened nonce before sending honest fragments.",
+          "pdf_page": 30,
+          "pdf_end_page": 31
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000453-L000459",
+          "start_line": 453,
+          "end_line": 459,
+          "explanation": "The corrupt participant can decide its final transmitted fragment after receiving the honest fragment.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof equates 'verifies under the fixed x-coordinate' with 'equals the one scalar sampled by the ideal functionality.' The first does not imply the second, so the claimed perfect detection of altered fragments and the scalar-equality simulation are invalid; the ideal functionality has no operation to release the other valid scalar on demand.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000320-L000324",
+      "start_line": 320,
+      "end_line": 324,
+      "explanation": "Shows the false uniqueness premise.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000457-L000459",
+      "start_line": 457,
+      "end_line": 459,
+      "explanation": "The real protocol's final check accepts both scalar signs.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000743-L000749",
+      "start_line": 743,
+      "end_line": 749,
+      "explanation": "Shows the contradictory simulator behavior on a valid negated signature.",
+      "pdf_page": 33,
+      "pdf_end_page": 33
+    }
+  ],
+  "impact": "A corrupt signer can make an honest signer release a valid signature with the opposite scalar sign relative to the opened nonce; the formal threshold-signing simulation and its fixed-nonce uniqueness argument do not cover this behavior.",
+  "limitations": [
+    "The derivation assumes the ordinary nonzero ECDSA nonce, denominator, and scalar; exceptional zero cases are not needed for the attack.",
+    "This finding concerns the stated UC realization and its ideal interface, not a claim that scalar negation by itself reveals the signing key."
+  ],
+  "conclusion": "Theorem 4.1's signing proof cannot use uniqueness of ECDSA signatures at a fixed x-coordinate; the final verifier accepts a second scalar that the simulator treats as failure."
+}

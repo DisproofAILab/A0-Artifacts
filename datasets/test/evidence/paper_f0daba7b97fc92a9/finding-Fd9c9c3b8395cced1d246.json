@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-002",
+  "title": "The formal well-spread hypothesis uses the least likely ciphertext instead of bounding the most likely one",
+  "taxonomy": {
+    "id": "1c",
+    "bucket": "assumption issue",
+    "label": "incorrect write-up of an otherwise correctly named assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-5: Fujisaki–Okamoto quantum CCA security",
+  "affected_claim_or_component": "Appendix F.1 definition of H_infinity and the well-spread assumption; Theorems 5 and 6 and the uses of well-spreadness in Lemmas 40, 42, and 43",
+  "issue_core_idea": "The paper defines H_infinity(X) as max_x(-log Pr[X=x]). A lower bound on this quantity only requires a sufficiently rare outcome and does not imply the negligible maximum ciphertext probability required by the FO proof.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the formal hypothesis. F.1 defines H_infinity(X) = max_x(-log Pr[X=x]) and defines well-spreadness by requiring H_infinity(Enc(pk,m)) to exceed a super-logarithmic function. Because negative logarithm reverses probability order, this maximum selects the smallest positive outcome probability, rather than the largest. The prose immediately below instead requires every ciphertext probability to be negligible.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, entropy definition, L001501",
+          "start_line": 1501,
+          "end_line": 1501,
+          "explanation": "The maximum is outside the negative logarithm, reversing the intended concentration condition.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, well-spread assumption, L001541–L001547",
+          "start_line": 1541,
+          "end_line": 1547,
+          "explanation": "This stated interpretation is not implied by the displayed formal definition.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Give a direct distribution counterexample to that implication. For each security parameter lambda, let X take c_0 with probability 1-2^(-lambda) and c_1 with probability 2^(-lambda). Both probabilities are positive. Under the paper's formula, H_infinity(X) = lambda, so it exceeds a super-logarithmic threshold such as p(lambda) = lambda. Nevertheless c_0 occurs with probability tending to 1, not with negligible probability. This example does not rely on how zero-probability outcomes are treated.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, well-spread equation and interpretation, L001541–L001547",
+          "start_line": 1541,
+          "end_line": 1547,
+          "explanation": "Substituting the two-point distribution into these equations establishes that the formal lower bound does not express the accompanying prose condition.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Check the first proof obligation that fails. Lemma 40 infers negligible collision-finding probability for G'(delta,d) = Enc_P(pk,delta*;G(delta,d)) from well-spreadness. For the distribution in Step 2, even two independent samples collide with probability (1-2^(-lambda))^2 + 2^(-2 lambda), which tends to 1. Thus the formal entropy lower bound is not a sufficient premise for the collision estimate used at this transition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Lemma 40 proof, L001647–L001651",
+          "start_line": 1647,
+          "end_line": 1651,
+          "explanation": "The proof explicitly uses high entropy to obtain collision resistance for this non-uniform output distribution. The calculation above disproves that inference with the paper's entropy formula.",
+          "pdf_page": 54,
+          "pdf_end_page": 54
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check the quantum-test obligation independently. Lemma 42 needs the fraction of coins mapping Enc_P(pk,delta') to a fixed ciphertext c to be negligible; Lemma 43 needs the corresponding acceptance probability under uniform coins to be negligible. A coins-to-output map sending all but one of 2^lambda equally likely coin strings to c_0 realizes the example distribution, so this fraction can instead be 1-2^(-lambda) while meeting the written entropy bound. The required small-set premise for the almost-commuting-test argument is therefore not supplied by that bound.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Lemma 42 proof, L001663",
+          "start_line": 1663,
+          "end_line": 1663,
+          "explanation": "This is the concentration property that the displayed entropy definition fails to imply.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Lemma 43 proof, L001673",
+          "start_line": 1673,
+          "end_line": 1673,
+          "explanation": "The same unsupported concentration implication is used again to reject unrecorded decryption queries.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Relate the mismatch to the theorem and classify it. Theorem 6 assumes precisely the well-spread property defined in F.1. Its proof uses the stronger, prose-described maximum-probability condition instead. The technical defect is therefore an incorrect write-up of a named assumption (1c), not an attack on the intended condition. Replacing the entropy formula with -log(max_x Pr[X=x]), equivalently min_x(-log Pr[X=x]) over the support, supplies the concentration implication missing from the written hypothesis.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Theorem 6, L001617",
+          "start_line": 1617,
+          "end_line": 1617,
+          "explanation": "The malformed well-spread condition is a theorem hypothesis, not an unused background definition.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "Pages 51–52, first paragraph of F.1 and well-spread bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the maximum in the entropy definition, ruling out an OCR sign or operator substitution."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The formal hypothesis admits distributions for which the collision and random-coin-set bounds used by the proof are false. Theorem 6 is consequently not established under its literal displayed assumption; the proof instead requires the stronger concentration property stated in the explanatory prose.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.1, L001501",
+      "start_line": 1501,
+      "end_line": 1501,
+      "explanation": "This equation defines the quantity used in the well-spread hypothesis.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.2, Lemma 42 proof, L001663",
+      "start_line": 1663,
+      "end_line": 1663,
+      "explanation": "The proof attributes a negligible maximum point probability to a hypothesis that does not formally imply it.",
+      "pdf_page": 55,
+      "pdf_end_page": 55
+    }
+  ],
+  "impact": "The written FO theorem has an insufficient formal concentration hypothesis. A reader applying its displayed entropy test can accept an output distribution with almost all mass on one ciphertext, invalidating the proof's collision and quantum-test estimates.",
+  "limitations": [
+    "The accompanying prose states the intended maximum-probability condition correctly, so this appears repairable by correcting the entropy operator.",
+    "The two-point example disproves the required distributional implication; it is not presented as a complete one-way public-key encryption scheme or as a separate attack on FO under the intended assumption.",
+    "This finding does not dispute the cited external collision result; it concerns only whether the paper's own formal hypothesis supplies the premise needed to invoke it."
+  ],
+  "conclusion": "The entropy formula must bound the most likely ciphertext. As written, the well-spread hypothesis does not justify the concentration estimates required by the FO security proof."
+}

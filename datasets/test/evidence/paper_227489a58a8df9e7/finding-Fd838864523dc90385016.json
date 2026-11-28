@@ -1,0 +1,240 @@
+{
+  "issue_id": "A0-002",
+  "title": "The intended scalar relay computation exposes the sender's long-term private key to its receiver",
+  "taxonomy": {
+    "id": "4z",
+    "bucket": "construction issue",
+    "label": "outlier construction issue",
+    "outlier": true,
+    "outlier_scope": "bucket",
+    "outlier_label": "receiver-recoverable long-term private key",
+    "outlier_rationale": "The defect is algebraic disclosure of a long-term secret through an intended protocol output. It is not a missing step, redundant computation, variable typo, or malformed operation: it persists even if the separate type errors are resolved in favor of the scalar arithmetic asserted by the correctness proof."
+  },
+  "provable_security_component": "Relay credentials and masked authentication messages; corruptible relay model",
+  "affected_claim_or_component": "Section IV.C, Steps 2–3; Section V.A, the scalar identity in Theorem 1; resistance to a corrupted relay",
+  "issue_core_idea": "The receiving relay can remove the mask from M_i to obtain d_i · M; with public nonzero M, the ordinary scalar arithmetic used in Theorem 1 makes d_i recoverable by division.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the paper's allowed adversary: corrupt receiver j, leaving predecessor i honest. CorruptRD exposes j's private information, so the attacker can perform every local computation prescribed for receiver j.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000119-L000119",
+          "start_line": 119,
+          "end_line": 119,
+          "explanation": "The threat model permits a corrupted relay while the server remains trusted.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000436-L000436",
+          "start_line": 436,
+          "end_line": 436,
+          "explanation": "The corruption query provides the receiving relay's own secrets.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Provisionally grant the intended shared mask S = A_jQ_i = A_iQ_j, independently of A0-001. Receiver j must compute S for verification, so S is known to this adversary, not merely to the server.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "pdf_page",
+          "location": "page 5, Section IV.C, Step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+          "start_line": 252,
+          "end_line": 252,
+          "explanation": "Theorem 1 relies on a commutative product of curve points to equate the sender and receiver masks.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The message contains both M_i and M. Since M_i = (d_i · M) XOR S, the receiver computes X = M_i XOR S = d_i · M using the same XOR cancellation used in Theorem 1.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+          "start_line": 182,
+          "end_line": 184,
+          "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+          "start_line": 252,
+          "end_line": 252,
+          "explanation": "The correctness proof treats the unmasked relay value as a scalar d_i · M multiplying the base point.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Make the arithmetic assumption explicit. Theorem 1 uses X · P = (d_i · M) · P = M · Q_i, which treats X and the representation m of M as scalars. In a scalar field with modulus n and m nonzero, X = d_i m mod n gives d_i = X m^(-1) mod n. If the product is instead ordinary integer multiplication without reduction, exact integer division by nonzero m gives the same recovery. No discrete logarithm or hash inversion is involved.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+          "start_line": 252,
+          "end_line": 252,
+          "explanation": "The correctness proof treats the unmasked relay value as a scalar d_i · M multiplying the base point.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+          "start_line": 169,
+          "end_line": 169,
+          "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Recovering d_i also recovers i's other relay credential: d_i · K_pub = d_i · (K_pri · P) = K_pri · Q_i = A_i. K_pub is public, so knowing the server's private key is unnecessary.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000150",
+          "start_line": 150,
+          "end_line": 150,
+          "explanation": "The system public key lets a holder of d_i reconstruct A_i.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000154",
+          "start_line": 150,
+          "end_line": 154,
+          "explanation": "The relay public key is a curve point; the server public key K_pub = K_pri · P is also published.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000174-L000174",
+          "start_line": 174,
+          "end_line": 174,
+          "explanation": "Registration supplies each relay with A_i, which is another curve point, not a scalar private key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The result is compromise of the honest predecessor's long-term relay credentials from a single adjacent corrupted receiver, not merely exposure of that receiver's own session. It contradicts the use of inaccessible relay private keys to justify impersonation resistance and the claim of resisting corruption of a single entity.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=2 L000052-L000052",
+          "start_line": 52,
+          "end_line": 52,
+          "explanation": "The advertised protection includes single-entity corruption.",
+          "pdf_page": 2,
+          "pdf_end_page": 2
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=10 L000599-L000599",
+          "start_line": 599,
+          "end_line": 599,
+          "explanation": "The impersonation argument relies on relay private keys remaining unavailable.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The correctness proof's own scalar interpretation turns the transmitted value into a reversible encoding of d_i for its designated receiver. A relay that is permitted to be corrupted can therefore acquire an honest relay's long-term credentials. ECDDHP hardness cannot prevent inversion of a known nonzero scalar multiplier.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000119-L000119",
+      "start_line": 119,
+      "end_line": 119,
+      "explanation": "The threat model permits a corrupted relay while the server remains trusted.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+      "start_line": 182,
+      "end_line": 184,
+      "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+      "location_type": "pdf_page",
+      "location": "page 5, Section IV.C, Step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+      "start_line": 252,
+      "end_line": 252,
+      "explanation": "The correctness proof treats the unmasked relay value as a scalar d_i · M multiplying the base point.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000150",
+      "start_line": 150,
+      "end_line": 150,
+      "explanation": "This public value converts the recovered private scalar into A_i.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    }
+  ],
+  "impact": "Under the intended scalar arithmetic, compromising one receiving relay compromises the predecessor's authentication credentials as well. The claimed containment of a single-entity corruption and the private-key premise of impersonation resistance fail.",
+  "limitations": [
+    "M is originally a tuple, and the paper omits its scalar encoding and exact scalar modulus. This recovery result applies to the ordinary scalar or integer multiplication used by Theorem 1, for a nonzero invertible encoded message; it is not an attack on every possible replacement encoding.",
+    "A0-001 already prevents literal execution. This finding separately shows that granting the intended shared-mask operation and scalar correctness equations does not make the design secure.",
+    "This derivation compromises relay credentials; it does not recover a collection device's HID or the server's master secrets."
+  ],
+  "conclusion": "On the scalar interpretation required by the correctness equations, a receiving relay can recover its predecessor's long-term private key by unmasking and division."
+}

@@ -1,0 +1,227 @@
+{
+  "issue_id": "A0-003",
+  "title": "IC-VSC's byte counters do not cover the advertised N=256 setting",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "IC-VSC counter encoding and its Lemma 5 dependency",
+  "affected_claim_or_component": "Figure 3 Step 3, Lemma 5 equation (3), and Table 1",
+  "issue_core_idea": "The construction encodes one-based party indices in a byte defined only on 0..255, making party 256 undefined and misaligning actual sibling counters with Lemma 5.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The notation defines [N]={1,...,N} and defines the 8-bit encoding <a>_B only for 0<=a<=255. Figure 3 uses <i>_B for every i in [N], rather than a zero-based party label.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000086-L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "Indices are one-based; the same paragraph defines byte encoding only for integers 0 through 255.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000086-L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "The byte representation is not defined for 256.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000399",
+          "start_line": 384,
+          "end_line": 399,
+          "explanation": "Figure 3 encodes the actual party index i and tape index j as individual bytes.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute Table 1's N=256. After correcting the independent tree/state defects, Step 3 reaches i=256 and asks for ctr[b,256,0]. Its <256>_B field is outside the defined encoding domain, so the lambda-bit ideal-cipher input is not specified.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=26 L000922-L000923",
+          "start_line": 922,
+          "end_line": 923,
+          "explanation": "Table 1 explicitly proposes N=256 and tau=17 for rBN++.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 439), Figure 3, Step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The counter uses the actual loop index as its party byte."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A 9-bit representation is not the defined encoding and would make the displayed counter longer than lambda bits. Reducing the index modulo 256 is also not specified. Neither convention can silently repair a theorem about a lambda-bit ideal cipher.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000325-L000325",
+          "start_line": 325,
+          "end_line": 325,
+          "explanation": "The cipher's block input has exactly lambda bits.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000399",
+          "start_line": 384,
+          "end_line": 399,
+          "explanation": "Figure 3 encodes the actual party index i and tape index j as individual bytes.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The one-based counter convention also mismatches the proof dependency. An actual height-one node produces leaves at party positions 1 and 2, then 3 and 4, and so on. Lemma 5 proves its paired-commitment statement only for even first counters i in {0,2,...,254}, followed by i+1. Substituting the actual first pair 1,2 does not satisfy that premise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=12 L000339-L000350",
+          "start_line": 339,
+          "end_line": 350,
+          "explanation": "Lemma 5's adjacent pairs start at even counter values.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000371-L000380",
+          "start_line": 371,
+          "end_line": 380,
+          "explanation": "Figure 3 has the same parent-index range.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Encoding party i as i-1 fixes both the N=256 endpoint and this sibling-pair mismatch: the actual pairs become 0,1 through 254,255. This repair must be used consistently in the construction, extractor, and proof equations.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000399",
+          "start_line": 384,
+          "end_line": 399,
+          "explanation": "Figure 3 encodes the actual party index i and tape index j as individual bytes.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=14 L000449-L000452",
+          "start_line": 449,
+          "end_line": 452,
+          "explanation": "The extractor also consumes the same counter convention.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same domain check is required for the tape byte: j ranges through 2C+1, so C=128 reaches j=256, whereas C=127 ends at 255. The generic construction states no C<=127 restriction. Party relabeling alone therefore does not make the complete generic counter contract total.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000394-L000399",
+          "start_line": 394,
+          "end_line": 399,
+          "explanation": "The tape coordinate is also encoded in an individual byte.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000369",
+          "start_line": 367,
+          "end_line": 369,
+          "explanation": "No compatible upper bound on C is included among the parameters.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed IC-VSC is undefined for an explicitly proposed parameter set. Its actual sibling-counter objects also fall outside the stated domain of a lemma invoked for extractable semi-binding.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000086-L000086",
+      "start_line": 86,
+      "end_line": 86,
+      "explanation": "The byte representation is not defined for 256.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 13 (printed page 439), Figure 3, counter equations",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The fixed-width counter layout was checked in the PDF."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 12 (printed page 438), Lemma 5, equation (3)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The lemma's even starting indices were checked in the PDF."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=26 L000922-L000923",
+      "start_line": 922,
+      "end_line": 923,
+      "explanation": "Table 1 explicitly proposes N=256 and tau=17 for rBN++.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    }
+  ],
+  "impact": "The N=256 parameter set and the Lemma 5-to-Lemma 6 interface need a consistent counter-index correction. Generic larger C values also require a bound or a redesigned, injective counter format.",
+  "limitations": [
+    "No truncation, wraparound, or resulting implementation collision is assumed; the demonstrated failure is an undefined computation.",
+    "Changing the counter width requires rechecking the cipher input length, domain separation, and affected proof parameters."
+  ],
+  "conclusion": "Specify a consistent zero-based party encoding and explicit valid ranges for every counter field."
+}

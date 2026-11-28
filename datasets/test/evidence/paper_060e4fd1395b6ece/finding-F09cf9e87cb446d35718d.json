@@ -1,0 +1,274 @@
+{
+  "issue_id": "A0-001",
+  "title": "A rushing signer can canonicalize the ECDSA sign and distinguish the real protocol from the ideal functionality",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Protocol 3.6 and its claimed statistical UC realization of Functionality 3.1 in Theorem 4.1",
+  "affected_claim_or_component": "Algorithm 2.3, Protocol 3.6 step 10, the signature-uniqueness argument in Sections 1.2 and 3.2, Simulator 4.2, and Theorem 4.1",
+  "issue_core_idea": "The final output check is missing a binding between s and the full aggregate nonce point R, so a rushing corrupt signer can replace s by -s, force a public canonical-sign predicate in the real execution, and create a constant-gap behavior that Functionality 3.1 cannot reproduce.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the paper's exact ECDSA acceptance rule. For N := SHA2(m)·G + r^x·pk, Algorithm 2.3 computes R' := N/s and accepts when the x-coordinate of R' equals r^x; the signature contains r^x, not the full curve point R.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000218",
+          "start_line": 204,
+          "end_line": 218,
+          "explanation": "This gives the algebraic verification rule used in the rest of the derivation.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For every nonzero accepted s, replacing it by -s changes the reconstructed point from R' to -R'. Elliptic-curve negation preserves the x-coordinate, so Algorithm 2.3 also accepts (-s, r^x). Thus, with the paper's signature representation, fixing m, pk, and r^x does not fix exactly one accepted s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The verifier checks only the coordinate that is unchanged by point negation; it never checks R' against the full R retained by the protocol.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "This directly contradicts the proof intuition used to justify final-fragment integrity. The paper says that fixing m, R, and pk fixes the signature exactly and therefore that verification perfectly detects an incorrect u or v share, but step 10 passes only (s, r^x) to a verifier that does not bind R' to the full R.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=10 L000141-L000143",
+          "start_line": 141,
+          "end_line": 143,
+          "explanation": "This is the claimed integrity argument that fails when only the x-coordinate is checked.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "The actual protocol does not add a full-point equality check that would make the uniqueness argument applicable.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Consider an allowed signing set containing exactly one corrupt party and at least one honest party. In the third round, a rushing corrupt signer can receive all honest fragments before choosing its own fragment. This behavior is within the paper's asynchronous malicious model, and the paper expressly states that its proof accounts for rushing adversaries.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "An asynchronous malicious scheduler can delay the corrupt party's outgoing last-round fragment until honest fragments are visible.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=25 L000518-L000525",
+          "start_line": 518,
+          "end_line": 525,
+          "explanation": "The paper explicitly includes rushing behavior in the claimed proof coverage.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Let W_H and U_H be the sums of the honest fragments received by the corrupt signer, and let (w_C, u_C) be the fragment it would send if it followed the protocol. It can compute W := W_H + w_C, U := U_H + u_C, and the valid expected signature s := W/U before sending its own fragment, whenever U is nonzero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=21 L000443-L000459",
+          "start_line": 443,
+          "end_line": 459,
+          "explanation": "The final signature is an explicit public rational function of all final fragments, so a signer holding the other fragments and its own expected fragment can compute it.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Define canon(s) to be whichever of the standard representatives s and -s mod q lies in the lower half of Z_q. Set s* := canon(s), keep u_C unchanged, and send w_C' := s*·U - W_H. The honest parties then reconstruct (W_H + w_C')/(U_H + u_C) = s*.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000454-L000459",
+          "start_line": 454,
+          "end_line": 459,
+          "explanation": "No check binds an individual final fragment to the previously authenticated multiplication values; only the final signature verification remains.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "If s was already canonical, s* = s and the result is the original valid signature. Otherwise s* = -s, which also passes Algorithm 2.3 by step 2. Consequently the real adversary makes every nondegenerate successful real-world output satisfy the public predicate 's is canonical,' rather than causing a failure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "Because both signs pass this sole check, the altered fragment produces a successful signature output.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=18 L000318-L000324",
+          "start_line": 318,
+          "end_line": 324,
+          "explanation": "The attack supplies a concrete offset that is not detected, falsifying the construction's stated safeguard.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Functionality 3.1 cannot reproduce this transformation. It samples sigma internally with ECDSASign; when a corrupt signer is present, the ideal adversary may tell the functionality to send that exact sigma to a party or to send failure, but it has no interface for replacing s by -s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000243",
+          "start_line": 239,
+          "end_line": 243,
+          "explanation": "The ideal adversary controls release or failure only; the sampled signature value is fixed by the functionality.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "The ideal signature is canonical with probability about one half. Algorithm 2.2 samples r uniformly. Pair every nonzero nonce r with -r: both yield the same r^x, while s(-r) = -s(r). Except for negligible degenerate cases such as r = 0 or s = 0, exactly one member of each pair has canonical s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000210",
+          "start_line": 204,
+          "end_line": 210,
+          "explanation": "The stated signing equation gives the nonce-pair symmetry: negating r preserves the point's x-coordinate and negates s.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "An environment requests one signing session containing the corrupt signer and outputs 1 exactly when an honest party receives a valid signature whose s is canonical. In the real execution the attack makes this event occur with probability 1 minus negligible degeneracies. In any ideal execution, releasing the sampled signature makes it occur with probability at most about 1/2, while choosing failure makes the predicate false. The distinguishing advantage is therefore about 1/2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000230-L000243",
+          "start_line": 230,
+          "end_line": 243,
+          "explanation": "These are all ideal-world outcomes available for the honest party; neither a high-sign output nor failure satisfies the distinguisher's canonical-valid-signature predicate.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 11,
+      "description": "The constant distinguishing gap contradicts Theorem 4.1's statistical real/ideal indistinguishability for every malicious adversary corrupting up to t-1 parties. The issue is a missing construction check or equivalent output-normalization computation, not merely an imprecise proof bound.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000551-L000559",
+          "start_line": 551,
+          "end_line": 559,
+          "explanation": "A constant-gap environment falsifies the quantified statistical-indistinguishability conclusion.",
+          "pdf_page": 27,
+          "pdf_end_page": 28
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem requires a simulator for every allowed malicious adversary and environment. Here the real adversary forces a public property of every successful honest output by altering only its last-round fragment, while the ideal functionality cannot transform its sampled signature and can satisfy that property only about half the time. Selective failure does not help the simulator because the environment distinguishes failure from receipt of a canonical valid signature. The resulting constant gap is incompatible with statistical UC realization.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000218",
+      "start_line": 204,
+      "end_line": 218,
+      "explanation": "This acceptance rule is invariant under s -> -s.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=21 L000443-L000459",
+      "start_line": 443,
+      "end_line": 459,
+      "explanation": "The corrupt signer can algebraically select either accepted sign through its final fragment.",
+      "pdf_page": 21,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000243",
+      "start_line": 239,
+      "end_line": 243,
+      "explanation": "The ideal interface cannot apply the corresponding sign transformation.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000547-L000559",
+      "start_line": 547,
+      "end_line": 559,
+      "explanation": "This is the security result defeated by the distinguisher.",
+      "pdf_page": 27,
+      "pdf_end_page": 28
+    }
+  ],
+  "impact": "Protocol 3.6 does not realize the exact threshold-signing functionality stated in the paper. A single corrupt participant in an otherwise valid threshold signing can bias the representation of every successful signature without triggering the promised failure behavior, yielding a constant real/ideal distinction. The attack does not by itself forge a signature on a new message; its direct impact is on the claimed simulation-based security and on the proof's assertion that final-fragment deviations are detected perfectly.",
+  "limitations": [
+    "The derivation excludes the paper's undefined or degenerate divisions at r = 0, U = 0, or s = 0. Under the paper's uniform field sampling these cases have at most negligible probability and do not remove the constant distinguishing gap.",
+    "The finding applies to the algorithms and functionality as written. A consistently specified canonical-s rule in both ECDSASign and the protocol output, or a check that the reconstructed full point equals the stored aggregate R rather than merely sharing its x-coordinate, would change the analysis.",
+    "The attack establishes failure of the exact UC-realization claim; it does not claim recovery of the secret key or existential forgery of ECDSA."
+  ],
+  "conclusion": "The paper's full-point uniqueness argument is not enforced by its x-coordinate-only final check. Last-round sign malleability gives an explicit constant-gap real/ideal distinguisher, so Theorem 4.1 is false for Protocol 3.6 and Functionality 3.1 as specified."
+}

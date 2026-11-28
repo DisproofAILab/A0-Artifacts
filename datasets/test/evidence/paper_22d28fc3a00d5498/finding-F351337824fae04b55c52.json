@@ -1,0 +1,120 @@
+{
+  "issue_id": "A0-004",
+  "title": "A one-dimensional parity support makes block support recovery impossible",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Blockwise LRPC decoder and decoding capacity",
+  "affected_claim_or_component": "Algorithm 1/2 inverse-space intersection and Theorems 1.1/4.5 for equal d_j=1",
+  "issue_core_idea": "The claimed capacity permits d_j=1, but the decoder's one-term intersection is the whole syndrome space rather than the individual block's support.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 4.1 permits positive integer d_j, including one, while Theorems 1.1 and 4.5 claim decoding capacity (n−k)/d1 when all d_j are equal without imposing d_j≥2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000463-L000469",
+          "start_line": 463,
+          "end_line": 469,
+          "explanation": "A one-dimensional block support is admitted.",
+          "pdf_page": 19,
+          "pdf_end_page": 20
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000557-L000559",
+          "start_line": 557,
+          "end_line": 559,
+          "explanation": "The capacity theorem also covers this parameter choice.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a block with d_j=1, Algorithm 1 computes E'_j=∩_{i=1}^1 f_ji^(−1)S=f_j1^(−1)S. This multiplication preserves dim(S); whenever a full-product syndrome includes more than this block's r_j dimensions, E'_j cannot equal E_j.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000497-L000502",
+          "start_line": 497,
+          "end_line": 502,
+          "explanation": "With one factor the printed intersection performs no separation of blocks.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For example take q=2, m=3, two blocks of length two, k=2, d1=d2=r1=r2=1, F1=<1>, F2=<a>, H rows (1,0|0,0) and (0,0|a,0), and honest e=(1,0|a,0). Then S=<1,a²> has the intended full dimension μ=2, yet both output intersections have dimension two rather than r1=r2=1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000477-L000483",
+          "start_line": 477,
+          "end_line": 483,
+          "explanation": "Specifies the exact honest syndrome relation used in the execution.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The theorem's numerical capacity is met: r1+r2=2=(n−k)/d1 and total support weight d=2 satisfies d≥n/(n−k)=2. Nevertheless Step 2 never returns the stipulated block supports. The same one-term defect causes the third, unused 3-RSR output in Figure 6 to be S when F3=<1>.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000557-L000559",
+          "start_line": 557,
+          "end_line": 559,
+          "explanation": "The example obeys the paper's preceding numerical condition.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 27, Figure 6 Decap",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Illustrates the same single-inverse issue in a three-block caller."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "There is no second inverse-space constraint to eliminate the other blocks. Full syndrome-span success actually makes the dimension mismatch unavoidable whenever μ>r_j, so the equal-d_j capacity theorem is not a decoding guarantee for d_j=1.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000581-L000590",
+      "start_line": 581,
+      "end_line": 590,
+      "explanation": "The support-only Algorithm 2 repeats the same computation.",
+      "pdf_page": 24,
+      "pdf_end_page": 24
+    }
+  ],
+  "impact": "The advertised decoding capacity includes a valid parameter family whose printed decoder cannot recover the block supports, even for an honestly formed full-product syndrome.",
+  "limitations": [
+    "The paper's concrete equal-d_j=2 examples are not contradicted by this particular d_j=1 witness.",
+    "In Ouroboros-R the incorrect third support is discarded; the observation does not by itself show a wrong KEM key or IND-CPA attack.",
+    "Requiring d_j≥2 alone does not settle the separate uniqueness issue A0-003."
+  ],
+  "conclusion": "The capacity statement needs a support-recoverability restriction; Algorithm 1/2 cannot decode its admitted d_j=1 case."
+}

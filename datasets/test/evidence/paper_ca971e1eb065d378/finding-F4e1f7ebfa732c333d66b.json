@@ -1,0 +1,195 @@
+{
+  "issue_id": "A0-001",
+  "title": "The described randomness generator does not enforce the nonzero value required for perfect completeness",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Reference IT-LPZKv1 randomness generation and Theorem 3.1 perfect completeness",
+  "affected_claim_or_component": "The honest dealer/random generator, the verifier in Figure 8, and the application of Theorem 3.1 to the end-to-end reference implementation",
+  "issue_core_idea": "The construction samples the final multiplication-gate value a as a random field element but shows no conditioning or resampling to make it nonzero, even though the verifier rejects when that value is zero and perfect completeness relies on excluding that event.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify how the protocol generates the value that will belong to the final multiplication gate. Section 2 says that a_k is generated randomly for every multiplication gate, and Section 3 adds a final multiplication gate to every circuit.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000186-L000186",
+          "start_line": 186,
+          "end_line": 186,
+          "explanation": "The sampling rule applies to multiplication gates without stating a nonzero exception for the last one.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000281",
+          "start_line": 274,
+          "end_line": 281,
+          "explanation": "The output gate whose a value is later checked is always a multiplication gate covered by the random-generation rule.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the extra precondition imposed by the formalized reference implementation: valid prover randomness requires the final a value to be nonzero.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000231-L000241",
+          "start_line": 231,
+          "end_line": 241,
+          "explanation": "This predicate excludes one field value from the final a coordinate.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Trace that final a value into the proof message. The commit procedure returns get_a on the final circuit, so this value becomes the commitment component checked as n.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000276",
+          "start_line": 274,
+          "end_line": 276,
+          "explanation": "The prover transmits the selected final-gate a value as part of the commitment.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check the verifier's behavior on the excluded value. Figure 8 conjoins n != 0 with the algebraic verification equation, so an honestly generated n = 0 is rejected even when the equation itself holds.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The nonzero test is an unconditional acceptance requirement.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Determine whether the paper's stated generator rules out n = 0. It instead describes four random field elements per gate and later calls them uniformly sampled; it also explicitly acknowledges that a = 0 can occur. No resampling or conditional sampling step appears in the supplied construction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000340",
+          "start_line": 330,
+          "end_line": 340,
+          "explanation": "The paper treats the zero value as a possible outcome rather than an outcome removed by the generator.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+          "start_line": 340,
+          "end_line": 348,
+          "explanation": "The concrete prover-randomness generator is described without a special final-coordinate sampling rule.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Derive the honest rejection probability. Under the paper's uniform field sampling, the final a equals zero with probability 1/q. On exactly that event, commit outputs n = 0 and prove returns false because of its first conjunct. Thus the displayed construction has completeness at most 1 - 1/q, not one.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000344-L000348",
+          "start_line": 344,
+          "end_line": 348,
+          "explanation": "Uniform sampling over a field assigns probability 1/q to zero; the earlier commitment and verifier snippets establish the resulting rejection.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Compare the construction-level result with Theorem 3.1. The theorem can be read as conditional on valid randomness, but the described generator does not establish that condition, so the theorem does not justify perfect completeness for the stated end-to-end implementation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "theorem",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Theorem 3.1, L000320-L000326",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This probability-one conclusion is not obtained for the unconditioned sampler described elsewhere in the paper."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The formal perfect-completeness statement is supported only after excluding final a = 0, but the construction supplied as the honest randomness generator does not perform that exclusion. Consequently, the conditional theorem does not transfer to the paper's described end-to-end protocol, and an honest proof can be rejected with nonzero probability.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000186-L000186",
+      "start_line": 186,
+      "end_line": 186,
+      "explanation": "This is the unconditioned construction-side sampling rule.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000231-L000241",
+      "start_line": 231,
+      "end_line": 241,
+      "explanation": "This is the nonzero precondition required by the formalization.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000311-L000315",
+      "start_line": 311,
+      "end_line": 315,
+      "explanation": "This is the verifier check that turns the missing sampling condition into honest rejection.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "theorem",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Theorem 3.1, L000320-L000326",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the perfect-completeness probability that the displayed sampler fails to achieve."
+    }
+  ],
+  "impact": "For the protocol as described, valid witnesses do not yield acceptance with probability one. The gap also prevents the paper from using its conditional completeness result as an end-to-end guarantee for the extracted implementation unless the actual generator includes an unstated nonzero-sampling operation.",
+  "limitations": [
+    "The EasyCrypt source and extracted generator are not included in the supplied artifacts. An unshown implementation could condition the final a on being nonzero, but that operation is absent from the paper's presented construction and concrete generator description.",
+    "The rejection probability 1/q is small for the benchmark fields, but any positive probability contradicts perfect completeness."
+  ],
+  "conclusion": "The paper proves completeness only for randomness satisfying a nonzero predicate that its displayed honest generator does not enforce, leaving the claimed perfect completeness of the implemented construction unestablished."
+}

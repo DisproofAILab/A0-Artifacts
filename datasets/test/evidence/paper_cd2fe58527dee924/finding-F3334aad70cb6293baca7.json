@@ -1,0 +1,109 @@
+{
+  "issue_id": "A0-004",
+  "title": "The one-byte party counter cannot encode the paper's N=256 parameter set",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "IC-VSC construction and rBN++ parameterization",
+  "affected_claim_or_component": "Figure 3 counter generation, Table 1 rBN++ N=256 row, and Lemma 5's sibling-counter premise",
+  "issue_core_idea": "The IC-VSC loops use one-based i in [N] but encode i with a notation defined only for integers 0 through 255; the paper explicitly instantiates N=256.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The notation defines <a>_B as an eight-bit representation only for 0<=a<=255, while [N]={1,...,N}.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000084-L000086",
+          "start_line": 84,
+          "end_line": 86,
+          "explanation": "Fixes the precise encoding domain and the one-based party convention.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For every i in [N], IC-VSC forms both commitment and tape counters containing <i>_B; neither formula defines a value when i=256.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000384-L000399",
+          "start_line": 384,
+          "end_line": 399,
+          "explanation": "Shows the required byte encoding at every party.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Table 1 includes an actual rBN++ row with N=256 and tau=17. At its last party, the Commit loop reaches i=256 and cannot form com_256 or tape_256, even after repairing the preceding tree and opening faults.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000920-L000924",
+          "start_line": 920,
+          "end_line": 924,
+          "explanation": "This is a displayed in-scope parameter set, not a speculative oversized input.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The indexing also does not meet the proof's advertised collision pair: Lemma 5 tests (0,1),(2,3),... but Figure 3's depth-one child commitments have one-based pairs (1,2),(3,4),...; merely invoking Lemma 5 does not establish the condition for the actual algorithm. A consistent zero-based counter revision would require updating both construction and proof.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000339-L000350",
+          "start_line": 339,
+          "end_line": 350,
+          "explanation": "Lemma 5 addresses even-start pairs rather than the construction's pairs.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000375-L000390",
+          "start_line": 375,
+          "end_line": 390,
+          "explanation": "Identifies the construction's odd-start sibling pair.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A parameter set explicitly advertised for the signature cannot instantiate its printed commitment counters; additionally the stated sibling-collision lemma does not directly support the differently indexed commitment pairs.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "pages 4, 13, and 26",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the notation, counter construction, and concrete parameter row."
+    }
+  ],
+  "impact": "The printed rBN++ N=256 configuration cannot compute its final party commitment or tapes; Lemma 6 also needs a sibling-pair argument for the actual one-based counters.",
+  "limitations": [
+    "For N<=255 and 2C+1<=255 the byte-domain obstruction alone does not apply; the sibling-index proof mismatch still requires attention.",
+    "Zero-based encoding or wider fields must be carried consistently into counter domain separation and the collision lemma."
+  ],
+  "conclusion": "An advertised parameter set is outside IC-VSC's declared byte-encoding domain, with the same indexing mismatch visible in its proof dependency."
+}

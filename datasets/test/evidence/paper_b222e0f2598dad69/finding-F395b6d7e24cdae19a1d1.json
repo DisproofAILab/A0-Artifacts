@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-004",
+  "title": "The general ASIC query omits the verifier context required for extraction",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK forced-revelation mechanism",
+  "affected_claim_or_component": "Section 6.2 SigmaMap/resource-query interface and Section 6.3 CK-soundness claim",
+  "issue_core_idea": "E observes ASIC inputs B, but reconstructing the accepting Sigma transcripts requires a_i and r_i, which travel only on the prover-verifier channel that the paper expressly allows to be encrypted.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper explicitly rejects assuming that E sees the prover-verifier transcript, because that communication can be encrypted; its replacement guarantee is that E sees plaintext resource queries.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=6 L000322-L000338",
+          "start_line": 322,
+          "end_line": 338,
+          "explanation": "The formal motivation makes resource-query contents, not protocol-transcript visibility, the extraction interface.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In each ASIC round, a_i is sent from P to V and r_i is sent from V to P; the response pi_i contains B and v.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3 message flow",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure separates the commitment and verifier challenge from the puzzle solution."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The resource-visible block is partitioned as B[1] and B[2], with c=H(B[1]||r) and s=B[2]. Thus B alone does not determine c without r and does not supply the commitment a needed to form the complete accepting transcript.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000520-L000535",
+          "start_line": 520,
+          "end_line": 535,
+          "explanation": "This is the exact caller/callee mismatch between the ASIC input and special-soundness transcript.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A TEE holding w can use an encrypted verifier channel to send a_i, receive r_i, compute valid c_i and s_i, and submit only the required B_i values to a normal ASIC. The ASIC performs the same timely PoW work as in an honest execution.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000514-L000537",
+          "start_line": 514,
+          "end_line": 537,
+          "explanation": "The construction does not require a or r to accompany this resource query.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The verifier knows a_i and r_i, derives c_i and s_i, and accepts each valid Sigma transcript and PoW solution, but the resource-side E sees B[1] and s without the high-entropy r_i and cannot reconstruct c_i or the complete transcript pair needed by special soundness.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000617-L000625 and L000272-L000284",
+          "start_line": 272,
+          "end_line": 625,
+          "explanation": "Verifier acceptance and extractor input requirements differ in exactly the fields hidden from E.",
+          "pdf_page": 5,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Therefore an accepted, resource-using execution can leave the witness inside the encumbering TEE, contradicting the construction's claimed forced revelation. Making authenticated a_i and r_i resource-visible, or otherwise public to the same E, is a necessary repair.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=9 L000501-L000514",
+          "start_line": 501,
+          "end_line": 514,
+          "explanation": "The completed execution contradicts this central extraction conclusion for the general protocol.",
+          "pdf_page": 9,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Special soundness applies to complete (a,c,s) transcripts. The construction guarantees E only B, while the missing a and r can remain on an encrypted channel. Hence the proof's extraction step is unavailable in a paper-permitted accepted execution.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=6 L000322-L000338 and L000520-L000535",
+      "start_line": 322,
+      "end_line": 535,
+      "explanation": "Together these passages show that the value needed to interpret the ASIC input is not guaranteed to reach E.",
+      "pdf_page": 6,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The general ASIC-ZKPoCK construction can accept while the designated physical observer cannot run the claimed extractor, so CK-soundness does not follow even when honest ASIC hardware performs the timed work.",
+  "limitations": [
+    "The Ethereum implementation derives r from public blockchain randomness and registers a publicly, so this specific witness need not apply to that deployment.",
+    "The issue applies to the general Figure 3 construction and formal claim, which do not impose those implementation-specific publicity conditions."
+  ],
+  "conclusion": "The ASIC interface fails to expose the context required to turn observed block headers into the accepting Sigma transcripts used for forced revelation."
+}

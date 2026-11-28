@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-002",
+  "title": "Game 3 permits ciphertext references that reveal the challenge keyword",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Game 3 and Theorem 3: IND-CI-CCA",
+  "affected_claim_or_component": "Theorem 3 for both original and updated ciphertext challenges",
+  "issue_core_idea": "Game 3 allows an original ciphertext of a challenge keyword under the target keys, while the construction explicitly provides a public same-keyword test for precisely those ciphertexts.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose distinct w0,w1 and honest target keys S*,R*. Request C0=Q_C(w0,S*,R*) before the challenge, then challenge on w0,w1 with the same keys. Game 3 inherits the Game 1 oracle list but excludes challenge-keyword trapdoors, updated ciphertexts and constant trapdoors, not original Q_C queries. The witness makes no excluded query and reveals no secret key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000265-L000282, Game 3 setup and exclusions",
+          "start_line": 265,
+          "end_line": 282,
+          "explanation": "The explicit keyword exclusions do not include the original ciphertext oracle used by the witness.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For the fixed sender/receiver pair define kappa=y2*H2(X^(y1))+y3. The reference's last two coordinates are (C0_3,C0_4)=(g^(kappa*s),H(w0)^s), while the original challenge has (C*_3,C*_4)=(g^(kappa*r),H(w_b)^r). The same kappa is reused, but r,s are independently sampled; no repeated randomness or knowledge of kappa is required.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000306-L000312 and L000331, PEKS and kappa",
+          "start_line": 306,
+          "end_line": 312,
+          "explanation": "The two coordinates share a ciphertext coin and a sender/receiver-specific exponent across ciphertexts.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Apply the paper's Section IV.C comparison: test e(C0_3,C*_4)=e(C*_3,C0_4). For analysis only, write H(w_i)=g^(h_i), possible because G is cyclic. The quotient is e(g,g)^(kappa*s*r*(h_b-h0)). Thus b=0 always gives equality; b=1 gives inequality whenever kappa,r,s are nonzero and the two hashes differ. The adversary computes only pairings and equality, not the h_i or a discrete logarithm. Output 0 on equality and 1 otherwise.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000381, Section IV.C public equality test",
+          "start_line": 381,
+          "end_line": 381,
+          "explanation": "The paper itself identifies this publicly computable relation as recognizing ciphertexts containing the same keyword.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For fixed kappa !=0 and distinct hashes, false equality in branch b=1 has probability 2/p-1/p^2, so success is 1-1/p+1/(2p^2). Independently sampled y3 makes kappa uniform; the hash-collision and zero-coin events add only O(1/p). Therefore one allowed Q_C query and two pairings give success 1-O(1/p), or advantage 1/2-O(1/p), under the paper's random-oracle scope. This is a direct Game 3 challenge test, not a statistical leakage-abuse attack requiring an auxiliary dataset.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000295-L000306, Setup, receiver keys and ciphertext coins",
+          "start_line": 295,
+          "end_line": 306,
+          "explanation": "The printed sampling domains give the stated exceptional probabilities.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000647-L000651, random-oracle scope and leakage-abuse caveat",
+          "start_line": 647,
+          "end_line": 651,
+          "explanation": "The audit keeps the disclosed leakage-abuse limitation separate from a distinguisher explicitly allowed by Game 3.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same reference also distinguishes the updated challenge: CUpd copies C3 and C4 unchanged. Substituting the updated challenge's own fresh PEKS coin into the comparison yields the identical quotient. This holds whether the original and updated challenges are generated from the same ciphertext or from independent PEKS invocations, so the inconsistent first symbol in the challenge prose is immaterial.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000270-L000272 and L000345-L000347, challenge generation and CUpd",
+          "start_line": 345,
+          "end_line": 347,
+          "explanation": "The coordinates used by the comparison survive updating exactly, regardless of fresh randomness in the challenge-generation calls.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Changing only the IV.C linking mechanism is insufficient while the first ciphertext pair remains unchanged. Define a_i=y2*H1(X^(y1),w_i)+y3. The independently computable test e(C0_1,C*_2)=e(C*_1,C0_2) has quotient e(g,g)^(s1*r1*(a_b-a0)), so it also distinguishes outside negligible events. Both coordinate pairs express the same repeated-output reference leakage in this game, not separate findings. Excluding target challenge-keyword Q_C references would block these witnesses, but that exclusion is absent from Game 3.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000310 and L000338-L000339, first ciphertext pair and preservation",
+          "start_line": 310,
+          "end_line": 311,
+          "explanation": "The first two coordinates carry another public same-keyword relation; CUpd retains these coordinates as well.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 3 states IND-CI-CCA security in this defined game under GDH, but the explicit allowed adversary has near-maximal advantage without attacking GDH. Its deferred Appendix proof cannot establish the false game claim. The finding is classified as an incorrect theorem statement; the absence of the deferred proof is only an evidence boundary, not an additional issue.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000639-L000641, Theorem 3 and proof deferral",
+          "start_line": 639,
+          "end_line": 641,
+          "explanation": "The theorem explicitly claims the defined privacy property; a missing deferred proof is not needed to establish the counterexample.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Game 3 permits exactly the reference information required by the construction's public equality tests. The resulting legal adversary has advantage 1/2-O(1/p) against original and updated challenges, contradicting Theorem 3 independently of GDH.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "pdf_page",
+      "location": "Page 6, Game 3; page 7, PEKS, CUpd and Section IV.C; page 12, Theorem 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative paper confirms the public same-keyword comparison and the theorem claiming security in a game that allows its reference ciphertext."
+    }
+  ],
+  "impact": "One permitted encryption of a known challenge keyword lets an adversary identify the keyword in both original and updated challenge ciphertexts. The stated IND-CI-CCA theorem is false, even with honest keys and independent randomness.",
+  "limitations": [
+    "The attack requires a same-sender, same-receiver reference ciphertext for a challenge keyword, as explicitly allowed by Game 3; a leakage-aware or more restricted game could exclude this reference.",
+    "This does not claim that public equality linking is inherently an invalid functionality. The contradiction is between that functionality, the permitted queries and the particular indistinguishability theorem.",
+    "Theorem 3's deferred Appendix is absent from the supplied artifacts; the finding rests on the available game and construction, not an inferred proof defect."
+  ],
+  "conclusion": "Theorem 3 fails for both original and updated ciphertexts under the printed Game 3."
+}

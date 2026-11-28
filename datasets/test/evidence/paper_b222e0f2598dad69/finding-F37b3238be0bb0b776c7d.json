@@ -1,0 +1,117 @@
+{
+  "issue_id": "A0-006",
+  "title": "Fixed round counts are incorrectly described as giving negligible error",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK asymptotic and practical parameterization",
+  "affected_claim_or_component": "Section 6.3 negligible-tail argument, Section 6.4 n=8/n=12 claim, and Figure 5",
+  "issue_core_idea": "The negligible-error proof requires n and y to grow with lambda, but the practical section labels the nonzero errors from fixed n=8 and n=12 as negligible; fixed binomial tails are constants in lambda.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The asymptotic proof explicitly requires n,y=Theta(lambda), constant y/n, and a strict constant gap between the threshold and per-round success probability.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000545-L000567",
+          "start_line": 545,
+          "end_line": 567,
+          "explanation": "Growth in the number of rounds is the source of asymptotic negligibility.",
+          "pdf_page": 10,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The practical section instead fixes n at 8 and 12 while still calling both completeness and soundness errors negligible.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000650-L000652",
+          "start_line": 650,
+          "end_line": 652,
+          "explanation": "These fixed choices do not satisfy the growth premise used in the proof.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For fixed n and any nonzero per-round adversarial success probability, the binomial probability of more than y successes is a positive constant as lambda grows, so it is not a negligible function.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000561-L000565",
+          "start_line": 561,
+          "end_line": 565,
+          "explanation": "With d, Q, and tau treated as constants, the per-round probability and every fixed-n tail are constants.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Figure 5 supplies tau=5 seconds, d=10^14, 10,000 CPUs at 72 MH/s, n=10, and y=floor(n/2). These values give per-round CPU success about 0.03536 and Pr[Bin(10,p)>=6] about 3.63e-7, only about 21.4 bits.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=12 L000650-L000662",
+          "start_line": 650,
+          "end_line": 662,
+          "explanation": "Substitution into Lemma 6.2 and the strict threshold quantifies the concrete claim from paper-provided values.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A concrete small probability may be reported as such, but it cannot inherit the formal negligible label from the n=Theta(lambda) proof. Scaling n with lambda or selecting and stating a concrete target is required.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000565-L000567 and L000650-L000662",
+          "start_line": 565,
+          "end_line": 662,
+          "explanation": "The two parameter regimes support different kinds of security statements.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The practical values do not meet the asymptotic premise that makes the tail negligible. Therefore the proof does not support the paper's negligible-error label for fixed-round deployments.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000565-L000567 and L000650-L000652",
+      "start_line": 565,
+      "end_line": 652,
+      "explanation": "This is the direct asymptotic-versus-fixed parameter mismatch.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "The concrete ASIC-ZKPoCK examples overstate their cryptographic error guarantees; Figure 5's displayed adversarial success is roughly one in 2.8 million rather than an asymptotically negligible quantity.",
+  "limitations": [
+    "This issue does not refute the asymptotic tail result when n grows linearly with lambda.",
+    "The supplied paper defers fuller concrete parameter details, so the audit uses Figure 5's directly printed n=10 values for the numerical example and the fixed-n argument for n=8 and n=12."
+  ],
+  "conclusion": "Fixed round counts can provide a stated concrete error level, but they cannot provide the negligible-in-lambda guarantee claimed by Section 6.4."
+}

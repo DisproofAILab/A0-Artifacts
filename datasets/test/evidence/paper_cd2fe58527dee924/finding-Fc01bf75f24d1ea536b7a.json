@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-002",
+  "title": "Both tree constructors iterate over twice as many parents as exist",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4 and component-5: RO-VSC and IC-VSC",
+  "affected_claim_or_component": "Figures 1 and 3, Commit step 2, also referenced by Recon and Verify",
+  "issue_core_idea": "Commit uses the parent index range i in [2^e] at depth e while reading node_(e-1,i), although depth e-1 has only 2^(e-1) nodes.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the index convention and initialization literally. The paper defines [n] as {1,...,n}. Each Commit algorithm initializes only node_(0,1) to root before entering the level loop.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000084-L000086",
+          "start_line": 84,
+          "end_line": 86,
+          "explanation": "Ranges are one-based, and the same paragraph defines the byte encoding only for integers 0 through 255.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000298-L000304",
+          "start_line": 298,
+          "end_line": 304,
+          "explanation": "Figure 1 initializes one root and then uses the parent index i over the range [2^e].",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000371-L000375",
+          "start_line": 371,
+          "end_line": 375,
+          "explanation": "The IC-VSC initialization likewise supplies exactly one depth-zero node.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Inspect the expansion rule. At level e, both algorithms iterate i over [2^e], read node_(e-1,i), and write its children at indices 2i-1 and 2i. A binary tree with one root has only 2^(e-1) parents at depth e-1, so the written range is a child-count rather than a parent-count.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000298-L000304",
+          "start_line": 298,
+          "end_line": 304,
+          "explanation": "Figure 1 initializes one root and then uses the parent index i over the range [2^e].",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000380",
+          "start_line": 367,
+          "end_line": 380,
+          "explanation": "Figure 3 repeats the same parent-loop bound in IC-VSC.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Evaluate the first level, which already gives a complete counterexample. At e=1, the range contains i=1 and i=2. The i=1 iteration creates node_(1,1) and node_(1,2). The i=2 iteration then tries to read node_(0,2). That value was never initialized; creating depth-one nodes does not initialize a second depth-zero node.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000298-L000304",
+          "start_line": 298,
+          "end_line": 304,
+          "explanation": "Figure 1 initializes one root and then uses the parent index i over the range [2^e].",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000380",
+          "start_line": 367,
+          "end_line": 380,
+          "explanation": "Figure 3 repeats the same parent-loop bound in IC-VSC.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check scope and artifact fidelity. This failure occurs for every nontrivial allowed tree N=2^d with d>=1, independently of the root, salt or oracle responses. Direct inspection of both PDF figures confirms that the exponent is e, so this is not an OCR substitution of e for e-1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 11 (printed page 437), Figure 1, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms the range is [2^e], not [2^(e-1)], in the PDF."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 439), Figure 3, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms that IC-VSC has the same out-of-range parent index."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Trace the failure into the claimed commitment interface. Commit must output messages and a commitment, but the published procedure has already reached an undefined input at its first expansion level. Recon and Verify also refer back to Commit's expansion step. Thus the written algorithms are not well-defined implementations of the interface without correcting the index bound.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=8 L000206-L000209",
+          "start_line": 206,
+          "end_line": 209,
+          "explanation": "Definition 1 requires Commit to produce a commitment, messages and opening information.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000314-L000320",
+          "start_line": 314,
+          "end_line": 320,
+          "explanation": "RO-VSC's reconstruction and verification reuse the expansion procedure.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000413-L000425",
+          "start_line": 413,
+          "end_line": 425,
+          "explanation": "IC-VSC's reconstruction and verification also reuse that procedure.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the defect as incorrect variable usage: the expansion loop uses the wrong depth exponent in its index bound. Replacing the parent range by [2^(e-1)] removes this particular undefined read; it does not by itself prove the corrected construction's security or resolve the independent counter-encoding issue.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 11 (printed page 437), Figure 1, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms the range is [2^e], not [2^(e-1)], in the PDF."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 439), Figure 3, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms that IC-VSC has the same out-of-range parent index."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The specified Commit algorithms cannot complete even their first tree level for N>=2. Consequently the published procedures do not, literally, realize the vector semi-commitment interface on which the correctness and security statements rely.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000298-L000304",
+      "start_line": 298,
+      "end_line": 304,
+      "explanation": "Figure 1 initializes one root and then uses the parent index i over the range [2^e].",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000380",
+      "start_line": 367,
+      "end_line": 380,
+      "explanation": "Figure 3 repeats the same parent-loop bound in IC-VSC.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 11 (printed page 437), Figure 1, Commit steps 1-2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Visual inspection confirms the range is [2^e], not [2^(e-1)], in the PDF."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 13 (printed page 439), Figure 3, Commit steps 1-2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Visual inspection confirms that IC-VSC has the same out-of-range parent index."
+    }
+  ],
+  "impact": "Following Figures 1 and 3 as written requires an uninitialized parent node. The construction must be corrected before its honest execution and the associated security statements can be evaluated.",
+  "limitations": [
+    "The intended range [2^(e-1)] is strongly suggested by the binary-tree equations; this appears to be a specification-level indexing error.",
+    "No claim is made that an implementation using the intended parent range suffers this defect.",
+    "N=1 has no expansion level and is not affected by this particular read."
+  ],
+  "conclusion": "The parent-loop bound in both constructors is incorrect and makes nontrivial tree generation undefined."
+}

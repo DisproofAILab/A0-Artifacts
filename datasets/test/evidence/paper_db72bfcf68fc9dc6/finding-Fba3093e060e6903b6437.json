@@ -1,0 +1,137 @@
+{
+  "issue_id": "A0-001",
+  "title": "The hinted check accepts the all-zero decomposition for any claimed output",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Section 3.1 hinted scalar-multiplication check",
+  "affected_claim_or_component": "Section 3.1 equivalence [k]P = Q iff [x]P - [z]Q = 0 and its in-circuit decomposition verification",
+  "issue_core_idea": "The specified circuit checks the modular decomposition but does not require its denominator z to be nonzero modulo r, so a zero decomposition makes the point check vacuous.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the relation the circuit is meant to certify: the hinted point Q should equal [k]P, and the paper replaces this with a short double-scalar-multiplication equality.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000334-L000340, Section 3.1",
+          "start_line": 334,
+          "end_line": 340,
+          "explanation": "The claimed equivalence makes the short check a correctness test for Q.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the specified decomposition validation: it checks k z = x modulo r; the discussion of what is verified in the circuit does not add a nonzero-denominator test or certify that the prover ran lattice reduction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000343-L000345, Section 3.1",
+          "start_line": 343,
+          "end_line": 345,
+          "explanation": "This describes the check applied to the prover-provided decomposition.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000402-L000406, Note 2",
+          "start_line": 402,
+          "end_line": 406,
+          "explanation": "The circuit is not said to enforce the out-of-circuit decomposition procedure.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose x = z = 0. This pair satisfies k z = x modulo r for every k and falls within every stated short-scalar upper bound. Substituting into the point check yields [0]P - [0]Q = 0 for every curve point Q.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000338-L000344, Section 3.1",
+          "start_line": 338,
+          "end_line": 344,
+          "explanation": "Substitution into the paper's two displayed conditions gives an accepting false witness.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a nonidentity point P of prime order r > 2, take k = 1 and Q = [2]P. The target statement P = Q is false, while the two specified short checks both hold for x = z = 0. This failure occurs even if the entire curve has prime order.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000082-L000090, Section 2.2",
+          "start_line": 82,
+          "end_line": 90,
+          "explanation": "The point-order assumption supports the counterexample within the paper's own setting.",
+          "pdf_page": 4,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The failed implication is precisely the cancellation of z: from [z](Q - [k]P) = 0 one can conclude Q = [k]P in the r-order subgroup only if z is nonzero modulo r. The paper's listed check does not establish that condition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000334-L000344, Section 3.1",
+          "start_line": 334,
+          "end_line": 344,
+          "explanation": "The modular congruence alone permits z = 0 and therefore does not justify the advertised equivalence.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An adversarial prover can supply the zero sub-scalars and an incorrect Q while meeting both stated checks, so those checks do not establish the scalar-multiplication relation they replace.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000334-L000344, Section 3.1",
+      "start_line": 334,
+      "end_line": 344,
+      "explanation": "The false equivalence and the only specified congruence check occur together.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000402-L000406, Note 2",
+      "start_line": 402,
+      "end_line": 406,
+      "explanation": "An honest out-of-circuit reduction cannot substitute for a check on adversarial witness values.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "The claimed compact verification can certify a false scalar-multiplication result, including on a prime-order curve, if it enforces only the conditions specified in the paper.",
+  "limitations": [
+    "A particular unprovided implementation could reject zero denominators or zero-scalar MSMs; this finding addresses the relation and checks stated in the supplied paper, not the behavior of external source code.",
+    "Honest lattice reduction normally returns a nonzero vector; correctness of a circuit cannot rely on the prover honestly following that out-of-circuit procedure."
+  ],
+  "conclusion": "The hinted verifier needs an enforced nonzero denominator; the stated decomposition congruence and MSM equality are insufficient."
+}

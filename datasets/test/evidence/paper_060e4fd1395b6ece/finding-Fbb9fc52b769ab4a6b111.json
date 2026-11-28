@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-001",
+  "title": "The endemic-OT functionality leaves honest outputs undefined and misroutes the corrupt-Alice branch",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Endemic OT Extension Functionality 5.1",
+  "affected_claim_or_component": "Functionality 5.1, its Protocol 5.2 caller, and Theorem 6.1's endemic-OT-hybrid realization",
+  "issue_core_idea": "The OT functionality repeats its Alice-corrupt guard, never assigns the value delivered to honest Bob on the all-honest path, and assigns an entire vector to one coordinate on the other branch; the obvious coordinate-only repair also exposes Bob's private choice to corrupt Alice.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the interface: honest Bob chooses private bits β, Alice receives the two OT-message arrays, and Bob must receive γ; Protocol 5.2 needs γ to form its receiver-side share and check.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000933-L000944",
+          "start_line": 933,
+          "end_line": 944,
+          "explanation": "The two result shapes and Bob's required gamma are explicit.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000980-L000986",
+          "start_line": 980,
+          "end_line": 986,
+          "explanation": "Bob's actual VOLE caller consumes each coordinate of gamma.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the literal all-honest and corrupt-Bob guards. The all-honest clause samples only α⁰ and α¹, not γ; with Bob corrupt and Alice honest, neither clause headed 'If Alice is corrupt' nor the both-honest clause runs. Both paths reach a final send with required values unassigned.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical page 41, Functionality 5.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The duplicated guards and unconditional output are visible in the PDF, so this is not an OCR-only discrepancy."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the Alice-corrupt path: both identically guarded clauses run, the second receives γ as an element of X^ξ, then writes α_i^{β_i}:=γ even though each α_i^{β_i} belongs to X. This assignment is also ill-typed; the printed path cannot be treated as a completed privacy attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000937-L000944",
+          "start_line": 937,
+          "end_line": 944,
+          "explanation": "The vector-to-coordinate assignment and its branch condition are the exact malformed operation.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Test only the natural typing repair γ_i in place of γ while leaving the duplicate corruption guard intact. A corrupt Alice sets γ_i to a distinctive v∈X; the functionality sets α_i^{β_i}=v, independently samples α_i^{1−β_i}, and returns both arrays to Alice. She identifies each β_i except when the opposite uniform element also equals v, with failure probability at most ξ/|X|.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical page 41, Functionality 5.1, second Alice-corrupt bullet and final send",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The choice-dependent overwrite, independent opposite element, and disclosure of both arrays establish the conditional leakage."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Because Protocol 5.2 makes g public and Bob sets b=⟨g,β⟩, this repaired-branch observation lets Alice announce Bob's b before multiplication with probability at least 1−ξ/q^{ℓ+ρ}. In ideal Functionality 3.5 honest Bob's b is sampled uniformly and sent only to Bob; Alice receives ready without b. An environment that privately records Bob's output and requests Alice's guess before multiplication therefore sees success at most 1/q in the ideal world, versus overwhelming success under the coordinate-only repair. This is not a claim that the original ill-typed line executes.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000950-L000960",
+          "start_line": 950,
+          "end_line": 960,
+          "explanation": "The recovered bits determine Bob's protected VOLE input.",
+          "pdf_page": 41,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000300-L000302",
+          "start_line": 300,
+          "end_line": 302,
+          "explanation": "The ideal interface samples b uniformly and does not disclose it to a corrupt Alice.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Changing the second guard to Bob-corrupt, assigning γ_i=α_i^{β_i} on the other branches, and indexing a corrupt Bob's supplied vector by i would address these local contract failures; correcting only the gamma type would leave the choice leak. The defect is an invalid computation in the defined ideal primitive, independent of Protocol 5.2's later check-index error.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000937-L000944",
+          "start_line": 937,
+          "end_line": 944,
+          "explanation": "The correction has to address both the case split and the missing selected output.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The defined hybrid resource has no complete output on the normal all-honest call and gives the wrong behavior on both corruption branches. As written, Protocol 5.2's Bob cannot consume a defined chosen vector; even the minimal coordinate repair exposes a private input that its VOLE simulator does not receive. The claimed reduction cannot use this functionality with the advertised OT contract.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "physical page 41, Functionality 5.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The repeated guard causes the malformed behavior."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000980-L000986",
+      "start_line": 980,
+      "end_line": 986,
+      "explanation": "The VOLE construction requires the disputed value.",
+      "pdf_page": 42,
+      "pdf_end_page": 42
+    }
+  ],
+  "impact": "The advertised OT-hybrid VOLE protocol has no well-defined honest setup under the printed functionality. Under only a coordinate-typing correction, the same case split would additionally reveal Bob's random VOLE input to corrupt Alice.",
+  "limitations": [
+    "The choice-recovery execution is explicitly conditional on replacing the ill-typed γ assignment by γ_i; no literal execution through the printed assignment, or independent attack on a fully repaired OT functionality, is claimed."
+  ],
+  "conclusion": "Functionality 5.1 needs a corrected corruption case split and selected-output assignment before it can support the stated VOLE realization."
+}

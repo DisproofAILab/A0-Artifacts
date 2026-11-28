@@ -1,0 +1,177 @@
+{
+  "issue_id": "A0-001",
+  "title": "The hash exponent is not bound to the ring key selected by the membership proof",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Single-message and multi-message proof of knowledge that the hidden BBS verification key belongs to the supplied ring",
+  "affected_claim_or_component": "The relation R_RR.bbs, the membership portion of Pi_RR.bbs in Figure 4, its reuse in Pi_RR.bbs.m, and the claimed CWE/argument-of-knowledge premise of Theorems 7.2 and 8.1",
+  "issue_core_idea": "The protocol proves knowledge of an arbitrary scalar opening of cm_2 but never proves that this scalar equals Hash(pk_i) for the coordinate selected by the hidden unit vector, so its final equation can hold for a signature key outside the ring.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the exact relation: the witness public key used in the BBS verification equation must be pk_i* and pk_i* must be an element of the public ring.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000584-L000590",
+          "start_line": 584,
+          "end_line": 590,
+          "explanation": "The claimed proof-of-knowledge relation requires actual equality with one ring key, not merely a related group element.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract what the implemented membership check establishes. The public ring vector is transformed to K_i = pk_i times G_2 raised to h_i, where h_i = Hash(pk_i); the hidden selector commits to one K_i.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000651-L000664",
+          "start_line": 651,
+          "end_line": 664,
+          "explanation": "These are the public transformed ring entries and the hidden unit-vector commitment used by Figure 4.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The verifier only runs a Schnorr proof that cm_2 opens to some scalar denoted h_i*. There is no check that this opening is the public hash value at the coordinate selected in cm_1. The final equation therefore proves only K_i = pk_witness times G_2 raised to that freely chosen scalar.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000661-L000668",
+          "start_line": 661,
+          "end_line": 668,
+          "explanation": "Pi_chkcm proves knowledge of the opening but receives no selected hash coordinate as a public value to compare against.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=4 L000163-L000166",
+          "start_line": 163,
+          "end_line": 166,
+          "explanation": "The overview likewise specifies only knowledge of the scalar, not equality to the hash corresponding to the selected coordinate.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a false witness algebraically. Choose x and nonzero delta, let the signature key outside the ring be pk_star = G_2^x, put the distinct valid key pk_i = G_2^(x+delta) in the ring, compute h_i = Hash(pk_i), and open cm_2 with h_hat = h_i + delta. Then K_i = pk_i G_2^{h_i} = pk_star G_2^{h_hat}, although pk_star is not pk_i.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000651-L000668",
+          "start_line": 651,
+          "end_line": 668,
+          "explanation": "Substitution into the paper's final equality makes both sides identical: x + delta + h_i equals x + h_hat.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Generate a valid BBS signature under secret key x. The BBS subprotocol is then satisfied with pk_star; the unit-vector proof selects coordinate i; the Schnorr proof knows h_hat; and the final membership equality passes. Every verifier check accepts even though the signature-verification key is outside the ring.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000653-L000668",
+          "start_line": 653,
+          "end_line": 668,
+          "explanation": "The BBS proof and ring proof share cm_pk, but the ring-side equation relates it to K_i through the unbound scalar rather than enforcing equality to pk_i.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The accepted witness is not in R_RR.bbs, so the protocol as written is not a proof of knowledge for the stated relation. The same ring proof is explicitly reused in the multi-message scheme, so the defect propagates to that construction as well.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=11 L000787-L000809",
+          "start_line": 787,
+          "end_line": 809,
+          "explanation": "Section 8 reuses the same membership mechanism in the relation underlying Theorem 8.1.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the issue as a missing computation: the construction lacks a proof that the opening in cm_2 is the hash value associated with the coordinate selected by the hidden vector.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=9 L000529-L000543",
+          "start_line": 529,
+          "end_line": 543,
+          "explanation": "The paper states the intended protection, but the listed verification steps do not include the binding check needed to obtain it.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier can accept a proof whose valid BBS signature is under pk_star while the selected ring entry is the distinct pk_i. This directly contradicts the relation's requirement that the signed key itself belong to the ring and removes the knowledge-soundness premise needed to interpret acceptance as possession of a signature from an authorized ring issuer.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000584-L000590",
+      "start_line": 584,
+      "end_line": 590,
+      "explanation": "This is the membership condition the construction claims to prove.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000651-L000668",
+      "start_line": 651,
+      "end_line": 668,
+      "explanation": "This is the actual check, which admits the explicit shifted-key witness.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338 page 10, Figure 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms that the OCR accurately captured the relevant Figure 4 checks."
+    }
+  ],
+  "impact": "A successful proof does not necessarily certify a signature by any key in the advertised ring. This breaks the exact single-message proof-of-knowledge relation and the reused multi-message membership relation, and it undermines applications that treat ring membership as issuer authorization.",
+  "limitations": [
+    "The explicit false witness uses two related but individually valid public keys and a valid signature under the key outside the ring; it does not by itself derive an EU-CMA forgery for a ring whose secret keys are all unknown to the adversary.",
+    "The finding concerns the claimed proof-of-knowledge relation and ad hoc ring construction as written. A deployment that independently forbids related keys may narrow exploitability, but no such restriction appears in the protocol relation or theorem."
+  ],
+  "conclusion": "Pi_RR.bbs omits the check that binds the hidden hash scalar to the selected ring coordinate, so acceptance does not prove that the BBS signature key is in the ring."
+}

@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-003",
+  "title": "FO decryption fails to define a response after public-key decryption rejects",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Fujisaki–Okamoto quantum CCA theorem",
+  "affected_claim_or_component": "Dec_FO and the CCA decryption oracle in Appendix F",
+  "issue_core_idea": "Dec_FO uses a failed Dec_P result as a message and random-oracle input without first rejecting it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The public-key encryption interface explicitly allows Dec_P(sk,c) to return ⊥, and the CCA experiment allows decryption queries on arbitrary ciphertexts other than an exact previous challenge.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001532",
+          "start_line": 1528,
+          "end_line": 1532,
+          "explanation": "Failed PKE decryption is part of the defined interface.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001580-L001587",
+          "start_line": 1580,
+          "end_line": 1587,
+          "explanation": "Nonchallenge inputs are passed to the decryption algorithm.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Such inputs occur within the theorem's constituent-scheme class: prepend 0 to every ciphertext of any assumed correct one-way well-spread PKE, and define its decryption to reject prefix 1. Correctness and the one-way experiment transfer unchanged; output probabilities are preserved by the injective prefix.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001530-L001547",
+          "start_line": 1530,
+          "end_line": 1547,
+          "explanation": "The correctness and well-spread requirements constrain honest encryptions, not rejection of invalid ciphertexts.",
+          "pdf_page": 51,
+          "pdf_end_page": 52
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=52 L001549-L001560",
+          "start_line": 1549,
+          "end_line": 1560,
+          "explanation": "One-way security likewise considers honestly generated ciphertexts.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a nonchallenge FO ciphertext whose PKE component begins with 1. The first printed Dec_FO instruction assigns δ'=⊥, but its next instruction evaluates G(δ',d) and Enc_P(pk,δ';...). Both require an ordinary n-bit PKE plaintext δ, so these calls are not specified at δ'=⊥; there is no preceding failure guard.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001595-L001609",
+          "start_line": 1595,
+          "end_line": 1609,
+          "explanation": "The next printed computation uses δ' before testing whether it is ⊥.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=52 L001549-L001559",
+          "start_line": 1549,
+          "end_line": 1559,
+          "explanation": "The PKE plaintext being inverted in the theorem is an n-bit string.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The CCA oracle must return an output on this legal query, including when the query is embedded in a quantum superposition. Adding 'if δ'=⊥, return ⊥' before the random-oracle call supplies the missing branch; no privacy attack is claimed after that repair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001581-L001587",
+          "start_line": 1581,
+          "end_line": 1587,
+          "explanation": "The model exposes this input boundary.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The existing rejection is only after the invalid call.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The algorithm and the CCA experiment are partial on inputs admitted by their own constituent-scheme interface, so the theorem does not define the challenged quantum decryption oracle for all covered schemes.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001530-L001532",
+      "start_line": 1530,
+      "end_line": 1532,
+      "explanation": "The premise permits this output.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001581-L001587",
+      "start_line": 1581,
+      "end_line": 1587,
+      "explanation": "The decryption oracle passes arbitrary nonchallenge inputs.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+      "start_line": 1605,
+      "end_line": 1611,
+      "explanation": "Shows the missing check before use.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "For permitted PKEs that reject malformed ciphertexts, the printed FO decryption and hence CCA game have no specified response to a legal malformed query.",
+  "limitations": [
+    "This is a totality/specification defect, not an established CCA plaintext-recovery attack.",
+    "An explicit immediate rejection on δ'=⊥ fixes this particular issue and does not fix the separate well-spread assumption error."
+  ],
+  "conclusion": "The transform must reject public-key decryption failure before querying G or re-encrypting."
+}

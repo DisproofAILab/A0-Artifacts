@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-002",
+  "title": "The VOLE sender and receiver use different coefficients in the honest consistency check",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based Random Vector OLE Protocol 5.2",
+  "affected_claim_or_component": "Protocol 5.2 multiplication steps 3-4, honest share delivery in Functionality 3.5, and its intended use in Theorem 6.1",
+  "issue_core_idea": "The PDF has Alice compress her check with θ_{k,k} for every input coordinate i, while Bob verifies using θ_{i,k}; these are generally different challenges, even when all OT values are honestly generated.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Resolve the source equation in the normative PDF: θ has ℓ rows and ρ columns, Alice sets η_k=hat a_k+Σ_i θ_{i,k}a_i but uses θ_{k,k} in every summand of her unhashed μ_{j,k}; Bob's check instead uses θ_{i,k}. The OCR rendering of Alice's subscript differs from the PDF, so the PDF subscript is controlling.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical page 42, Protocol 5.2 step 3, eta and mu equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF shows the decisive diagonal coefficient in Alice's mu."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical page 43, Protocol 5.2 step 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob instead uses an input-coordinate-dependent challenge."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Keep reachability explicit. The printed upstream OT functionality does not deliver an assigned honest γ, and Protocol 5.2 also has a free hat-a_i in its check-coordinate vector. For this independent check-index test only, repair those two earlier defects by γ_j=α_j^{β_j} and hat-a_i→hat-a_k; do not attribute the downstream execution to the original stalled path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000940-L000944",
+          "start_line": 940,
+          "end_line": 944,
+          "explanation": "The upstream OT chosen output must be supplied to run Bob's equation.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical page 42, Protocol 5.2 alpha-tilde and eta equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The check-coordinate index needs its own local correction before the honest substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute honest OT into Bob's exact operations: ḋ_{j,i}=α⁰_{j,i}+β_j a_i and d̂_{j,k}=α⁰_{j,ℓ+k}+β_j hat a_k. Subtracting β_jη_k cancels all β_j terms, so Bob's prehash check value is α⁰_{j,ℓ+k}+Σ_i θ_{i,k}α⁰_{j,i}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000964-L000973,L000980-L000996",
+          "start_line": 964,
+          "end_line": 996,
+          "explanation": "These are the producer, cancellation and receiver equations used in the substitution.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Take a legal branch ℓ=ρ=2 and k=1. Alice's prehash value is α⁰_{j,3}+θ_{1,1}(α⁰_{j,1}+α⁰_{j,2}); Bob's is α⁰_{j,3}+θ_{1,1}α⁰_{j,1}+θ_{2,1}α⁰_{j,2}. Their difference is (θ_{2,1}−θ_{1,1})α⁰_{j,2}, not identically zero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "physical pages 42-43, Alice mu and Bob mu-prime",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The opposing coefficients yield the displayed concrete difference."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The random oracle makes θ_{1,1} and θ_{2,1} independent uniform field elements; honest OT makes the α⁰_{j,2} independent uniform elements over ξ rows. Thus the complete prehash arrays agree with probability 1/q+(1−1/q)q^{−ξ}. If they differ, the independent 2λ_c-bit hash agrees with probability 2^{−2λ_c}; Bob aborts with probability at least (1−1/q)(1−q^{−ξ})(1−2^{−2λ_c}) in an otherwise honest run.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000992-L001002",
+          "start_line": 992,
+          "end_line": 1002,
+          "explanation": "The final hash comparison controls Bob's actual abort/output branch.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000970-L000974",
+          "start_line": 970,
+          "end_line": 974,
+          "explanation": "The challenge is sampled by the random oracle before Alice's check value is hashed.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The incorrect coefficient is the construction defect; the paper's proof later substitutes θ_{i,k} for the sender's coefficient, so it proves a different local check. Replacing Alice's θ_{k,k} by θ_{i,k} removes this particular discrepancy, but is independent of the separate OT-functionality and simulator defects.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001498-L001524",
+          "start_line": 1498,
+          "end_line": 1524,
+          "explanation": "The proof uses the receiver-aligned coefficient rather than the PDF's sender coefficient.",
+          "pdf_page": 57,
+          "pdf_end_page": 58
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For ordinary admissible vector lengths, the honest protocol almost always takes Bob's abort branch rather than producing the multiplication shares prescribed by Functionality 3.5. The proof's receiver-aligned formula is not the printed sender computation. This establishes honest-correctness and proof-interface failures; by itself it is not a separately established corrupt-party UC distinguisher, because the ideal adversary can request aborts.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "physical page 42, Protocol 5.2 Alice's mu",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Alice's actual coefficient is diagonal and independent of i."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "physical page 43, Protocol 5.2 Bob's mu-prime",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Bob applies a different coefficient to each i."
+    }
+  ],
+  "impact": "An honest realization cannot supply the expected VOLE output for the ℓ=ρ=2 instance after the independent earlier syntax defects are corrected; the advertised VOLE implementation and its use in signing require an additional sender-side fix.",
+  "limitations": [
+    "The PDF has θ_{k,k}, while https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000973 transcribes this as θ_{k,i}; the calculation follows the PDF.",
+    "The quantified honest-abort execution assumes explicit local fixes for the prior F_EOTE chosen-output and hat-a-index defects; the printed execution stops earlier."
+  ],
+  "conclusion": "Alice's check must use θ_{i,k} to match Bob's verification; the current printed check does not satisfy honest correctness."
+}

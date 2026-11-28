@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-004",
+  "title": "The synchronous PRAM step never advances its processor index",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic PRAM construction and Theorem 4.1 secure parallel execution",
+  "affected_claim_or_component": "Figure 11 stepS, Theorem 4.1's synchronous simulation case, and the parallel LPZK instantiation",
+  "issue_core_idea": "The displayed stepS loop has neither an initialization nor an increment for i, so it cannot traverse all cores and return the synchronous observation assumed by the security theorem.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the synchronous contract. The model says stepS advances the entire processor set, and the adversary may interleave stepS with individual stepP calls in arbitrary order.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000405-L000415",
+          "start_line": 405,
+          "end_line": 415,
+          "explanation": "This is the externally visible transition that Figure 11 must realize.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the literal control flow. Figure 11 loops while i<nprocesses, calls stepP(i), and rewrites processor i's entry, but no statement initializes i or changes it in the loop body.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000443-L000459",
+          "start_line": 443,
+          "end_line": 459,
+          "explanation": "The printed body contains no `i <- i+1` and no ellipsis hiding such an update.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the smallest positive-core branch with the intended initial i=0 and nprocesses=1. The first iteration may finish core 0; i remains zero, later stepP(0) calls return false because the core has output, and the loop still repeats forever. The aggregate and return are unreachable.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000446-L000459",
+          "start_line": 446,
+          "end_line": 459,
+          "explanation": "The stepP guard explains why repeated calls stop changing the core but do not make the outer loop terminate.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check the alternative state interpretation. If an external or stale i is already at least nprocesses, stepS skips every processor and immediately aggregates without performing the promised synchronous step. Thus neither possible entry condition implements the stated contract.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000452-L000459",
+          "start_line": 452,
+          "end_line": 459,
+          "explanation": "The guard makes the skipped-transition alternative explicit when i is out of range.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Carry the literal result to Theorem 4.1. Its proof says that when ParallelGame invokes stepS, the simulator executes the entire set of cores before the sequential machine. The real game has no such terminating whole-set transition, so the claimed coupling does not cover an adversary that invokes stepS.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000493",
+          "start_line": 480,
+          "end_line": 493,
+          "explanation": "This proof branch requires exactly the transition that the displayed construction cannot perform.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test the local repair and classify the issue. Initializing i to zero and incrementing it once after each processor makes one- and multi-core calls reach aggregation and matches the intended branch basis. The missing loop update is therefore a missing computation, taxonomy 4a; the repaired loop still requires the theorem proof and does not repair the separate aggregate defect.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000437-L000439",
+          "start_line": 437,
+          "end_line": 439,
+          "explanation": "Incrementing through each core is the narrow repair that realizes this stated behavior.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 quantifies over all adversaries, including one that calls the public stepS interface. The displayed real-world procedure either does not terminate or skips the work, so its observable behavior cannot be coupled to the simulator branch described by the proof.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000443-L000459",
+      "start_line": 443,
+      "end_line": 459,
+      "explanation": "This is the non-progressing construction path.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000493",
+      "start_line": 480,
+      "end_line": 493,
+      "explanation": "The universal theorem includes the adversarial scheduling path that exposes the defect.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The printed PRAM construction does not provide its advertised synchronous transition, so the stepS case of the generic secure-parallel proof and every instantiation that relies on that case are unsupported.",
+  "limitations": [
+    "The omission is locally repairable and may be a pseudocode transcription error; the finding is scoped to the displayed formalization.",
+    "The supplied artifacts do not establish a direct LPZK soundness or zero-knowledge attack from nontermination alone."
+  ],
+  "conclusion": "Without initialization and an increment of i, stepS cannot implement the synchronous all-core operation required by Theorem 4.1."
+}

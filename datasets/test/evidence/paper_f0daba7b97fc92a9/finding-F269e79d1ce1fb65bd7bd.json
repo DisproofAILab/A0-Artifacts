@@ -1,0 +1,171 @@
+{
+  "issue_id": "A0-006",
+  "title": "FO decryption uses a public key it was not given",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Fujisaki–Okamoto quantum CCA security",
+  "affected_claim_or_component": "FO key generation and Dec_FO algorithm",
+  "issue_core_idea": "The FO decryptor takes sk and a ciphertext but invokes Enc_P with pk, while Gen is unchanged and no rule makes pk available from sk.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper's PKE syntax has Gen(λ) return (sk,pk); its encryption accepts pk, whereas its decryption takes sk,c. No stated requirement says pk must be computable from sk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001530",
+          "start_line": 1530,
+          "end_line": 1530,
+          "explanation": "Key-generation output has two components.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001531",
+          "start_line": 1531,
+          "end_line": 1531,
+          "explanation": "Public key is an encryption argument.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001532",
+          "start_line": 1532,
+          "end_line": 1532,
+          "explanation": "Underlying decryption does not require pk.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The FO transform leaves Gen unchanged. Its Dec_FO(sk,(c,d)) obtains δ'=Dec_P(sk,c) and then calls Enc_P(pk,δ';G(δ',d)), despite having no pk argument or stored pk in its listed state.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001591",
+          "start_line": 1591,
+          "end_line": 1591,
+          "explanation": "Gen is not augmented.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605",
+          "start_line": 1605,
+          "end_line": 1605,
+          "explanation": "Decryptor input lacks pk.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001609",
+          "start_line": 1609,
+          "end_line": 1609,
+          "explanation": "Uses the missing variable.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substituting a permitted PKE whose pk contains independent key-generation information absent from sk leaves the required pk value undetermined at this call. Honest δ' does not supply a general way to recover pk; the printed decryptor therefore fails to specify a total algorithm for all stated PKE premises.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001530",
+          "start_line": 1530,
+          "end_line": 1530,
+          "explanation": "No dependence/recovery property is imposed on keypair outputs.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001617",
+          "start_line": 1617,
+          "end_line": 1617,
+          "explanation": "The theorem covers the same tuple.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Store pk alongside sk in a modified FO Gen or pass pk to Dec_FO, then re-evaluate correctness and the game; this is a key-interface repair, not evidence of a plaintext-recovery attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001609",
+          "start_line": 1609,
+          "end_line": 1609,
+          "explanation": "The narrow missing argument to supply.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem quantifies over PKEs for which the decryption algorithm need not know the public key; the stated FO transform does not define its reencryption check in that permitted case.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001530",
+      "start_line": 1530,
+      "end_line": 1530,
+      "explanation": "Generator does not promise pk derivable from sk.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605",
+      "start_line": 1605,
+      "end_line": 1605,
+      "explanation": "The FO decryption call's arguments.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001609",
+      "start_line": 1609,
+      "end_line": 1609,
+      "explanation": "Its free variable.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "Universal FO algorithm/correctness claim is ill-specified unless the secret key carries pk or decryption receives it.",
+  "limitations": [
+    "Some PKE implementations include or reconstruct pk from sk, and a local key-generation repair resolves the issue; this is not a demonstrated CCA distinguisher.",
+    "The FO attack in A0-001 explicitly supplies pk inside sk, so it does not depend on this specification problem."
+  ],
+  "conclusion": "Augment the FO secret key with pk or supply pk explicitly to the decryptor."
+}

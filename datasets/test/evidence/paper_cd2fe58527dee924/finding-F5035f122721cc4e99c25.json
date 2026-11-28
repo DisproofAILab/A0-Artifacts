@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-008",
+  "title": "The final forgery argument reads a Succ2 entry that Algorithm 4 never writes",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1: EUF-KO security of rBN++",
+  "affected_claim_or_component": "Algorithm 4's Succ2 table and the final Fail set",
+  "issue_core_idea": "Algorithm 4 indexes Succ2 by (salt,h_2), but the final proof reads a three-key entry (salt,h_1,h_2), so its selected repetition need not have failed the actual second check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The explanatory text defines Succ2 as a table indexed by salt and the second hash value h_2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000627-L000629",
+          "start_line": 627,
+          "end_line": 629,
+          "explanation": "No h_1 coordinate is part of the table definition.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 4 initializes, inserts into, and tests only Succ2[salt,h_2].",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=19 L000649-L000670",
+          "start_line": 649,
+          "end_line": 670,
+          "explanation": "These are all producer accesses for the second success table.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The final proof instead defines Fail using Succ2[salt,h_1,h_2], a three-key entry that has no initialization, assignment, or alias.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=22 L000797-L000806",
+          "start_line": 797,
+          "end_line": 806,
+          "explanation": "The proof consumer does not read the table entry written by Algorithm 4.",
+          "pdf_page": 22,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even if an absent three-key entry is treated as empty, Fail can contain an index that belongs to the actual Succ2[salt,h_2]; selecting it does not imply failure of the second challenge.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=23 L000803-L000818",
+          "start_line": 803,
+          "end_line": 818,
+          "explanation": "The following case split requires k* to be outside the actual success sets.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Replacing the three-key reference by Succ2[salt,h_2] would let the no-Bad3/no-Bad6 size bounds imply a nonempty complement, but that is not the printed proof.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=20 L000692-L000701",
+          "start_line": 692,
+          "end_line": 701,
+          "explanation": "Those size events apply to the two-key tables maintained by the handlers.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof's chosen k* is not guaranteed to be outside the second success set that the reduction actually maintained. The ensuing extraction and preimage case split therefore lacks its required premise.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 19 and 23",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the two incompatible table keys."
+    }
+  ],
+  "impact": "The final step of Theorem 1 does not establish that a repetition failing both programmed checks exists.",
+  "limitations": [
+    "A one-subscript repair to the final Fail definition resolves this specific state-lineage error.",
+    "This local proof defect is independent of the earlier Q1 and salt-interface failures."
+  ],
+  "conclusion": "The final proof reads a different Succ2 table entry from the one its handler populates."
+}

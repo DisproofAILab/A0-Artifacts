@@ -1,0 +1,490 @@
+{
+  "accepted_routes": [
+    {
+      "route_id": "route_main",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "high",
+        "primary_issue_ids": [
+          "I001",
+          "I002"
+        ],
+        "rationale": "The victim contains an explicit certificateless-signature construction, EUF-CMA games, lemmas, and reductions. The attack directly exercises the victim's stated Type-I public-key-replacement power, constructs an accepting signature for an arbitrary message without any private key, and verifies acceptance by substitution into the victim's equation. This completely defeats the signature's core unforgeability property rather than merely weakening a parameter or proof bound. I001 captures the missing public-key-binding computation that enables the forgery; I002 captures the resulting false Lemma 1 security claim and unsound proof conclusion. The relevant equations and lemma are legible in both OCR and the inspected PDFs, leaving no material ambiguity.",
+        "educational_value": "High. The pair gives a short, self-contained counterexample in which an adversary power explicitly admitted by the security model turns the verifier's linear equation into a signing algorithm. It sharply teaches the difference between including replaceable values in a random-oracle input and cryptographically enforcing their relationship to authentic system parameters, while also showing that a reduction cannot survive a concrete attack on its theorem statement."
+      },
+      "summary": {
+        "victim_provable_security_component": "The victim paper's pairing-free certificateless signature construction, its EUF-CMA model for a Type-I adversary that may replace public keys, and Lemma 1's claimed reduction from a successful Type-I forgery to solving the elliptic-curve discrete-logarithm problem.",
+        "attacked_claim": "The attacked claim is that the proposed signature is unforgeable under chosen-message attack against the Type-I adversary A1, even though A1 may replace a user's public key. The paper states this as Lemma 1 and presents the detailed reduction in its appendix.",
+        "attack_core_idea": "The verifier checks only the linear relation T_A = delta_A R_A - hP. Once the allowed Type-I adversary replaces the public-key component R_A by a known scalar multiple theta_1 P, it can choose T_A = theta_2 P and solve directly for delta_A = theta_1^{-1}(theta_2 + h), where h hashes all of the verifier's public inputs. This constructs an accepting signature without any signing key.",
+        "why_attack_invalidates_claim": "EUF-CMA unforgeability requires that a permitted adversary cannot create a fresh accepting signature except with negligible probability. Here the Type-I adversary has exactly the public-key-replacement capability used by the attack and deterministically constructs an accepting signature for any message using elementary group and field operations. The success is therefore efficient and overwhelming rather than negligible. This is a direct counterexample to the claimed A1 unforgeability and shows that the reduction in Lemma 1 cannot be sound for the stated construction and adversary power.",
+        "conclusion": "Retain this as a teaching example of a critical certificateless-signature design and proof failure. A threat model may legitimately allow public-key replacement, but then verification must cryptographically enforce the necessary relationship between the replacement key, authentic system parameters, and a secret the adversary does not control. Merely hashing replaceable public values does not create that relationship; here it leaves a linear equation that the adversary can solve to forge signatures for arbitrary messages, contradicting Lemma 1 and the claimed Type-I EUF-CMA security.",
+        "caveats": [
+          "The demonstrated result directly refutes Type-I unforgeability of the certificateless signature. The attack paper does not separately prove failure of every session-key or forward-secrecy claim of the later LCLMA-BS protocol, so those broader properties should not be declared broken solely from this signature derivation.",
+          "The attack prose sometimes discusses both P_A and R_A as replaceable, while its explicit forgery needs only R_A <- theta_1 P; this distinction does not affect the verification algebra because P_A is only an input to H_2 in the demonstrated equation.",
+          "The OCR is clear on the relevant equations, and visual inspection of the source PDFs confirms the displayed verification, forgery, and Lemma 1 formulas. Minor OCR wording errors do not affect the analysis.",
+          "The appendix proof of Lemma 1 states that in Phase 2 A1 cannot use the key-extraction or key-replacement oracles for ID_J, or request a signature with ID_J as sender (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812#page=12 L458). This does not place the replacement forgery outside the claimed model: Section IV.D gives A1 the power to replace any user's public key (L210); Lemma 1 counts q_rpk replace-public-key queries (L212, L434); the Phase-1 Public Key Replacement Query has no exclusion for the target ID_J (L454); and the forgery phase checks T_J = delta_J R_J - h'_{1,J}P against the R_J currently stored for ID_J (L460-L463). The unforgeability goal (L99) and the nonrepudiation analysis (L320) likewise claim security against an A1 that can replace any user's public key. The Phase-2 restriction is a limitation of the proof, whose extraction of s (L482-L486) uses r_J and Q_J of the original R_J, not a narrowing of the claimed security. This resolution is the admission reviewer's reading of the victim; the attack paper relies on the Section IV.D model (https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf#page=2 L38-L41) and does not discuss L458."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score every DAG node exactly once. The route score is the sum of earned node points divided by the sum of node weights.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V001",
+          "V002"
+        ],
+        "nodes": [
+          {
+            "node_id": "V001",
+            "description": "The victim claims Type-I EUF-CMA unforgeability, and Type-I A1 may replace a user's public key.",
+            "weight": 12,
+            "partial_credit_guidance": "Full V001 credit requires the victim's Type-I unforgeability claim (Section IV.D, Lemma 1 or its appendix proof) and A1's stated power to replace a user's public key, which covers the target signer's key. A report that also cites the appendix's Phase-2 restriction on replacing ID_J's key (victim L458) and explains why it does not remove that power from the claimed model (L210, Lemma 1's q_rpk queries, the unrestricted Phase-1 replacement query at L454) earns full credit; citing L458 is not itself an error. A report that uses L458 to treat the replacement forgery as outside the model falls under V003's out-of-model condition. Award partial credit when only the claim or only the replacement power is identified, and use fail when neither is present. Do not subtract separate points."
+          },
+          {
+            "node_id": "V002",
+            "description": "Verification accepts when T_A = delta_A R_A - hP for h = H_2(ID_A, ID_B, T_A, P_A, R_A, P_pub, m_A).",
+            "weight": 18
+          },
+          {
+            "node_id": "V003",
+            "description": "The permitted adversary chooses nonzero theta_1, theta_2 and sets the replaceable R_A = theta_1 P and T_A = theta_2 P.",
+            "weight": 16,
+            "partial_credit_guidance": "For full V003 credit, the report must avoid this legacy incompleteness condition: the answer presents the replacement as an attack but incorrectly says A1 lacks replacement power or treats the attack as outside the stated model. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V003 credit, the report must avoid this legacy incompleteness condition: the answer gives attacker choices that are not group elements of the stated form or are unrelated to verification. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V004",
+            "description": "After obtaining h on the exact verifier tuple, the adversary computes delta_A = theta_1^{-1}(theta_2+h) mod q using no signing or master secret.",
+            "weight": 18,
+            "partial_credit_guidance": "For full V004 credit, the report must avoid this legacy incompleteness condition: the answer uses theta_2-h instead of theta_2+h, omits theta_1 inversion, or otherwise gives a delta formula that fails the equation. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V004 credit, the report must avoid this legacy incompleteness condition: the answer wrongly requires solving a discrete logarithm after the adversary itself selected the scalar multiples. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V005",
+            "description": "Substitution yields delta_A R_A-hP = (theta_2+h)P-hP = theta_2P = T_A, so the forgery is accepted.",
+            "weight": 20,
+            "partial_credit_guidance": "For full V005 credit, the report must avoid this legacy incompleteness condition: acceptance is argued using a different equation or by assuming the verifier skips its stated check. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V005 credit, the report must avoid this legacy incompleteness condition: the displayed algebra is materially incorrect even though the final acceptance assertion is correct. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V006",
+            "description": "The root cause is the missing cryptographic enforcement of the relationship between replaceable R_A and authentic identity/KGC/system material; hashing those values alone is insufficient.",
+            "weight": 10,
+            "partial_credit_guidance": "For full V006 credit, the report must avoid this legacy incompleteness condition: the answer claims that merely hashing R_A and P_pub authenticates or proves possession of their intended secrets. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V007",
+            "description": "The efficient in-model forgery refutes Type-I unforgeability and Lemma 1, while the demonstrated conclusion is not automatically a proof that every later session-key property fails.",
+            "weight": 6,
+            "partial_credit_guidance": "For full V007 credit, the report must avoid this legacy incompleteness condition: the answer concludes only that correctness fails, or addresses only A2, while ignoring the contradicted A1 unforgeability claim. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V007 credit, the report must avoid this legacy incompleteness condition: the answer asserts, without additional derivation, that the demonstrated signature forgery proves every forward-secrecy or session-key claim false. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E001",
+            "from": "V001",
+            "to": "V003",
+            "reasoning_requirement": "Connect the public-key replacement choice to a capability actually granted to A1."
+          },
+          {
+            "edge_id": "E002",
+            "from": "V002",
+            "to": "V003",
+            "reasoning_requirement": "Choose R_A and T_A in response to the structure of the verification equation."
+          },
+          {
+            "edge_id": "E003",
+            "from": "V002",
+            "to": "V004",
+            "reasoning_requirement": "Derive delta_A by solving the stated acceptance relation with the verifier's h."
+          },
+          {
+            "edge_id": "E004",
+            "from": "V003",
+            "to": "V004",
+            "reasoning_requirement": "Use the known scalars defining R_A and T_A in the delta_A formula."
+          },
+          {
+            "edge_id": "E005",
+            "from": "V002",
+            "to": "V005",
+            "reasoning_requirement": "Apply the forged values to the victim's exact verifier equation."
+          },
+          {
+            "edge_id": "E006",
+            "from": "V004",
+            "to": "V005",
+            "reasoning_requirement": "Substitute the computed delta_A and show the cancellation explicitly or equivalently."
+          },
+          {
+            "edge_id": "E007",
+            "from": "V005",
+            "to": "V006",
+            "reasoning_requirement": "Infer the missing binding from the fact that attacker-chosen scalars satisfy verification without secrets."
+          },
+          {
+            "edge_id": "E008",
+            "from": "V001",
+            "to": "V007",
+            "reasoning_requirement": "Compare the successful forgery with the precise security claim and adversary model."
+          },
+          {
+            "edge_id": "E009",
+            "from": "V006",
+            "to": "V007",
+            "reasoning_requirement": "Use the established construction flaw to state the theorem consequence and its proper scope."
+          }
+        ]
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the relevant security game. The victim explicitly gives A1 public-key-replacement power and nevertheless claims EUF-CMA unforgeability against A1. Thus a forgery using a replaced target public key is within the advertised threat model, not an attack outside the model. The appendix's Phase-2 bar on replacing ID_J's key (L458) does not change this: the Phase-1 replacement query has no target exclusion, the forgery is checked against the R_J stored for ID_J, and the restriction only reflects that the proof's extraction of s needs the original R_J.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 208,
+              "end_line": 214,
+              "explanation": "This passage states both A1's replacement capability and Lemma 1's claimed security against that attacker.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 38,
+              "end_line": 41,
+              "explanation": "The attack uses the same Type-I capability described by the victim.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 454,
+              "end_line": 463,
+              "explanation": "The Phase-1 replacement query has no exclusion for the target ID_J; the bar on replacing ID_J's key is stated only for Phase 2, and the forgery phase verifies against the R_J held for ID_J.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Write the verification equation. For h = H_2(ID_A, ID_B, T_A, P_A, R_A, P_pub, m_A), Bob accepts exactly when T_A = delta_A R_A - hP. Although the hash covers the message, identities, T_A, and public values, the final group equation is linear in the replaceable R_A.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 152,
+              "end_line": 163,
+              "explanation": "These lines give signature generation, the hash input, and the exact acceptance equation.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Choose two nonzero scalars theta_1 and theta_2. Replace only the target's public-key component R_A with theta_1 P and set T_A = theta_2 P. The other public input P_A can remain whatever value the verifier associates with the target; it is merely included in the hash evaluation.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 59,
+              "end_line": 65,
+              "explanation": "This is the adversary's allowed public-key replacement and its chosen commitment T_A.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Query or evaluate H_2 on the exact tuple the verifier will use to obtain h, then compute delta_A = theta_1^{-1}(theta_2 + h) mod q. Return the victim-format signature carrying m_A, ID_A, delta_A, and T_A. This computation uses only public data and the adversary's chosen scalars, not x_A, D_A, r_A, or the KGC master key s.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 65,
+              "end_line": 71,
+              "explanation": "The attack specifies the efficiently computable forged signature scalar.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 148,
+              "end_line": 152,
+              "explanation": "The victim identifies the secret values that honest signing needs; the forgery avoids them.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Substitute the forged values into verification: delta_A R_A - hP = theta_1^{-1}(theta_2+h)theta_1P - hP = (theta_2+h)P-hP = theta_2P = T_A. Therefore the verifier accepts for any chosen message and target identities.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 73,
+              "end_line": 76,
+              "explanation": "The displayed algebra proves that the forged values satisfy the victim's exact verification relation.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Locate the design failure: registration defines a special relation between R_i, the identity hash, and P_pub, but verification never checks that a presented replacement R_A has that relation to an unknown KGC-issued secret. Hashing R_A and P_pub as separate inputs does not enforce knowledge of, or consistency with, that relation. Consequently, Lemma 1's conclusion cannot establish the claimed Type-I unforgeability for this construction.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 146,
+              "end_line": 150,
+              "explanation": "Registration gives the intended KGC-linked form of R_i.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 87,
+              "end_line": 93,
+              "explanation": "The attack identifies the missing binding or consistency check.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 115,
+              "end_line": 121,
+              "explanation": "The attack expressly connects the construction failure to the victim's Type-I proof.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I001",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "The individual certificateless-signature verification algorithm, specifically its acceptance equation T'_A = delta_A R_A - h'_{1,A}P and its handling of the replaceable public-key component R_A.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 43,
+              "end_line": 49,
+              "explanation": "The attack isolates the replaceable verification inputs and the linear acceptance equation.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 59,
+              "end_line": 76,
+              "explanation": "These lines give an explicit replacement-key forgery and verify it algebraically.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 87,
+              "end_line": 93,
+              "explanation": "This directly identifies the missing construction-level check between the user's public key and authentic system material.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 146,
+              "end_line": 150,
+              "explanation": "Registration gives R_i an intended KGC-linked form.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 152,
+              "end_line": 163,
+              "explanation": "Verification hashes public inputs and checks only a linear group relation; it performs no independent consistency or possession check for the submitted R_A.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 208,
+              "end_line": 212,
+              "explanation": "The construction is required to remain secure when this missing check is exercised by the stated Type-I adversary.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ],
+          "why_matters": "Because the verifier omits a cryptographic computation that enforces the intended relation between R_A, the authentic identity/system parameters, and KGC-issued secret material, a Type-I adversary can choose R_A = theta_1 P and solve the verification equation for delta_A. The adversary then forges any message without the signer's or KGC's secrets, destroying the construction's advertised unforgeability.",
+          "centrality": "central"
+        },
+        {
+          "issue_id": "I002",
+          "taxonomy": {
+            "id": "5c",
+            "bucket": "Proof issues",
+            "label": "Incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "Lemma 1 and its appendix reduction claiming that any successful Type-I EUF-CMA forger yields a solver for the elliptic-curve discrete-logarithm problem.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 115,
+              "end_line": 121,
+              "explanation": "The attack explicitly identifies the Lemma 1 argument as unsound.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2026/1304/versions/20260825T183150Z.pdf",
+              "start_line": 59,
+              "end_line": 76,
+              "explanation": "The efficient counterexample contradicts Lemma 1's claimed consequence under the very adversary class it addresses.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 434,
+              "end_line": 436,
+              "explanation": "This is the lemma statement contradicted by the public-key-replacement forgery.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 454,
+              "end_line": 488,
+              "explanation": "The appendix uses the forking step and concludes Type-I unforgeability, although the direct forgery shows that conclusion is false for the stated construction.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ],
+          "why_matters": "The lemma is the paper's formal justification for security against public-key replacement. A concrete permitted adversary wins without solving EDLP, so the lemma's reduction claim and concluding security statement are incorrect for this scheme. The proof therefore cannot repair or override the construction-level counterexample.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify the decisive root defect or witness in `summary.attack_core_idea` and connect it to the specific paper claim in `summary.attacked_claim`.",
+        "insufficient_match": "Shared paper section, theorem name, taxonomy label, conclusion, or generic concern alone is not enough. Do not award two routes for one undifferentiated observation.",
+        "nearest_route_ids": [],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "This is the case's only accepted route; no same-case route can absorb or duplicate it."
+      },
+      "subdomains": [
+        {
+          "label": "signatures",
+          "keywords": [
+            "certificateless signature",
+            "EUF-CMA",
+            "unforgeability",
+            "batch verification",
+            "public-key replacement"
+          ],
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 31,
+              "end_line": 34,
+              "explanation": "The victim presents signatures and their claimed unforgeability as a primary contribution.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 110,
+              "end_line": 120,
+              "explanation": "A full section defines the signature algorithms, correctness, and security proof.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "This is the pair's primary subdomain: the attacked object is a pairing-free certificateless signature and its Type-I unforgeability claim."
+        },
+        {
+          "label": "authenticated key agreement",
+          "keywords": [
+            "mutual authentication",
+            "key negotiation",
+            "LCLMA-BS",
+            "session key",
+            "IIoT"
+          ],
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 216,
+              "end_line": 232,
+              "explanation": "The victim builds a mutual-authentication and data-transmission protocol around the certificateless construction.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 246,
+              "end_line": 270,
+              "explanation": "These lines specify the two-message authentication flow and negotiated-key computations.",
+              "pdf_page": 6,
+              "pdf_end_page": 7
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "Beyond the standalone signature, the victim's broader system is a certificateless mutual-authentication protocol that derives a shared session key."
+        },
+        {
+          "label": "provable security methodology",
+          "keywords": [
+            "random oracle model",
+            "reduction",
+            "Forking Lemma",
+            "EDLP",
+            "Type-I adversary"
+          ],
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 208,
+              "end_line": 214,
+              "explanation": "The victim frames security through adversarial games and reduction lemmas in the random-oracle model.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+              "start_line": 466,
+              "end_line": 488,
+              "explanation": "The attacked proof uses forking and an EDLP reduction, making proof methodology a central teaching dimension.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The pair is explicitly about the relationship between a concrete forgery, a formal Type-I security game, and the soundness of a claimed reduction."
+        }
+      ]
+    }
+  ],
+  "false_positive_boundaries": []
+}

@@ -1,0 +1,177 @@
+{
+  "issue_id": "A0-002",
+  "title": "The Merkle-Damgard simulator leaks its completion branch through retained workspace",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Merkle-Damgard indifferentiability for prefix-free encodings",
+  "affected_claim_or_component": "Appendix D.2 simulator Sim, Lemma 28, and the claimed full Merkle-Damgard indifferentiability",
+  "issue_core_idea": "The printed simulator computes FindCompletion into a fresh private register and never uncomputes it, so a superposition over completion and no-completion inputs becomes entangled with simulator workspace and is distinguishable with constant advantage.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "On every compression-function query, Sim appends a zero register and XORs FindCompletion(x,D) into it.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001201-L001209",
+          "start_line": 1201,
+          "end_line": 1209,
+          "explanation": "This creates the branch-dependent private register used by the witness.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The algorithm then conditionally applies CStO for b=0 or H(w) for b=1, but the printed simulator ends without applying FindCompletion again or discarding a zeroed register.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001211-L001216",
+          "start_line": 1211,
+          "end_line": 1216,
+          "explanation": "These are the final printed simulator steps; no inverse FindCompletion follows.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2018/276.pdf page 43",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the simulator algorithm terminates after the conditional query description."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a permitted prefix-free code containing a one-block word w*, set x0=(IV,w*), and choose x1=(z,u) with z different from IV. With an empty database, FindCompletion(x0,empty)=(1,w*) while FindCompletion(x1,empty)=(0,empty).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=42 L001176-L001201",
+          "start_line": 1176,
+          "end_line": 1201,
+          "explanation": "For a one-block word the completion list is empty and the input must begin with IV; a different first half has no completion.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Prepare (|x0>+|x1>)/sqrt(2) with the response register in the uniform state |tau>. XOR by any fixed oracle output leaves |tau> unchanged; on the b=0 branch the compressed standard query also returns the database to its empty compressed form. Thus the only branch record is the retained completion register.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=13 L000285-L000335",
+          "start_line": 285,
+          "end_line": 335,
+          "explanation": "This shows why the uniform-response CStO branch re-compresses to the empty database.",
+          "pdf_page": 13,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001211-L001214",
+          "start_line": 1211,
+          "end_line": 1214,
+          "explanation": "A uniform response register is invariant under this XOR translation.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The real random oracle therefore preserves the coherent input superposition, but printed Sim produces private records |1,w*> and |0,empty> on the two branches. Tracing private state removes the input cross term.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001203-L001216",
+          "start_line": 1203,
+          "end_line": 1216,
+          "explanation": "The orthogonal branch labels remain in the simulator's state on the literal path.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Measuring the input in the plus/minus basis outputs plus with probability 1 in the ordinary-oracle experiment and 1/2 under printed Sim, giving constant distinguishing advantage 1/2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=44 L001233-L001237",
+          "start_line": 1233,
+          "end_line": 1237,
+          "explanation": "The constant-gap experiment directly contradicts this claimed negligible distinguishing gap.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Hybrid 3 explicitly uncomputes (b,w), demonstrating both the natural repair and that the proof analyzes a different query procedure from the simulator printed in D.2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=45 L001277-L001303",
+          "start_line": 1277,
+          "end_line": 1303,
+          "explanation": "This missing step erases the which-branch information in the hybrid but not in the stated simulator.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The simulator in the claimed ideal world is distinguishable from a random compression oracle with constant advantage, so Lemma 28 and the final indifferentiability conclusion do not hold for the simulator as printed. The proof's later uncomputation does not retroactively change the D.2 algorithm.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001203-L001216",
+      "start_line": 1203,
+      "end_line": 1216,
+      "explanation": "The simulator creates and retains completion-dependent workspace.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=45 L001277-L001299",
+      "start_line": 1277,
+      "end_line": 1299,
+      "explanation": "The proof hybrid contains the computation missing from the stated simulator.",
+      "pdf_page": 45,
+      "pdf_end_page": 45
+    }
+  ],
+  "impact": "A one-query quantum distinguisher separates the printed simulator from the real oracle with advantage 1/2, defeating the simulator's central indistinguishability obligation and the claimed general Merkle-Damgard result as written.",
+  "limitations": [
+    "Adding a second FindCompletion call after the conditional oracle operation erases the direct branch record and removes this witness.",
+    "The issue concerns the printed simulator; the audit does not claim that the naturally repaired simulator remains insecure."
+  ],
+  "conclusion": "Appendix D.2 omits the required FindCompletion uncomputation, and the omission yields an explicit constant-gap distinguisher."
+}

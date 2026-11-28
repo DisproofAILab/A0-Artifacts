@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-007",
+  "title": "Honest key generation reaches undefined inverses in Td and TokG",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Definition 4 correctness and the concrete Td/TokG algorithms",
+  "affected_claim_or_component": "Zero-inclusive receiver key generation, keyword-dependent trapdoor denominator, and sender-specific token denominator",
+  "issue_core_idea": "The construction samples receiver exponents from all of Z_p but divides by linear expressions that can be zero, without defining rejection or resampling, despite requiring exact equal-keyword correctness.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "KG_R independently samples y1,y2,y3 from Z_p, including zero. For fixed sender/receiver DH value and keyword, define d=y2*H1(D,w)+y3 and kappa=y2*H2(D)+y3. Neither hash input depends on y3.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Receiver key generation, L297-L303",
+          "start_line": 297,
+          "end_line": 303,
+          "explanation": "The stated domain is Z_p, not a domain that guarantees nonzero linear denominators.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Trapdoor/token denominators, L318 and L331",
+          "start_line": 318,
+          "end_line": 331,
+          "explanation": "Both denominators add the independently uniform y3 to a term fixed without it.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Condition on y1,y2 and the relevant hash values. Uniform independent y3 makes d uniform in Z_p and likewise makes kappa uniform in Z_p. Thus Pr[d=0]=1/p and Pr[kappa=0]=1/p. The explicit allowed key y2=y3=0 makes both expressions zero for every keyword and sender.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Independent key sampler and denominator formulas, L297-L318",
+          "start_line": 297,
+          "end_line": 318,
+          "explanation": "The zero value and the cancellation value for y3 are both inside the printed sampler's domain.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "TokG formula, L328-L331",
+          "start_line": 328,
+          "end_line": 331,
+          "explanation": "Sampling mu nonzero does not prevent a zero product when kappa_S is zero.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Td requires r3/d and TokG requires (kappa-nu)/(mu*kappa). In the field Z_p, zero has no inverse. The printed algorithms have no prior denominator check, failure output or resampling branch. Therefore these honest executions do not produce the specified trapdoor/token. No behavior or leakage is inferred from the undefined operation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Complete Td algorithm, L315-L318",
+          "start_line": 315,
+          "end_line": 318,
+          "explanation": "The unconditional return expression divides by d without a guard.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Complete UKG/TokG algorithms, L327-L331",
+          "start_line": 327,
+          "end_line": 331,
+          "explanation": "Although UKG excludes zero mu and nu, TokG does not exclude zero kappa.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Definition 4 requires same-keyword Test and UTest acceptance with probability exactly one. Equations (1) and (2) cancel the denominators and conclude correctness without accounting for the admitted undefined executions. A nonzero, although negligible, probability of undefined output cannot satisfy that exact statement as written.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Exact same-keyword correctness, L183-L190",
+          "start_line": 183,
+          "end_line": 190,
+          "explanation": "The definition does not allow negligible same-keyword failure, unlike its explicit negligible false-positive allowance.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Correctness claim, L365-L375",
+          "start_line": 365,
+          "end_line": 375,
+          "explanation": "The proof uses cancellation that is valid only on the unstated nonzero-denominator branch.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Specify a consistent nonzero-domain or failure-handling rule and, if failure remains possible, an overwhelming-probability rather than perfect correctness guarantee. Merely using nonzero mu,nu does not fix d or kappa. This domain correction does not remove the ordinary-key pairing attacks, which were derived on the nonzero branch.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Nonzero update-key sampler, L327",
+          "start_line": 327,
+          "end_line": 327,
+          "explanation": "The paper already distinguishes nonzero sampling where intended, but the problematic derived denominators are not similarly controlled.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The honest algorithms are not total on their declared sampled domain, and the claimed exact correctness proof assumes inverses that need not exist.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Td and TokG inverse operations, L318-L331",
+      "start_line": 318,
+      "end_line": 331,
+      "explanation": "Both displayed divisions require nonzero denominators not guaranteed by key generation.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "Some admitted honest keys or keyword/key combinations cannot generate the required trapdoor or update token. The effect under random honest sampling is negligible, but the exact specification and correctness statement need qualification.",
+  "limitations": [
+    "Each bad-denominator event has probability 1/p; this is not an efficient all-key attack or a claim of practically frequent failure.",
+    "Distinct-keyword acceptance caused by zero encryption/search coins is not separately reported, because Definition 4 already allows negligible false positives.",
+    "A meaningful repair must address keyword-dependent denominators consistently, not assume an undefined division returns a useful observable value."
+  ],
+  "conclusion": "Td and TokG need explicit denominator-domain handling to support a well-defined correctness claim."
+}

@@ -1,0 +1,239 @@
+{
+  "issue_id": "A0-001",
+  "title": "Claim 1's truncated-PRF bound fails across multiple tweaks",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Claim 1: truncated D'32 PRF security and joint D32/D'32 security",
+  "affected_claim_or_component": "Claim 1, its f_Stam(32,tau,q_t) term, and the dependent CHILOW-(32+tau) ACE2 argument",
+  "issue_core_idea": "A bound for truncating a permutation at one tweak is used unchanged for an adversary allowed many tweaks; the resulting numerical PRF and joint bounds are false even for the actual specified permutation family.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the claimed experiment and limits. Claim 1 compares truncated D'32 with a random function and permits q<=2^40 total queries, at most q_t<=2^8 for each tweak; the displayed error term depends on q_t but not the number of active tweaks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000601-L000626",
+          "start_line": 601,
+          "end_line": 626,
+          "explanation": "The stated PRF and joint advantage bounds use only the one-tweak truncation term.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000273-L000275",
+          "start_line": 273,
+          "end_line": 275,
+          "explanation": "The adversary may distribute its total budget across different tweaks.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use the paper's actual primitive interface: D'32 is a 32-bit tweakable block cipher, and its first tau output bits form the PRF. For a fixed key and tweak its untruncated mapping is a permutation: input whitening and tweak XORs are bijections, and the rounds use the paper's bijective nonlinear mapping and invertible linear layer.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "The function being truncated is explicitly a block cipher rather than a random function.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=13 L000507-L000516",
+          "start_line": 507,
+          "end_line": 516,
+          "explanation": "Identifies the truncated 32-bit permutation output.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=20 L000731-L000733",
+          "start_line": 731,
+          "end_line": 733,
+          "explanation": "The nonlinear round mapping is invertible at the specified 32-bit dimension.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Set tau=16. For each of 2^16 distinct 64-bit tweaks, independently sample two different uniform 32-bit inputs, query their 16-bit truncated outputs, and mark whether the two tags collide. This uses q=2^17, q_t=2, and O(2^17) oracle work, all within Claim 1's limits.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "There are enough distinct tweaks and the chosen inputs have the specified length.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000601-L000613",
+          "start_line": 601,
+          "end_line": 613,
+          "explanation": "Two queries per tweak and 2^17 queries total satisfy the stated restrictions, with total q permitted up to 2^40.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Condition on any fixed master key. A permutation sends a uniformly sampled distinct input pair to a uniformly sampled distinct pair of 32-bit outputs. Given the first output, exactly 2^(32-16)-1 of the remaining 2^32-1 outputs share its 16-bit prefix. Thus each tweak's collision probability is p_real=(2^16-1)/(2^32-1)=1/65537. The independently sampled input pairs make these indicators independent even if the same key couples the tweak permutations.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000445-L000446",
+          "start_line": 445,
+          "end_line": 446,
+          "explanation": "The fixed-tweak permutation property supplies the without-replacement probability.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000267-L000270",
+          "start_line": 267,
+          "end_line": 270,
+          "explanation": "This is the paper's definition of a tweakable permutation, and it applies to every fixed key and tweak.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the random-function experiment, the two different inputs have independent uniform 16-bit tags, so each collision probability is p_ideal=1/65536. Output 1 exactly when none of the 2^16 tweak pairs collides. The advantage, with the real world designated 1, is (1-1/65537)^(2^16)-(1-1/65536)^(2^16)=0.00000561339479.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000275-L000275",
+          "start_line": 275,
+          "end_line": 275,
+          "explanation": "The ideal PRF is a uniformly sampled function on complete tweak/input pairs.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000615-L000618",
+          "start_line": 615,
+          "end_line": 618,
+          "explanation": "The joint ideal experiment also uses independently uniform function values on these inputs.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Substitute n=32, tau=16, q_t=2 into the printed f_Stam formula: it equals 0.5 sqrt(2(2^16-1)/(2^32-1)^2)=0.00000004214653. The difference is over 133 times this allowance; an O(2^17)-work adversary has t/2^128 far below the missing 0.00000557. Querying only the PRF oracle also violates Claim 1's joint bound.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000603-L000626",
+          "start_line": 603,
+          "end_line": 626,
+          "explanation": "Both asserted bounds put the one-tweak term against a multi-tweak experiment.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The paper invokes Claim 1 to instantiate ACE2 with D32 and truncated D'32 under one key. Since Claim 1's PRF and joint bounds are false, that numerical premise and its stated derivation cannot stand without a multi-tweak correction. This particular distinguisher does not by itself contradict the final ACE advantage bound, whose separate same-tweak collision term may dominate it.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000628-L000634",
+          "start_line": 628,
+          "end_line": 634,
+          "explanation": "The ACE2 instantiation expressly depends on the invalid primitive bound.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000630-L000632",
+          "start_line": 630,
+          "end_line": 632,
+          "explanation": "A separate generic term can cover this witness at the ACE level; primitive insecurity is not being overstated as an ACE break.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The computed distinguishing advantage exceeds the literal upper bound for a legal adversary and for every possible fixed-key 32-bit tweakable permutation. Thus both the individual truncated-PRF and joint numerical assertions of Claim 1 are false, irrespective of undiscovered cryptanalysis of the specific rounds.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000444-L000446",
+      "start_line": 444,
+      "end_line": 446,
+      "explanation": "Specifies the permutation family whose truncation is tested.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000603-L000626",
+      "start_line": 603,
+      "end_line": 626,
+      "explanation": "The bound omits aggregation over different tweaks.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000628-L000634",
+      "start_line": 628,
+      "end_line": 634,
+      "explanation": "Identifies the dependent ACE2 argument.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The claimed concrete truncated-PRF and joint-security advantages underestimate a permitted distinguishing attack by more than two orders of magnitude in the exhibited parameters; the ACE2 security derivation must be revisited with a bound that accounts for multiple tweaks.",
+  "limitations": [
+    "The counterexample directly falsifies Claim 1's primitive bounds, not necessarily the displayed end-to-end cae-a inequality, which contains an additional same-tweak term.",
+    "It uses the paper's tau=16 option and makes no assumption about hidden structure or weaknesses of CHILOW's round functions beyond their stipulated permutation property."
+  ],
+  "conclusion": "Claim 1 requires a bound that accumulates truncation distinguishability across the tweaks actually queried."
+}

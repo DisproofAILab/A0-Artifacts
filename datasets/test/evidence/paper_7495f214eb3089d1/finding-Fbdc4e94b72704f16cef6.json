@@ -1,0 +1,186 @@
+{
+  "issue_id": "A0-002",
+  "title": "Nested decapsulation uses unassigned component-key variables",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dualPRF construction and Theorem 3",
+  "affected_claim_or_component": "Figure 6, Decaps_N lines 3–4",
+  "issue_core_idea": "Decaps_N recovers k′_1 and k′_2 but subsequently reads unprimed k_1 and k_2, which are neither inputs nor locally assigned.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The KEM interface gives decapsulation only the secret key and ciphertext, not the sender's local encapsulated-key variables. In Figure 6 the sender computes k_e=Ext(0,k_1), k_d=dPRF(k_e,k_2) and k=PRF(k_d,(c_1,c_2)), returning the ciphertext pair and combined key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Encaps_N lines 1–7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The component keys are local encapsulation values, not decapsulation inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For an honest correctly decapsulated ciphertext, receiver lines 1–2 assign k′_1 and k′_2 equal to the corresponding sender values. The receiver's input list is (sk_1,sk_2,c_1,c_2), so no unprimed component-key variables have been bound in this procedure.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N heading and lines 1–2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the primed component-key variables are assigned by the receiver."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Receiver line 3 is k′_e=Ext(0,k_1), not Ext(0,k′_1). Literal execution therefore stops at an unassigned argument even in this honest, successful-component branch. Equality of the recovered value with the sender's value does not import the sender's local variable into the receiver's scope.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Correcting only that occurrence is insufficient: line 4 is k′_d=dPRF(k′_e,k_2), which then reads the second unassigned unprimed variable. Both occurrences are the same variable-usage defect and are one issue, rather than separate findings.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Because these reads occur before the final PRF call, the printed procedure does not return the matching key in the honest execution just described. It is an invalid local computation rather than a successful adversarial transcript or evidence of secret leakage. The appropriate taxonomy is 4c, incorrect variable usage.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N lines 3–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final result depends on the earlier assignments that cannot be evaluated as printed."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Replace the two right-hand-side variables with k′_1 and k′_2. Then successful honest decapsulation yields PRF(dPRF(Ext(0,k′_1),k′_2),(c_1,c_2))=PRF(dPRF(Ext(0,k_1),k_2),(c_1,c_2)), exactly the sender's combined key. This local correction resolves the honest-branch defect; the independent ⊥ branch in A0-001 still needs a rejection rule.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, both algorithms",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The sender's expression identifies the intended recovered-key substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 3 asserts robustness of this nested combiner, and the AKE section permits instantiation with any hybrid KEM. Those uses require an executable decapsulation procedure. The error prevents literal application to Figure 6 as printed; no independent proof defect or attack on the corrected expression was established.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385–L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "The theorem asserts security of the nested combiner and the sketch relies on its preprocessing computation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000506–L000506",
+          "start_line": 506,
+          "end_line": 506,
+          "explanation": "The compiler can consume the affected nested KEM, so its concrete decapsulation call inherits the same specification defect.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The robustness theorem presupposes a well-defined KEM, but the displayed nested construction lacks an evaluable decapsulation procedure even when both component decapsulations succeed. A reader must correct the variable references before the theorem can refer to the intended algorithm.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000385–L000393",
+      "start_line": 385,
+      "end_line": 393,
+      "explanation": "The theorem asserts security of the nested combiner and the sketch relies on its preprocessing computation.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000102–L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    }
+  ],
+  "impact": "An implementation or formalization following Figure 6 literally cannot compute the nested session key. Instantiating the displayed AKE compiler with that literal algorithm inherits the same failure at decapsulation.",
+  "limitations": [
+    "The defect appears to be a local notation error; substituting the recovered primed variables restores the honest computation.",
+    "This finding does not depend on which argument of Ext is its secret key and does not establish an Ext-based security attack.",
+    "No insecurity of the naturally corrected nested combiner is established."
+  ],
+  "conclusion": "Figure 6 must use the recovered variables k′_1 and k′_2 on the right-hand sides of decapsulation lines 3–4."
+}

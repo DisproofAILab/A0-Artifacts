@@ -1,0 +1,139 @@
+{
+  "issue_id": "A0-009",
+  "title": "Both atomic-swap safety inequalities point in the wrong direction",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Atomic-swap safe-timelock predicate and safety argument",
+  "affected_claim_or_component": "Figure 13 safe predicate and the Section 8.1 atomic-swap timing guarantee",
+  "issue_core_idea": "The predicate accepts when each deadline is smaller than the worst-case completion height, while the accompanying security argument requires the completion height to be smaller than the deadline.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 13 defines the first conjunct as h_B less than the current B height plus the converted A delay and two B safety windows, and the second as h_A less than the corresponding worst-case A height plus its safety window.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000834",
+          "start_line": 830,
+          "end_line": 834,
+          "quote": "h_B < n_B + ub_A to B(#_safe^A) + 2·#_safe^B ... h_A < n_A + ub_B to A(...) + #_safe^A",
+          "explanation": "These are the two printed comparison directions."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The next page explains the intended obligation in the opposite direction: the right-hand-side work must complete before h_B, and after learning the result on B there must still be one A safety window before h_A.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001056-L001062",
+          "start_line": 1056,
+          "end_line": 1062,
+          "quote": "before reaching timelock h_B ... still at least #_safe^A before h_A",
+          "explanation": "This prose requires each computed completion height to be below its deadline."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Instantiate both ledgers with window size 1 and equal minimum and maximum window time 1. Then #_safe=5 and ub(n)=n. Set n_A=n_B=0, h_B=11, and h_A=20.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000840",
+          "start_line": 830,
+          "end_line": 840,
+          "quote": "ub_C1 to C2(n) ... #_safe^C = 5·windowsize^C",
+          "explanation": "These paper-defined formulas reduce exactly to ub(n)=n and #_safe=5 for the chosen legal parameters."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The printed safe predicate accepts: its first right-hand side is 0+5+10=15, so 11<15; its second is 0+(11+5)+5=21, so 20<21.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 page 13, Figure 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Direct substitution makes both printed conjuncts true."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The values are reachable in the visible setup: Figure 14's stricter Bob-side deposit guard is |state^B| < h_B - 2·#_safe^B, which becomes 0<1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0013_08.png",
+          "location_type": "artifact_local",
+          "location": "Figure 14, Submission of deposit transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative figure confirms that the concrete counterexample is not excluded by the visible setup guard."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The intended security budgets fail on the same values: the first path needs 15 B blocks before h_B=11, and the late-Alice path reaches height 16 on B then needs five A blocks, giving completion height 21 after h_A=20.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L001058-L001064",
+          "start_line": 1058,
+          "end_line": 1064,
+          "quote": "taking up to ... 2·#_safe^B blocks before ... h_B ... still enough time (#_safe^A) ... before h_A",
+          "explanation": "The paper's own worst-case schedule contradicts the predicate's accepted output."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the issue as an invalid computation: both comparison operators in the security-critical predicate are reversed relative to the quantities they are meant to bound.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000828-L000834 and L001058-L001064",
+          "start_line": 828,
+          "end_line": 1064,
+          "quote": "timelocks will ensure ... safe ... before reaching ... before h_A",
+          "explanation": "The formula and its stated purpose establish the wrong-direction computation without external assumptions."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The predicate accepts a reachable parameter set for which neither of the paper's worst-case transaction schedules fits before its deadline. Therefore the visible claim that checking safe ensures enough time for Alice and Bob does not follow from Figure 13, and the malicious-late-Alice argument is invalid for accepted values.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000830-L000834 and L001056-L001064",
+      "start_line": 830,
+      "end_line": 1064,
+      "quote": "h_B < ... h_A < ... before reaching h_B ... before h_A",
+      "explanation": "The formula and prose state opposite inequalities."
+    }
+  ],
+  "impact": "The case-study setup can accept timelocks that leave insufficient worst-case time to include the claim transactions. The printed check therefore does not establish the atomicity/safety narrative it is introduced to support.",
+  "limitations": [
+    "The complete atomic-swap protocol and its formal ideal functionality are deferred, so the report does not claim a complete formal asset-theft attack on omitted code.",
+    "The exact repaired comparison may need a non-strict boundary depending on the intended inclusion-at-timelock convention; this does not affect the counterexample to the printed strict inequalities."
+  ],
+  "conclusion": "Both safe comparisons must be reversed, with boundary equality then reconciled to the timelock convention and the full timing proof rerun."
+}

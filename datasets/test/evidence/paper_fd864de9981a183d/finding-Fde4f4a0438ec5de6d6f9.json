@@ -1,0 +1,357 @@
+{
+  "issue_id": "A0-005",
+  "title": "Two temporary nonce disclosures enable session-key recovery",
+  "taxonomy": {
+    "id": "4z",
+    "bucket": "construction issue",
+    "label": "outlier construction issue",
+    "outlier": true,
+    "outlier_scope": "bucket",
+    "outlier_label": "Repeated temporary disclosure reveals reusable secrets",
+    "outlier_rationale": "The problem is algebraic leakage across valid repeated outputs under fixed keys, not an omitted check, malformed operation, wrong variable reference or redundant computation. It remains an offline attack even when every printed verification succeeds."
+  },
+  "provable_security_component": "Known session-specific temporary information security",
+  "affected_claim_or_component": "III.C(7), repeated V.B authentication, VI.E",
+  "issue_core_idea": "Two exposed nonces under one unchanged user key give two linear equations in the reusable y,D. Combining the nonsingular solve with one public-hash probe in the singular case recovers a session key with probability at least 3/4, without supplying any long-term key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use two ordinary successful sessions between the same Alice/Bob identities with Alice's unchanged key, and learn only Alice's temporary nonces a1,a2. Record xi1,xi2 and both sessions' public fields. The construction reuses static keys and the stated KSSTIS condition does not impose a one-session-total disclosure restriction. No x,D,y or Bob nonce is provided.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238-L000244",
+          "start_line": 238,
+          "end_line": 244,
+          "explanation": "Defines the key hash and static full keys reused in authentication.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000326-L000328",
+          "start_line": 326,
+          "end_line": 328,
+          "explanation": "Claims temporary-information security without a one-session-only rule.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000099-L000108",
+          "start_line": 99,
+          "end_line": 108,
+          "explanation": "Defines authentication, key secrecy and exposure goals.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each session compute its public h_j=H3(ID_A,ID_B,T_j,P_A,R_A,P_pub). With y=D/x fixed, the transmitted scalar is xi_j=y h_j+a_j D. These are two linear equations in the two fixed unknowns y,D.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000146-L000150",
+          "start_line": 146,
+          "end_line": 150,
+          "explanation": "The KGC computes the inverse key component; users set D_i=x_i y_i.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "If Delta=a2 h1-a1 h2 is nonzero, compute y=(a2 xi1-a1 xi2)/Delta and D=(h1 xi2-h2 xi1)/Delta, then x=D/y. These are exact field operations on known scalars. Validate recovered x by xP=P_A; real enrollment ensures y is nonzero.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000146-L000150",
+          "start_line": 146,
+          "end_line": 150,
+          "explanation": "The KGC computes the inverse key component; users set D_i=x_i y_i.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238-L000244",
+          "start_line": 238,
+          "end_line": 244,
+          "explanation": "Defines the key hash and static full keys reused in authentication.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Using the exposed first nonce and recovered x, calculate Z=a1 x T_B,1 and H4(Z,h_A,1,h_B,1). This is the first session's exact key. In the nonsingular branch, recovered y,D also compromise other sessions and user authentication.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000258-L000265",
+          "start_line": 258,
+          "end_line": 265,
+          "explanation": "Bob checks the request, produces a response whose hash omits T_A, then derives this key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000267-L000270",
+          "start_line": 267,
+          "end_line": 270,
+          "explanation": "Alice accepts using only the response equality and derives H4(a x_A T'_B,h_A,h'_B).",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000326-L000328",
+          "start_line": 326,
+          "end_line": 328,
+          "explanation": "Claims temporary-information security without a one-session-only rule.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Do not discard the singular case or assume H3 is a random oracle. Define C(a)=H3(ID_A,ID_B,aP_A,P_A,R_A,P_pub)/a for nonzero a. Delta=0 means the two known ratios h1/a1 and h2/a2 are equal to some known c. Choose independent uniform nonzero t, query h_t=H3(ID_A,ID_B,tP,P_A,R_A,P_pub), and form x*=ct/h_t.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238-L000244",
+          "start_line": 238,
+          "end_line": 244,
+          "explanation": "Defines the key hash and static full keys reused in authentication.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test x*P=P_A publicly. Let a3=t/x be a mathematical change of variable, not an adversary-computed secret. Since x is fixed nonzero, a3 is independent uniform. Then h_t=(t/x)C(a3), so x*=x exactly when C(a3)=c. On success, the known a1 and recovered x again suffice for the first session key; y,D are unnecessary in this branch.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238-L000244",
+          "start_line": 238,
+          "end_line": 244,
+          "explanation": "Defines the key hash and static full keys reused in authentication.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000258-L000265",
+          "start_line": 258,
+          "end_line": 265,
+          "explanation": "Bob checks the request, produces a response whose hash omits T_A, then derives this key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000267-L000270",
+          "start_line": 267,
+          "end_line": 270,
+          "explanation": "Alice accepts using only the response equality and derives H4(a x_A T'_B,h_A,h'_B).",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "For any fixed H3, let p_c be the probability that C(a)=c under uniform honest a. Distinct first-two ratios succeed with probability 1-sum_c p_c^2. Equal ratios plus the independent probe succeed with probability sum_c p_c^3. Total success is 1-sum_c p_c^2(1-p_c), at least 3/4 because p_c(1-p_c)<=1/4 and sum_c p_c=1. Thus two nonce disclosures and at most one additional public hash query give nonnegligible key recovery without any H3 randomness assumption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238-L000244",
+          "start_line": 238,
+          "end_line": 244,
+          "explanation": "Defines the key hash and static full keys reused in authentication.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000326-L000328",
+          "start_line": 326,
+          "end_line": 328,
+          "explanation": "Claims temporary-information security without a one-session-only rule.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Section VI.E claims missing x_A,x_B keeps the key inaccessible after nonce disclosure, but repeated responses either reveal reusable key scalars directly or provide the successful public probe above. Erasing old nonces, adding freshness, or correcting proof wording does not alter this relation; the exposure model or construction must materially change.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000326-L000328",
+          "start_line": 326,
+          "end_line": 328,
+          "explanation": "Claims temporary-information security without a one-session-only rule.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Under the paper's unrestricted repeated-use KSSTIS statement, temporary disclosures alone enable efficient recovery of a protected session key with probability at least 3/4. Long-term secrets are derived from the exposed transcripts, not assumed leaked as an extra capability.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000099-L000108",
+      "start_line": 99,
+      "end_line": 108,
+      "explanation": "Defines authentication, key secrecy and exposure goals.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000238-L000244",
+      "start_line": 238,
+      "end_line": 244,
+      "explanation": "Defines the key hash and static full keys reused in authentication.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000246-L000256",
+      "start_line": 246,
+      "end_line": 256,
+      "explanation": "The public request carries xi_A and T_A=aP_A; H3 hashes the public tuple.",
+      "pdf_page": 6,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000258-L000265",
+      "start_line": 258,
+      "end_line": 265,
+      "explanation": "Bob checks the request, produces a response whose hash omits T_A, then derives this key.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000267-L000270",
+      "start_line": 267,
+      "end_line": 270,
+      "explanation": "Alice accepts using only the response equality and derives H4(a x_A T'_B,h_A,h'_B).",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000326-L000328",
+      "start_line": 326,
+      "end_line": 328,
+      "explanation": "Claims temporary-information security without a one-session-only rule.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Two sessions' temporary leakage can reveal an exposed session's key and, on the nonsingular branch, the reusable user private key and keys from other sessions.",
+  "limitations": [
+    "This is a two-session temporary-disclosure attack; it does not refute a different model allowing only one nonce disclosure for the user's entire lifetime.",
+    "The success bound assumes a paper-permitted prime-order scalar field, correctly enrolled static keys, and independent honest nonces. H3 need not be modeled as a random oracle.",
+    "In the singular branch the successful probe recovers x and the exposed-session key, not necessarily y or D.",
+    "No full private key, issuer secret or public-key replacement is supplied to the attacker."
+  ],
+  "conclusion": "The claimed KSSTIS guarantee does not hold under two allowed temporary disclosures with reused static keys."
+}

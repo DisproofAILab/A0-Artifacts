@@ -1,0 +1,243 @@
+{
+  "issue_id": "A0-002",
+  "title": "The compiler theorem omits the KEM correctness needed for key secrecy",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 5, SigMA-compiled BR security",
+  "affected_claim_or_component": "Theorem 5's R-ind-cpa premise for the Fig. 8 KEM and the initiator's Decaps-to-MAC/key derivation",
+  "issue_core_idea": "Theorem 5 assumes IND-CPA KEM security but not correctness; IND-CPA tests an encapsulated key without requiring the decapsulator to agree, allowing an IND-CPA-secure KEM whose public decapsulation output makes an accepted AKE key predictable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper separately defines a KEM and its ε-correctness: a KEM can return a key or ⊥ from Decaps, while correctness requires agreement with Encaps. Theorem 5 states only an R-ind-cpa premise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "Correctness is a separate property, not part of the listed three-algorithm syntax.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=18 L000581-L000585",
+          "start_line": 581,
+          "end_line": 585,
+          "explanation": "The compiler theorem does not add an ε-correctness condition.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The displayed IND-CPA experiment obtains its real challenge key directly from Encaps and gives no decapsulation oracle; changing only Decaps therefore leaves the displayed IND-CPA challenge and all adversary observations identical.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000134-L000143",
+          "start_line": 134,
+          "end_line": 143,
+          "explanation": "The formal experiment's real key is produced by Encaps.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "These handlers are for CCA decapsulation access, absent from the CPA variant.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take any secure IND-CPA KEM K0 and retain its KeyGen and Encaps but define Decaps'(sk,c)=z for one public fixed key z in its key space. The new KEM still satisfies the displayed IND-CPA game with K0's advantage but need not be correct.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "A fixed in-space value satisfies the algorithm's output type.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000134-L000143",
+          "start_line": 134,
+          "end_line": 143,
+          "explanation": "Because the game uses Encaps for κ*_0, the modification is invisible to IND-CPA adversaries.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Run Alice with honest intended partner Bob and relay Bob's genuine epk-dependent ciphertext c, nonces, and signature. Alice now has z instead of Bob's encapsulated k. Replace only Bob's MAC tag with one computed under KDF(z,\"MAC\"||t); Bob's signature still verifies because it signs t and nonces, not the MAC tag.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Fig. 8 signs transcript/nonces and separately authenticates the identity with a key-dependent MAC."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Alice's KEM call returns public z in this admissible KEM."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Alice's two printed checks accept the genuine Bob signature and the replacement MAC; she emits her final message and derives K_A=KDF(z,\"KE\"||sid), computable from public z and the visible transcript. Bob may reject Alice's later response, which does not undo Alice's accepted key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=17 L000561-L000576",
+          "start_line": 561,
+          "end_line": 576,
+          "explanation": "The initiator acceptance tests do not compare its KEM output with Bob's unavailable encapsulation key.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substituting k=z yields Alice's predictable session key."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "No party is corrupted and no key is revealed. Test Alice's accepted session and compare its response to K_A in stage two; Finalize cannot set lost. The resulting success is 1−p_coll/2, using the same independent-key collision probability as in issue A0-001.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000474-L000496",
+          "start_line": 474,
+          "end_line": 496,
+          "explanation": "The real-or-random Test and lost predicate make the execution a BR key-secrecy distinguisher.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=18 L000581-L000590",
+          "start_line": 581,
+          "end_line": 590,
+          "explanation": "The claimed theorem fails for a KEM satisfying its written IND-CPA premise.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Adding an explicit KEM correctness assumption (or a quantified correctness-error term) eliminates this particular counterexample; requiring only IND-CPA security does not supply it.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The paper already has the separate premise needed to exclude the construction.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=18 L000581-L000582",
+          "start_line": 581,
+          "end_line": 582,
+          "explanation": "It is not included in Theorem 5's premises.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "There is a KEM meeting the theorem's displayed IND-CPA condition for which an active adversary substitutes one MAC tag and knows an accepted initiator's key. This remains valid if wildcard freshness is repaired.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "The needed correctness notion is explicitly distinguished.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000134-L000143",
+      "start_line": 134,
+      "end_line": 143,
+      "explanation": "Formal IND-CPA does not check Decaps.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 17",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The AKE compiler relies on that unchecked equality."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=18 L000581-L000590",
+      "start_line": 581,
+      "end_line": 590,
+      "explanation": "Theorem 5 omits a correctness premise.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "Theorem 5's BR-secrecy conclusion does not follow from its stated assumptions, even for sessions with an uncorrupted, non-wildcard intended partner.",
+  "limitations": [
+    "The paper's prose describes the real KEM challenge key as a decapsulation output, whereas its displayed experiment uses the Encaps output; this counterexample uses the displayed formal experiment.",
+    "If 'KEM' is silently restricted to correct algorithms by a convention not stated in the supplied paper, this counterexample would be outside that stronger scope.",
+    "The distinguishing probability uses a session-key distribution with low collision probability, as expected of the theorem's secure key derivation; a degenerate point-mass distribution would make this particular equality test uninformative.",
+    "This is a theorem-premise counterexample, not evidence that a correctly instantiated compiler is insecure."
+  ],
+  "conclusion": "The compiler security statement needs an explicit correctness requirement on the KEM, in addition to IND-CPA security."
+}

@@ -1,0 +1,449 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "ExtTok's honest opening uses the wrong tag and authenticates the wrong message",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 3: ExtTok",
+      "affected_claim_or_component": "Figure 4, ExtTok decommitment steps 1–2; Definition 1 completeness imported by Definition 3 and asserted in Theorem 3",
+      "issue_core_idea": "Figure 4 commits to the token's MAC on y but attempts to open the commitment as a different MAC, and its final verifier checks the original tag on r||y instead of y.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Execute either honest CTok bit branch. Its token is installed with f(x)=y before r is sampled, the transcript is c=y for b=0 or c=y xor r for b=1, and opening (b,x) makes CTok return y and accept.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000319-L000329",
+              "start_line": 319,
+              "end_line": 329,
+              "explanation": "Fixes the honest producer, both CTok branches and the value supplied to ExtTok.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Feed that honest (r,c,y) and the receiver's tag σ_rec=Mac(k_rec,r||c) to the token. The authenticated transcript and one of the two opening equalities hold, so it returns σ_tok=Mac(k_tok,y); k_rec and k_tok are independently chosen.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000354-L000362",
+              "start_line": 354,
+              "end_line": 362,
+              "explanation": "Shows the actual MAC message and distinct receiver-issued transcript tag.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The second CTok instance, ComResp, commits to σ_tok. Its prescribed honest opening must therefore reveal σ_tok, not the tag under the independent key k_rec.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000364-L000366",
+              "start_line": 364,
+              "end_line": 366,
+              "explanation": "Identifies the exact committed value whose opening must be checked.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The printed decommitment instead calls C_CTok(open,σ_rec). Even when ComBit opens honestly, ComResp now attempts to open a commitment to σ_tok as σ_rec. For ordinary one-time MACs with independent keys, the tags disagree with overwhelming probability; CTok cannot accept an opening to a different committed string. The following instruction's assumed σ'_tok is therefore not produced on that printed path.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000360-L000371",
+              "start_line": 360,
+              "end_line": 371,
+              "explanation": "Exhibits the first argument mismatch against the earlier ComResp commitment.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000299-L000300",
+              "start_line": 299,
+              "end_line": 300,
+              "explanation": "Shows that the stated CTok string extension still requires valid constituent openings.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Test the first natural correction separately: change only the ComResp opening to σ_tok. This reaches the final check, but Figure 4 then verifies Vrfy(k_tok,r||y,Mac(k_tok,y)). Since r and y each have length 3n, r||y is a different, 6n-bit message. MAC correctness for y does not authenticate that different message; accepting it with non-negligible probability would yield a one-time forgery on r||y from a tag on y.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000354-L000354",
+              "start_line": 354,
+              "end_line": 354,
+              "explanation": "The token's tag binds the 3n-bit opening y.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000373-L000373",
+              "start_line": 373,
+              "end_line": 373,
+              "explanation": "The receiver checks a different 6n-bit message even after the opening is corrected.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000319-L000321",
+              "start_line": 319,
+              "end_line": 321,
+              "explanation": "Together with the displayed r sampling, establishes distinct message lengths.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Conversely, correcting only the final verification to Vrfy(k_tok,y',σ'_tok) leaves the earlier wrong ComResp opening unchanged. Thus neither local correction alone restores the Figure 4 honest path. The surrounding prose describes opening σ_tok and checking its MAC on y, confirming both intended substitutions without silently applying either to the printed protocol.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000340-L000340",
+              "start_line": 340,
+              "end_line": 340,
+              "explanation": "Provides the paper's intended contract, distinct from the printed execution.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Compare the resulting honest rejection with Definition 1's probability-one completeness. Definition 3 requires an ideal commitment and Theorem 3 asserts exactly that for ExtTok, so Figure 4 as written does not meet its theorem's premise or instantiate Theorem 1's compiler.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=7 L000103-L000105",
+              "start_line": 103,
+              "end_line": 105,
+              "explanation": "Defines the exact honest correctness obligation.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=18 L000380-L000380",
+              "start_line": 380,
+              "end_line": 380,
+              "explanation": "Identifies the claim contradicted by the printed honest path.",
+              "pdf_page": 18,
+              "pdf_end_page": 18
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "An ideal extractable commitment must first be an honestly complete ideal commitment. On the printed path, ComResp is opened under a different value; even after that single repair, the final MAC check uses a different message from the one authenticated. Ordinary one-time-unforgeable MACs cannot make both calls honest successes with probability one.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000354-L000373",
+          "start_line": 354,
+          "end_line": 373,
+          "explanation": "The complete producer-to-opening-to-verifier mismatch in the printed figure.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=7 L000103-L000105",
+          "start_line": 103,
+          "end_line": 105,
+          "explanation": "Completeness benchmark violated by the honest execution.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=18 L000380-L000380",
+          "start_line": 380,
+          "end_line": 380,
+          "explanation": "Affected theorem.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ],
+      "impact": "Figure 4 as printed cannot establish honest completeness of the stateless-token instantiation, so Theorem 3 and its proposed use as the ideal base for the UC compiler are unsupported as written.",
+      "limitations": [
+        "The two mismatches are confirmed in the PDF's Figure 4, not merely its OCR.",
+        "The surrounding prose points to two simple corrections; this finding does not claim that the construction remains incomplete or insecure after both corrections.",
+        "The later wrong-message MAC check is evaluated only under the explicitly stated correction of the earlier wrong opening."
+      ],
+      "conclusion": "The printed ExtTok decommitment fails the honest producer-to-consumer contract required by ideal-commitment completeness."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Two accepted token queries can coexist with a valid CTok opening",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 3: ExtTok extraction argument",
+      "affected_claim_or_component": "Section 5's one-successful-query claim and its stated exclusion of the two-query case from extractability",
+      "issue_core_idea": "The paper argues that a committer who obtains two valid receiver-token responses cannot open its CTok bit commitment; an honestly preinstalled point token lets it obtain both responses and still open that commitment.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the proof assertion precisely. Section 5 first attributes an 'exactly one' successful receiver-token query to MAC unforgeability and CTok binding, then acknowledges two accepted candidate openings but argues that their sender token cannot provide a valid CTok decommitment.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000308-L000310",
+              "start_line": 308,
+              "end_line": 310,
+              "explanation": "First supporting claim being checked.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000338-L000338",
+              "start_line": 338,
+              "end_line": 338,
+              "explanation": "The asserted reason the acknowledged two-query case cannot harm extraction.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Before learning r, choose x and y as honest CTok does and transfer its point token f(x)=y. After receiving the receiver's r, set b=0 and c=y. This respects token-creation timing and gives a later valid CTok opening (0,x); no token adaptation or forged MAC is required.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000319-L000329",
+              "start_line": 319,
+              "end_line": 329,
+              "explanation": "Gives the legal preinstalled token, transcript and base decommitment check.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Receive the authentic σ_rec=Mac(k_rec,r||c). Send one receiver-token query with candidate y_0=c=y and a second with y_1=c xor r, reusing the same signed r||c and σ_rec. Both candidate strings are efficiently known after r; the two queries are distinct whenever r is nonzero.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000354-L000360",
+              "start_line": 354,
+              "end_line": 360,
+              "explanation": "The receiver supplies the authentic tag needed for both queries.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=6 L000088-L000088",
+              "start_line": 88,
+              "end_line": 88,
+              "explanation": "The two token calls fit the paper's query convention.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Substitute each query into the token's complete guard. Both verify the same authentic transcript tag. For y_0=c the guard's first disjunct c=y_0 holds; for y_1=c xor r its second disjunct c=y_1 xor r holds. Consequently the stateless token returns Mac(k_tok,y_0) and Mac(k_tok,y_1) rather than aborting; r is nonzero with probability 1−2^(−3n).",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000354-L000354",
+              "start_line": 354,
+              "end_line": 354,
+              "explanation": "Both substitutions satisfy the printed, reusable acceptance predicate.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The sender's original point token still returns f(x)=y=c. On submitting (0,x), the CTok receiver checks c=y and accepts. The extra receiver-token query did not change CTok's token or its opening. The paper's claimed implication from two successful queries to no valid base opening is therefore false.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000327-L000329",
+              "start_line": 327,
+              "end_line": 329,
+              "explanation": "Executes the accepting base-commitment decommitment after both queries.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000338-L000338",
+              "start_line": 338,
+              "end_line": 338,
+              "explanation": "The directly contradicted supporting assertion.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The mismatch survives the two natural corrections to Figure 4 from A0-001: one can commit to the tag returned for the real y, open ComResp to that tag, and verify its MAC on y. This is a separate problem in the stated extraction reasoning, but the original, uncorrected Figure 4 still rejects as explained in A0-001.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000340-L000340",
+              "start_line": 340,
+              "end_line": 340,
+              "explanation": "Connects the accepted token response to the intended response commitment.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000370-L000373",
+              "start_line": 370,
+              "end_line": 373,
+              "explanation": "Explicitly separates the repaired counterfactual from the defective printed final path.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "An extractor has the setup-interface access defined in Definition 2 and could potentially identify the real opening from the sender token's creation information. Hence this witness refutes the published one-query/no-opening argument for Theorem 3, not the existence of every possible extractor or the theorem after correction.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=7 L000113-L000115",
+              "start_line": 113,
+              "end_line": 115,
+              "explanation": "Limits what the two-query example proves about a permitted extractor.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+              "location_type": "line_range",
+              "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=18 L000380-L000382",
+              "start_line": 380,
+              "end_line": 382,
+              "explanation": "Limits the finding to the visible supporting claim, not an absent formal proof.",
+              "pdf_page": 18,
+              "pdf_end_page": 18
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The extraction discussion excludes two-response transcripts because it says a committer cannot also produce a valid CTok opening. The explicit, in-domain execution does both, so that exclusion does not justify the stated extraction argument. A different extraction argument using the extractor's permitted setup visibility might still succeed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000310-L000310",
+          "start_line": 310,
+          "end_line": 310,
+          "explanation": "False one-response supporting claim.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000338-L000338",
+          "start_line": 338,
+          "end_line": 338,
+          "explanation": "False exclusion of two-response transcripts with a valid opening.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000319-L000329",
+          "start_line": 319,
+          "end_line": 329,
+          "explanation": "Preinstalled, accepted CTok opening used in the counterexecution.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000354-L000354",
+          "start_line": 354,
+          "end_line": 354,
+          "explanation": "Exact guard that accepts both different candidate openings.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ],
+      "impact": "The published explanation does not establish how the extractor handles two valid receiver-token responses when the underlying CTok commitment remains openable; Theorem 3 needs a different argument for this case.",
+      "limitations": [
+        "This finding is an incorrect supporting claim, not a demonstrated break of ExtTok's extractability or the full proof deferred to a different work.",
+        "Definition 2 may let an extractor observe the token-creation request and infer the real opening; no claim is made that its entire commitment-phase view is indistinguishable for both bits.",
+        "The valid outer ExtTok opening in step 6 is explicitly conditional on repairing the two independent decommitment mismatches in A0-001; the original printed path does not reach that success."
+      ],
+      "conclusion": "Two token answers do not imply that the sender lacks a valid CTok opening; the visible extraction rationale requires repair or an additional argument."
+    }
+  ],
+  "summary": "The printed stateless-token construction has an honest decommitment path that does not preserve either the committed MAC tag or its authenticated message, contradicting the required commitment completeness. Separately, a concrete two-query execution refutes a stated reason why the construction's extractor may disregard multiple token responses. The latter establishes a gap in the visible extraction argument, not an extraction attack or insecurity of a corrected protocol.",
+  "limitations": [
+    "The formal hardware functionalities, full UC definition, detailed PUF parameters and full proofs are expressly deferred by the supplied paper; no omitted material was consulted.",
+    "The ambiguous compiler-loop notation and ECC tuple convention were not treated as proven cryptographic defects."
+  ]
+}

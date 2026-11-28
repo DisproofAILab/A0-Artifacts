@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-005",
+  "title": "Client can receive the re-encrypted key without first escrowing P3",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Fog-Client fair exchange",
+  "affected_claim_or_component": "ReEncrypt_AesKey, Decrypt_AesKey, and the fairness statement that Fog is paid when Client retrieves the key",
+  "issue_core_idea": "Fog sends c'' after checking only that a request came from Cloud; P3 locking is merely a step in Client's own algorithm, so a corrupt Client can skip it and still recover the key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The fairness definition requires Client to pay Fog when Client receives the shared key and both designated services.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=4 L000168-L000171",
+          "start_line": 168,
+          "end_line": 171,
+          "explanation": "This is the obligation that P3 is meant to enforce.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For an authorized request, honest Cloud forwards Req to Fog after its access check; neither Cloud nor S locks P3.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=7 L000355-L000360",
+          "start_line": 355,
+          "end_line": 360,
+          "explanation": "The request reaching Fog contains no printed P3 escrow receipt.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Fog's sole guard is receipt of Req from Cloud. Fog then locks its own P4 and sends c'' without checking Client's P3 state.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=6 L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "No P3 precondition dominates the release.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Locking P3 is the first instruction of Client's own Decrypt_AesKey routine. A corrupted Client may omit that local step while applying the public recovery equation to the already received c''.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=7 L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "The printed order does not make escrow an enforceable condition of delivery.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "After the honest key-path repairs, authorized Client obtains f' from Cloud and locally recovers K_F and f while saving the positive P3 payment. Fog has already locked P4 and no timeout/reclaim transition is printed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=8 L000503-L000508",
+          "start_line": 503,
+          "end_line": 508,
+          "explanation": "The two honest providers supply the objects needed for unpaid local recovery.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The proof later asserts that Client has already deposited P3 after receiving c'', but no algorithmic dependency establishes that assertion.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=8 L000512-L000514",
+          "start_line": 512,
+          "end_line": 514,
+          "explanation": "The proof assumes the missing precondition instead of enforcing it.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "One malicious authorized Client can obtain the key and file without paying Fog, directly contradicting the paper's payment-if-service fairness requirement.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=5",
+      "location_type": "artifact_local",
+      "location": "Fig. 2, Data Request to Retrieval lane",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The diagram shows the intended honest order but no enforceable Fog-side check or S-to-F receipt."
+    }
+  ],
+  "impact": "Client saves P3 while obtaining both providers' services, and Fog's P4 can remain locked without the promised payment or printed recovery path.",
+  "limitations": [
+    "The witness is evaluated after repairing the earlier honest key-path issues.",
+    "Fig. 2 suggests the intended order, but the procedures contain no request-bound escrow token or atomic release."
+  ],
+  "conclusion": "P3 escrow is a skippable Client action rather than a precondition enforced before Fog releases the key material."
+}

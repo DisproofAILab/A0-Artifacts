@@ -1,0 +1,262 @@
+{
+  "issue_id": "A0-001",
+  "title": "Separate mining bounds do not establish CK-soundness against private screening followed by one ASIC transcript",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: ASIC-ZKPoCK CK-soundness parameter conditions",
+  "affected_claim_or_component": "Section 6.3, the two-strategy CK-soundness argument and the concluding claim that n p_one^(m Q_cpu) < y < n p_one^(Q_asic) and n p_onechal < y suffice",
+  "issue_core_idea": "A protected prover can search a candidate header privately, reveal that header only if it already has a solution, and otherwise reveal a fresh header to the ASIC. Only one transcript is exposed in either case, but the success probability includes both the private search and the ASIC's nonce search. Bounding each search separately below the acceptance threshold does not bound their combination below it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify what must be revealed. For a fixed round commitment a, extraction uses two accepting Sigma transcripts with different challenges. The paper explicitly distinguishes observable ASIC inputs from hash computations hidden in a TEE. Therefore the relevant condition is not whether the protected prover internally considers two challenges, but whether an extractable pair becomes visible outside it.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 3, Sigma-protocol special soundness, L000272",
+          "start_line": 272,
+          "end_line": 272,
+          "explanation": "The extraction mechanism needs a pair sharing the commitment and differing in challenge.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 4.1, hidden hash computations, L000326",
+          "start_line": 326,
+          "end_line": 326,
+          "explanation": "Private hash evaluations inside the protected prover are not automatically visible to the physical eavesdropper.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the claimed bounds. Write q_adv = tau m Q_cpu. Lemma 6.2 gives p_cpu = 1 - (1 - 1/d)^q_adv; Lemma 6.3 gives p_single = 1 - (1 - 1/d)^beta. The final paragraph asserts CK-soundness if both are below y/n and the honest ASIC probability is above y/n. No joint bound appears in these sufficient conditions.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, Lemma 6.2, L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "This supplies the CPU mining probability for the time-limited hash budget.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, Lemma 6.3, L000579-L000581",
+          "start_line": 579,
+          "end_line": 581,
+          "explanation": "This is the single-challenge probability used for the other separate bound.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, sufficient parameter conditions, L000587",
+          "start_line": 587,
+          "end_line": 587,
+          "explanation": "The two separate inequalities are asserted to suffice for the full security property.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Construct two valid candidates inside the witness-holding TEE after receiving r. For distinct header prefixes, derive c_0 and c_1 using H(B[1] || r), compute the corresponding responses for the already committed a, and form B_0 and B_1 with the responses in B[2]. This is the same candidate-generation operation required of the honest prover. The adversary does not change a after r and does not use a hash collision or two responses for one challenge.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, header-to-transcript mapping, L000533-L000535",
+          "start_line": 533,
+          "end_line": 535,
+          "explanation": "The prover chooses a prefix, derives its challenge, and embeds the matching response to make a valid candidate header.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, multiple-candidate honest computation, L000514",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "Producing two valid candidates for the fixed commitment is a permitted operation, not a violation of the underlying Sigma protocol.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Privately test q distinct allowed nonces for B_0 in the TEE. If a solution is found, expose only B_0 to the ASIC and let it scan that header's nonce space; it is guaranteed to encounter the already known solution. If no private test succeeds, discard B_0 without exposing it and send only fresh B_1 to the ASIC for a beta-nonce scan. Return the solution from the one exposed header, or a valid Sigma transcript with unsuccessful PoW if the round fails. This uses one ASIC transcript per commitment even when private screening succeeds.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.1, independent nonce trials, L000497",
+          "start_line": 497,
+          "end_line": 497,
+          "explanation": "Each private nonce test is a permitted mining trial with the same success criterion as an ASIC trial.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, acceptance and nonce restriction, L000523-L000525",
+          "start_line": 523,
+          "end_line": 525,
+          "explanation": "The verifier counts valid solutions; it does not require every round to succeed or require candidates to be exposed before private testing.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compute the combined per-round probability. Private screening succeeds with p_priv = 1 - (1 - 1/d)^q. Conditional on its failure, fresh B_1 has an ASIC solution with probability p_single. Thus p_combined = p_priv + (1 - p_priv) p_single = 1 - (1 - 1/d)^(q + beta). This is strictly larger than either separate probability for positive q and beta. Lemma 6.3's beta-trial calculation cannot bound the total success of this adaptively selected, single-exposed-header strategy.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, Lemma 6.3 proof, L000581",
+          "start_line": 581,
+          "end_line": 581,
+          "explanation": "Applying the paper's own independent-trial calculation to the private scan and then the fresh public scan gives the combined exponent q + beta.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check an explicit permitted parameter example in the paper's hash-rate model: d = 1024, beta = 256, tau Q_adv = 256, tau Q_asic = 262144, and y/n = 1/3. Then p_cpu = p_single = 1 - (1023/1024)^256, approximately 0.221294, below 1/3; the honest ASIC success probability 1 - (1023/1024)^262144 is above 1/3. The ASIC/CPU rate ratio is 1024. Use q = 240 private trials: their mining time is 240/256 times tau, and a full ASIC scan takes 256/262144 times tau, totaling 0.9384765625 tau. There is positive remaining time for candidate handling in this idealized model. Nevertheless p_combined = 1 - (1023/1024)^496, approximately 0.384064, exceeds 1/3. The example respects beta < tau Q_asic and d dividing the hash-output range for output lengths above ten bits.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, parameter scaling, L000565",
+          "start_line": 565,
+          "end_line": 565,
+          "explanation": "The paper permits fixed difficulty and nonce-space constants in the asymptotic analysis.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, CPU bound and final inequalities, L000585-L000587",
+          "start_line": 585,
+          "end_line": 587,
+          "explanation": "This fixes the protected mining budget. Substitution into the stated sufficient inequalities verifies that the example passes both separate tests.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Lift the counterexample to the multi-round claim. Set n = 3 lambda and y = lambda and use fresh commitments and fresh candidate headers in each round. Both satisfy the required linear scaling. Since p_combined is a constant greater than y/n, the same binomial concentration principle used by the paper makes acceptance approach one, not zero. For illustration, at n = 300 and y = 100 the combined acceptance probability is approximately 0.960623, while either separate 256-trial strategy has acceptance probability approximately 0.0000030415.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, concentration and parameter scaling, L000545-L000547 and L000565-L000567",
+          "start_line": 545,
+          "end_line": 567,
+          "explanation": "The paper's own lower-tail argument applies to any independent per-round success probability above the threshold, including this combined adversarial probability.",
+          "pdf_page": 10,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Check that extraction has not been recovered accidentally. In either branch, the ASIC receives exactly one header and hence one challenge-response pair for a_i; the final proof contains that same pair. A failed private candidate is never released. Fresh a_i values prevent combining transcripts from different rounds through special soundness. Thus even observing the final verifier transcript does not supply a second pair for any commitment. The attack preserves the paper's one-transcript privacy premise rather than assuming encrypted ASIC inputs, colluding outsourced machines, or a broken Sigma protocol.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, extraction and single-transcript privacy, L000514-L000516",
+          "start_line": 514,
+          "end_line": 516,
+          "explanation": "The paper distinguishes a pair sufficient for extraction from a single final transcript that does not reveal the witness; this strategy exposes only the latter for each commitment.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 3, special honest-verifier zero knowledge, L000272",
+          "start_line": 272,
+          "end_line": 272,
+          "explanation": "The underlying single-transcript hiding property is why one exposed transcript does not provide the claimed witness extraction.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Compare the result to the exact claim and classify it. Separate negligible bounds for two restricted strategies do not establish a negligible bound for a strategy that combines private screening and one exposed header within every round. The stated sufficient conditions admit the explicit counterexample, even with the intended correct deadline. This is an incorrect CK-soundness sufficiency claim, classified as 5c, rather than an attack on quasi-soundness or on the resource assumptions themselves.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, strategy sufficiency and concluding security claim, L000575-L000587",
+          "start_line": 575,
+          "end_line": 587,
+          "explanation": "The claimed coverage of the two separate approaches and their parameter bounds is precisely what the combined strategy disproves.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The final inequalities in Section 6.3 are not sufficient for the claimed CK-soundness. They can hold while a time-compliant protected prover succeeds in more than y rounds with overwhelming probability and exposes no special-soundness pair to the eavesdropper. The missing comparison is against the success probability of private screening followed by a single selected ASIC candidate, not merely against each resource's isolated success probability.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "pdf_page",
+      "location": "PDF page 11, Section 6.3, CK-soundness proof and paragraph beginning In essence",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms that the two inequalities are a stated sufficient security condition, not an OCR omission."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "Section 6.3, Lemma 6.3 and separate CPU bound, L000579-L000587",
+      "start_line": 579,
+      "end_line": 587,
+      "explanation": "The analysis limits one candidate's nonce space but does not account for privately screening candidates before choosing the only one to expose.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "Parameter choices satisfying the published conditions can admit successful CK proofs while the secret remains confined to a TEE and the ASIC host learns only one Sigma transcript per commitment. This undermines the ASIC construction's forced-revelation claim for those parameters. It also means the isolated CPU-success curves do not by themselves establish full CK-soundness.",
+  "limitations": [
+    "The numerical counterexample addresses the general sufficient conditions in the paper's idealized hash-rate model. It is not a measured attack against the deployed SMACK parameters or hardware.",
+    "Candidate-generation and communication overhead must fit the remaining round budget in a concrete implementation. The example reserves positive time for them, but the supplied paper does not provide the detailed timing model needed to certify a hardware realization of this example.",
+    "The attack uses the intended hiding of a single Sigma transcript, for example for the hard discrete-log witness relation discussed in Section 3. It does not claim that every NP witness relation is hard to solve from the public statement.",
+    "The detailed game-based proof is deferred to an unavailable full version. The finding establishes that the sufficient conditions printed in the supplied paper omit this combined strategy; it makes no assertion about additional restrictions in other versions.",
+    "The issue is independent of the reversed timing predicate in A0-002 and does not apply to the separate SGX-PoCK construction."
+  ],
+  "conclusion": "The ASIC CK-soundness claim needs a bound on combined protected computation and adaptively selected ASIC inputs. The two separate bounds printed in Section 6.3 do not suffice."
+}

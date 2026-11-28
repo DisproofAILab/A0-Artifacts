@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-003",
+  "title": "ExtTok opens sigma_rec although ComResp commits to sigma_tok",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ExtTok honest correctness and Theorem 3",
+  "affected_claim_or_component": "Figure 4, Decommitment Phase step 1, second CTok opening",
+  "issue_core_idea": "The second opening is invoked on the receiver's transcript tag sigma_rec, but the corresponding commitment was made to the different token-response tag sigma_tok.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "An ideal extractable commitment must first be an ideal commitment. Definition 1 requires that honest commitment and decommitment are accepted with probability 1, so Theorem 3 includes an honest-correctness obligation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000105 and L000115, completeness and Definition 3",
+          "start_line": 105,
+          "end_line": 115,
+          "explanation": "Definition 3 incorporates ideal commitment, including this completeness requirement.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Track the two distinct tags. The receiver computes sigma_rec=Mac(k_rec,r||c), while its token returns sigma_tok=Mac(k_tok,y). The keys are independent and the messages differ. The ComResp invocation commits specifically to sigma_tok, not sigma_rec.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000310 and L000354-L000366, Figure 4 commitment phase",
+          "start_line": 354,
+          "end_line": 366,
+          "explanation": "The token creates sigma_tok and the final commitment-phase subroutine binds that exact response string. L000310 expressly states key independence.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the opening invocation with the value just committed. Figure 4 calls C_CTok(open,sigma_rec) for ComResp. There is no identity or protocol step making sigma_rec equal sigma_tok. For instance, independent uniform affine-MAC keys give independently uniform tags on these fixed messages, so equality need occur only with inverse-field-size probability.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000370-L000371, Figure 4 decommitment step 1",
+          "start_line": 370,
+          "end_line": 371,
+          "explanation": "The displayed second subroutine invocation uses sigma_rec, whereas the commitment-phase invocation in L000366 uses sigma_tok.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For an execution with unequal tags, this invocation attempts to open the response string commitment to a different string. CTok's string extension checks each bit commitment, so this is not the honest opening guaranteed by completeness and is rejected except for possible binding error. This failure occurs before the final MAC verification and persists if that separate verification error is repaired.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000300, CTok string verification",
+          "start_line": 300,
+          "end_line": 300,
+          "explanation": "ComResp must open the previously committed response string, not a different authenticated value.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Classify the discrepancy as incorrect variable usage: the committed response variable is replaced by the transcript-tag variable in a construction step. Because it disrupts honest decommitment, it is a correctness error rather than merely a notational issue without security consequences.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000366-L000373, Figure 4 response commitment and opening",
+          "start_line": 366,
+          "end_line": 373,
+          "explanation": "The receiver expects the opened response sigma_tok, but the sender's explicit opening instruction names sigma_rec.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3 requires honest completeness, but the prescribed sender attempts to open a different string from the one bound in ComResp. The printed construction therefore does not satisfy the incorporated ideal-commitment definition. This problem is independent of whether the extraction proof can be repaired.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17",
+      "location_type": "artifact_local",
+      "location": "Figure 4, ComResp commitment invocation and Decommitment Phase step 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original figure visibly uses sigma_tok in the response commitment and sigma_rec in its opening, confirming this is not an OCR substitution."
+    }
+  ],
+  "impact": "Honest parties following Figure 4 need not complete ExtTok successfully. Thus the printed protocol cannot serve as the ideal extractable commitment claimed by Theorem 3 or as a correct compiler input without correcting this variable.",
+  "limitations": [
+    "This appears to be a local specification error. It does not demonstrate an attack against a version that opens sigma_tok instead.",
+    "Accidental equality of the two tags can mask the error in an individual execution but is not guaranteed by the stated MAC requirements."
+  ],
+  "conclusion": "ComResp must be opened to its committed token-response tag; the printed sigma_rec invocation violates that requirement."
+}

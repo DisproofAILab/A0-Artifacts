@@ -1,0 +1,153 @@
+{
+  "issue_id": "A0-001",
+  "title": "Recipient-specific final fragments let honest parties accept s and -s",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA UC realization",
+  "affected_claim_or_component": "Protocol 3.6, Simulator 4.2, Theorem 4.1, and the final-offset premise of Theorem 9.1",
+  "issue_core_idea": "The protocol neither binds final fragments consistently across recipients nor canonicalizes the ECDSA scalar, so one corrupt signer can make two honest recipients accept the distinct signatures s and -s while the ideal functionality has only one stored signature.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 2.3 accepts by the x-coordinate of R'=(SHA2(m)G+r^x pk)/s. Replacing s with -s negates R' but preserves its x-coordinate, so every defined accepted (s,r^x) has an accepted partner (-s,r^x).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The verifier compares only x-coordinates and therefore does not distinguish a curve point from its negation.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 3.6 sends each final (w_i,u_i) fragment separately to every counterparty and authenticates only the resulting ECDSA signature; no commitment or cross-recipient equality check covers these final fragments.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000454-L000459",
+          "start_line": 454,
+          "end_line": 459,
+          "explanation": "This is the complete final acceptance path and contains no consistency check on recipient-specific fragments.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose n=t=3 with honest H1,H2 and corrupt C. The asynchronous adversary lets C receive both honest fragments first. Let W_H=w_1+w_2 and let C's compliant fragment be (w_C,u_C). Send (w_C,u_C) to H1 but (-w_C-2W_H,u_C) to H2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "The stated scheduling model permits the corrupt signer to receive before sending.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000551-L000559",
+          "start_line": 551,
+          "end_line": 559,
+          "explanation": "One corruption for t=3 is within the theorem's adversary class.",
+          "pdf_page": 27,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "H1 reconstructs s=(W_H+w_C)/(U_H+u_C), while H2 reconstructs (W_H-w_C-2W_H)/(U_H+u_C)=-s. Both pass Algorithm 2.3 by Step 1, except for the paper's negligible zero-denominator exceptional executions.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "The substituted fragment sums are exactly the values used by each honest recipient.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Functionality 3.1 samples one sigma and can only release that same sigma or a failure to each signer. It cannot produce two successful, unequal signatures, so an environment that compares the two honest outputs distinguishes the worlds with probability 1-O(1/q).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "The functionality stores a single sampled signature for the signing instance.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Theorem 9.1 reuses the claim that final linear offsets are perfectly detected by ECDSA verification. Recipient-specific interpolation shares can induce the same s/-s contrast, so this is a downstream consequence of the same missing binding.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=70 L001895-L001897",
+          "start_line": 1895,
+          "end_line": 1897,
+          "explanation": "The honest-majority sketch consumes the same false uniqueness premise.",
+          "pdf_page": 70,
+          "pdf_end_page": 70
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The execution is legal under the stated corruption and scheduling model and produces an output relation impossible for the target functionality. It therefore directly refutes the claimed real/ideal equivalence, rather than merely exposing an incomplete proof.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000212-L000218",
+      "start_line": 212,
+      "end_line": 218,
+      "explanation": "This acceptance rule creates the sign ambiguity.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=33 L000743-L000749",
+      "start_line": 743,
+      "end_line": 749,
+      "explanation": "The simulator has no branch for a different accepted signature such as -s.",
+      "pdf_page": 33,
+      "pdf_end_page": 33
+    }
+  ],
+  "impact": "A constant-work rushing adversary can make honest signers return inconsistent successful outputs and distinguish the real protocol from Functionality 3.1 with overwhelming probability; the same root also defeats the offset-detection argument in the honest-majority sketch.",
+  "limitations": [
+    "The success calculation excludes the negligible executions in which the paper's field divisions are undefined or the reconstructed scalar is zero.",
+    "The finding is an output-consistency and UC-realization break; it does not recover the signing key."
+  ],
+  "conclusion": "Protocol 3.6 needs a final-fragment binding or a consistently modeled canonical ECDSA scalar; as printed, Theorem 4.1 is false."
+}

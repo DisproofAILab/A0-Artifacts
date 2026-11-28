@@ -1,0 +1,177 @@
+{
+  "issue_id": "A0-004",
+  "title": "Unsalted root-seed expansion enables birthday-scale full signing-secret recovery",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Correlated-tree batch line commitment and multi-signature EUF-CMA security",
+  "affected_claim_or_component": "Algorithm 10 line 1 uses a fixed zero salt for signing-master expansion; Algorithms 14-15 disclose salt-independent top children; sections 3.1 and 4.1 security targets",
+  "issue_core_idea": "Equal lambda-bit signing master seeds produce identical tree-root arrays despite fresh signature salts; mixed top-node openings reveal the shared offset and then every share needed to recover the complete signing witness.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the paper's chosen-message setting for one public key. Section 4.1 permits signing requests selected at will and requires the final forged message to be unqueried. Request Q distinct messages and retain their signatures. Algorithm 3 independently samples a lambda-bit mseed and a lambda-bit salt for each request. This is a concrete large-query experiment; no polynomial-query asymptotic break is assumed.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "section",
+          "location": "PDF page 49, section 4.1, first paragraph; PDF page 21, Algorithm 3 lines 3-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The repeated signing requests are allowed by the stated game, and the signer uses only lambda bits for each master seed."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Trace which randomness actually determines the root array. Algorithm 10 receives the fresh salt but derives all rseed[e] from PRG(0^lambda,0,mseed,...), not from that salt. Consequently two equal mseed values produce the same entire rseed array, even when their signature salts differ. The root-PRG output-length normalization discussed separately does not change this deterministic-prefix relation.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 25, Algorithm 10 input declaration and line 1; PDF page 31, Algorithm 20",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual root-array producer uses a fixed zero salt despite having the per-signature salt as an input."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Derive the exact public repeated-output relation. Write r_e=rseed[e], delta=FirstBits_lambda(x), L=log2(N), and b_e=MSB(i*[e]). Algorithm 14 sets node[e][2]=r_e and node[e][3]=r_e XOR delta before any salt-dependent descent. In Algorithm 15's last loop iteration, the hidden node is 2+b_e and its sibling is 3-b_e. Therefore the transmitted top sibling is T_e=path[e][L-1]=r_e XOR ((1-b_e)delta). Algorithm 11 includes that path in the signature, and the public verification computations recover i*, hence b_e.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 29, Algorithm 14 lines 1-2 and Algorithm 15 lines 1-4; PDF page 25, Algorithm 11 lines 3-5; PDF page 22, Algorithm 5 lines 4-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The two top children and the sibling-path index establish the complete observable relation, not merely an internal seed equality."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute a repeated-master contrast. For two signatures with the same mseed, r_e is identical for every e. If their b_e values agree, their T_e values agree. If their b_e values differ, XORing their top siblings gives delta exactly. An efficient detector indexes signatures by (b_0,T_0). For every matching pair, it tries the XOR from each other execution with opposite orientations. It does not assume that a top-node match proves equal master seeds; candidate witnesses will be checked against the public MQ equations.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 25, Algorithm 10 lines 1-4; PDF page 29, Algorithms 14-15",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The offset is fixed by the signing secret across requests, while equal master seeds repeat the unsalted roots used in the two public top-node equations."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Propagate the recovered offset beyond a prefix leak. From any retained signature and any execution, compute r_e=T_e XOR ((1-b_e)delta). Both top children are now known. Run Algorithm 14's remaining derivation loops using that signature's public salt and e. Every descendant, including the previously hidden leaf, is thereby reconstructed. The derivation cipher keys and tweaks are public once the salt and e are known; no hidden-seed search or inversion is needed.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 29, Algorithm 14 lines 3-9; PDF page 31, Algorithms 17-18",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "With both top children available, the published deterministic recurrence computes every leaf under the actual signature's salt."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Recover the complete MQ witness. Algorithm 10 expands each recovered leaf with the public salt and e and parses leaf_seed || expansion into xbar_i and ubar_i. The opening discloses the correction tail. Its omitted prefix is known to be zero by the correlated-tree invariant, so PadLeft_lambda recovers the entire correction Delta. Then x=Delta+sum_i xbar_i, exactly as in Algorithm 10's correction equation. This recovers all coordinates for every proposed base field; no enumeration of the remaining witness bits is needed. Evaluate the public packed MQ equations on the recovered candidate to filter accidental matches.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 25, Algorithm 10 lines 8-9 and 14-15, Algorithm 11 line 5; PDF page 26, Algorithm 12 line 13; PDF page 33, PadLeft definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Once all leaf shares and the padded correction are known, this equation determines the entire secret, not only delta."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Quantify a detectable collision using the same experiment. In the ROM, fresh message-dependent challenge computations make b_0 uniform and make the remaining challenge halves independent; grinding conditions only on the separate val bits. Thus the compound labels (mseed,b_0) range uniformly over 2^(lambda+1) values, up to negligible hash and nonce-exhaustion exceptions. The probability of a repeated compound label among Q signatures is 1-product_(j=0)^(Q-1)(1-j/2^(lambda+1)). Its first repeated pair has an opposite orientation among the remaining tau-1 executions with probability 1-2^(-(tau-1)). The product is therefore a success lower bound for the detector and full recovery above.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 21, Algorithms 3-4; PDF page 49, ROM assumption; PDF page 37, Table 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The challenge indices and grinding bits are separate parts of the random-oracle output; the supplied tau values exceed one."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Substitute the actual scale and account for false matches. For Q=c*2^(lambda/2), the lower bound approaches (1-exp(-c^2/4))*(1-2^(-(tau-1))). Category I short has lambda=128 and tau=12: approximately 0.221091 at Q=2^64 and 0.631812 at Q=2^65. Store O(Q*tau) seed words and use hashing or sorting for the index. The first root is Enc_K(mseed) XOR psi(mseed) under a fixed public key K; for distinct master seeds, invertibility of psi and the ideal permutation give collision probability 1/(2^lambda-1). Hence unrelated indexed matches have expected constant count at this query scale. Each match requires at most tau candidate reconstructions and public MQ checks. Signing-query computation, storage and matching overhead are included; this is not a practical or polynomial-query attack claim.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 37, Table 6, Category I short rows; PDF page 31, Algorithm 20 lines 1-4; PDF page 15, orthomorphism definition; PDF page 49, ideal-cipher assumption",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual root producer and ideal-cipher assumption permit explicit collision and candidate-processing accounting, rather than assuming every table match is genuine."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Close the security consequence under the correct execution scope. The recovered witness reconstructs sk=(pk,x). Choose a message not among the signing requests and run the ordinary signing computation with this key. The verified honest round-trip equations give an accepted fresh signature after the separately named argument repairs in A0-001 and A0-002 and intended root-PRG prefix handling. The repeated-root disclosure survives those repairs. No accepting execution is attributed to the malformed literal verifier, and no attack implementation is needed for this algebraic recovery argument.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "artifact_local",
+          "location": "PDF page 20, Algorithm 1 secret-key output; PDF pages 21-24, Algorithms 3 and 5-9; PDF page 49, EUF-CMA winning condition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Recovering x supplies every secret input needed to sign an unqueried message; the existing construction corrections are explicitly separated from this independent defect."
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "Check the local repair and proof dependency. Binding the fresh signature salt into a separately domain-separated root-seed derivation removes the implication that equal mseed values under different salts give equal root arrays. This blocks the exhibited contrast, without claiming a complete security proof for the repair. Single-transcript polynomial soundness and hiding calculations do not account for the repeated-signature relation above. The formal proof's explicit deferral is therefore a scope limitation, not a reason to discard the concrete recovery. Classify the construction error as incorrect variable usage: Algorithm 10 supplies fixed 0^lambda instead of binding the already-available per-signature salt.",
+      "evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "location_type": "paragraph",
+          "location": "PDF page 14, seed-derivation salt discussion; PDF page 25, Algorithm 10 line 1; PDF page 49, deferred-proof paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper states the salt's intended security role, while the root-array expansion uses a fixed zero value and the visible repeated-signature execution remains testable despite proof deferral."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Fresh salts do not prevent repeated top-level roots because Algorithm 10 omits them from the master-to-root expansion. At the birthday scale in the lambda-bit master-seed space, legal signatures reveal the common offset and then the entire signing witness. This is a concrete multi-signature key-recovery path, and it persists after the local corrections that make verification well-defined. Per-instance PIOP soundness does not establish security against this joint-view attack.",
+  "evidence": [
+    {
+      "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+      "location_type": "artifact_local",
+      "location": "PDF pages 21 and 25, Algorithms 3 and 10-11; PDF page 29, Algorithms 14-15; PDF page 49, section 4.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The salt-independent top child, its fixed-secret XOR companion and the transmitted sibling paths are the decisive disclosure chain under the permitted repeated-query interface."
+    }
+  ],
+  "impact": "Full signing-secret recovery is possible with constant success at roughly 2^(lambda/2) chosen signing requests, substantial O(Q*tau) storage and matching overhead, plus the cost of producing those signatures. The recovered key permits fresh-message signatures for the naturally repaired algorithms. The mechanism applies to all supplied fields and variants; the Category I example needs roughly 2^64 requests, not a practical number. It exposes a birthday-scale loss in the multi-signature security analysis rather than a faster solver for independent MQ instances.",
+  "limitations": [
+    "The query budget and storage are exponential in lambda. This finding does not by itself refute polynomial-query asymptotic EUF-CMA security or demonstrate a practical compromise.",
+    "Probability estimates use the paper's ROM/ICM and account for the complete signing-query, matching and reconstruction experiment; no implementation was audited or attacked.",
+    "Fresh accepted signatures are concluded for the well-defined algorithm after the explicitly named argument corrections and intended PRG-prefix handling. The malformed literal verifier is not assumed to return acceptance.",
+    "Including salt in a domain-separated root derivation blocks this witness, but a full proof for that repaired scheme is outside this finding."
+  ],
+  "conclusion": "The fixed-zero salt in the signing-master expansion leaves root arrays reusable across signatures. At birthday-scale signing queries, their public top siblings reveal the full signing witness; fresh per-signature binding must reach the root derivation itself."
+}

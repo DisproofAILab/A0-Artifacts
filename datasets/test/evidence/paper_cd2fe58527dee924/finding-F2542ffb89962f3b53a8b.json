@@ -1,0 +1,126 @@
+{
+  "issue_id": "A0-009",
+  "title": "The offset tuple has the wrong length for the message it is XORed into",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 message correction and Theorem 2 game G7",
+  "affected_claim_or_component": "Algorithms 3 and 4, the MultCheck message layout, and G7's secret-independence claim",
+  "issue_core_idea": "The proof defines Delta_k with as many blocks as the complete message already has, then prepends another zero block before XOR, producing an operand one block longer than m_N.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 3 defines m_i as one seed block plus 2C+1 tape blocks, so its total length is 2C+2 lambda-bit blocks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000394-L000405",
+          "start_line": 394,
+          "end_line": 405,
+          "explanation": "This fixes the complete message length used by the proof.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The proof defines Delta_k as Delta c plus 2C+1 Delta z coordinates, also totaling 2C+2 blocks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=17 L000581-L000584",
+          "start_line": 581,
+          "end_line": 584,
+          "explanation": "This is the exact offset tuple consumed by Algorithms 3 and 4.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Algorithms 3 and 4 prepend an additional zero seed block and XOR 0^lambda||Delta_k into m_N. The right operand therefore has 2C+3 blocks, one more than m_N.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000615-L000620",
+          "start_line": 615,
+          "end_line": 620,
+          "explanation": "The displayed XOR is undefined under the preceding tuple lengths.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=19 L000652-L000660",
+          "start_line": 652,
+          "end_line": 660,
+          "explanation": "The same mismatch appears independently in Algorithm 4.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The paper later reiterates that m_i has length 2C+2, so the mismatch cannot be resolved by reading Figure 3 as having an implicit extra block.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=20 L000675-L000690",
+          "start_line": 675,
+          "end_line": 690,
+          "explanation": "The proof prose confirms the message length used in the calculation.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 2's G7 randomizes yet another tuple, Delta c plus only C Delta t coordinates, without explaining how it replaces the Delta layout consumed earlier.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=25 L000873-L000878",
+          "start_line": 873,
+          "end_line": 878,
+          "explanation": "The field name and coordinate count differ from the offset tuple defined for Theorem 1.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof handlers cannot execute their correction on the displayed message type. Without a consistent field layout, MultCheck cannot parse the corrected message and G7 cannot establish that every secret-dependent offset was randomized.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 17-20 and 25",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithms and proof sketch preserve the inconsistent dimensions."
+    }
+  ],
+  "impact": "The visible EUF-KO oracle simulation is ill-typed, and the G7 secret-independence step is not supported field by field.",
+  "limitations": [
+    "The full Sign/Verify algorithms are explicitly deferred and may reveal an intended shorter offset layout, but they cannot change the inconsistent visible definitions.",
+    "A repair must define one exact offset vector, its positions in m_i, and the joint distribution randomized in G7.",
+    "No forgery is claimed from the dimensional error alone."
+  ],
+  "conclusion": "The offset representation is inconsistent across the construction and both security proofs, so the displayed correction and G7 hop are not valid computations."
+}

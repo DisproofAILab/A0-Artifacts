@@ -1,0 +1,174 @@
+{
+  "issue_id": "A0-006",
+  "title": "The parallel prover unwraps a proof tree as a pair and returns the wrong shape",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Parallel LPZK RAM wrapper and aggregation",
+  "affected_claim_or_component": "Figure 13 LPZK RAM prover step/get_output versus reference Figure 5 commitment_t",
+  "issue_core_idea": "The wrapper stores a z_t proof tree as its execution output, then get_output treats that same tree as a two-element pair and builds an incompatible nested commitment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The parallel LPZK description explicitly identifies each core's execution_info_t with the z tree, and Figure 13 step assigns zo=Some zc where zc=gen_z(...), whose return type in Figure 6 is z_t.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000497-L000501",
+          "start_line": 497,
+          "end_line": 501,
+          "explanation": "Identifies the per-core output as the proof tree.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000262-L000265",
+          "start_line": 262,
+          "end_line": 265,
+          "explanation": "Types gen_z's return.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000505-L000513",
+          "start_line": 505,
+          "end_line": 513,
+          "explanation": "Shows what the wrapper stores.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After a successful step, get_output reaches let (z,c)=oget st.zo, but oget st.zo is z_t, an inductive proof-tree value rather than a pair. The printed algorithm therefore cannot produce its declared option output on this honest path.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the wrong-typed pattern."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000505-L000518",
+          "start_line": 505,
+          "end_line": 518,
+          "explanation": "The honest step makes the branch reachable.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Even interpreting the pair extraction counterfactually, the return has shape (z,(get_a(...),c)), whereas the reference commit and Figure 5 prescribe (z,get_a(...)): the final message types disagree at the claimed same-observable-output interface.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000248-L000255",
+          "start_line": 248,
+          "end_line": 255,
+          "explanation": "Defines the target output.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000514-L000518",
+          "start_line": 514,
+          "end_line": 518,
+          "explanation": "Shows the wrapper's nested z' construction.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=12 L000593-L000595",
+          "start_line": 593,
+          "end_line": 595,
+          "explanation": "Explains why the output type matters to the transferred construction claim.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Replacing zo's pair pattern with a single-tree binding and emitting (z,get_a(...)) would repair the local type mismatch, but leaves Figure 14's independent duplication and does not establish whether earlier, unprinted initialization performed final-multiplication preprocessing.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000514-L000518",
+          "start_line": 514,
+          "end_line": 518,
+          "explanation": "Locates the available scalar output.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000523-L000537",
+          "start_line": 523,
+          "end_line": 537,
+          "explanation": "The independently incorrect aggregation remains.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A wrapper whose stored z_t cannot be destructured as shown cannot deliver the reference commitment type, so the displayed concrete parallel LPZK path does not substantiate the asserted sequential/parallel output equivalence.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Section 4.3 and Figure 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The core output is a proof tree."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The consumer expects a pair and constructs a nested second field."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 6, Figure 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The reference return type differs."
+    }
+  ],
+  "impact": "The printed parallel prover cannot supply an honest commitment with the promised shape without a separate wrapper correction.",
+  "limitations": [
+    "This is an independent wrapper interface mismatch, not an assertion that the generic conditional parallel theorem is false.",
+    "The wrapper's initialization and circuit-splitting bodies are not printed, so a possible omitted add_final_mul step is not reported as a separate finding.",
+    "No claim about external extracted code is made from this paper-only audit."
+  ],
+  "conclusion": "Figure 13 must consume its z_t core output as a tree and produce the same scalar-second-component commitment as the reference prover."
+}

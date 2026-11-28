@@ -1,0 +1,229 @@
+{
+  "issue_id": "A0-001",
+  "title": "Tags permit offline plaintext guessing and bypass the proposed request limit",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 5.2 tag security; Sections 5.1, 5.4.1, and 5.4.4 confidentiality and attack-resistance claims",
+  "affected_claim_or_component": "The tag indistinguishability assertion in Theorem 5.2 and the claim that limiting data-access requests protects predictable data",
+  "issue_core_idea": "For a stored tag (A,B)=(g^r,g^{rH(m)}), any party can test a plaintext guess m_i locally by checking A^{H(m_i)}=B; no request, discrete logarithm, or secret exponent is required.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify an in-scope observer: an honest-but-curious CSP receives the outsourced tag and stores the data tuple. Local computations on that tuple do not deviate from the protocol or attack the authenticated channel.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 2.2, lines L000077-L000081",
+          "start_line": 77,
+          "end_line": 81,
+          "explanation": "The inside adversary is explicitly allowed to try to learn content from its view.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 4.2.2, lines L000188-L000190",
+          "start_line": 188,
+          "end_line": 190,
+          "explanation": "The tag is sent to CSPs for deduplication and accompanies the stored ciphertext and auxiliary key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write the two tag components as A=g^r and B=g^{rh}, where h=H(m). Since r is nonzero modulo the prime p, A has order p. Thus A^x=B holds exactly when x=h modulo p.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 3.1, line L000101",
+          "start_line": 101,
+          "end_line": 101,
+          "explanation": "Every nonidentity element generated with a nonzero exponent has order p.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Sections 4.2.1-4.2.2, lines L000157-L000166",
+          "start_line": 157,
+          "end_line": 166,
+          "explanation": "These lines choose nonzero r and specify both correlated components of the tag.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For each candidate m_i, compute the public hash h_i=H(m_i), exponentiate the observed A by h_i, and compare with B. The comparison accepts the real candidate and rejects candidates with different hash values. A dictionary of n candidates requires n hash evaluations and n group exponentiations, entirely offline.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=4",
+          "location_type": "artifact_local",
+          "location": "Table 1, H(.) row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The hash outputs the scalar used as the tag exponent, so testing a guessed message only uses public computations."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 4.2.2(1), line L000166",
+          "start_line": 166,
+          "end_line": 166,
+          "explanation": "The second tag component is exactly the value to which the guessed exponentiation is compared.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This also gives a direct chosen-message distinguisher for the tag: choose two equal-length messages with distinct hash values and, on a tag for one of them, test A^{H(m_0)}=B. The result determines which message was tagged. Randomizing r does not hide this testable relation, and inability to extract g^h does not imply that candidate h values cannot be checked.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 2.3(1), line L000088",
+          "start_line": 88,
+          "end_line": 88,
+          "explanation": "The stated semantic-security requirement is incompatible with learning which of two candidate messages produced the tag.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Theorem 5.2 proof, line L000316",
+          "start_line": 316,
+          "end_line": 316,
+          "explanation": "The proof's security conclusion overlooks the relation between g^r, g^{rh}, and a guessed scalar hash.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare the attack with the proposed defense for predictable data. Section 5.4.1 limits requests to at most q per interval, but the dictionary test sends zero data-access requests. In particular, a provider already holding a tag cannot be constrained by this online limit.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 5.4.1, lines L000326-L000328",
+          "start_line": 326,
+          "end_line": 328,
+          "explanation": "The defense counts online access queries, a resource the demonstrated attack does not consume.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "If a candidate supplies the correct h, a provider holding k and C can recover the encryption keys without s or alpha: compute K=k XOR g^h, then R=C^2/e(K,g^alpha), and finally decrypt C^1 under f(R). This follows directly from equations (1)-(3) and uses only the public g^alpha.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 4.2.2, equations (1)-(3), lines L000170-L000188",
+          "start_line": 170,
+          "end_line": 188,
+          "explanation": "The correct guessed hash reverses the XOR mask, and the pairing then reveals the AES key material R.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 4.2.3, equation (4), lines L000239-L000247",
+          "start_line": 239,
+          "end_line": 247,
+          "explanation": "The legitimate recovery equation confirms that possession of the correct hash is enough to recover R from a stored tuple.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 5.2's security conclusion and the request-limited brute-force claim are therefore false as stated. The same offline procedure applies to the tuple supplied in the collusion analysis, although collusion is unnecessary for a provider already holding the tuple. This is classified as an incorrect theorem/claim statement because the attack directly contradicts the stated tag privacy and attack resistance, rather than merely identifying a missing exposition step.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Sections 5.3-5.4.1, lines L000316-L000328",
+          "start_line": 316,
+          "end_line": 328,
+          "explanation": "The attack supplies a concrete counterexample for the predictable-data case covered by this claim.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "Section 5.4.4, line L000352",
+          "start_line": 352,
+          "end_line": 352,
+          "explanation": "The explicitly analyzed collusion view includes all values required for offline testing and subsequent key recovery.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Tag randomization does not conceal whether a guessed public hash is the tag's exponent ratio. Therefore the tag leaks a chosen-message distinction and provides an offline dictionary verifier. An online request cap cannot establish the claimed resistance for predictable data. The auxiliary key and ciphertext then turn a successful hash guess into full decryption using the provider's existing view.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "line_range",
+      "location": "Section 4.2.2(1), line L000166",
+      "start_line": 166,
+      "end_line": 166,
+      "explanation": "This correlation gives the local test A^{H(m_i)}=B.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "line_range",
+      "location": "Theorem 5.2 proof, line L000316",
+      "start_line": 316,
+      "end_line": 316,
+      "explanation": "The theorem concludes tag security despite the direct distinguisher.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "line_range",
+      "location": "Section 5.4.1, line L000328",
+      "start_line": 328,
+      "end_line": 328,
+      "explanation": "The stated mitigation cannot limit computations on a previously observed tag.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "A curious provider can identify and decrypt files drawn from an efficiently enumerable candidate set without any user access requests, password compromise, discrete logarithm computation, or recovery of the joint secret alpha. The claimed semantic privacy of tags and brute-force resistance for predictable data are not established.",
+  "limitations": [
+    "Efficient recovery requires an efficiently enumerable candidate set containing the target or its correct hash; this does not demonstrate efficient guessing of arbitrary high-entropy files.",
+    "The offline tag test requires an observed target tag. The inside adversary has this view by construction; a standalone outsider is not assumed to observe every tag.",
+    "Candidates with the same hash cannot be distinguished by the tag alone. The attack can use distinct-hash candidates and does not need to find a collision.",
+    "Theorem 5.1 formally challenges R values. The data-message tag distinguisher is not asserted to win that narrower R-only game without additional conditions."
+  ],
+  "conclusion": "The stored tag is an offline verifier for plaintext guesses, and the request limit does not repair the claimed privacy or predictable-data confidentiality."
+}

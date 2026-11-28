@@ -1,0 +1,166 @@
+{
+  "issue_id": "A0-001",
+  "title": "The final signature check does not bind s to the agreed full nonce, allowing honest-output equivocation",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ecdsa-protocol; ecdsa-functionality",
+  "affected_claim_or_component": "Protocol 3.6, steps 8-10; Functionality 3.1; Theorem 4.1; Simulator 4.2, step 17",
+  "issue_core_idea": "ECDSAVerify accepts both (s, r^x) and (-s, r^x), but Protocol 3.6 checks neither the final fragments nor equality of the recovered full nonce to R. A rushing signer can therefore make different honest recipients accept opposite signs, whereas Functionality 3.1 can release only its one sampled signature.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use n=t=3, with honest parties A and B and one statically corrupt party C. This is within the stated corruption bound. Authenticated asynchronous point-to-point communication allows C to wait for both honest final messages and send different final messages to A and B; no sender impersonation or broadcast violation is needed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.2, L000186",
+          "start_line": 186,
+          "end_line": 186,
+          "explanation": "One corruption among three signers and asynchronous recipient-specific scheduling are allowed.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let all parties use the same message and let C follow the protocol through all multiplication and nonce/key consistency checks. Write the correctly computed fragment sums as W=w_A+w_B+w_C and U=u_A+u_B+u_C. On a nondegenerate execution, U and s=W/U are nonzero and (s, b), with b=r^x, is the ordinary signature for the shared nonce R. The attack does not modify any previously authenticated input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000430-L000448",
+          "start_line": 430,
+          "end_line": 448,
+          "explanation": "The early checks and correctly generated fragments fix the ordinary signing relation before the malicious final messages.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Derive the verifier ambiguity directly from Algorithm 2.3. Let Q=SHA2(m)G+b pk. Verification of s computes Q/s=R. Verification of -s instead computes Q/(-s)=-R. In an elliptic-curve group R and -R have the same x-coordinate, so both signatures satisfy the paper's x-coordinate-only acceptance condition. For odd q and nonzero s they are distinct.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 2.3, L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The verifier compares only x-coordinates, not the full recovered point with the protocol's R.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "After receiving A's and B's final fragments, C knows w_A, w_B, its own correct w_C, and W. It sends its correct pair (w_C,u_C) to A. To B it sends (w'_C,u_C), where w'_C=-2(w_A+w_B)-w_C modulo q. The numerator reconstructed by A is W, while B's numerator is w_A+w_B+w'_C=-W. Both denominators remain U. Thus A reconstructs s and B reconstructs -s.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000454-L000458",
+          "start_line": 454,
+          "end_line": 458,
+          "explanation": "Honest final fragments are sent to C, and reconstruction uses the recipient's received fragments without a commitment or consistency check on C's last pair.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "By step 3 both final signatures pass the only final check in Protocol 3.6. Neither honest party emits a failure. Hence a polynomial-time environment can distinguish by checking that A and B output distinct valid signatures for the same sid, sigid, and message. The real event occurs on every nondegenerate execution, not through guessing a consistency-check secret.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, step 10, L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "No additional comparison to the full R or to another signer's final output follows successful verification.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare the ideal execution. Functionality 3.1 samples sigma once for this signing identifier. Its release command can give an honest party that same sigma or a failure, but cannot substitute -sigma for one recipient. Consequently the environment's distinct-successful-outputs event has probability zero in the ideal world, regardless of which simulator is used.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.1, L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "One sample is shared by all successful releases in the session.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Locate the proof failure and classify the operative defect. Section 3.2 claims output offsets are detected perfectly by signature verification, but the sign-flipping offset is not detected. Simulator 4.2 instead tests exact equality to its sampled s and fails a recipient whose ratio equals -s. The missing computation is a binding check to the agreed full nonce, for example sR=SHA2(m)G+b pk, rather than merely ordinary ECDSA verification. The false uniqueness assertion is part of this same issue, not a separate finding.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.2, L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "States the property contradicted by the explicit final-fragment alteration.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2, step 17, L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The simulator rejects a ratio unequal to s even though the real party accepts -s.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The protocol admits two distinct successful honest outputs in one session, an event impossible under the claimed ideal functionality. This is a direct counterexample to Theorem 4.1, independent of any weakness in the commitment, VOLE, or key-generation primitives.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 14 (printed page 12), Algorithm 2.3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the x-coordinate-only verifier."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF pages 15 and 22 (printed pages 13 and 20), Functionality 3.1 and Protocol 3.6 step 10",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Confirms that the real acceptance test is weaker than the ideal requirement to release one common signature."
+    }
+  ],
+  "impact": "A single corrupt signer can cause two honest signers to accept different valid signatures for one authorized message and signing identifier. The claimed statistical UC realization fails even with ideal building blocks.",
+  "limitations": [
+    "The explicit agreement counterexample uses at least two honest signers and one corrupt signer, for example n=t=3, and an odd-order curve with a nonzero signature and denominator.",
+    "This does not establish secret-key recovery or a signature on an unauthorized message; it contradicts the stronger ideal-functionality guarantee actually stated.",
+    "No full-nonce check or sign normalization is specified in the audited algorithm. An implementation with an additional check must be assessed separately."
+  ],
+  "conclusion": "Ordinary ECDSA verification is insufficient to authenticate the protocol's final fragments; the missing full-nonce binding invalidates the stated realization theorem."
+}

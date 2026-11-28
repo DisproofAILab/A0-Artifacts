@@ -1,0 +1,195 @@
+{
+  "issue_id": "A0-001",
+  "title": "The Merkle-Damgard simulator does not erase its completion workspace",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full Merkle-Damgard quantum-indifferentiability simulator",
+  "affected_claim_or_component": "Appendix D.2 simulator specification and the Appendix D.4 indistinguishability proof supporting full Merkle-Damgard indifferentiability",
+  "issue_core_idea": "The specified simulator computes FindCompletion(x,D) into a fresh register and retains it after answering the query, but the proof analyzes a clean oracle operation that explicitly uncomputes this register.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the security claim at risk: Appendix D claims that the stated completion-aware simulator is indistinguishable, consistent, and therefore indifferentiable for full prefix-free Merkle-Damgard.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=42 L001184-L001218",
+          "start_line": 1184,
+          "end_line": 1218,
+          "explanation": "This ties the written simulator directly to the full indifferentiability claim.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the written query algorithm: it appends a zero register r and reversibly writes FindCompletion(x,D)=(b,w) into r before selecting either CStO or H.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001201-L001214",
+          "start_line": 1201,
+          "end_line": 1214,
+          "explanation": "These are the only listed state-transforming steps of the simulator query.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2018/276.pdf page 43",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms that the fresh completion register is part of the formal simulator description."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Check how the algorithm ends. After the conditional oracle operation, the text moves directly to an implementation note and the proof plan; it does not apply FindCompletion a second time or otherwise reset and discard r.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001211-L001218",
+          "start_line": 1211,
+          "end_line": 1218,
+          "explanation": "The simulator's list ends after the conditional calls; no workspace-erasure step is stated.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Derive the quantum consequence. On a superposition of two query inputs for which FindCompletion returns different values, the retained r registers are orthogonal branch labels. Tracing out the simulator state removes the corresponding off-diagonal coherence from the adversary's reduced state.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=42 L001190-L001208",
+          "start_line": 1190,
+          "end_line": 1208,
+          "explanation": "The completion result is input- and database-dependent, so distinct superposition branches can write distinct computational-basis labels into r.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This leakage is directly testable without relying on the conditional oracle's output: an adversary can use a uniform response register, which is invariant under XOR by either CStO or H, while r still records whether a completion was found. Interference on the query register then distinguishes the retained-workspace map from a clean oracle call whenever the two branches have different completion results.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=11 L000235-L000243",
+          "start_line": 235,
+          "end_line": 243,
+          "explanation": "XOR by a fixed string leaves the uniform response superposition invariant, isolating the coherence loss caused by the retained completion label.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001211-L001215",
+          "start_line": 1211,
+          "end_line": 1215,
+          "explanation": "Both branches use XOR-style oracle calls, while the branch-dependent r value remains in the simulator state.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare the construction with the operation actually used in the proof. Hybrid 3 includes a fifth step that runs FindCompletion again to uncompute (b,w), exactly the step missing from the simulator specification.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=45 L001277-L001303",
+          "start_line": 1277,
+          "end_line": 1303,
+          "explanation": "The hybrid proof analyzes a clean-workspace query operation that is not the operation specified in Appendix D.2.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2018/276.pdf page 45",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms the additional proof-side step."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Conclude the proof mismatch: the indistinguishability hybrids can at most establish security of the clean simulator used in Hybrid 3, not of the retained-workspace simulator that Appendix D.2 actually defines.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001203-L001218",
+          "start_line": 1203,
+          "end_line": 1218,
+          "explanation": "This is the written simulator whose listed query procedure ends without erasing the completion register.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=45 L001277-L001303",
+          "start_line": 1277,
+          "end_line": 1303,
+          "explanation": "The proof-side operation adds the cleanup that the construction omitted, so the two maps are not the same as written.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Quantum oracle simulation must control hidden workspace because branch-dependent garbage can be detected through lost interference. The proof's explicit uncomputation avoids this effect, but that proof does not apply to the simulator as written. Consequently, the artifact does not establish full Merkle-Damgard indifferentiability for its stated simulator.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001203-L001218",
+      "start_line": 1203,
+      "end_line": 1218,
+      "explanation": "The formal simulator description creates but does not erase the completion workspace.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=45 L001277-L001303",
+      "start_line": 1277,
+      "end_line": 1303,
+      "explanation": "The proof relies on the absent erasure operation.",
+      "pdf_page": 45,
+      "pdf_end_page": 45
+    }
+  ],
+  "impact": "The specified simulator can leak completion status into inaccessible workspace and thereby change the adversary's observable interference pattern. The appendix's central indifferentiability conclusion is therefore unsupported for the construction as written, even though adding and justifying a clean uncomputation may repair the definition.",
+  "limitations": [
+    "The sentence referring to an implementation analogous to Appendix B.4 may reflect an intention to erase temporary registers, but it specifically discusses implementing the conditional queries and does not state that FindCompletion is uncomputed.",
+    "This finding concerns the full Merkle-Damgard simulator in Appendix D; the simple two-function simulator in Appendix B.4 explicitly includes its own uncomputation step."
+  ],
+  "conclusion": "Appendix D omits a necessary reversible cleanup step, while its proof silently restores that step and thus proves security for a different simulator."
+}

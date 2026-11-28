@@ -1,0 +1,197 @@
+{
+  "issue_id": "A0-001",
+  "title": "Wildcard responder sessions remain fresh after accepting a corrupted peer",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-stage BR security and compiled SigMA AKE",
+  "affected_claim_or_component": "Section 4.1 NewSession, Corrupt and Send freshness bookkeeping; Definition 1; Figure 8; Theorem 5",
+  "issue_core_idea": "A session indexed by an unspecified intended partner is never rebound to its authenticated peer, so corruption of that peer does not make the accepted, adversary-known session key ineligible for Test.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The game permits a responder session whose intended partner is the wildcard; corruption marks sessions only if their owner or stored intended partner is the corrupted party. On later acceptance, Send also checks the stored intended partner, not the authenticated identity.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000462-L000470",
+          "start_line": 462,
+          "end_line": 470,
+          "explanation": "These query rules permit the wildcard and establish exactly which field controls corruption marking.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Corrupt honest participant A to obtain sk_A, then create a responder session for honest B with intended partner star. Because this session is not owned by A and has stored partner star, corruption of A does not mark it revealed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000462-L000470",
+          "start_line": 462,
+          "end_line": 470,
+          "explanation": "With owner B and partner star, the predicate for Corrupt(A) is false.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Generate an ephemeral KEM pair (epk,esk), send epk to B, and receive B's encapsulation c. Use esk to recover k by KEM correctness; set t=(epk,c), derive K_mac=KDF(k, MAC||t), and supply the initiator nonce r_A.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000533-L000555",
+          "start_line": 533,
+          "end_line": 555,
+          "explanation": "The responder encapsulates to the attacker-supplied public key and defines the key and transcript used next.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "For a correct component, possessing esk recovers the key on the honestly generated c.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "After B sends r_B, sigma_B and tau_B, use sk_A to sign the role-1 transcript and the known K_mac to authenticate identity A. Send (A,sigma_A,tau_A) to B. Both printed verification tests succeed, and B accepts sid=(t,r_A,r_B,A,B) with key K=KDF(k,KE||sid), which the adversary computes.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000553-L000577",
+          "start_line": 553,
+          "end_line": 577,
+          "explanation": "These are the precise final message, checks, session identifier and key equations.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "B's stored intended partner is still star: Figure 8 authenticates the received identity A but neither it nor the game assigns A to that stored partner. Send therefore does not mark B's accepted session revealed despite A being corrupted.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000462-L000464",
+          "start_line": 462,
+          "end_line": 464,
+          "explanation": "The acceptance transition consults V, not the authenticated identity carried in the final message.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000565-L000576",
+          "start_line": 565,
+          "end_line": 576,
+          "explanation": "The printed finalization learns A and sets sid but contains no update to the stored V.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test B's accepted session and compare its returned key with the computed K. No session with this sid has been revealed, so Finalize leaves lost=false. With uniform test-key distribution D, equality distinguishes the real key with probability 1 and the random key except with collision probability 1/|D|, giving advantage (1-1/|D|)/2 using one classical first-stage session.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000474-L000496",
+          "start_line": 474,
+          "end_line": 496,
+          "explanation": "The Test eligibility, random branch, and lost predicate give the stated winning probability.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "This is a definition-level omission in updating or checking the authenticated partner for freshness, rather than a signature or MAC forgery. It contradicts the BR key-secrecy guarantee included in Theorem 5 for permissible KEM, signing, MAC and KDF components.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000496-L000498",
+          "start_line": 496,
+          "end_line": 498,
+          "explanation": "The constant distinguishing advantage violates this condition.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000581-L000588",
+          "start_line": 581,
+          "end_line": 588,
+          "explanation": "Theorem 5 claims the affected compiled-protocol security.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The permitted adversary obtains a predictable key in an accepted session that the written freshness rule still calls uncompromised, achieving non-negligible BR key-secrecy advantage irrespective of the assumed primitives' cryptographic strength.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000462-L000470",
+      "start_line": 462,
+      "end_line": 470,
+      "explanation": "Wildcard partner eligibility and corruption marking use the stored partner.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 17, Figure 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative diagram confirms the accepting responder path and computable key."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000490-L000496",
+      "start_line": 490,
+      "end_line": 496,
+      "explanation": "No disqualifying revealed session is produced by the witness.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    }
+  ],
+  "impact": "Theorem 5's BR key-secrecy assertion fails in the printed wildcard-partner game: a one-session adversary distinguishes the tested key with advantage approaching one half.",
+  "limitations": [
+    "The witness uses a wildcard responder, a correct nondegenerate KEM and a sufficiently large session-key distribution; it does not claim an attack when the peer identity is bound to the session's corruption metadata before Test.",
+    "The separate BR-Match definition is deferred, but the supplied BR key-secrecy game and this witness are fully printed."
+  ],
+  "conclusion": "Freshness must account for the authenticated peer learned during a wildcard session; as printed, the AKE key-secrecy claim has a direct in-game counterexample."
+}

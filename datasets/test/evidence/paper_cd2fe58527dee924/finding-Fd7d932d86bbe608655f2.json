@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-007",
+  "title": "Algorithm 4 and the final reconstruction use the wrong IC-VSC salt",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1: EUF-KO security of rBN++",
+  "affected_claim_or_component": "Algorithm 4's Ext calls and the final Recon call",
+  "issue_core_idea": "The proof correctly expands the signature salt for Algorithm 3, but Algorithm 4 and the final proof pass the raw 2lambda-bit signature salt where IC-VSC requires a repetition-specific 2lambda+8-bit salt.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "IC-VSC defines its salt as (salt_1,salt_2,b), with total length 2lambda+8 bits; its tree and counter computations use all three fields.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000400",
+          "start_line": 367,
+          "end_line": 400,
+          "explanation": "This is the callee's accepted salt type.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "At the signature layer H3 outputs only a 2lambda-bit global salt.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000549-L000553",
+          "start_line": 549,
+          "end_line": 553,
+          "explanation": "The raw signature salt lacks IC-VSC's repetition byte.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Algorithm 3 bridges that interface by applying ExpandSalt and invoking Ext on ((salt_k,k),P,com_k) for each repetition.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000612-L000615",
+          "start_line": 612,
+          "end_line": 615,
+          "explanation": "This is the paper's own correct signature-to-IC-VSC substitution.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Algorithm 4 never performs ExpandSalt and instead invokes Ext(salt,P,com_k) with the raw global salt for every k, so its extracted tuples concern neither a well-typed nor the same per-repetition IC-VSC instance.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=19 L000649-L000653",
+          "start_line": 649,
+          "end_line": 653,
+          "explanation": "The per-repetition salt and tag are absent.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The final forgery argument repeats the mismatch by calling Recon on the raw salt, so the messages used for its root and preimage case split are not tied to the commitment instance in the forgery.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=23 L000803-L000818",
+          "start_line": 803,
+          "end_line": 818,
+          "explanation": "Recon receives neither salt_{k*} nor the repetition tag k*.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The second-handler classifications and final reconstruction are applied to a different, ill-typed instance from the one generated and checked in each signature repetition. They therefore cannot establish the stated Bad4-Bad6 or extraction conclusions.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 13, 18-19, and 23",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These locations confirm the caller-callee type mismatch."
+    }
+  ],
+  "impact": "Theorem 1's second-hash simulation and final forgery extraction are not connected to the actual per-repetition IC-VSC commitments.",
+  "limitations": [
+    "Expanding the global salt in Algorithm 4 and consistently passing ((salt_k,k)) to Ext and Recon repairs this interface mismatch.",
+    "This issue concerns the proof program and does not independently establish scheme insecurity."
+  ],
+  "conclusion": "The reduction loses the repetition-specific IC-VSC instance identifier in Algorithm 4 and the final reconstruction."
+}

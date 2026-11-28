@@ -1,0 +1,264 @@
+{
+  "issue_id": "A0-006",
+  "title": "The synchronous PRAM loop never advances its processor index",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic secure parallel execution; Concrete parallel LPZK",
+  "affected_claim_or_component": "Figure 11 MapReduce.stepS and the synchronous-execution claim used in Theorem 4.1's proof",
+  "issue_core_idea": "stepS repeatedly invokes stepP on the same i without changing i, so a true loop guard remains true and aggregation is unreachable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The PRAM interface and Section 4.2 promise that stepP advances one core and stepS animates all cores synchronously; the adversary may interleave both modes. Figure 11 shows the entire stepS body, with aggregation and return placed after while(i<nprocesses).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000394–L000410",
+          "start_line": 394,
+          "end_line": 410,
+          "explanation": "Defines the two intended execution modes.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000437–L000437",
+          "start_line": 437,
+          "end_line": 437,
+          "explanation": "States the synchronous contract and allowed interleaving.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000452–L000458",
+          "start_line": 452,
+          "end_line": 458,
+          "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Inside that loop, the only operations are stepP(i) and replacing the association for the same core i. stepP changes pst and its local return flag, not i or nprocesses. No increment or other assignment to the loop index occurs in the displayed body.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000446–L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000452–L000458",
+          "start_line": 452,
+          "end_line": 458,
+          "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Therefore the truth of i<nprocesses is invariant throughout the loop. This conclusion holds for any entry value: if the guard is true, it cannot become false; if it is false, all core-step calls are skipped. The figure also omits initialization of i, but supplying the intended initialization does not fix this invariant.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000446–L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000452–L000458",
+          "start_line": 452,
+          "end_line": 458,
+          "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a concrete progress check, grant the intended entry i=0 and one input-ready LPZK core. The first stepP(0) computes its commitment and sets zo=Some zc. All later iterations call stepP(0) on a completed core, which returns false without progressing anything; the guard 0<1 remains true. With two cores, core 1 is never reached.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000446–L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000452–L000458",
+          "start_line": 452,
+          "end_line": 458,
+          "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000508–L000513",
+          "start_line": 508,
+          "end_line": 513,
+          "explanation": "The LPZK core completes its work in one ready step.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Pre-input and already-completed phases do not help: stepP immediately returns false but the same true loop guard persists. Aggregation and the response to stepS are thus never reached on any positive-core entry with i=0. This contradicts the printed synchronous transition and the proof sentence that stepS executes the entire set of cores.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000446–L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000452–L000458",
+          "start_line": 452,
+          "end_line": 458,
+          "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000491–L000491",
+          "start_line": 491,
+          "end_line": 491,
+          "explanation": "The proof relies on the synchronous routine progressing across the cores.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local correction is to initialize the index at each invocation and increment it after each attempted core step. Then a one-core call terminates, and a mixed two-core schedule can skip an already-finished core 0, advance core 1, and reach aggregation. This repairs this loop only; the payload and aggregation defects are independent.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000452–L000458",
+          "start_line": 452,
+          "end_line": 458,
+          "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000446–L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed stepS cannot implement the synchronous progress operation on which the generic parallel construction and its LPZK instance rely. Its body never reaches the advertised output aggregation when the intended positive-core loop begins.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000452–L000458",
+      "start_line": 452,
+      "end_line": 458,
+      "explanation": "The complete synchronous loop never changes i; aggregation and return occur after the loop.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000446–L000451",
+      "start_line": 446,
+      "end_line": 451,
+      "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000437–L000437",
+      "start_line": 437,
+      "end_line": 437,
+      "explanation": "The faulty mode is an explicitly available interface, not an unreachable helper.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000476–L000493",
+      "start_line": 476,
+      "end_line": 493,
+      "explanation": "The generic theorem requires exact correctly-aggregated output; its proof also says stepS executes all cores.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "A scheduler choosing the printed synchronous mode does not obtain a completed round or output. The claimed execution-model preservation cannot use this code as a correctly progressing synchronous implementation.",
+  "limitations": [
+    "The figure does not initialize i. The invariant proof applies to any true guard; the i=0 trace is explicitly a check after granting the natural intended initialization, not an invented literal initialization.",
+    "Nontermination alone is not reported as a distinguishing attack on Theorem 4.1: a simulator might reproduce the divergence. The established issue is the printed synchronous construction and its claimed progress.",
+    "The actual threading implementation is unavailable, and asynchronous stepP-only execution can avoid this loop."
+  ],
+  "conclusion": "The processor index must advance; the printed synchronous loop does not implement one round of parallel execution."
+}

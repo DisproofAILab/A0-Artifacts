@@ -1,0 +1,174 @@
+{
+  "issue_id": "A0-002",
+  "title": "An unauthenticated key-hash mismatch lets a client penalize an honest fog",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Proxy-re-encrypted key delivery and controller settlement; security theorem, Case III",
+  "affected_claim_or_component": "Procedure 3 Decrypt_AesKey, Procedure 4 Verify_KeyHash, and Section VI's accountability and fairness claim against a malicious client",
+  "issue_core_idea": "The contract receives only a client-chosen hash and treats inequality with the stored commitment as fog misbehavior, without verifying that the submitted hash describes any ciphertext actually sent by the fog.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Consider an honest fog and cloud with only the client malicious. The fog constructs a correct ciphertext T, posts its hash h, locks P4, and sends T to the client. The client has deposited P3 as required. This corruption pattern is expressly within Case III and the theorem.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000333-L000334, fog commitment, deposit, and delivery",
+          "start_line": 333,
+          "end_line": 334,
+          "explanation": "The honest fog has a deposit at risk and delivers the committed ciphertext.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000413, client key receipt and query",
+          "start_line": 410,
+          "end_line": 413,
+          "explanation": "The client is in the ordinary settlement state and possesses T before submitting the key-hash query.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For an honest client, h' is computed locally as H(T). But the only argument received by Verify_KeyHash is h'. The contract neither receives a fog-authenticated offending ciphertext nor verifies a proof that h' was computed from what the fog sent. A malicious client is not bound by the local instruction to hash its actual received T.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000412-L000413, local hash calculation and contract call",
+          "start_line": 412,
+          "end_line": 413,
+          "explanation": "Only the hash crosses the contract interface; the client performs the purported receipt computation locally.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474, complete Verify_KeyHash function",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "The function's complete input and body contain no evidence-of-delivery verification.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The client submits u obtained by flipping one bit of h, rather than submitting H(T). The value has the correct hash length and satisfies u != h deterministically. Reading h from the chain, or computing it from the received T, is sufficient; finding any preimage or collision is unnecessary. Verify_KeyHash(u) must return false under its displayed equality test.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474, equality test and false branch",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Any unequal client-supplied value triggers this result; the function does not require a witness that the value is a hash of a fog-delivered object.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The published settlement rule maps that false result to seizing the honest fog's P4 and paying P3 + P4 to the client. The client's own P3 is returned and it gains P4, instead of paying P3 to the fog. This is a direct monetary incentive for the permitted rational adversary, not a deviation motivated only by disruption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000414-L000416, Decrypt_AesKey failure branch",
+          "start_line": 414,
+          "end_line": 416,
+          "explanation": "The prescribed financial consequence rewards the false mismatch complaint at the honest fog's expense.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000177, rational-adversary condition",
+          "start_line": 177,
+          "end_line": 177,
+          "explanation": "The false complaint offers an explicit payment benefit within the stated motivation model.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Returning Abort is also a local client instruction, not a restriction on what an adversarial client can compute later. The client retains the correct T and its secret sk_C, so it can independently run the displayed key-recovery calculation and decrypt the file after obtaining the refund and penalty. The protocol therefore supplies no cryptographic tradeoff between making this false complaint and retaining the delivered service.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000412-L000425, receipt, abort, key recovery, and file decryption",
+          "start_line": 412,
+          "end_line": 425,
+          "explanation": "The abort does not erase the already received ciphertext or revoke the client's ability to apply the public decryption calculation using its own secret.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Case III discusses false file complaints submitted to the separate judge contract, where a valid proof of misbehavior is required, then concludes that honest fog and cloud guarantee fairness. That reasoning does not apply to the hash-only key complaint handled by the controller. The missing check is authentication of the alleged bad key delivery before penalizing the fog. This is separate from A0-001: here the actual key ciphertext is correct and the recipient lies about it, whereas A0-001 uses a sender's matching commitment to an incorrect ciphertext.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000429-L000431, Section VI, Case III",
+          "start_line": 429,
+          "end_line": 431,
+          "explanation": "The proof obligation for a judge-contract file complaint is not present in Verify_KeyHash, so the proof's collision-resistance argument does not cover this attack.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A caller-selected unequal hash is not evidence of sender misconduct. Under the stated failure-branch settlement, a malicious client can cause an honest fog to lose its deposit even after correct delivery, contradicting both accountability and fairness. Blockchain execution can enforce the comparison faithfully while still enforcing the wrong verdict.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000469-L000474, Procedure 4, Verify_KeyHash",
+      "start_line": 469,
+      "end_line": 474,
+      "explanation": "The mismatch is based solely on an unverified caller assertion.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000414-L000415, Procedure 3, failed-check settlement",
+      "start_line": 414,
+      "end_line": 415,
+      "explanation": "The unsupported assertion is explicitly connected to financial punishment of the fog.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An authorized malicious client can retain the correct file key, recover its payment P3, and obtain the honest fog's deposit P4. This requires only one corrupted party and elementary hash-length string manipulation.",
+  "limitations": [
+    "The monetary execution follows the settlement rule stated in Procedure 3 and Figure 2. Procedure 4 itself lists boolean verification functions without the settlement implementation; no supplied source code establishes a deployed exploit.",
+    "If settlement has an additional authenticated complaint mechanism, it is not specified in the supplied protocol. Without one, the stated penalty rule is unsupported.",
+    "This issue concerns controller-contract key complaints, not the separate judge-contract file complaints that explicitly require a proof of misbehavior."
+  ],
+  "conclusion": "The key-delivery dispute mechanism lacks a check tying the complaint to an actual fog message, so its mismatch result cannot justify the prescribed penalty against an honest fog."
+}

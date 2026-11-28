@@ -1,0 +1,121 @@
+{
+  "issue_id": "A0-002",
+  "title": "Game 2 excludes ciphertexts, not challenge keywords, from its trapdoor oracle",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Definition 6 / Theorem 2: IND-UTSS-CCA",
+  "affected_claim_or_component": "Definition 6, Game 2 constant-trapdoor oracle restriction, and Theorem 2",
+  "issue_core_idea": "The claimed challenge-keyword restriction on Q_barTw names ciphertext C_w where the oracle actually accepts a keyword w, leaving a well-typed challenge-keyword trapdoor query unexcluded.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Game 2 inherits Game 1's Q_barTw(w,R) oracle. Its clause 2 defines C_w as ciphertext returned by Q_C, but clause 3 prohibits (C_w,R*) at Q_barTw instead of the well-typed (w,R*). The prohibition has no effect on Q_barTw(w0,R*), which needs no key corruption or ciphertext modification.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000222-L000224",
+          "start_line": 222,
+          "end_line": 224,
+          "explanation": "The oracle argument and excluded argument have different types; the preceding clause specifies C_w as a ciphertext.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Phase 1 query B=Q_barTw(w0,R*) and then request challenge A=CnstTd(w_b,R*). For H(w_i)=g^(h_i) and the same receiver update key (mu,nu), the reference is (g^(h_0 t),g^(mu h_0 t),g^(nu t)) and the challenge is (g^(h_b r),g^(mu h_b r),g^(nu r)), with r,t nonzero.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000351-L000355",
+          "start_line": 351,
+          "end_line": 355,
+          "explanation": "Identifies the actual oracle output and challenge construction.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Pairing e(A1,B3) has exponent h_b r nu t, whereas e(B1,A3) has exponent h_0 t nu r. Since UKG samples nonzero nu and CnstTd samples nonzero r,t, equality holds when b=0 and, for distinct hash outputs, fails when b=1. Return 0 iff equal.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000327-L000327",
+          "start_line": 327,
+          "end_line": 327,
+          "explanation": "The nonzero coins make the public equality a keyword test.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For distinct keywords the only remaining false-positive event is H(w0)=H(w1), of probability 1/p when H is a random oracle; hence advantage is approximately 1/2, contradicting the negligible Game 2 bound. The proof later writes the intended (w_i,R*) restriction, which confirms a narrow local repair but does not change the formal printed game.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000624-L000627",
+          "start_line": 624,
+          "end_line": 627,
+          "explanation": "The proof uses correctly typed keywords, unlike the printed Game 2 restriction.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Under the literal Game 2 restriction, the adversary asks for an honest reference constant trapdoor on a challenge keyword and determines the challenge bit using only public pairings.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000243-L000259",
+      "start_line": 243,
+      "end_line": 259,
+      "explanation": "The formal game's restriction supplies ciphertexts where keyword arguments are required.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000351-L000360",
+      "start_line": 351,
+      "end_line": 360,
+      "explanation": "The third coordinate supplies the comparison despite randomized trapdoor outputs.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L000558-L000560",
+      "start_line": 558,
+      "end_line": 560,
+      "explanation": "Theorem 2 depends on the flawed printed model.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The Game 2 privacy bound and Theorem 2 as stated for that game fail on the printed oracle restriction.",
+  "limitations": [
+    "This is a literal-game defect: replacing C_wi by w_i in clause 3 blocks this particular attack; the proof already uses the correctly typed restriction.",
+    "Other update-oracle provenance concerns depend on how the model interprets previously obtained versus all possible ciphertexts and are not needed for this finding."
+  ],
+  "conclusion": "A wrong-typed freshness exclusion leaves a near-perfect updated-trapdoor distinguisher in Game 2."
+}

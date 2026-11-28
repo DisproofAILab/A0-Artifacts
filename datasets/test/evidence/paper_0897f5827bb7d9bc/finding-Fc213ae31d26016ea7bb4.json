@@ -1,0 +1,193 @@
+{
+  "issue_id": "A0-002",
+  "title": "F_AdaptSig does not enforce unforgeability when only one co-signer is corrupt",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3: UC adaptor-signature functionality; component-4: ledger authorization",
+  "affected_claim_or_component": "Figure 9, second and fourth verification branches; Section 6's assertion of two-party unforgeability; Figure 12's use of verification for transaction authorization",
+  "issue_core_idea": "The forced-rejection rule protects a registered key only when the signers are not corrupted. With one corrupt and one honest co-signer, an unsigned message instead reaches the branch accepting the adversary's chosen verification bit, so the honest co-signer's approval is not enforced.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the required corruption case. The functionality is presented as capturing two-party unforgeability, and Section 6 explicitly considers one of the two signers being corrupt. Thus security is not limited to executions where both signers are honest.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000522, security properties of F_AdaptSig",
+          "start_line": 522,
+          "end_line": 522,
+          "quote": "(two-party) unforgeability",
+          "explanation": "States the integrity property attributed to the functionality."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000568, partial signer corruption",
+          "start_line": 568,
+          "end_line": 568,
+          "quote": "one of the two parties involved in (pre-)signature generation is corrupted",
+          "explanation": "Confirms that a single corrupted co-signer is a contemplated adversarial configuration."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Consider a key v registered by P0 and P1 in a well-formed session, with P0 honest and P1 corrupt. Choose a fresh message m that neither party has jointly signed or pre-signed, and a candidate full signature sigma. Initially there is no accepted or rejected verification record for (m,sigma,v), and no adaptation has occurred.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000529-L000531, Figure 9 state and key generation",
+          "start_line": 529,
+          "end_line": 531,
+          "quote": "All lists are indexed by a session identifier and are initially set to",
+          "explanation": "Allows a registered key with empty signature and pre-signature histories for the selected message."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Ask to verify (m,sigma,v) with type signature. The first branch, which recognizes an already accepted signature, fails because Q has no such record. The second branch would force rejection of an unsigned message, but it additionally requires that the signers are not corrupted. That condition is false in the chosen execution because P1 is corrupt, even though P0 remains honest.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000547-L000549, Figure 9 first two verification branches",
+          "start_line": 547,
+          "end_line": 549,
+          "quote": "the signers are not corrupted",
+          "explanation": "The only unsigned-message rejection rule is conditioned on absence of signer corruption, not on existence of at least one honest signer."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The consistency branch also fails because no record exists for this candidate. The request therefore reaches the final branch, which sets f to the adversary-supplied phi. Choosing phi = 1 makes verification succeed and adds (m,sigma,v,1) to Q without any approval from P0. Subsequent identical requests are accepted consistently. This is a direct permitted behavior of the ideal functionality, not a hypothetical cryptanalytic forgery.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000545-L000553, Figure 9 verification callback and fallback",
+          "start_line": 545,
+          "end_line": 553,
+          "quote": "Else, set $f = \\phi$",
+          "explanation": "The adversary controls the fallback verification result, which is then recorded as an accepted signature."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, (Pre-)Signature Verification, second through fourth bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure confirms the corruption guard and the absence of a separate rejection branch for one corrupt co-signer."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare this with the ledger's authorization requirement. In Figure 11, authorizing a joint account's transaction requires replies from the other account owners. If honest P0 refuses, no authorization entry is stored. If no transaction was locked or released either, CheckCond rejects a transaction controlled by this account because its authorization entry is absent. The partially corrupt account therefore must not be able to spend solely through P1's decision.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000677-L000685, Figure 11, Authorize TX",
+          "start_line": 677,
+          "end_line": 685,
+          "quote": "If $b_i = 0$, set auth-flag := 0",
+          "explanation": "An honest co-owner can withhold authorization in the target ledger functionality."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000725-L000731, Figure 11, CheckCond",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "\\mathcal{L}_{\\text{Auths}}",
+          "explanation": "The target ledger explicitly requires an authorization-list entry for every controlling account."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Figure 12's CheckAdapt replaces that authorization-list test with F_AdaptSig verification of each attached signature, plus CheckBase. The supplied verification functionality can return 1 in Step 4 for a never-authorized message, so this substitution does not enforce the target authorization rule under partial corruption. A base-valid spend cannot be rejected merely for lack of joint signature approval if the signature-verification subroutine is permitted to declare that approval valid.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Validate Predicate, both bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure shows that CheckAdapt uses the returned verification flags and CheckBase, with no additional account-owner authorization test."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000664, signature-based transaction validation",
+          "start_line": 664,
+          "end_line": 664,
+          "quote": "verifies the signatures attached to the transactions",
+          "explanation": "The surrounding prose confirms that signature verification is intended to supply transaction authorization in the hybrid construction."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The defect is missing verification protection in an ideal security definition for the case of one honest signer, fitting taxonomy 3d. A real secure two-party signature scheme may satisfy a stronger integrity property than this functionality models; that does not make the missing ideal guarantee available to a proof conducted solely in the stated F_AdaptSig hybrid.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000742, Theorem 3",
+          "start_line": 742,
+          "end_line": 742,
+          "quote": "hybrid model",
+          "explanation": "The ledger realization is asserted relative to this ideal signature resource, whose complete permitted behavior must therefore be accounted for."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The functionality does not express the advertised two-party unforgeability against a corrupted co-signer: acceptance of a fresh unsigned message is left to the adversary once any signer is corrupt. The target ledger still requires the honest co-owner's consent, while its hybrid validation procedure relies on this weaker verification bit. Thus the claimed ideal abstraction omits an authorization guarantee required for the stated ledger-realization argument.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000549-L000553, Figure 9",
+      "start_line": 549,
+      "end_line": 553,
+      "quote": "the signers are not corrupted",
+      "explanation": "The formal guard excludes the partially corrupted setting from forced rejection."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000522, claimed functionality properties",
+      "start_line": 522,
+      "end_line": 522,
+      "quote": "(two-party) unforgeability",
+      "explanation": "Identifies the security property weakened by that omission."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Validate Predicate",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Identifies the downstream construction relying on the missing protection."
+    }
+  ],
+  "impact": "A registered joint key can accept an unapproved message in the ideal model despite one honest co-signer. This is insufficient for the account-authorization property attributed to the hybrid ledger, and exposes a concrete gap in using F_AdaptSig as the security resource for Theorem 3. It is not a claim that the underlying game-secure signature schemes themselves admit such forgeries.",
+  "limitations": [
+    "The finding concerns the printed guard 'the signers are not corrupted', which requires neither signer to be corrupt. Interpreting or replacing it with 'at least one signer is honest' would materially change the rule being audited.",
+    "No complete proof of Theorem 3 is supplied. The report establishes the missing ideal guarantee and the displayed validation dependency, rather than inferring the contents of the omitted proof.",
+    "The all-honest case is protected by the existing rejection branch; the relevant failure is specifically partial corruption under a registered key."
+  ],
+  "conclusion": "F_AdaptSig omits the one-honest-signer rejection rule needed for its claimed two-party unforgeability and for joint-account authorization in the ledger hybrid."
+}

@@ -1,0 +1,174 @@
+{
+  "issue_id": "A0-002",
+  "title": "The commitment and RAM-wrapper interfaces have incompatible printed types",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Reference LPZK commitment/verifier and the concrete parallel LPZK RAM wrapper",
+  "affected_claim_or_component": "Figures 5, 6, 8, and 13; Theorems 3.1-3.3 as printed; and the LPZK instantiation of Theorem 4.1",
+  "issue_core_idea": "The paper declares the commitment's second component and gen_z output as scalar/tree values, but later algorithms destructure those values as pairs and return a different nested commitment shape, so no single printed type makes the producer-consumer chain executable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 5 declares commitment_t as z_t * t, so the commitment's second component has finite-field type t.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000246-L000255",
+          "start_line": 246,
+          "end_line": 255,
+          "explanation": "This fixes the producer-consumer contract against which later destructuring is checked.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 6 respects that declaration: gen_z returns z_t and commit returns the gen_z tree paired with get_a.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000259-L000277",
+          "start_line": 259,
+          "end_line": 277,
+          "explanation": "The actual producer supplies a z_t and the single get_a result declared by Figure 5.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 8 first splits c into z and z', which makes z' a t, and then immediately pattern-matches z' as (n,n'). A scalar t cannot satisfy that pair pattern, so prove is ill-typed before it can return a decision.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "This consumer requires the field-typed z' to have a product shape that Figure 5 does not give it.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The parallel wrapper repeats the mismatch. It stores zc=gen_z(...), hence a z_t, in zo; get_output then destructures zo as (z,c) and returns a nested pair (z,(get_a,c)).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000505-L000518",
+          "start_line": 505,
+          "end_line": 518,
+          "explanation": "The same stored object is treated first as the z_t returned by gen_z and later as a pair, while the wrapper's final output has another nested shape.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Section 5 states a different commitment declaration, z_t * z'_t. Together with Section 2's final message and Figure 8's pair destructuring, this confirms an unresolved internal interface contradiction rather than an OCR artifact.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "The protocol description expects a composite auxiliary commitment component.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=12 L000591-L000595",
+          "start_line": 591,
+          "end_line": 595,
+          "explanation": "This later declaration directly conflicts with Figure 5's z_t * t.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because the verifier and RAM wrapper cannot consume the objects their producers return under the printed declarations, the paper-visible algorithms do not define the executable experiments required by the completeness, soundness, zero-knowledge, or parallel-transport claims.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000320-L000346",
+          "start_line": 320,
+          "end_line": 346,
+          "explanation": "These claims all consume the reference commitment/verifier interface.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000495-L000521",
+          "start_line": 495,
+          "end_line": 521,
+          "explanation": "The parallel claim additionally consumes the inconsistent wrapper interface.",
+          "pdf_page": 10,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A machine-checked game or wrapper needs a single well-typed object at each call boundary. The printed producer returns do not match the verifier and wrapper patterns, so the displayed construction cannot literally type-check or execute and therefore cannot serve as the claimed paper-visible implementation of the security theorems.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000246-L000277",
+      "start_line": 246,
+      "end_line": 277,
+      "explanation": "These are the producer-side types.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000311-L000315",
+      "start_line": 311,
+      "end_line": 315,
+      "explanation": "This is the incompatible verifier-side pattern.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000505-L000518",
+      "start_line": 505,
+      "end_line": 518,
+      "explanation": "This is the parallel wrapper's incompatible consumer pattern.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The reference verifier and concrete RAM wrapper are malformed as printed, so the paper does not present one executable typed path connecting its commitment algorithm to the security games and parallel instantiation.",
+  "limitations": [
+    "The surrounding protocol strongly suggests that z'_t should carry the output a and batch-product data. A consistent declaration and producer could repair the type boundary, but that repair is not present in the printed algorithms.",
+    "Correcting the type mismatch does not correct A0-001: under the intended composite type, Figure 8 still unpacks n' without checking it or any e'' value.",
+    "The supplied artifacts do not include the EasyCrypt source, so this finding concerns the internally inconsistent printed formalization and not an unseen development."
+  ],
+  "conclusion": "The paper needs one explicit commitment/auxiliary type used consistently by commit, prove, RAM state, get_output, and aggregate before its displayed machine-checked interfaces and dependent theorem games are well formed."
+}

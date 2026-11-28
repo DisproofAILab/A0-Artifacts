@@ -1,0 +1,105 @@
+{
+  "issue_id": "A0-006",
+  "title": "TALUS-TEE has no nonce-share consistency mechanism required by its malicious proof",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-TEE preprocessing and identifiable abort",
+  "affected_claim_or_component": "Protocol 6, Protocol 9, Theorem 31, and Appendix B.6",
+  "issue_core_idea": "A malicious nonce dealer can send inconsistent Shamir evaluations because Protocol 6 commits to neither its nonce polynomial nor its evaluations, although the later blame and UC proof assume such checks exist.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 6 has each dealer send g_h(i) privately to signer i and only its constant g_h(0) to the TEE. It publishes no nonce-polynomial commitment and performs no evaluation-consistency check.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000678-L000689",
+          "start_line": 678,
+          "end_line": 689,
+          "quote": "send g_h(i) to party i ... and send g_h(0) to the coordinator's TEE",
+          "explanation": "These are the complete nonce-dealer messages; no binding data accompanies them."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "A corrupted dealer sends mutually inconsistent g_h(i) values and an unrelated constant to the TEE. Honest signers assemble nonce shares from the private values, while the TEE computes w1 and BCC from the unrelated constant sum.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000686-L000689",
+          "start_line": 686,
+          "end_line": 689,
+          "quote": "Party i computes y_i = sum g_h(i) ... Coordinator computes aggregate constant term",
+          "explanation": "Without consistency, the two constructed nonce values can differ."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Online Shamir reconstruction then gives z=y'+c s1 for the inconsistent share polynomial, while w1 came from y. Theorem 8's substitution z=y+c s1 no longer holds, and Protocol 7 omits a final Verify call.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000711-L000737",
+          "start_line": 711,
+          "end_line": 737,
+          "quote": "TALUS-TEE omits a final Verify ... By Shamir reconstruction, z = y + c s1",
+          "explanation": "The proof's equality depends on the missing dealer-consistency invariant."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Protocol 9 says the coordinator holds A y_i from preprocessing, but Protocol 6 never sends those values. Appendix B.6 commits only long-term key shares, while Theorem 31 nevertheless says incorrect nonce evaluations are caught by Feldman VSS.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000751-L000761",
+          "start_line": 751,
+          "end_line": 761,
+          "quote": "coordinator holds A y_i from preprocessing",
+          "explanation": "That input is absent from Protocol 6."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001928-L001934",
+          "start_line": 1928,
+          "end_line": 1934,
+          "quote": "incorrect Shamir evaluations are caught by Feldman VSS consistency checks",
+          "explanation": "The UC proof assumes a nonce VSS operation that the construction does not contain."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed reduction of malicious TEE signers to semi-honest behavior depends on rejecting inconsistent nonce evaluations, but no executable check binds the private evaluations to the TEE's constant. A corrupt dealer can therefore cause invalid output or unattributed abort.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001968-L001984",
+      "start_line": 1968,
+      "end_line": 1984,
+      "quote": "Feldman-VSS Commitment for Blame ... V_i = A s1,i",
+      "explanation": "The appendix's operative commitment is for the long-term key share, not the nonce polynomial."
+    }
+  ],
+  "impact": "A malicious signer can make TALUS-TEE assemble a signature from a nonce different from the TEE-approved commitment, defeating malicious correctness, identifiable abort, and the corresponding UC proof step.",
+  "limitations": [
+    "This issue establishes invalid output or unattributed failure, not a standalone forgery.",
+    "Publishing raw A times nonce-share commitments is not a safe repair because A0-001 shows they are left-invertible under the paper's own premise."
+  ],
+  "conclusion": "The TEE construction needs a hiding, binding nonce VSS or an equivalent TEE-enforced consistent distribution path; the printed protocol lacks it."
+}

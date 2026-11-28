@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-005",
+  "title": "Theorem 2's update handler does not update the supplied ciphertext",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 2: update-oracle simulation",
+  "affected_claim_or_component": "QbarC's existing-ciphertext interface versus the keyword-to-fresh-ciphertext handler in Theorem 2",
+  "issue_core_idea": "The real update operation preserves a caller-supplied ciphertext's first four coordinates, whereas the proof describes an oracle taking a keyword and generating independent replacement coordinates.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The algorithm definition gives CUpd the existing ciphertext C. Its concrete implementation returns (C1,C2,C3,C4,C3^Delta). This is a relational contract: the returned first four coordinates must equal the caller's particular input, not merely have the same marginal distribution as a fresh encryption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "CUpd interface, L176",
+          "start_line": 176,
+          "end_line": 176,
+          "explanation": "The operation transforms the supplied object.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "CUpd equations, L334-L347",
+          "start_line": 334,
+          "end_line": 347,
+          "explanation": "The equations explicitly copy all four original coordinates and add only the fifth.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "This existing-C interface is also visible in Game 2's restriction on submitting C_w obtained from QC and in Theorem 1's explicit update-oracle handler. Choose an honest sender/receiver and a nonchallenge word u. Query C=QC(u,S,R), then submit C to QbarC(C,S,R). No target-word, corruption or noncollusion restriction forbids this honest update request.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 2 supplied-ciphertext restriction, L255",
+          "start_line": 255,
+          "end_line": 255,
+          "explanation": "The restriction explicitly refers to ciphertext objects previously returned by QC.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Theorem 1 update handler, L515-L518",
+          "start_line": 515,
+          "end_line": 518,
+          "explanation": "This other simulator confirms the same argument roles and copying behavior.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Theorem 2 instead specifies a handler 'Given w' that samples fresh r1,r2' and sets new first coordinates, using r2=beta*r2'. Literally, it has no stated case for the C-valued query above. It therefore does not implement the required oracle interface. This is already a failed simulation obligation; no unspecified response to an ill-typed call is assumed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Theorem 2 update-handler input, L596-L602",
+          "start_line": 596,
+          "end_line": 602,
+          "explanation": "The handler accepts the keyword rather than the existing ciphertext and regenerates the ciphertext coordinates.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even under the natural interface repair that lets this handler accept C and use its known queried word u while leaving the printed computations intact, its output is observably wrong. The real update always satisfies Cbar1=C1, indeed Cbar_i=C_i for all i<=4. Conditional on the label-zero branch where the proof returns, its independently sampled new r1 gives Cbar1=C1 with probability only 1/p. Equality of group elements is an efficient observation, so marginally fresh-looking outputs cannot justify the proof's real-view claim.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Fresh sampling and first coordinate, L596-L599",
+          "start_line": 596,
+          "end_line": 599,
+          "explanation": "The returned first coordinate uses an independent new coin, which creates the explicit contrast with the caller's existing C1.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Claimed real-branch simulation, L631",
+          "start_line": 631,
+          "end_line": 631,
+          "explanation": "The observable input/output mismatch defeats the claim that the simulated adversary has its real-game advantage.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Simply copying the original first four coordinates is not yet the complete repair. The fifth must be computed for that same original C3. In the proof nu_R=gamma*phi_R is unknown; the printed beta*r2' trick allows its fifth-coordinate calculation only for the newly chosen, known representation using g^(beta*gamma). A corrected proof must explain how its ciphertext oracle and update oracle consistently obtain the representation of the actual submitted object, rather than silently replacing it.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Unknown nu and update embedding, L564-L566 and L599-L602",
+          "start_line": 599,
+          "end_line": 602,
+          "explanation": "The fifth coordinate's computability is tied to the newly selected masked exponent, not to the caller's ciphertext.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Setup's unknown nu, L564-L566",
+          "start_line": 564,
+          "end_line": 566,
+          "explanation": "The simulator cannot simply invoke the ordinary update algorithm with a known scalar key.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Game 1's update-oracle sentence inconsistently says 'keyword-sender-receiver tuple' despite naming QbarC(C,S,R). This ambiguity must be disclosed. The finding uses the existing-C interpretation specified by CUpd, Game 2's object restriction, and Theorem 1's handler. A keyword-to-fresh-updated-encryption oracle would be a different interface. Coordinated programming of earlier label-zero ciphertext outputs may repair the honest-QC-input case, but that argument is not the printed simulation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Inconsistent update-oracle prose, L223",
+          "start_line": 223,
+          "end_line": 223,
+          "explanation": "The conflicting local wording is a real scope limitation, not hidden by the report.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Theorem 2 original-ciphertext handler, L584-L587",
+          "start_line": 584,
+          "end_line": 587,
+          "explanation": "A repair must coordinate this producer with the later consumer instead of resampling at the update call.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem's proof claims a real-game simulation without implementing the paper's supplied-ciphertext update contract. Under a minimal keyword-association repair, a one-query equality test still distinguishes its output from the real operation.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Existing-ciphertext update in Game 2, L255",
+      "start_line": 255,
+      "end_line": 255,
+      "explanation": "The game can feed prior ciphertext objects to the update oracle.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Fresh-object handler, L596-L602",
+      "start_line": 596,
+      "end_line": 602,
+      "explanation": "The printed computation regenerates that object's first four fields instead of updating the given one.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The real-branch advantage used in Theorem 2 is not justified for ordinary legal update queries. This discrepancy remains after fixing the receiver tag or the cross-receiver abort policy.",
+  "limitations": [
+    "The formal update-oracle prose is internally inconsistent; this finding applies to the existing-C interface supported by the construction, Game 2 restrictions and Theorem 1's explicit handler.",
+    "The literal wrong-signature handler is not assumed to return any particular response to a C-valued input; the probability contrast is explicitly for the natural interface repair retaining its printed sampling.",
+    "No construction attack or impossibility of a redesigned reduction is claimed. Earlier ciphertext programming may permit a consistent simulation for honest oracle-generated inputs."
+  ],
+  "conclusion": "Theorem 2 does not establish simulation of the paper's existing-ciphertext update oracle."
+}

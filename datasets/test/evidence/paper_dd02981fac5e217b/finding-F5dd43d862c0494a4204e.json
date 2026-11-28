@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-006",
+  "title": "Colluding Fog and Cloud can replace the agreed file with a self-committed file",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "One-honest-party security theorem",
+  "affected_claim_or_component": "Agreed H(f), Procedure 1 file encryption and metadata, Procedure 2 Cloud/Judge delivery, Procedure 3 plaintext recovery, Section VI Case IV authenticity proof",
+  "issue_core_idea": "The file-integrity check compares Cloud's ciphertext to the hash chosen by colluding Fog, but the Client's recovered plaintext is never checked against the separately agreed hash of the intended file.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the model's explicit prior agreement on h_0=H(f_0), for the intended file f_0. Corrupt Fog and Cloud but leave Client honest, matching Case IV and respecting the one-honest-party bound.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L225-L227, Section IV.B; L433-L478, Case IV",
+          "start_line": 225,
+          "end_line": 227,
+          "explanation": "Provides an independently fixed expected file identity against which authenticity can be tested.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a distinct file f_1 with H(f_1)≠h_0. Corrupt Fog encrypts f_1 under key K_1 to f'_1 and posts h_1=H(f'_1), while corrupt Cloud stores and supplies that exact f'_1. S Verify_FileHash receives H(f'_1) and compares it with Fog's identical registered h_1, so its true branch is reached rather than the forced abort asserted in Case IV.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L315-L325, Procedure 1; L455-L460, Procedure 4",
+          "start_line": 315,
+          "end_line": 325,
+          "explanation": "Shows the adversarial source of the reference ciphertext digest.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L455-L460, Procedure 4",
+          "start_line": 455,
+          "end_line": 460,
+          "explanation": "The file check certifies only agreement with Fog's self-chosen ciphertext hash.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Cloud's Judge commitment is computed from its supplied f'_1, and honest Client verifies roots reconstructed from the corresponding Cloud-supplied φ,z; these checks bind the encoding of f'_1 to itself, not its plaintext to h_0. Cloud can provide the matching Judge key k so Client recovers f'_1.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L364-L380, Procedure 2; L395-L406, Procedure 3",
+          "start_line": 364,
+          "end_line": 380,
+          "explanation": "Commitment inputs are based on the supplied encrypted file, without the earlier agreed plaintext hash.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Corrupt Fog posts H(of its delivered full PRE triple) and sends the same full triple encoding K_1. Honest Client passes the equality check, computes K_1 by the paper's pairing equation, and decrypts f'_1 to f_1. This is a permissible malicious-F deviation from its honest pair-hashing pseudocode; the honest pair/triple mistake does not prevent the collusion witness.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L328-L334, Procedure 1; L410-L425, Procedure 3",
+          "start_line": 410,
+          "end_line": 425,
+          "explanation": "Executes the actual honest-Client accept-and-decrypt path with the colluders' matching inputs.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Neither DecryptFile nor the printed Judge/Controller procedures compare H(f_1) with the agreed h_0 before output. Yet Case IV claims the Controller must abort the two-party substitution; its equality check returns true. Unlike the wrong-key payment issue, here the delivered key correctly decrypts the substituted file, so a key/file consistency check alone does not fix authenticity.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L422-L425, Procedure 3",
+          "start_line": 422,
+          "end_line": 425,
+          "explanation": "The terminal output contains no check against the prior expected H(f).",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L433-L478, Case IV",
+          "start_line": 433,
+          "end_line": 478,
+          "explanation": "The proof's predicted failure does not occur for a self-consistently changed file.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper supplies a pre-agreed content hash but does not use it at the acceptance/output boundary. Two corrupt sources can therefore choose and self-certify another file that honest Client accepts, contradicting the claimed authenticity and Case IV's contract-abort argument.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L225-L227, Section IV.B",
+      "start_line": 225,
+      "end_line": 227,
+      "explanation": "Establishes the intended file as a separately agreed object.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L319-L325 and L455-L460",
+      "start_line": 319,
+      "end_line": 325,
+      "explanation": "The controlling digest is instead Fog's hash of its supplied ciphertext.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L422-L425, Procedure 3",
+      "start_line": 422,
+      "end_line": 425,
+      "explanation": "The algorithm returns the substituted plaintext without checking its agreed hash.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An honest Client may receive and accept a different plaintext even though its hash of the intended file was agreed in advance; the Case IV proof incorrectly treats self-consistent malicious metadata as a failed integrity check.",
+  "limitations": [
+    "The full Judge dispute predicate is not supplied, and the text refers readers to an unavailable detailed appendix. This finding applies to the printed Procedures 1–4 and Figure 3: an additional, unprinted check of the agreed plaintext hash before acceptance would close this particular path. The finding does not require an AES or hash collision."
+  ],
+  "conclusion": "Ciphertext consistency with colluders' own metadata does not authenticate the separately agreed plaintext."
+}

@@ -1,0 +1,168 @@
+{
+  "issue_id": "A0-001",
+  "title": "Generic MAC concatenation does not preserve strong robustness for randomized MACs",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3: Strong robust MAC definition and proposed instantiations; component-2: XtM combiner",
+  "affected_claim_or_component": "Section 3.1, Instantiating the MAC, claim that concatenating two MACs builds the required strong robust MAC",
+  "issue_core_idea": "If the component under the adversary-known key admits multiple valid tags for a message, the adversary can replace just that component tag and retain the honest component tag, producing a new valid combined tag with certainty.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the exact property being claimed. The combined MAC must be one-time strongly unforgeable even when one key is adversarially chosen. In particular, a new valid tag on the already authenticated message must count as a forgery. Fix the adversarial key once and leave it unchanged throughout the attack; no ambiguity about changing keys is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000178 and L000184-L000186; Section 3.1",
+          "start_line": 178,
+          "end_line": 186,
+          "explanation": "Establishes both the known-key threat model and same-message tag freshness.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The proposed generic construction is T_(s1,s2)(m) = (T_s1(m), T_s2(m)), with both component tags verified. The concatenation claim states no determinism or unique-valid-tag restriction; the following sentence separately introduces deterministic MACs for an XOR optimization. To test this generic claim, it is enough to exhibit strongly unforgeable randomized component MACs for which concatenation fails.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000266; Instantiating the MAC",
+          "start_line": 266,
+          "end_line": 266,
+          "explanation": "Identifies the unrestricted generic claim being disproved.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Construct an explicit component MAC using the universal-hash approach discussed in the paper. For a finite message space, choose a field F large enough for an injective encoding E(m,r), where r is one bit. The secret key is independent uniform a,b in F. To tag m, sample r and return (r,z), where z = a E(m,r) + b. Verification recomputes this equation. The random nonce is part of the tag, so this is a randomized MAC with two possible valid tags on each message.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000268-L000270; universal-hash MAC discussion",
+          "start_line": 268,
+          "end_line": 270,
+          "explanation": "Anchors the algebraic family used in the audit's counterexample. The nonce extension is an explicit mathematical construction, not an assertion that the paper itself specifies it.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Verify that the components meet the required ordinary one-key strong security rather than assuming it. One observed tag gives z = a E(m,r)+b, leaving a uniform. For any different encoded input x', the value a x'+b is uniform conditioned on that observation. Thus a new tag with a different message or nonce succeeds with probability 1/|F| per guess. If both message and nonce are unchanged, the only valid z is the old z, so the pair is not new. With q classical verification attempts, the forgery probability is at most q/|F|, negligible for a suitably large field. This is one-time strong unforgeability, including against local quantum computation without quantum oracle access.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000268; universal-hash security bound",
+          "start_line": 268,
+          "end_line": 268,
+          "explanation": "The counterexample checks the same strong one-time, multiple-classical-verification security property and gives its direct conditional-distribution argument.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Now attack the concatenation. Choose and know s2 = (a2,b2). After receiving the challenge tag ((r1,z1),(r2,z2)) on m, retain (r1,z1), set r2' = 1-r2, and compute z2' = a2 E(m,r2')+b2. The resulting tag ((r1,z1),(r2',z2')) differs from the challenge tag and passes both verifications. The success probability is exactly one, despite the individual components' strong unforgeability under unknown keys.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000266; adversarial key and concatenation claim",
+          "start_line": 266,
+          "end_line": 266,
+          "explanation": "Knowing the second key is expressly within the claimed combiner's threat model.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Apply this failure to the advertised XtM use case when one component MAC key is exposed. The challenge ciphertext is ((c1*,c2*),tau*). Keep both component ciphertexts fixed and replace only the known-key component of tau*. The complete ciphertext is now different from the challenge, so the IND-CCA oracle permits it. Figure 3 verifies the altered tag and returns the same XOR key because neither underlying ciphertext changed. Comparing this returned key with the test key gives advantage (1-1/|K_XtM|)/2, essentially maximal for a large key space.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, printed page 213, Figure 3, decapsulation steps 1-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid changed tag on unchanged component ciphertexts returns the original challenge key."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000145-L000147; Figure 2, Decaps-perp",
+          "start_line": 145,
+          "end_line": 147,
+          "explanation": "Only the exact complete challenge ciphertext is excluded, not every ciphertext sharing its component ciphertexts.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The incorrect statement is the generic MAC-instantiation claim, so this is taxonomy 5c. Theorem 1 explicitly assumes the stronger robust MAC property and is not refuted when that assumption is actually satisfied. Concatenation can satisfy the needed property under an additional unique-valid-tag restriction on the component under the known key; strong unforgeability alone does not supply that restriction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000256 and L000266; Theorem 1 and Instantiating the MAC",
+          "start_line": 256,
+          "end_line": 266,
+          "explanation": "Distinguishes the false generic instantiation statement from the theorem's conditional security claim.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The generic concatenation prescription accepts component MACs that are individually one-time strongly unforgeable but whose combined tag is trivially malleable under a known component key. Therefore it does not establish the robust strong-MAC assumption required by XtM. In the intended one-exposed-component setting, this malleability directly enables an allowed decapsulation query returning the challenge key.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000184-L000186; Security of MACs",
+      "start_line": 184,
+      "end_line": 186,
+      "explanation": "The constructed tag is precisely a forbidden same-message strong forgery.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000266; Instantiating the MAC",
+      "start_line": 266,
+      "end_line": 266,
+      "explanation": "This is the claim contradicted by the counterexample.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "Following the generic concatenation prescription with randomized strongly unforgeable component MACs can produce a MAC that fails the theorem's assumption and an XtM instantiation that loses IND-CCA security when one component MAC key is known. The attack needs one modified-tag decapsulation query and no forgery under the unknown component key.",
+  "limitations": [
+    "The counterexample targets the unrestricted concatenation claim in the supplied paper, not deterministic recomputation-based MACs with a unique accepting tag for each key and message.",
+    "The detailed formal MAC game is deferred to an unavailable full version. The attack keeps the controlled key fixed and produces a different tag on the same message, satisfying the supplied text's explicit strong-forgery condition without relying on how key changes are treated.",
+    "The direct KEM consequence assumes one component MAC key is known, as contemplated by the strong robust-MAC requirement. It is not an attack on Theorem 1 with a genuinely robust strong MAC or on an instantiation where both component keys remain hidden."
+  ],
+  "conclusion": "Generic concatenation of strongly unforgeable MACs is insufficient for the strong robust-MAC property stated here; randomized components give an explicit counterexample."
+}

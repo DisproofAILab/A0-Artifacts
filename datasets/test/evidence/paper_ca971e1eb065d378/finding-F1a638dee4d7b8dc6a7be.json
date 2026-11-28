@@ -1,0 +1,200 @@
+{
+  "issue_id": "A0-005",
+  "title": "The synchronous parallel routine never advances its loop index",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-parallel",
+  "affected_claim_or_component": "Figure 11, MapReduce.stepS; the synchronous execution used in Theorem 4.1's proof intuition",
+  "issue_core_idea": "The printed synchronous routine neither initializes nor increments i. Under the intended starting index zero, any positive core count leaves it looping forever at core zero instead of executing all cores and returning.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The framework exposes asynchronous stepP and synchronous stepS; adversarial schedules may invoke either. The text says stepS animates the entire set of cores. Figure 11 implements it with while(i<nprocesses), followed by aggregate and return.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 9, Section 4.2, execution description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended synchronous contract differs from the printed non-progressing loop."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The printed procedure provides no initialization for i, so taken literally the starting index is unspecified. Give it the natural intended initialization i=0 to test whether that narrow repair is sufficient. Choose the smallest legal positive core count, nprocesses=1, with a ready core.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The selected core advances only while ready and unfinished; later calls on a finished core do not progress."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The first loop iteration calls stepP(0). For a one-step LPZK core, this computes its output. The rest of the loop reinserts the current state for the same index. Neither operation assigns a new value to i.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The selected core advances only while ready and unfinished; later calls on a finished core do not progress."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On every later iteration, i is still zero and 0<1 remains true. Because the core now has output, stepP returns false and does not advance it. The return value is ignored, and the reinsertion still does not change i. By induction, the loop can never reach aggregate or return.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The selected core advances only while ready and unfinished; later calls on a finished core do not progress."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same invariant holds for any fixed starting i<nprocesses: the body does not change the loop condition's index. If an inherited i is already out of range, the procedure instead skips all cores. Neither possibility implements the stated synchronous traversal.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 9, Section 4.2, execution description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended synchronous contract differs from the printed non-progressing loop."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Initializing i and incrementing it once per loop iteration is the natural local repair. This is independent of Figure 14's aggregation error, and asynchronous stepP can still complete cores without this routine. Theorem 4.1's proof nevertheless describes stepS as executing all cores before the sequential machine, an operation not realized by the printed body.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Theorem 4.1 proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulation proof treats stepS as a completed traversal of all cores, not an endless loop at one index."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Completed parallel states can be reached asynchronously without invoking the broken synchronous loop."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed PRAM formalization does not implement its synchronous execution interface. Its downstream aggregation and final output are unreachable on the intended positive-core path, so the presented code cannot support the claimed completed synchronous behavior.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 10, Figure 11, stepS",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The loop body calls stepP(i) and reinserts state at i, but contains neither initialization nor an increment of i."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 10, Figure 11, stepP",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The selected core advances only while ready and unfinished; later calls on a finished core do not progress."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 9, Section 4.2, execution description",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The intended synchronous contract differs from the printed non-progressing loop."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 10, Theorem 4.1 proof intuition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The simulation proof treats stepS as a completed traversal of all cores, not an endless loop at one index."
+    }
+  ],
+  "impact": "A legal synchronous activation cannot complete the intended parallel computation as printed. This affects the algorithm used to express the secure-parallel-execution claim, not just a benchmark running time.",
+  "limitations": [
+    "This is a source-confirmed defect of the printed procedure; absent code may contain the missing assignments.",
+    "Nontermination alone does not prove the real/ideal probability equality false: a simulator could also fail to return. No distinguishing attack is claimed from this observation.",
+    "The intended i=0 execution is explicitly a narrow repair of the missing initialization, not an assertion that the literal undefined index already has that value."
+  ],
+  "conclusion": "stepS needs an initialized, advancing loop index before it implements the synchronous semantics used in the proof."
+}

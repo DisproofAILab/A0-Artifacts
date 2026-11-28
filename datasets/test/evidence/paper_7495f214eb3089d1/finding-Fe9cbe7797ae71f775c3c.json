@@ -1,0 +1,123 @@
+{
+  "issue_id": "A0-004",
+  "title": "Nested decapsulation reads component keys that it never binds",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF combiner",
+  "affected_claim_or_component": "Figure 6 Decaps_N lines 3-4 and Theorem 3's use of that construction",
+  "issue_core_idea": "Decaps_N recovers k1' and k2' but then computes with the unbound variables k1 and k2 from the separate sender algorithm.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 6 defines Decaps_N with inputs sk1,sk2,c1,c2. Its first two lines bind only k1'=Decaps1(sk1,c1) and k2'=Decaps2(sk2,c2). The unprimed sender keys k1,k2 are neither parameters nor local assignments of this receiver algorithm.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 6, Decaps_N header and lines 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The formal inputs and recovered variables establish the receiver's actual available values."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Line 3 nevertheless reads k_e'=Ext(0,k1), and line 4 reads k_d'=dPRF(k_e',k2). The PDF confirms that both component keys lack primes; this is not an OCR-only ambiguity. The first read is already undefined, so the literal routine does not reach its returned PRF value.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 6, Decaps_N lines 3-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Line 3 reads the first unbound key; the next line likewise uses unprimed k2."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Figure 6, L000375-L000377",
+          "start_line": 375,
+          "end_line": 377,
+          "explanation": "The extracted algorithm agrees with the source-confirmed second unbound input.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "This defect occurs even for an honestly produced ciphertext and perfectly correct, never-failing component decapsulations. Substitution gives available values k1'=k1_sender and k2'=k2_sender, but equal mathematical values do not bind the missing local names. The printed routine therefore fails to define even the honest output required by the KEM interface.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2 correctness definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Honest decapsulation must return the sender's key; a missing local value prevents that computation before any security reasoning."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 6 encapsulation and decapsulation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended output depends on the preceding undefined computations."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The local correction is to use Ext(0,k1') and dPRF(k_e',k2'). For successful correct component decapsulation, the repaired receiver then computes exactly PRF(dPRF(Ext(0,k1_sender),k2_sender),(c1,c2)), equal to the sender's key. Ext's declared domain supports treating its second coordinate as the secret PRF key, so no additional fixed-public-key allegation is needed.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 6 encapsulation lines 4-6 and Theorem 3 Ext domain",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The sender equations identify the intended matching receiver computation and the narrow repair."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3 claims security of N, and its sketch reasons about the sender expression Ext(0,k1). That argument cannot supply missing local variables to Decaps_N. The finding is confined to the written algorithm and its theorem applicability; after the prime repair it supplies no independent attack on the intended nested design. Failure handling in A0-003 remains a separate obligation.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, final proof paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The security sketch consumes the intended construction but does not resolve the receiver's variable mismatch."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As printed, N is not a complete executable KEM even on honest inputs, so Theorem 3 cannot apply literally to that decapsulation routine. The intended prime correction is straightforward and restores the honest equation.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 13, Figure 6 Decaps_N",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative second unbound-key use confirms the concrete computation defect."
+    }
+  ],
+  "impact": "A literal implementation cannot compute the specified nested decapsulation result without choosing values that are absent from its inputs and local state. The theorem should be understood only after correcting these variable references.",
+  "limitations": [
+    "This is a locally repairable variable error, not evidence that the corrected nested combiner is cryptographically insecure.",
+    "The honest round-trip calculation after repair assumes correct successful component decapsulation; the independent rejection-handling gap is reported separately."
+  ],
+  "conclusion": "Figure 6 must use the recovered primed keys in both nested derivation calls."
+}

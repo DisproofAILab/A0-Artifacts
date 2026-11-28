@@ -1,0 +1,291 @@
+{
+  "issue_id": "A0-003",
+  "title": "The full plaintext structure gives a broad key-dependent pair count, not the claimed concentrated normal distribution",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C8: Four-round differential-linear attack and Algorithm 5",
+  "affected_claim_or_component": "Appendix F distribution of |S| and the 45.31% success-rate calculation",
+  "issue_core_idea": "Pairs generated from a complete 61-bit structure share the same local S-box constraints; the exact usable-pair count is a product of key-dependent row counts whose variance is about 2^106.46, not 2^52.028.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the statistical claim. Appendix F models |S| as one half of a normal variable with mean and variance 2^61*2^-6.972, equivalently N(2^53.028,2^52.028), and uses its upper-tail probability at 2^53.027 to claim success at least 45.31%. Interpret |S| as the number of usable queried pairs, as its definition requires; assume correct partner computation and membership filtering for this calculation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000585",
+          "start_line": 573,
+          "end_line": 585,
+          "explanation": "The pair count is modeled as a scaled normal variable, and this model is used in the displayed 45.31% success-rate lower bound.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use the actual complete structure, rather than treating its plaintexts as independent trials. The fourteen active rows have nine four-bit masks m_4=011011 and five five-bit masks m_5=111011, all with required S-box output difference 04. Every combination of these active plaintext bits occurs. For a fixed key, the S-box inputs in one row range over one coset c+V_m, where V_m consists of the submasks of m and c fixes the inactive input bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "The attack explicitly places Algorithm 5 after the initial-key guess, before the FWHT key recovery.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute the exact local counts from Table 3. Put T(x)=S^(-1)(S(x) XOR 04) and R_m(c)=#{x in c+V_m : T(x) is also in c+V_m}. For m_4=1b hexadecimal, the four possible c values 00,04,20,24 give R values 10,8,16,8 respectively. For m_5=3b, both c=00 and c=04 give R=26. These integers follow by enumerating the 16 or 32 inputs in each coset. The other rows have zero target difference and add no variable multiplicity.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a uniform master key, inactive key bits make the nine four-bit-row cosets independent and uniform. Thus their counts R_i are 8,10,16 with probabilities 1/2,1/4,1/4. Each of the five remaining counts is always 26. The Cartesian structure gives exactly X=|S|=(26^5/2)*product(i=1..9) R_i. Division by two is exact because the nonzero target difference defines a fixed-point-free involution pairing each endpoint with its unique partner. This derivation requires no independence of different round keys.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000094-L000094",
+          "start_line": 94,
+          "end_line": 94,
+          "explanation": "The first-round key is a full 192-bit key; the subsequent key schedule is a bit permutation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compute the first two moments. E[R_i]=10.5 and E[R_i^2]=121, so E[X]=(26^5/2)*10.5^9, approximately 2^53.033. The slight difference from 2^53.028 is consistent with rounded transition exponents. But Var(X)=(26^10/4)*(121^9-10.5^18), approximately 2^106.456. Its standard deviation is about 1.145 times its mean. This is incompatible with the paper's variance 2^52.028 and relative standard deviation about 2^-27.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000585",
+          "start_line": 573,
+          "end_line": 585,
+          "explanation": "The pair count is modeled as a scaled normal variable, and this model is used in the displayed 45.31% success-rate lower bound.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Give a concrete large-probability tail instead of relying only on a variance comparison. With probability (1/2)^9=1/512, every R_i equals 8. Then X=26^5*8^9/2, approximately 2^49.502, far below the stated mean. The proposed normal model has standard deviation only 2^26.014, so it assigns a negligible probability to an event this far below a mean near 2^53. Such a model cannot approximate the actual count distribution.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000585",
+          "start_line": 573,
+          "end_line": 585,
+          "explanation": "The pair count is modeled as a scaled normal variable, and this model is used in the displayed 45.31% success-rate lower bound.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Evaluate the exact tail used in the displayed success bound. Summing over a+b+c=9 with a rows of count 8, b of count 10, and c of count 16 gives probability 9!/(a!b!c!)*(1/2)^a*(1/4)^(b+c) for X=(26^5/2)*8^a*10^b*16^c. The sum over X>=2^53.027 is 0.3309211730957031. The paper's normal model instead places that threshold many standard deviations below its mean, making the tail factor essentially one.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000585",
+          "start_line": 573,
+          "end_line": 585,
+          "explanation": "The pair count is modeled as a scaled normal variable, and this model is used in the displayed 45.31% success-rate lower bound.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The lower-bound formula multiplies this tail factor by the conditional success at the threshold. Replacing a factor near one by approximately 0.331 invalidates the reported evaluation of that bound as 45.31%. Determining the actual overall success requires averaging the conditional success function over the true discrete key-dependent distribution. This is an incorrect probability claim, separate from the partial-key and runtime defects.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000585",
+          "start_line": 573,
+          "end_line": 585,
+          "explanation": "The pair count is modeled as a scaled normal variable, and this model is used in the displayed 45.31% success-rate lower bound.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed normal distribution does not describe the usable pairs in the specified full structure. Its underestimated variance makes the lower-tail risk disappear and gives the wrong multiplier in the displayed success-rate bound. The supplied calculation therefore does not establish the advertised 45.31% success rate.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000573-L000585",
+      "start_line": 573,
+      "end_line": 585,
+      "explanation": "The pair count is modeled as a scaled normal variable, and this model is used in the displayed 45.31% success-rate lower bound.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+      "location_type": "artifact_local",
+      "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000094-L000094",
+      "start_line": 94,
+      "end_line": 94,
+      "explanation": "The first-round key is a full 192-bit key; the subsequent key schedule is a bit permutation.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    }
+  ],
+  "impact": "The success guarantee for the four-round differential-linear attack must be recomputed over the actual key-dependent pair counts. A correct average transition probability alone is not enough to justify the claimed success probability.",
+  "limitations": [
+    "The exact distribution is for the paper's one complete Cartesian plaintext structure and a uniform master key, not for a different sampling scheme or many independently randomized structures.",
+    "The analysis grants correct pairing and discarding of partners outside the queried structure, so it remains a separate statistical issue after repairing Algorithm 5.",
+    "The finding does not determine the true final key-recovery success probability; that also depends on the conditional recovery statistic and distinguisher correlation.",
+    "The observed difference between mean exponents 53.033 and 53.028 is not the issue; the variance and tail discrepancy is."
+  ],
+  "conclusion": "The normal pair-count claim is false for the stated structure, and the displayed calculation does not justify the 45.31% success guarantee."
+}

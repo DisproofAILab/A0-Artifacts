@@ -1,0 +1,190 @@
+{
+  "issue_id": "A0-001",
+  "title": "Wildcard sessions bypass corruption freshness and expose the test key",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-stage BR key-secrecy definition and Theorem 5's SigMA compiler claim",
+  "affected_claim_or_component": "NewSession, Send, Corrupt, Test, and Finalize in Sections 4.1-4.2; Figure 8; Theorem 5",
+  "issue_core_idea": "A session created with intended peer star never records the identity authenticated by the protocol, so corruption checks continue to consult star and can leave a session with a previously corrupted real peer eligible for Test.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "A session is indexed by its owner and intended peer V, and NewSession explicitly permits the wildcard value star in place of a participant identity.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=14 L000445-L000462",
+          "start_line": 445,
+          "end_line": 462,
+          "explanation": "This establishes the wildcard session that the attack targets.",
+          "pdf_page": 14,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The freshness bookkeeping uses only that intended-peer index: Send marks an accepting key revealed only when V was previously corrupted, and Corrupt marks existing sessions only when one of their two fixed indices equals the corrupted identity. No printed operation replaces star with the authenticated peer.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000464-L000470",
+          "start_line": 464,
+          "end_line": 470,
+          "explanation": "The prospective corruption check reads the unchanged intended-peer index.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In Query Phase 1, corrupt a participant A before creating the target session, obtaining A's long-term signing key. Because no target session exists yet, Corrupt marks no target state.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000468-L000486",
+          "start_line": 468,
+          "end_line": 486,
+          "explanation": "The timing and returned key used by the attack are explicitly allowed.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Generate a fresh ephemeral KEM pair locally, create a responder session for B with intended peer star, and send the generated ephemeral public key. B encapsulates and returns c; the adversary decapsulates c with its retained ephemeral secret key and therefore knows k, the transcript t, and K_mac.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=17 L000531-L000545",
+          "start_line": 531,
+          "end_line": 545,
+          "explanation": "These are public algorithms, and this substitution gives the adversary the same KEM key used by B.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Choose r_A, receive B's authenticated response, and use the corrupted signing key and known K_mac to compute the final signature and MAC as identity A. All of B's printed checks pass, so B accepts and derives the session key that the adversary can also compute.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=17 L000549-L000576",
+          "start_line": 549,
+          "end_line": 576,
+          "explanation": "The adversary has both keys needed for the exact authenticators and all inputs to the final KDF.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "At acceptance, the session is still indexed by star, not A. The prior corruption of A therefore does not trigger Send's revealed-state update, and the earlier Corrupt call could not have marked a session that did not yet exist.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000462-L000470",
+          "start_line": 462,
+          "end_line": 470,
+          "explanation": "The only peer value consulted by the printed corruption rules remains the wildcard index.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Test the accepted wildcard session. Finalize finds no revealed session with its sid, so lost remains false. Guess real exactly when the returned value equals the known real K; the success probability is 1 - 1/(2|D|), giving advantage 1/2 - 1/(2|D|).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000474-L000496",
+          "start_line": 474,
+          "end_line": 496,
+          "explanation": "The target remains fresh under the printed state, so the standard known-key Test distinguisher reaches the real winning condition.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The attack violates BR key secrecy and therefore Theorem 5, regardless of the strength of the KEM, signature, MAC, or KDF. It also applies to the paper's forward-secrecy variant because Send's prior-corruption check is retained there.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=18 L000582-L000590",
+          "start_line": 582,
+          "end_line": 590,
+          "explanation": "Key secrecy is a required part of BR security, so the completed game execution directly contradicts this theorem.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "The issue is classified as definition issue 3d because the game is missing the information and state update that connect a wildcard session to its authenticated peer; the primitive constructions are not what enables the win.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000462-L000470",
+          "start_line": 462,
+          "end_line": 470,
+          "explanation": "This check demonstrates that the missing authenticated-peer state belongs to the security definition's bookkeeping.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The definition omits the state transition that binds a wildcard session to the peer identity authenticated during the protocol. As a result, the formal freshness state disagrees with the actual corruption history, and an adversary that knows the entire accepted session key is still allowed to issue Test without setting lost. This is a direct break of the paper's BR key-secrecy experiment, not merely a proof gap.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000462-L000470",
+      "start_line": 462,
+      "end_line": 470,
+      "explanation": "The corruption check never uses the identity authenticated later by the protocol.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 17, Fig. 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative protocol artifact confirms that the actual peer identity A is available by acceptance and is included in the session identifier, yet the model does not transfer it into corruption bookkeeping."
+    }
+  ],
+  "impact": "The formal AKE game admits a near-maximal distinguishing attack on the compiled protocol. Theorem 5's BR-security conclusion, including its forward-secrecy form, is false under the printed wildcard-session semantics even when every primitive is ideal.",
+  "limitations": [
+    "The attack uses the wildcard option explicitly allowed by NewSession; named-peer sessions do not have this particular bookkeeping gap.",
+    "The exact advantage is reduced by the probability that an independently sampled random test key equals the known real key.",
+    "An unstated update from star to the authenticated peer would block the attack, but no such state variable or transition appears in the supplied model."
+  ],
+  "conclusion": "The BR definition must record the authenticated peer for wildcard sessions and immediately apply prior-corruption status; without that computation, Definition 1 and Theorem 5 are broken."
+}

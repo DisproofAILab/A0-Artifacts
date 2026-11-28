@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-003",
+  "title": "IC-VSC's one-based byte counters are undefined at N=256 and do not satisfy Lemma 5's premise",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "IC-VSC construction and Lemmas 5–6",
+  "affected_claim_or_component": "Figure 3 counter encoding, Lemma 5 sibling-collision bound, Table 1 parameter set, and Lemma 6 equation (4)",
+  "issue_core_idea": "The construction numbers parties from 1, but its byte encoding ends at 255 and Lemma 5 proves collision control for zero-based sibling pairs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines [n] as {1,...,n} and defines the 8-bit encoding only for integers 0 through 255.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000084-L000090",
+          "start_line": 84,
+          "end_line": 90,
+          "explanation": "These conventions fix the actual counter domain.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "IC-VSC loops over i in [N] and embeds <i>_B in every commitment and tape counter. Therefore the advertised N=256 set requests <256>_B, which the paper has not defined and cannot fit in eight bits.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000403 and L000904-L000923",
+          "start_line": 384,
+          "end_line": 923,
+          "explanation": "The concrete table reaches the first value outside the defined byte range.",
+          "pdf_page": 13,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same fixed-width problem reaches tape index j whenever 2C+1 exceeds 255; neither the construction parameters nor the theorems impose C at most 127.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000367-L000400",
+          "start_line": 367,
+          "end_line": 400,
+          "explanation": "The counter layout is used outside a stated byte-domain restriction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Under the paper's one-based convention, height-1 sibling commitments use party pairs (1,2),(3,4),.... Lemma 5 instead quantifies even starting counters i in {0,2,...,254}, covering (0,1),(2,3),.... Already for N=2, the construction's pair is outside the lemma's premise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=12 L000339-L000350",
+          "start_line": 339,
+          "end_line": 350,
+          "explanation": "The lemma is written for zero-based adjacent pairs.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Lemma 6 invokes Lemma 5 to bound Bad1 and derive its 14Q/2^lambda bound, so the unaligned caller object leaves that bound unsupported for the actual Figure 3 counters.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=15 L000483-L000516",
+          "start_line": 483,
+          "end_line": 516,
+          "explanation": "This is the direct dependency that fails after substitution.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An advertised parameter cannot be encoded by the construction, and the lemma used to control internal-node collisions does not cover the construction's actual sibling pairs.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 12–13 and 26",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the zero-based lemma, one-based construction, and concrete 256-party parameter."
+    }
+  ],
+  "impact": "The 256-party rBN++ instance is undefined as printed, and the central collision bound used by Lemma 6 and Theorem 1 is not established for any one-based sibling pair.",
+  "limitations": [
+    "A consistent i-1 encoding would repair both the N=256 endpoint and the Lemma 5 pair alignment, but the proof would need to be propagated with that convention.",
+    "The paper does not provide a concrete C value in this artifact, so the j=256 observation is an additional parameter-domain exposure rather than the primary concrete witness."
+  ],
+  "conclusion": "The counter convention is inconsistent with both the advertised parameters and the proof premise it is meant to satisfy."
+}

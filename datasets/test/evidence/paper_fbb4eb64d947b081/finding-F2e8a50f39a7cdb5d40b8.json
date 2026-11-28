@@ -1,0 +1,246 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 5 reads a partner ciphertext without checking that the partner was collected",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: Four-round differential-linear key recovery and Algorithm 5",
+  "affected_claim_or_component": "Appendix F, Algorithm 5, partner construction and the ciphertext lookup C[p']; the claimed use of only one 61-bit plaintext structure.",
+  "issue_core_idea": "The mate constructed to meet the internal difference need not belong to the chosen plaintext structure, but Algorithm 5 unconditionally looks up its ciphertext and inserts the pair.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The data collection supplies ciphertexts only for the selected 2^61 plaintexts. Algorithm 5 receives this plaintext set P and a ciphertext table C indexed by those plaintexts; it is not given a ciphertext oracle for arbitrary new partners.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000571",
+          "start_line": 571,
+          "end_line": 571,
+          "explanation": "The attack collects one structure containing 2^61 plaintexts and their ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000590",
+          "start_line": 589,
+          "end_line": 590,
+          "explanation": "The algorithm's ciphertext input is the collected table corresponding to P.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The formula p' = D(E(p XOR k) XOR delta_in) XOR k guarantees the desired internal difference under the guessed prefix key. It does not guarantee p' is in P: translating the prefix output and applying its inverse can leave the plaintext subspace.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000596-L000598",
+          "start_line": 596,
+          "end_line": 598,
+          "explanation": "The partner is defined by translating the prefix output by the desired difference, not by restricting the result to the collected structure.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Check that this can happen for the paper's actual structure rather than just an arbitrary input set. In Figure 5's first active row, the variable plaintext bits have mask 011011, while the required S-box output difference is 000100. The prefix after that S-box is linear SC, with MC also linear if included in the endpoint. Undoing these linear layers reduces the mate calculation for that row to S^-1(S(p XOR k) XOR 0x04) XOR k.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, upper-left S_2^0 and S_3^0 grids, first active row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first active plaintext row has variable bits in columns 1, 2, 4, 5 (mask 011011); its specified S-box output difference is in column 3 (000100). Column numbers start at zero."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000086-L000089",
+          "start_line": 86,
+          "end_line": 89,
+          "explanation": "SC is a permutation of bits, and Equation (1) defines MC by XORs, so both layers preserve and invert the specified difference linearly.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Take the permitted structure with its fixed bits zero, guessed row key k = 0, and row plaintext p = 0x10. It belongs to the row's subspace because 0x10 AND NOT 0x1b = 0. Table 3 gives S(0x10) = 0x1a and S(0x35) = 0x1e, so S^-1(S(0x10) XOR 0x04) = 0x35. This is the unique row value of the required mate, since S is bijective.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, upper-left S_2^0 and S_3^0 grids, first active row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first active plaintext row has variable bits in columns 1, 2, 4, 5 (mask 011011); its specified S-box output difference is in column 3 (000100). Column numbers start at zero."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "Table 3, input 0x10 (row 1, column 0) and input 0x35 (row 3, column 5)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed S-box gives S(0x10)=0x1a and S(0x35)=0x1e. The complete table also permits exhaustive DDT computation."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000070-L000070",
+          "start_line": 70,
+          "end_line": 70,
+          "explanation": "Bijectivity makes the computed inverse image unique.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The computed row mate 0x35 is outside the subspace: 0x35 AND NOT 0x1b = 0x24, violating both fixed-zero bit positions. Other rows cannot correct this row-level failure, so the full computed p' is not in P and C[p'] is unavailable from the collected structure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, upper-left S_2^0 and S_3^0 grids, first active row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first active plaintext row has variable bits in columns 1, 2, 4, 5 (mask 011011); its specified S-box output difference is in column 3 (000100). Column numbers start at zero."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "Table 3, input 0x10 (row 1, column 0) and input 0x35 (row 3, column 5)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed S-box gives S(0x10)=0x1a and S(0x35)=0x1e. The complete table also permits exhaustive DDT computation."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Nevertheless, Algorithm 5 immediately reads C[p'] and inserts the pair, with no intervening test p' in P and no rule for a missing ciphertext. The paper's own prefix success probability 2^-6.972 is also consistent with only some computed mates being usable; it does not supply an implicit closure guarantee.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000596-L000601",
+          "start_line": 596,
+          "end_line": 601,
+          "explanation": "After computing p', the algorithm directly reads its ciphertext and inserts the pair without a membership test.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000557-L000557",
+          "start_line": 557,
+          "end_line": 557,
+          "explanation": "The prefix constraint is probabilistic, not guaranteed for every plaintext in the chosen structure.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The missing operation is a membership check, followed by skipping the iteration when the partner was not collected. Without it, the specified construction has an undefined ciphertext lookup or requires extra oracle data outside the stated structure. This is a construction issue (missing computation), separate from the enumeration-cost issue that remains even after the check is added.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000596-L000601",
+          "start_line": 596,
+          "end_line": 601,
+          "explanation": "After computing p', the algorithm directly reads its ciphertext and inserts the pair without a membership test.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000599-L000603",
+          "start_line": 599,
+          "end_line": 603,
+          "explanation": "The algorithm unconditionally inserts the pair before returning the set to the subsequent recovery stage.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 5 is not a well-defined pair-generation procedure on the ciphertext table supplied by Appendix F. A valid selected plaintext and allowed key guess can produce a partner whose ciphertext was never collected, so the algorithm does not, as written, construct its claimed set using only the stated data.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000571-L000571",
+      "start_line": 571,
+      "end_line": 571,
+      "explanation": "The attack collects one structure containing 2^61 plaintexts and their ciphertexts.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000596-L000598",
+      "start_line": 596,
+      "end_line": 598,
+      "explanation": "The partner is defined by translating the prefix output by the desired difference, not by restricting the result to the collected structure.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000596-L000601",
+      "start_line": 596,
+      "end_line": 601,
+      "explanation": "After computing p', the algorithm directly reads its ciphertext and inserts the pair without a membership test.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+      "location_type": "artifact_local",
+      "location": "Figure 5, upper-left S_2^0 and S_3^0 grids, first active row",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The first active plaintext row has variable bits in columns 1, 2, 4, 5 (mask 011011); its specified S-box output difference is in column 3 (000100). Column numbers start at zero."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+      "location_type": "artifact_local",
+      "location": "Table 3, input 0x10 (row 1, column 0) and input 0x35 (row 3, column 5)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The displayed S-box gives S(0x10)=0x1a and S(0x35)=0x1e. The complete table also permits exhaustive DDT computation."
+    }
+  ],
+  "impact": "The differential-linear attack needs an explicit restriction to partners in the collected structure before its pair counts, success calculation, and FWHT input are valid. Treating missing partners as fresh oracle queries instead would change the data-collection procedure and requires a new analysis.",
+  "limitations": [
+    "A membership check and skip can repair this local correctness problem without necessarily increasing the chosen-plaintext budget.",
+    "The counterexample uses an allowed all-zero choice for the structure's fixed bits and the indicated row key; it demonstrates a failure of the unconditional algorithm, not failure for every plaintext or key.",
+    "This finding concerns Appendix F's algorithm as specified; an unavailable implementation might already include the missing check."
+  ],
+  "conclusion": "Check that p' belongs to P before accessing C[p'] or adding the pair."
+}

@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-008",
+  "title": "Protocol 7.1's opening handlers cannot receive the committed values",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed threshold key-generation realization",
+  "affected_claim_or_component": "Protocol 7.1 steps 2-4 and Theorem 7.2",
+  "issue_core_idea": "The protocol waits for broadcast and pairwise commitment openings whose session identifiers and payloads differ from the values actually committed, so an honest execution cannot reach its polynomial check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Party P_j commits the broadcast payload consisting of P_j's first t polynomial points under a session identifier ending in sid, and commits p_j(i) pairwise under P_j||P_i||sid.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001604",
+          "start_line": 1594,
+          "end_line": 1604,
+          "explanation": "Relabeling the sender as P_j gives the exact producer SIDs and payloads.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The commitment functionality returns the stored value under the same session identifier; it does not reorder parties or replace the payload.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=17 L000274-L000280",
+          "start_line": 274,
+          "end_line": 280,
+          "explanation": "This fixes the exact message an honest receiver can obtain.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Receiver P_i instead waits for a broadcast opening from P_j carrying receiver-dependent {P_i(j)} and omitting the trailing sid, and for a pairwise opening under reversed P_i||P_j||sid.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001606-L001610",
+          "start_line": 1606,
+          "end_line": 1610,
+          "explanation": "Neither expected opening matches the producer's commitment.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Because honest F_Com outputs cannot match the handlers, Protocol 7.1 stalls before its check or output. This contradicts Theorem 7.2's claimed exact real/ideal equality even before adversarial behavior is considered.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001617-L001625",
+          "start_line": 1617,
+          "end_line": 1625,
+          "explanation": "These later steps are unreachable under the literal handlers.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The construction named by Theorem 7.2 has no complete honest execution, while the ideal functionality does. Exact equality between the two experiments is therefore false for the printed protocol.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/765.pdf displayed page 59",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both handler mismatches."
+    }
+  ],
+  "impact": "The key-generation protocol cannot deliver its advertised key shares as written, and the downstream signing setup cannot start from this construction.",
+  "limitations": [
+    "The intended SIDs and payloads are clear from the commitments and simulator, so the defect is locally repairable.",
+    "The finding concerns the printed construction and does not establish insecurity after the handler corrections."
+  ],
+  "conclusion": "Protocol 7.1 must make both opening handlers match the original commitments before Theorem 7.2 can apply."
+}

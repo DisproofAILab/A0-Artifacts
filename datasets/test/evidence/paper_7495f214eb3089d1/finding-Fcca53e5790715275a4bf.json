@@ -1,0 +1,160 @@
+{
+  "issue_id": "A0-002",
+  "title": "Nested-combiner decapsulation reads undefined unprimed component keys",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: Nested dual-PRF combiner and Theorem 3",
+  "affected_claim_or_component": "Figure 6, Decaps_N steps 3 and 4, and the well-definedness of the nested KEM to which Theorem 3 is intended to apply.",
+  "issue_core_idea": "Decaps_N computes local k1' and k2' but then calls Ext(0,k1) and dPRF(ke',k2); the unprimed k1 and k2 are neither inputs nor local assignments of decapsulation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the algorithm's interface. Figure 6 gives Decaps_N only sk1, sk2, c1, and c2. Its first two steps assign the component decapsulation results to k1' and k2'. This matches the KEM interface in Section 2, where decapsulation receives a secret key and ciphertext, not the sender's encapsulation randomness or local variables.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N header and steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Fixes the available inputs and the names actually assigned in decapsulation."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102, Section 2 KEM interface",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "The public KEM interface does not supply sender-local encapsulated keys.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the next computation literally. Step 3 sets ke' = Ext(0,k1), not Ext(0,k1'). No preceding decapsulation statement assigns k1. The similarly named k1 appears only inside Encaps_N, which is a separate algorithm invocation.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms that the argument lacks a prime in the PDF itself; this is not merely an OCR omission."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Independently, step 4 sets kd' = dPRF(ke',k2), not dPRF(ke',k2'). Thus correcting only step 3 still leaves a second unbound input. There is no assignment of unprimed k2 in this algorithm either.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N step 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the second incorrect variable directly in the source PDF."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare with encapsulation and the preceding combiner. Encaps_N correctly derives its result from its own local k1 and k2, but sends only c = (c1,c2). Figure 4's Decaps_dualPRF instead applies dPRF to its recovered k1' and k2'. The receiver therefore cannot obtain the unprimed sender-local variables through the prescribed inputs, and the analogous correctly scoped construction already demonstrates the needed distinction.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Encaps_N steps 1-7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ciphertext transmits neither k1 nor k2 as additional decapsulation inputs."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 12 (printed page 217), Figure 4, Decaps_dualPRF step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The non-nested construction uses the locally recovered variables, unlike Figure 6."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Derive the consequence without assuming an attack on the intended corrected construction. Under local-variable semantics, the first unprimed reference is undefined, so the stated Decaps_N does not determine an output even for a correctly generated ciphertext. Correctness of the underlying KEMs means their recovered values should equal the sender's values, but equality of mathematical values does not bind an absent local variable. Replacing both arguments with k1' and k2' supplies the evident intended computation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000104, KEM correctness requirement",
+          "start_line": 104,
+          "end_line": 104,
+          "explanation": "The construction must actually compute a decapsulation result before the KEM correctness condition can be evaluated.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N steps 1-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final result depends on both preceding computations with unbound arguments."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify and bound the finding. The defect is wrong variable usage in the construction, hence 4c, rather than a cryptanalytic break of Ext, dPRF, or PRF. Theorem 3's intended KEM must use a corrected decapsulation algorithm before its correctness and security statement describe a well-defined scheme. Both missing primes are part of this single issue.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385-L000393, Theorem 3 and proof sketch",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "Identifies the construction-level security claim whose literal algorithm needs correction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The advertised nested KEM is specified by encapsulation and decapsulation algorithms, but its decapsulation reads two variables outside its inputs and local scope. Consequently, the literal published algorithm does not define the function required by the KEM correctness condition or IND-CCA oracle. The security claim can apply to the intended corrected algorithm, not to these instructions without an implicit correction.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N steps 1-4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The displayed arguments are unprimed although the locally assigned component keys are primed."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000372-L000377, transcription of Figure 6 decapsulation",
+      "start_line": 372,
+      "end_line": 377,
+      "explanation": "The transcription agrees with the PDF on the locally assigned primed names and subsequent use of unprimed arguments.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "A literal implementation or formalization cannot evaluate the nested KEM's decapsulation from its declared inputs. This is a specification-level correctness defect; the published construction must be corrected before it can instantiate a KEM security theorem.",
+  "limitations": [
+    "The intended corrections are local and apparent: use Ext(0,k1') and dPRF(ke',k2').",
+    "No attack on the corrected nested combiner or its underlying assumptions is established by this finding.",
+    "The issue is confirmed in the rendered PDF and is not inferred solely from OCR punctuation."
+  ],
+  "conclusion": "Figure 6 should use the recovered primed keys in both derivation steps. As printed, Decaps_N is not a well-defined local algorithm."
+}

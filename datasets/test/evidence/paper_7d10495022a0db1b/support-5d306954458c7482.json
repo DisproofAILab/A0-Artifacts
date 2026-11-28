@@ -1,0 +1,566 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Design I's rotated compressed mask repeats after two serialized S-box calls",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Design I two-share multiplier, serialized randomness-reuse schedule, and first-order probing-security claim",
+      "affected_claim_or_component": "Equation (5), the serialized architecture's rotation argument, and the Design I branch of the complete-AES first-order probing-security claim",
+      "issue_core_idea": "The constrained mask on a compressed Design I multiplier register has period two under the printed rotation, so two samples from one fixed wire cancel the mask and expose an input-dependent relation.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the observation and security obligation. A probe is fixed by physical gate or wire location for a cipher evaluation, and the simulator is not given the circuit input, so the complete view at that location must have an input-independent distribution.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=4 L000085-L000089",
+              "start_line": 85,
+              "end_line": 89,
+              "explanation": "The model charges the physical location, not a separately chosen location for every clock sample, and states the simulator's lack of circuit input.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Extract the registered compressed value from Equation (5). For S-box call j, one compressed share is X_j=a_j^0 b_j+M_j with initial mask M_0=r^0+r^1 and dependency r^3=r^0+r^1+r^2.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000240-L000251",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "This gives both the secret-dependent data term and the algebraic relation among the four mask shares.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute two rotations. The next call uses M_1=r^1+r^2, as the paper's example states. The following call uses M_2=r^2+r^3=r^2+(r^0+r^1+r^2)=r^0+r^1=M_0. The same physical compressed register therefore repeats its mask every two applied S-boxes.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=12 L000334-L000336",
+              "start_line": 334,
+              "end_line": 336,
+              "explanation": "The paper fixes the one-position rotation used for the first transition; applying it once more and substituting r^3 gives the period-two recurrence.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "A single serialized S-box processes at least twenty S-box applications per round. Among the sixteen state-byte calls in those twenty positions, two state calls must be two positions apart, so a fixed compressed-register wire supplies X_t and X_{t+2} under the same mask.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=12 L000332-L000334",
+              "start_line": 332,
+              "end_line": 334,
+              "explanation": "This establishes repeated use of the same hardware location for the state and key-schedule calls.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Cancel the repeated mask: X_t+X_{t+2}=a_t^0 b_t+a_{t+2}^0 b_{t+2}. Compare two valid input worlds. In World 0 choose b_t=b_{t+2}=0. In World 1 choose b_t=0 and b_{t+2}=e, the nonzero multiplicative identity. The input basis map is an isomorphism, so these tower-field operands correspond to valid S-box input bytes.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=7 L000187-L000211",
+              "start_line": 187,
+              "end_line": 211,
+              "explanation": "The stated forward and inverse maps make the selected tower-field operands reachable from ordinary byte inputs.",
+              "pdf_page": 7,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "In World 0 the selected bit of X_t+X_{t+2} is always zero. In World 1 it is the corresponding bit of the uniformly distributed share a_{t+2}^0, hence is zero with probability 1/2. Testing whether the two time samples are equal distinguishes equal-prior worlds with success 3/4, contradicting input-independent simulation.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=4 L000095-L000101",
+              "start_line": 95,
+              "end_line": 101,
+              "explanation": "Uniform input masking makes each selected first share uniform even for a fixed decoded operand, which gives the stated bit probability.",
+              "pdf_page": 4,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=4 L000089-L000089",
+              "start_line": 89,
+              "end_line": 89,
+              "explanation": "The two different equality probabilities violate the paper's stated simulation criterion.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The same relation survives the paper's transition-leakage framing. Two adjacent bit transitions satisfy (X_t+X_{t+1})+(X_{t+1}+X_{t+2})=X_t+X_{t+2}; checking that each adjacent transition is marginally masked does not make their joint trace independent.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=12 L000336-L000336",
+              "start_line": 336,
+              "end_line": 336,
+              "explanation": "The paper itself treats consecutive values of this register as a security-facing leakage surface, but analyzes only one transition at a time.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 8,
+          "description": "The construction consequence is limited but direct: the serialized Design I reuse schedule fails the stated first-order simulation requirement. Fresh or preloaded independent per-call masks would remove this witness, but a cyclic permutation of the same constrained mask does not.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=2 L000036-L000038",
+              "start_line": 36,
+              "end_line": 38,
+              "explanation": "This is the advertised complete-construction claim contradicted for serialized Design I.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The paper's simulator receives no circuit input and therefore cannot reproduce both a fixed-wire trace whose two-call equality event has probability 1 and one whose equality event has probability 1/2. This is a direct failure of the claimed first-order probing-security distribution for the serialized Design I construction, not merely an omitted proof step.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=4 L000085-L000089",
+          "start_line": 85,
+          "end_line": 89,
+          "explanation": "This fixes the security criterion defeated by the input-dependent time trace.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000240-L000251",
+          "start_line": 240,
+          "end_line": 251,
+          "explanation": "This is the repeated-mask register equation used by the distinguisher.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=12 L000334-L000336",
+          "start_line": 334,
+          "end_line": 336,
+          "explanation": "This supplies the two-step mask recurrence and repeated physical use.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ],
+      "impact": "A first-order observer of one serialized Design I pipeline-register bit can distinguish two valid circuit-input worlds with balanced success probability 3/4. The paper's no-online-fresh-randomness and first-order probing-security claims therefore do not hold for this serialized reuse schedule.",
+      "limitations": [
+        "The execution uses the paper's location-based interpretation in which one fixed register probe observes its time trace during a multi-cycle cipher evaluation; under an unstated model that charges each clock instant as a separate probe, the direct probing-model conclusion would need reevaluation, although the paper's own transition analysis still fails jointly.",
+        "The witness is established for serialized Design I. It is not transferred to the round-based architecture or to Designs II and III without separate executions.",
+        "The result is a distinguishing and simulation failure, not a demonstrated full-key recovery attack."
+      ],
+      "conclusion": "Design I's one-position mask rotation is not safe for the serialized trace: the compressed mask repeats after two calls and yields a legal first-order distinguisher."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Design I violates the paper's own non-completeness definition",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Definition 1 and the Design I branch of Theorem 2",
+      "affected_claim_or_component": "The assertion that both stages of Equation (5) are non-complete and that Design I is a threshold implementation as given by Definition 1",
+      "issue_core_idea": "An Equation (5) first-stage component depends on both vector shares of its two-share input, while Definition 1 permits dependence on at most one.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Normalize Definition 1's input. A masked map receives vector shares x^0 and x^1 when s_x=2, and every between-register component may depend on at most s_x-1=1 of those vectors.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=5 L000107-L000123",
+              "start_line": 107,
+              "end_line": 123,
+              "explanation": "This supplies the exact vector-share predicate and the bound used in the comparison.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "For the binary field multiplier, instantiate the two vector shares as x^0=(a^0,b^0) and x^1=(a^1,b^1). Both operands are coordinates of the same masked input vector to the multiplication layer.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000240-L000248",
+              "start_line": 240,
+              "end_line": 248,
+              "explanation": "Equation (5) explicitly organizes the multiplication in terms of the a and b input shares.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Select the registered first-stage component q=a^0 b^1+r^1. With r^1 fixed and b^1=1, changing a^0 changes q, so q depends on x^0. With r^1 fixed and a^0=1, changing b^1 changes q, so q also depends on x^1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000242-L000248",
+              "start_line": 242,
+              "end_line": 248,
+              "explanation": "The displayed cross term contains a coordinate from each of the two vector shares and is located before the stage compression.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The component therefore depends on two vector shares, exceeding the permitted bound of one. The symmetric term a^1 b^0+r^2 has the same defect. No intervening register or paper-visible alternate per-operand definition changes this count.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9",
+              "location_type": "artifact_local",
+              "location": "Figure 5, first F2^4 multiplier and following dashed register boundary",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The figure confirms that the cross-product layer is a single between-register stage rather than two separately registered dependencies."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The paper nevertheless states that the first-stage four-sharing is non-complete and that every stage of all three designs is non-complete.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000251-L000251",
+              "start_line": 251,
+              "end_line": 251,
+              "explanation": "This claim directly conflicts with the dependency count under Definition 1.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=14 L000378-L000380",
+              "start_line": 378,
+              "end_line": 380,
+              "explanation": "Theorem 2's proof repeats the incorrect universal assertion.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Because Definition 1's sufficient route to glitch-resistant threshold-implementation security requires all layers to be non-complete and uniform, the paper cannot apply that route to Design I as written.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=5 L000123-L000125",
+              "start_line": 123,
+              "end_line": 125,
+              "explanation": "The failed non-completeness premise is material to the exact proof route the paper invokes.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "This remains independent of the temporal-reuse issue. Fresh masks could remove A0-001 while q still violates Definition 1; conversely, replacing Definition 1 with a weaker per-operand condition would not stop A0-001's repeated-mask cancellation.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=13 L000366-L000380",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "The false conformance statement is a distinct theorem obligation, not merely a restatement of the serialized reuse attack.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 2 explicitly claims conformance to Definition 1, but a printed Design I component violates that definition's quantitative share-dependency bound. The generic threshold-implementation implication cited by the paper therefore does not prove the Design I branch, even apart from the direct serialized attack in A0-001.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=5 L000117-L000125",
+          "start_line": 117,
+          "end_line": 125,
+          "explanation": "This is the governing definition and theorem premise.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000240-L000251",
+          "start_line": 240,
+          "end_line": 251,
+          "explanation": "This component depends on coordinates from both of the two vector shares.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=13 L000366-L000380",
+          "start_line": 366,
+          "end_line": 380,
+          "explanation": "This is the incorrect theorem/proof assertion.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ],
+      "impact": "The paper has not established Design I as a threshold implementation under its stated definition, so its cited sufficient proof of first-order robust probing security does not apply to that design as written.",
+      "limitations": [
+        "This definition/theorem contradiction does not by itself establish a leakage attack; A0-001 supplies a separate concrete attack on the serialized reuse schedule.",
+        "A different, explicitly stated per-operand non-completeness condition might accept the cross term, but the paper would then need a matching robust-probing theorem and composition proof.",
+        "The same dependency-count contradiction was not found for Equation (6): its components use two of three vector shares."
+      ],
+      "conclusion": "Design I is not non-complete under Definition 1, so Theorem 2's Design I threshold-implementation claim is false as written."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "Design III passes a four-share value to a multiplier defined for three shares",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Design III tower-field inversion, final multipliers, and Theorem 2",
+      "affected_claim_or_component": "The interface between Design III's refreshed four-share F2^4 inversion output and its two final F2^4 multipliers",
+      "issue_core_idea": "The only defined final multiplier accepts three shares per operand, while Design III supplies a refreshed four-share inversion result and defines no conversion or mixed-share multiplier.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Type the available multiplier. Equation (6), introduced as the three-shared multiplier used by Design II, has operands indexed only by shares 0, 1, and 2 and returns three output shares.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=9 L000261-L000279",
+              "start_line": 261,
+              "end_line": 279,
+              "explanation": "This defines a 3-share-by-3-share to 3-share subroutine and no fourth input position.",
+              "pdf_page": 9,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Type Design III's caller. The text says Design III uses the three-shared multipliers from Design II but switches to four shares to implement the F2^4 inversion.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=10 L000287-L000289",
+              "start_line": 287,
+              "end_line": 289,
+              "explanation": "This sentence identifies both sides of the share-count change and the intended downstream multiplier family.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The inversion is genuinely four-shared. Its quadratic and cubic component formulas quantify i over {1,2,3,4}, and the resulting four outputs are refreshed with a zero-masking rather than converted back to three shares.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=11 L000303-L000316",
+              "start_line": 303,
+              "end_line": 316,
+              "explanation": "The producer returns four refreshed shares; no textual compression follows.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Figure 7 carries all four refreshed inverter outputs, labeled r^5 through r^8, into each final multiplication region, while the resulting output sharing has three lines labeled r^9 through r^11. The figure shows the mismatch but supplies no equation for handling it.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=11",
+              "location_type": "artifact_local",
+              "location": "Figure 7, third-to-fourth-stage boundary",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The normative figure confirms a four-share producer and three-share consumer at the final tower-field products."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Substituting the caller into Equation (6) stalls: there is no argument or term for the fourth inversion share. Silently discarding it is not semantics-preserving. For any nonzero inversion value delta, the legal four-sharing (0,0,0,delta) would be read as zero by a three-slot call that ignored the fourth share.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=10 L000269-L000279 and L000303-L000316",
+              "start_line": 269,
+              "end_line": 316,
+              "explanation": "The producer and callee index sets differ, and uniform four-share refreshing permits the stated boundary sharing.",
+              "pdf_page": 10,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "A concrete nonzero value is reachable under the paper's own field equations: for A=(0,1,0,0) and B=(1,0,0,1), the multiplication and square-scale formulas give inversion input e=(1,1,1,1), and the printed inversion polynomial returns e. Thus the missing fourth-share handling can affect honest correctness, not only malformed adversarial inputs.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=8 L000219-L000230 and L000289-L000316",
+              "start_line": 219,
+              "end_line": 316,
+              "explanation": "Direct substitution into these printed equations yields the reachable nonzero identity example.",
+              "pdf_page": 8,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Because the final multiplication is undefined, Design III's decoded correctness, output uniformity, and between-register non-completeness cannot be evaluated. Theorem 2's Design III threshold-implementation conclusion therefore lacks a complete construction to which its proof can apply.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=13 L000366-L000380",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "This theorem requires a correct, uniform, non-complete Design III, including the missing final interface.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ]
+        },
+        {
+          "step_number": 8,
+          "description": "A natural completion would either convert the four-share value to a three-sharing or define a mixed 3-by-4-share multiplier. Either choice requires new correctness, uniformity, non-completeness, register-boundary, and resource checks; it cannot be inferred uniquely from the printed call.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=11 L000316-L000318",
+              "start_line": 316,
+              "end_line": 318,
+              "explanation": "The text ends the inversion description at a four-share refresh and gives no following conversion that could discharge these obligations.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The printed Design III cannot be executed through its final tower-field products because the producer and the only defined multiplier have incompatible share counts. Without a defined call, the paper cannot establish the correctness, uniformity, or non-completeness required by Theorem 2, and the complete AES constructions cannot instantiate Design III as specified.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=10 L000269-L000289",
+          "start_line": 269,
+          "end_line": 289,
+          "explanation": "This directly identifies the incompatible callee and caller share counts.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=11 L000303-L000316",
+          "start_line": 303,
+          "end_line": 316,
+          "explanation": "This confirms that four shares reach the final multiplication boundary.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 7, final multiplier interface",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative diagram contains no intervening share conversion."
+        }
+      ],
+      "impact": "The low-latency Design III S-box is incomplete as a published construction, so its threshold-implementation proof and the serialized and round-based AES security claims that instantiate it are unsupported.",
+      "limitations": [
+        "This establishes an incompatible printed interface and failed theorem support, not a direct side-channel attack on an unprinted implementation.",
+        "A valid implementation may contain a four-to-three conversion or mixed-share multiplier that is absent from the supplied artifacts; such a gadget would need a new proof.",
+        "Designs I and II are not affected by this share-count interface issue."
+      ],
+      "conclusion": "Design III's final multiplication is malformed as specified because a four-share inversion output is passed to a three-share multiplier with no defined bridge."
+    }
+  ],
+  "summary": "The audit found three independent issues in the paper's provable-security content. In serialized Design I, the rotated mask on a compressed multiplier register repeats after two S-box calls, allowing a single fixed-wire time trace to cancel the mask and distinguish valid input worlds. Separately, Design I's first multiplier stage does not satisfy the paper's own vector-share definition of non-completeness, so Theorem 2's threshold-implementation claim is false as written even if the temporal reuse is repaired. Design III also sends a refreshed four-share inversion result to a multiplier defined only for three-share operands, leaving its construction and theorem branch unexecutable as printed. The first issue is a direct simulation-security failure for the serialized Design I architecture under the paper's location-based probe interpretation; the other two establish false or unsupported provable-security claims, not standalone leakage attacks.",
+  "limitations": [
+    "The supplied artifacts contain the complete 21-page paper and extracted figures but no hardware description source, so the audit evaluates the published construction and proof rather than an unprinted implementation.",
+    "The paper summarizes imported threshold-implementation and robust-probing results; under the clean-session boundary, those external proofs were not independently inspected.",
+    "No external paper, implementation, attack artifact, or web source was used."
+  ]
+}

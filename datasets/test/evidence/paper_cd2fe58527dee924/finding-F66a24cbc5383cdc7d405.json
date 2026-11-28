@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-008",
+  "title": "The OWF extraction check tests the unknown secret key instead of the extracted root",
+  "taxonomy": {
+    "id": "5b",
+    "bucket": "proof issue",
+    "label": "alphanumeric typos",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1's OWF reduction and Bad2 event",
+  "affected_claim_or_component": "Algorithm 3 lines 11-13 and the bound on Pr[Bad2]",
+  "issue_core_idea": "The handler computes an extractable candidate root but then evaluates KeyGen(sk), an unavailable different variable, so its abort does not certify that the reduction found a preimage.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 1 provides an adversary B against one-wayness of KeyGen. The proof bounds Bad2 by saying B checks the event using an extracted root and wins whenever that event occurs. B must therefore know a candidate r whose KeyGen image equals its target public key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Theorem 1 OWF adversary and Bad2 analysis",
+          "start_line": 721,
+          "end_line": 724,
+          "explanation": "This is the exact extraction obligation used to charge Bad2 to one-wayness.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each complete extracted message tuple, Algorithm 3 first applies the offset and computes root as the most significant lambda bits of the sum of shares. This value is available to the handler and is the intended preimage candidate.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Algorithm 3, lines 9-11",
+          "start_line": 615,
+          "end_line": 617,
+          "explanation": "The candidate is produced explicitly before the disputed test.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The next line nevertheless tests KeyGen(sk)=pk, not KeyGen(root)=pk, and aborts with the comment that the secret key was found. The handler takes only salt and sigma_1 as inputs and the reduction is not given the unknown signing secret sk. Thus the printed test is not computable by B from the extracted candidate and its public target.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 18, Algorithm 3, lines 11-13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual confirmation shows sk, not root; this is not an OCR or indentation artifact."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even if sk were interpreted as a globally available honest secret, KeyGen(sk)=pk would be true regardless of the freshly extracted root. A complete transcript generated from some different root would then trigger Bad2 without supplying B a target preimage. Conversely, replacing sk by root makes the abort exactly the event for which B can output that root, restoring the intended local reduction step.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Algorithm 3 key test and abort",
+          "start_line": 617,
+          "end_line": 619,
+          "explanation": "The asserted event does not follow from the literal tested variable. The repair uses the value computed on the preceding line.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated Pr[Bad2] OWF bound is not implemented by the printed oracle handler: its test either requires the unknown secret or aborts without extracting a matching candidate. The reduction needs the local variable correction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Page 18, Algorithm 3 line 12",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the wrong input to the security-critical key check."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Bound on Bad2",
+      "start_line": 721,
+      "end_line": 724,
+      "explanation": "The downstream bound requires an actually known target preimage, not a test of the honest secret variable.",
+      "pdf_page": 21,
+      "pdf_end_page": 21
+    }
+  ],
+  "impact": "The written EUF-KO reduction's Bad2 branch is invalid until it tests the extracted root against the target public key.",
+  "limitations": [
+    "The natural correction sk to root is clear and does not itself establish that the remaining proof is sound.",
+    "No construction attack or falsity of the corrected EUF-KO theorem is claimed."
+  ],
+  "conclusion": "Algorithm 3 must test KeyGen(root)=pk for its Bad2 extraction argument to apply."
+}

@@ -1,0 +1,181 @@
+{
+  "issue_id": "A0-001",
+  "title": "Algorithm 5's per-key plaintext scan exceeds the claimed differential-linear attack time",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Four-round differential-linear key-recovery attack against SPEEDY-5-192",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 and its claimed total time of 2^105 four-round encryptions; Section 5.4",
+  "issue_core_idea": "For each of 2^61 guessed keys, Algorithm 5 scans all 2^61 plaintexts and performs partial encryption and decryption, but Appendix F calls this cost negligible compared with 2^104 transform work.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the input sizes: Appendix F forms a 61-bit plaintext structure and then guesses a 61-bit initial-round key. These are respectively 2^61 plaintexts and 2^61 key candidates for the specified procedure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000570-L000571, Appendix F",
+          "start_line": 570,
+          "end_line": 571,
+          "explanation": "Both independent loop dimensions are explicitly stated.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read Algorithm 5 with its key argument fixed: for every plaintext in the structure it computes p' = D(E(p XOR k) XOR delta_in) XOR k and looks up the corresponding ciphertext. Thus a single key requires 2^61 iterations, each containing E and D.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603, Algorithm 5",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "The key is an algorithm input, and the loop traverses every p in the plaintext set.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Multiply the work per guessed key by the number of guesses: executing Algorithm 5 as specified requires 2^61 times 2^61 = 2^122 iterations, including 2^122 E evaluations and 2^122 D evaluations. Removing duplicate pairs at the end does not eliminate these computations.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000570-L000571, Appendix F",
+          "start_line": 570,
+          "end_line": 571,
+          "explanation": "The algorithm is run following the 61-bit key guess.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000595-L000603, Algorithm 5",
+          "start_line": 595,
+          "end_line": 603,
+          "explanation": "Duplicate removal follows rather than replaces the plaintext scan.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check that this is encryption work, not merely 2^122 inexpensive index reads: the diagram places a Sub-Box between plaintext P and the distinguisher's start, and Algorithm 5 says E encrypts to that start while D inverts E. Each iteration therefore needs at least one 32-S-box layer in each direction. A four-round cipher has at most eight such layers; even this generous conversion gives at least 2^122 times 2/8 = 2^120 full-encryption-equivalents of S-box work.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, path P through SB and SC",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The partial encryption to the distinguisher includes an S-box layer."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000080-L000086, Section 2.1",
+          "start_line": 80,
+          "end_line": 86,
+          "explanation": "The S-box work of a partial round can be compared with a full cipher encryption.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000595-L000598, Algorithm 5",
+          "start_line": 595,
+          "end_line": 598,
+          "explanation": "Each loop iteration executes both directions of the partial cipher.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare the resulting lower bound, 2^120 encryption-equivalents for the stated algorithm, with the paper's treatment of Algorithm 5 as negligible and its entire attack time of 2^61 + 2^104 + 2^104, approximately 2^105. This is a gap of at least 15 exponent bits even under the generous layer count.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000573, Appendix F",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "This is the exact computational-resource assertion contradicted by the loop count.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the discrepancy as faulty computational-resource accounting: the paper presents a concrete algorithm and then omits its dominant repeated work from the reported attack bound. This also leaves its claim of a faster four-round attack unsupported for the specified algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000428-L000430, Sections 5.4 and 5.3",
+          "start_line": 428,
+          "end_line": 430,
+          "explanation": "The stated result depends on the omitted work being negligible.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000022-L000022, abstract",
+          "start_line": 22,
+          "end_line": 22,
+          "explanation": "The claimed advantage is also at risk when the specified algorithm is counted.",
+          "pdf_page": 1,
+          "pdf_end_page": 1
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The reported 2^105 time does not account for the work required by its own pair-generation algorithm across all guessed keys. Counting that algorithm as written gives a lower bound around 2^120 full encryptions, so the claimed attack complexity and speed comparison are not established.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000570-L000573, Appendix F",
+      "start_line": 570,
+      "end_line": 573,
+      "explanation": "The work is repeated for the key guesses yet treated as negligible.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000595-L000603, Algorithm 5",
+      "start_line": 595,
+      "end_line": 603,
+      "explanation": "This loop traverses the complete plaintext structure for a key.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    }
+  ],
+  "impact": "The published 2^105 time for the differential-linear attack understates its specified pair-sieving work by at least a factor of 2^15 in encryption-equivalent S-box operations. The stated faster-attack comparison cannot rely on that bound.",
+  "limitations": [
+    "The bound applies to Algorithm 5 as specified; a different, explicitly batched method might avoid scanning the full structure for every key, but no such method is described for this step.",
+    "This finding does not refute the differential-linear distinguisher or prove that no four-round attack is possible."
+  ],
+  "conclusion": "The specified pair-sieving algorithm is not negligible and is incompatible with the reported total attack time."
+}

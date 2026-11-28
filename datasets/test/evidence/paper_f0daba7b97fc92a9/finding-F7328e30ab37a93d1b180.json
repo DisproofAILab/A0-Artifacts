@@ -1,0 +1,214 @@
+{
+  "issue_id": "A0-001",
+  "title": "The written Merkle–Damgård simulator retains a completion register that reveals query coherence",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: Prefix-free Merkle–Damgård simulator",
+  "affected_claim_or_component": "Appendix D.2 simulator and the claim in Appendix D.4 that Hybrid 3 implements that simulator; Lemma 28 and the resulting indifferentiability argument",
+  "issue_core_idea": "Appendix D.2 computes FindCompletion into fresh private registers and never uncomputes them. Those registers can record a superposition query even when the response register is uniform and the actual oracle query must act as the identity. Appendix D.4 instead analyzes an algorithm that explicitly uncomputes this information.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the missing operation. D.2 appends r = 0, computes r = (b,w) = FindCompletion(x,D), and conditionally invokes CStO or H. Its algorithm then ends without resetting r. Keeping r privately or discarding it both leave the adversary with the reduced state obtained by tracing out this query-dependent record.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, complete query procedure, L001203–L001218",
+          "start_line": 1203,
+          "end_line": 1218,
+          "explanation": "The listed operations create the completion register and use it as a control, but contain no final uncomputation.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 43, Appendix D.2, simulator bullets immediately before D.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the algorithm ends after the conditional-query implementation note; the missing operation is not an OCR loss."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a permitted domain-extending instance. Let N = 2^n and let S consist of every two-block string (a,b), with each block n bits. This is prefix-free because all codewords have the same length, and MD maps 2n-bit messages to n-bit outputs. Fix a, set t = (IV,a), query h on |t,0^n>, and measure the returned value z. Initially there is no completion for t because S has no one-block codewords and D is empty, so the simulator takes its CStO branch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.1–D.2, code and completion definitions, L001176–L001195",
+          "start_line": 1176,
+          "end_line": 1195,
+          "explanation": "The definitions allow this fixed two-block prefix-free code and require a preceding database pair to complete its final compression input.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, no-completion branch, L001211–L001214",
+          "start_line": 1211,
+          "end_line": 1214,
+          "explanation": "The first query therefore uses precisely the compressed standard oracle defined in Section 3.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute the simulator's database after this setup query. Write |D_v> for the database containing only (t,v), and |T_t> = N^(-1/2) sum_v |D_v>. Conditional on the observed z, CStO leaves the normalized private state |chi_z> = |D_z> - N^(-1/2)|T_t> + N^(-1/2)|empty>. This follows by decompressing the empty database to |T_t>, copying its value to the response, conditioning on z, and recompressing |D_z>. In particular, the squared coefficient on the database basis state |D_z> is p = (1 - 1/N)^2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, decompression and CStO definitions, L000285–L000330",
+          "start_line": 285,
+          "end_line": 330,
+          "explanation": "The first decompression creates a uniform value, and CStO consists of decompression, the response operation, and recompression.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix B.5, displayed action of StdDecomp on a basis database, L001044–L001047",
+          "start_line": 1044,
+          "end_line": 1047,
+          "explanation": "The displayed equation gives exactly the empty-database correction and uniform-component subtraction used to derive chi_z.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Make the second query with input (|z,b_0> + |z,b_1>)/sqrt(2), for distinct b_0,b_1 differing in one bit, and with response |tau> = N^(-1/2) sum_y |y>. On database D_z, FindCompletion returns (1,(a,b_i)) in branch i, so the fresh private registers contain two orthogonal records. On every other database basis state in chi_z, no completion is found and the record is the same zero value in both branches. The controlled H query does nothing to a uniform response. The controlled CStO query also does nothing apart from a fixed unused slot: its XOR step fixes |tau>, and its two decompressions cancel. Thus the database amplitudes stay unchanged while r records the branch on squared weight p.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, FindCompletion output and controlled query, L001201–L001214",
+          "start_line": 1201,
+          "end_line": 1214,
+          "explanation": "The register includes the final block, so the two query branches produce distinguishable private records even though their response states are unchanged.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Introduction, unchanged uniform-response query, L000066–L000078",
+          "start_line": 66,
+          "end_line": 78,
+          "explanation": "The paper itself explains the uniform-response identity and the detectability of incorrectly retaining query information.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Trace out the simulator's registers and test whether the differing input bit is still in the plus state. In the real random-oracle world, the second query is the identity for every function h, so this test accepts with probability 1. For the written simulator, the two branch records are orthogonal on weight p; the off-diagonal entry of the branch qubit's density matrix is consequently (1-p)/2. The plus-state test accepts with probability 1-p/2. The resulting two-query distinguishing advantage is p/2 = (1-2^(-n))^2/2, which tends to 1/2 rather than to zero. No ideal-oracle queries are needed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Introduction, entanglement distinguisher, L000072–L000078",
+          "start_line": 72,
+          "end_line": 78,
+          "explanation": "The same coherence test described by the paper applies to the completion record; the acceptance probabilities here follow from the explicit two-branch density matrix.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Lemma 28, L001233–L001236",
+          "start_line": 1233,
+          "end_line": 1236,
+          "explanation": "A constant advantage for q = 2 contradicts the claimed negligible indistinguishability bound for this written simulator.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare the algorithm with the proof. D.4 calls Hybrid 3 the ideal-world simulator but adds Step 5: uncompute (b,w) by evaluating FindCompletion again. In the attack above D never changes during the second query, so this extra step resets r and removes the distinguishing record. It is therefore a behavior-changing operation, not harmless notation. The proof analyzes a different query procedure from the one explicitly listed in D.2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Hybrid 3, L001277–L001299",
+          "start_line": 1277,
+          "end_line": 1299,
+          "explanation": "This explicit cleanup is present in the proof's simulator and absent from D.2.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 45, Appendix D.4, Hybrid 3, Step 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original PDF confirms the additional operation in the proof."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as a construction issue, missing computation (4a): the omitted operation is coherent cleanup of a control register in the specified simulator. The constant-advantage attack establishes the security consequence, while the comparison with Hybrid 3 identifies the precise proof-to-algorithm mismatch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, claimed proof connection, L001216–L001218",
+          "start_line": 1216,
+          "end_line": 1218,
+          "explanation": "The construction explicitly relies on proofs that use an extra operation.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written D.2 simulator fails even the weaker indistinguishability requirement, so Lemma 28 and the indifferentiability argument cannot apply to that algorithm. The proof's uncomputation step changes the adversary's observable state and cannot be omitted from the construction.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 43, Appendix D.2, complete simulator query procedure",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The specified procedure retains the completion information after the conditional queries."
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.4, Hybrid 3, Step 5, L001299",
+      "start_line": 1299,
+      "end_line": 1299,
+      "explanation": "The analyzed procedure includes precisely the cleanup missing from the specification.",
+      "pdf_page": 45,
+      "pdf_end_page": 45
+    }
+  ],
+  "impact": "An efficient adversary distinguishes the supplied Merkle–Damgård simulator from a random compression function using two queries, with advantage (1-2^(-n))^2/2. Therefore this simulator, as explicitly written, does not establish the claimed quantum indifferentiability result.",
+  "limitations": [
+    "The attack concerns the explicitly listed D.2 algorithm. If its description is read as implicitly importing the uncomputation from D.4, this particular attack no longer applies.",
+    "The reference to B.4 in D.2 concerns implementing conditional queries; B.4 and D.4 do contain cleanup operations, making the likely intended correction identifiable.",
+    "This is not a proof that prefix-free Merkle–Damgård lacks a quantum indifferentiability simulator. A corrected simulator requires its own verification, particularly where a query changes D."
+  ],
+  "conclusion": "The completion registers must be coherently cleaned up as part of the simulator specification; otherwise a constant-advantage coherence test defeats its security claim."
+}

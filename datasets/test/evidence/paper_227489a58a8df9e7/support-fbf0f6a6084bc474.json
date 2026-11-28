@@ -1,0 +1,1192 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Relay authentication requires an undefined product of two elliptic-curve points",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Relay credentials and masked authentication messages; Theorem 1",
+      "affected_claim_or_component": "Sections IV.B–C, the A_iQ_j and A_jQ_i computations; Section V.A, Theorem 1",
+      "issue_core_idea": "Both A_i and Q_j are curve points, but the construction multiplies them as though one were a scalar and relies on a commutative point product that the paper never defines.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Determine the types before applying the authentication equations. Q_i = d_i · P is an elliptic-curve point, and A_i = K_pri · Q_i is therefore also an elliptic-curve point.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000154",
+              "start_line": 150,
+              "end_line": 154,
+              "explanation": "The relay public key is a curve point; the server public key K_pub = K_pri · P is also published.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000174-L000174",
+              "start_line": 174,
+              "end_line": 174,
+              "explanation": "Registration supplies each relay with A_i, which is another curve point, not a scalar private key.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Compare these types with the available operation. Table II defines scalar multiplication x · Q with x in Z_q* and Q on the curve. It does not define multiplication of two curve points.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+              "start_line": 169,
+              "end_line": 169,
+              "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Step 2 nevertheless needs S_ij = A_iQ_j both as input to Auth_ij and as the XOR mask of M_i. The receiver analogously needs S_ji = A_jQ_i. Neither expression is an instance of the specified scalar-times-point operation.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+              "start_line": 182,
+              "end_line": 184,
+              "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "pdf_page",
+              "location": "page 5, Section IV.C, Step 3",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Theorem 1 does not supply the missing operation. It expands A_iQ_j into K_pri · Q_iQ_j and exchanges Q_i and Q_j. These expressions still require a product of two points; scalar-multiplication associativity does not justify them.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+              "start_line": 252,
+              "end_line": 252,
+              "explanation": "Theorem 1 relies on a commutative product of curve points to equate the sender and receiver masks.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Consequently the claimed identity S_ij = S_ji, and hence cancellation of the two masks in the correctness proof, has no meaning under the stated algebra. A pairing, coordinate-product rule, or point-to-scalar conversion would be an additional construction with its own output type and proof obligations, not a consequence of the supplied ECC definition.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+              "start_line": 252,
+              "end_line": 252,
+              "explanation": "Theorem 1 relies on a commutative product of curve points to equate the sender and receiver masks.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+              "start_line": 169,
+              "end_line": 169,
+              "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "This is an invalid computation in the construction, rather than only a missing explanation in the proof: honest senders and receivers cannot execute their authentication steps using the operations and types actually specified.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+              "start_line": 182,
+              "end_line": 184,
+              "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "pdf_page",
+              "location": "page 5, Section IV.C, Step 3",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 1 depends on both parties computing the same mask. The protocol does not define a legal computation for either mask, and the proof invokes unsupported point multiplication to assert equality. Thus neither the executable relay algorithm nor its correctness is established as written.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000174-L000174",
+          "start_line": 174,
+          "end_line": 174,
+          "explanation": "Registration supplies each relay with A_i, which is another curve point, not a scalar private key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+          "start_line": 169,
+          "end_line": 169,
+          "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+          "start_line": 182,
+          "end_line": 184,
+          "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+          "start_line": 252,
+          "end_line": 252,
+          "explanation": "Theorem 1 relies on a commutative product of curve points to equate the sender and receiver masks.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6",
+          "location_type": "artifact_local",
+          "location": "Figure 3, relay i generation and relay j authentication",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original authentication figure repeats the point-product identity, confirming that it is not solely an OCR error."
+        }
+      ],
+      "impact": "Relay authentication and the associated data-validation chain are not well-defined over the published elliptic-curve parameters. Theorem 2 also analyzes messages whose essential mask computation has not been specified.",
+      "limitations": [
+        "This finding concerns the supplied construction, not an arbitrary redesigned protocol with a newly defined bilinear or scalar credential mechanism.",
+        "The PDF and Figure 3 confirm the point products. Other isolated index and transcription inconsistencies are not needed for this finding."
+      ],
+      "conclusion": "The paper must define a type-correct shared-mask construction and prove its equality before its relay-correctness theorem can apply."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "The intended scalar relay computation exposes the sender's long-term private key to its receiver",
+      "taxonomy": {
+        "id": "4z",
+        "bucket": "construction issue",
+        "label": "outlier construction issue",
+        "outlier": true,
+        "outlier_scope": "bucket",
+        "outlier_label": "receiver-recoverable long-term private key",
+        "outlier_rationale": "The defect is algebraic disclosure of a long-term secret through an intended protocol output. It is not a missing step, redundant computation, variable typo, or malformed operation: it persists even if the separate type errors are resolved in favor of the scalar arithmetic asserted by the correctness proof."
+      },
+      "provable_security_component": "Relay credentials and masked authentication messages; corruptible relay model",
+      "affected_claim_or_component": "Section IV.C, Steps 2–3; Section V.A, the scalar identity in Theorem 1; resistance to a corrupted relay",
+      "issue_core_idea": "The receiving relay can remove the mask from M_i to obtain d_i · M; with public nonzero M, the ordinary scalar arithmetic used in Theorem 1 makes d_i recoverable by division.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Use the paper's allowed adversary: corrupt receiver j, leaving predecessor i honest. CorruptRD exposes j's private information, so the attacker can perform every local computation prescribed for receiver j.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000119-L000119",
+              "start_line": 119,
+              "end_line": 119,
+              "explanation": "The threat model permits a corrupted relay while the server remains trusted.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000436-L000436",
+              "start_line": 436,
+              "end_line": 436,
+              "explanation": "The corruption query provides the receiving relay's own secrets.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Provisionally grant the intended shared mask S = A_jQ_i = A_iQ_j, independently of A0-001. Receiver j must compute S for verification, so S is known to this adversary, not merely to the server.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "pdf_page",
+              "location": "page 5, Section IV.C, Step 3",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+              "start_line": 252,
+              "end_line": 252,
+              "explanation": "Theorem 1 relies on a commutative product of curve points to equate the sender and receiver masks.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The message contains both M_i and M. Since M_i = (d_i · M) XOR S, the receiver computes X = M_i XOR S = d_i · M using the same XOR cancellation used in Theorem 1.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+              "start_line": 182,
+              "end_line": 184,
+              "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+              "start_line": 252,
+              "end_line": 252,
+              "explanation": "The correctness proof treats the unmasked relay value as a scalar d_i · M multiplying the base point.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Make the arithmetic assumption explicit. Theorem 1 uses X · P = (d_i · M) · P = M · Q_i, which treats X and the representation m of M as scalars. In a scalar field with modulus n and m nonzero, X = d_i m mod n gives d_i = X m^(-1) mod n. If the product is instead ordinary integer multiplication without reduction, exact integer division by nonzero m gives the same recovery. No discrete logarithm or hash inversion is involved.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+              "start_line": 252,
+              "end_line": 252,
+              "explanation": "The correctness proof treats the unmasked relay value as a scalar d_i · M multiplying the base point.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+              "start_line": 169,
+              "end_line": 169,
+              "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Recovering d_i also recovers i's other relay credential: d_i · K_pub = d_i · (K_pri · P) = K_pri · Q_i = A_i. K_pub is public, so knowing the server's private key is unnecessary.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000150",
+              "start_line": 150,
+              "end_line": 150,
+              "explanation": "The system public key lets a holder of d_i reconstruct A_i.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000154",
+              "start_line": 150,
+              "end_line": 154,
+              "explanation": "The relay public key is a curve point; the server public key K_pub = K_pri · P is also published.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000174-L000174",
+              "start_line": 174,
+              "end_line": 174,
+              "explanation": "Registration supplies each relay with A_i, which is another curve point, not a scalar private key.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The result is compromise of the honest predecessor's long-term relay credentials from a single adjacent corrupted receiver, not merely exposure of that receiver's own session. It contradicts the use of inaccessible relay private keys to justify impersonation resistance and the claim of resisting corruption of a single entity.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=2 L000052-L000052",
+              "start_line": 52,
+              "end_line": 52,
+              "explanation": "The advertised protection includes single-entity corruption.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=10 L000599-L000599",
+              "start_line": 599,
+              "end_line": 599,
+              "explanation": "The impersonation argument relies on relay private keys remaining unavailable.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The correctness proof's own scalar interpretation turns the transmitted value into a reversible encoding of d_i for its designated receiver. A relay that is permitted to be corrupted can therefore acquire an honest relay's long-term credentials. ECDDHP hardness cannot prevent inversion of a known nonzero scalar multiplier.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000119-L000119",
+          "start_line": 119,
+          "end_line": 119,
+          "explanation": "The threat model permits a corrupted relay while the server remains trusted.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+          "start_line": 182,
+          "end_line": 184,
+          "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "pdf_page",
+          "location": "page 5, Section IV.C, Step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+          "start_line": 252,
+          "end_line": 252,
+          "explanation": "The correctness proof treats the unmasked relay value as a scalar d_i · M multiplying the base point.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000150",
+          "start_line": 150,
+          "end_line": 150,
+          "explanation": "This public value converts the recovered private scalar into A_i.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ],
+      "impact": "Under the intended scalar arithmetic, compromising one receiving relay compromises the predecessor's authentication credentials as well. The claimed containment of a single-entity corruption and the private-key premise of impersonation resistance fail.",
+      "limitations": [
+        "M is originally a tuple, and the paper omits its scalar encoding and exact scalar modulus. This recovery result applies to the ordinary scalar or integer multiplication used by Theorem 1, for a nonzero invertible encoded message; it is not an attack on every possible replacement encoding.",
+        "A0-001 already prevents literal execution. This finding separately shows that granting the intended shared-mask operation and scalar correctness equations does not make the design secure.",
+        "This derivation compromises relay credentials; it does not recover a collection device's HID or the server's master secrets."
+      ],
+      "conclusion": "On the scalar interpretation required by the correctness equations, a receiving relay can recover its predecessor's long-term private key by unmasking and division."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "A forwarded ciphertext can be changed without changing any specified authentication check",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Collection-message encryption and server data parsing; relay authentication and data validation",
+      "affected_claim_or_component": "Section IV.C, Steps 1–4; Section IV.D; Section V.D, man-in-the-middle resistance",
+      "issue_core_idea": "Relay verification never compares the forwarded M with the message represented by its relay tag, and the server's MAC omits the ciphertext, leaving no specified end-to-end authentication check for that ciphertext.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Separate the collection message M = (t_1, R, MAC, MID, C), where C is the AES ciphertext, from the relay value M_i. The collection MAC authenticates id, HID, t_1 and R, but not C.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000182",
+              "start_line": 182,
+              "end_line": 182,
+              "explanation": "The collection-device authenticator omits the ciphertext, although the message includes that ciphertext.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Intercept a valid relay tuple (sign_i, M_i, M, R_i, AID_i, t_3) in transit and replace only C inside M by a different same-length C*. Preserve all collection metadata, all relay fields, and timestamps. This operation requires no secret and can be performed within the permitted delay.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+              "start_line": 182,
+              "end_line": 184,
+              "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000438-L000438",
+              "start_line": 438,
+              "end_line": 438,
+              "explanation": "The adversary can obtain the public transcript from which to construct the substitution.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Check the immediate receiver's actual acceptance predicate. It uses the timestamp, R_i, AID_i, M_i, the relay mask and sign_i. None of those values changed. Although the sender originally computed h(M · Q_i), the receiver does not recompute h(M* · Q_i) or otherwise compare M* with the unmasked relay value. Its authentication result is therefore unchanged.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "pdf_page",
+              "location": "page 5, Section IV.C, Step 3",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000252-L000252",
+              "start_line": 252,
+              "end_line": 252,
+              "explanation": "This is the actual checked equality; the separately forwarded M is absent.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Check propagation rather than stopping at one hop. The next relay forms sign_j from M_i and forms M_j from M_i, while forwarding the separate M field. The backward data check compares M_i · Q_j with the reconstructed M_j expression. Keeping the relay chain unchanged thus leaves those checks unchanged too; they do not detect the substitution in the separately forwarded M.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000188-L000190",
+              "start_line": 188,
+              "end_line": 190,
+              "explanation": "Later relay tags and the backward data-validation comparison use relay values M_i and M_j, rather than the current copy of the collection message M.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "At the server, unchanged R and MID recover the same id and HID. The unchanged metadata produces exactly the same MAC' = MAC, so authentication succeeds. The same key is then used to decrypt C* instead of C, with no specified ciphertext tag or equality check.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000234-L000238",
+              "start_line": 234,
+              "end_line": 238,
+              "explanation": "The server checks only the metadata MAC, then derives the key and decrypts the supplied ciphertext.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000418-L000418",
+              "start_line": 418,
+              "end_line": 418,
+              "explanation": "The correctness discussion identifies the metadata-MAC equation as the server's authentication condition.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "This establishes a failure of the specified authentication predicates, without assuming a particular AES mode. A permitted bare-AES block instantiation decrypts any substituted block to some plaintext; authenticated encryption could reject it, but no such mode or tag verification is part of the protocol. Timestamp checks do not help because the substitution reuses a current transcript.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+              "start_line": 169,
+              "end_line": 169,
+              "explanation": "The encryption description names AES but specifies no authenticated mode.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000182",
+              "start_line": 182,
+              "end_line": 182,
+              "explanation": "The collection-device authenticator omits the ciphertext, although the message includes that ciphertext.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000234-L000238",
+              "start_line": 234,
+              "end_line": 238,
+              "explanation": "The server checks only the metadata MAC, then derives the key and decrypts the supplied ciphertext.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The missing computation is a binding/verification step connecting the received ciphertext to authenticated data. This directly contradicts the data-correctness requirement and the assertion that changing M requires the system private key.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000125-L000128",
+              "start_line": 125,
+              "end_line": 128,
+              "explanation": "Data integrity is a stated security obligation.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=10 L000597-L000597",
+              "start_line": 597,
+              "end_line": 597,
+              "explanation": "The informal analysis explicitly claims resistance to the ciphertext/message substitution considered here.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "There is a concrete transformation from a valid transcript to one with a different ciphertext that preserves every specified authentication predicate. The relay algebra may describe the old message, but the receiver never checks that correspondence, and the endpoint MAC does not cover the ciphertext. The claimed data-authentication and man-in-the-middle guarantees therefore do not follow.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000182",
+          "start_line": 182,
+          "end_line": 182,
+          "explanation": "The collection-device authenticator omits the ciphertext, although the message includes that ciphertext.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "pdf_page",
+          "location": "page 5, Section IV.C, Step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The receiver computes its mask AjQi and explicitly unmasks Mi before multiplying by P. The acceptance check does not recompute M · Qi from the forwarded M."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000188-L000190",
+          "start_line": 188,
+          "end_line": 190,
+          "explanation": "Later relay tags and the backward data-validation comparison use relay values M_i and M_j, rather than the current copy of the collection message M.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=6 L000234-L000238",
+          "start_line": 234,
+          "end_line": 238,
+          "explanation": "The server checks only the metadata MAC, then derives the key and decrypts the supplied ciphertext.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=10 L000597-L000597",
+          "start_line": 597,
+          "end_line": 597,
+          "explanation": "The informal analysis explicitly claims resistance to the ciphertext/message substitution considered here.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ],
+      "impact": "An active network adversary, or one malicious relay, can cause the server's authentication step to accept a message carrying a substituted ciphertext. For an unauthenticated AES instantiation, this permits undetected data corruption without learning any encryption or master key.",
+      "limitations": [
+        "The paper does not specify the AES mode, padding, or application-level validity checks. The unconditional result is acceptance by all specified authentication checks; the probability of a meaningful attacker-chosen plaintext or an application accepting it is not determined.",
+        "This attack grants otherwise functioning relay arithmetic and the intended symmetric mask. It does not exploit A0-001 or require the key recovery in A0-002.",
+        "An additional authenticated-encryption tag or explicit message-binding check could change the result, but neither is specified in the supplied protocol."
+      ],
+      "conclusion": "The current relay and server checks do not authenticate the transmitted ciphertext, so the claimed integrity against in-transit modification is unsupported."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "The ROR experiment reveals the value it is supposed to hide",
+      "taxonomy": {
+        "id": "3e",
+        "bucket": "definition issue",
+        "label": "excessive leakage to the adversary",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "ROR experiment, Definition 1 and Theorem 2",
+      "affected_claim_or_component": "Section V.B, Freshness, Reveal, Test, Game 1 and the final-game claim in equation (6)",
+      "issue_core_idea": "Test explicitly requires a successful Reveal, while the proof also identifies the publicly transmitted sign as the test target; neither choice leaves an unrevealed secret value for a real-or-random secrecy experiment.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the claimed target rather than assuming an unstated key exchange. Definition 1 describes advantage concerning relay authentication information sign, and Game 1 says Reveal and Test distinguish whether sign is fixed or random.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000444-L000446",
+              "start_line": 444,
+              "end_line": 446,
+              "explanation": "Definition 1 describes the security target as the relay signature/authentication information.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000470-L000470",
+              "start_line": 470,
+              "end_line": 470,
+              "explanation": "Game 1 explicitly allows the disclosure/test combination and again names sign as its target.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Read the oracle rules. Reveal returns a generated key, and Test says the attacker must successfully run Reveal(RD) to obtain the key before testing. The freshness paragraph does not forbid testing this revealed session or give an alternative independent target.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000440-L000440",
+              "start_line": 440,
+              "end_line": 440,
+              "explanation": "Reveal discloses the real session key to the adversary.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000440-L000442",
+              "start_line": 440,
+              "end_line": 442,
+              "explanation": "The Test oracle requires a successful key revelation rather than excluding it for the challenged session.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000428-L000428",
+              "start_line": 428,
+              "end_line": 428,
+              "explanation": "The freshness text notes risk but provides no test-eligibility condition that removes the expressly permitted disclosure.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "For any intended conventional ROR interpretation with an l-bit challenge key K, let the adversary store K from Reveal, obtain challenge Y, and guess real exactly when Y = K. The real branch always passes this equality; an independent uniform random branch passes with probability 2^(-l). Thus the branch-guessing success probability is 1 - 2^(-l-1), and the paper's |2Pr[correct] - 1| advantage is 1 - 2^(-l), without attacking a hash or ECDDHP.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000440-L000440",
+              "start_line": 440,
+              "end_line": 440,
+              "explanation": "Reveal discloses the real session key to the adversary.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000440-L000442",
+              "start_line": 440,
+              "end_line": 442,
+              "explanation": "The Test oracle requires a successful key revelation rather than excluding it for the challenged session.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000446-L000446",
+              "start_line": 446,
+              "end_line": 446,
+              "explanation": "This is the advantage normalization used in the equality-distinguisher calculation.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "If sign, rather than a separate session key, is the intended target, forbidding Reveal would still not repair the experiment: sign_i is an explicit public component of each relay message. The adversary already has the real value against which to compare a real-or-random challenge.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+              "start_line": 182,
+              "end_line": 184,
+              "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000184-L000186",
+              "start_line": 184,
+              "end_line": 186,
+              "explanation": "The wire format publicly includes the value named as the secrecy target.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Account for the literal Test wording. It selects the real branch when the guessed bit c' equals the coin c. If c' is fixed before the response, the stated win event is merely a fair-coin comparison; if c' is the final post-response guess, the challenge rule is circular. Neither interpretation supplies a meaningful secrecy experiment. Even correcting this wording to the conventional independent hidden-branch rule leaves the disclosure attack in the previous steps.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000442-L000442",
+              "start_line": 442,
+              "end_line": 442,
+              "explanation": "The challenge-selection rule itself uses the guessed bit, so the numerical distinguisher is explicitly stated for the intended conventional interpretation, not for a silently redefined literal game.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Compare with the proof obligation. Equation (6) asserts that after Reveal and Test the final game has success probability exactly 1/2. That assertion ignores the disclosed test value; the equality calculation above disproves it under a meaningful ROR interpretation. The claimed negligible hash/ECDDHP bound therefore does not establish semantic secrecy.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=8 L000494-L000497",
+              "start_line": 494,
+              "end_line": 497,
+              "explanation": "The proof assumes that the final game leaves the attacker with exactly a random guess after Reveal and Test.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000456-L000459",
+              "start_line": 456,
+              "end_line": 459,
+              "explanation": "Theorem 2 claims a small semantic-security advantage based on hash-output size and ECDDHP hardness.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "A meaningful real-or-random test cannot hide a target value already available through a permitted reveal or the public transcript. The final-game random-guess premise is unsupported, so Theorem 2 does not prove the claimed semantic security. The separate guessed-bit ambiguity can make the literal game vacuous, not secure.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000440-L000440",
+          "start_line": 440,
+          "end_line": 440,
+          "explanation": "Reveal discloses the real session key to the adversary.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000440-L000442",
+          "start_line": 440,
+          "end_line": 442,
+          "explanation": "The Test oracle requires a successful key revelation rather than excluding it for the challenged session.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "Definition 1 describes the security target as the relay signature/authentication information.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=7 L000470-L000470",
+          "start_line": 470,
+          "end_line": 470,
+          "explanation": "Game 1 explicitly allows the disclosure/test combination and again names sign as its target.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+          "start_line": 182,
+          "end_line": 184,
+          "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=8 L000494-L000497",
+          "start_line": 494,
+          "end_line": 497,
+          "explanation": "The proof assumes that the final game leaves the attacker with exactly a random guess after Reveal and Test.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ],
+      "impact": "The theorem's advantage bound cannot be interpreted as protection of an unrevealed session secret, and it provides no replacement authenticity guarantee for public tags. The formal-security claim must be reformulated before its reductions can be evaluated meaningfully.",
+      "limitations": [
+        "The paper does not clearly distinguish a relay session key from sign, Auth, or the collection encryption key. The finding covers the two targets explicitly suggested by the text: a revealed session key and public sign.",
+        "The numerical advantage is for the intended conventional hidden-branch ROR test. Because the literal response rule depends on c', it is not a claim to have executed a fully specified literal game.",
+        "This is a defect in the security experiment and its theorem interpretation; by itself it does not recover the collection encryption key."
+      ],
+      "conclusion": "The ROR definition leaks its proposed test value and lacks a meaningful unrevealed challenge, invalidating the final game's secrecy argument."
+    },
+    {
+      "issue_id": "A0-005",
+      "title": "The Scyther model makes public arithmetic unavailable to the adversary",
+      "taxonomy": {
+        "id": "2a",
+        "bucket": "adversarial-model issue",
+        "label": "incorrect adversary computational power",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Scyther symbolic attacker and authentication claims",
+      "affected_claim_or_component": "Section V.C and Figure 5, secret XOR and ScalarMulti function declarations",
+      "issue_core_idea": "The displayed symbolic model declares XOR and scalar multiplication to be secret functions even though the real protocol makes both publicly computable, so its reported security results concern a weaker attacker.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Establish the role of the model in the claim. Section V.C presents Scyther verification as demonstrating authentication and confidentiality properties of the proposed protocol, not merely of an unrelated abstraction.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=8 L000518-L000520",
+              "start_line": 518,
+              "end_line": 520,
+              "explanation": "Section V.C uses the displayed Scyther model to support authentication and confidentiality claims for the protocol.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Inspect the actual declarations in Figure 5: XOR and ScalarMulti are declared secret functions. Treating a function symbol as secret restricts an adversary from freely constructing its applications even when all operands are known.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=9",
+              "location_type": "artifact_local",
+              "location": "Figure 5, declarations at the top",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The displayed model declares the operators for XOR and scalar multiplication to be secret functions."
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=9 L000539-L000539",
+              "start_line": 539,
+              "end_line": 539,
+              "explanation": "The OCR independently records the same declarations as the image and PDF.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Compare that restriction with the construction. XOR is explicitly bitwise XOR, and elliptic-curve scalar multiplication is performed from a scalar and curve point. P and the relay public keys Q_i are public. These are efficient local operations an active adversary can perform on known operands; they are not secret algorithms or keyed primitives.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+              "start_line": 169,
+              "end_line": 169,
+              "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000154",
+              "start_line": 150,
+              "end_line": 154,
+              "explanation": "The relay public key is a curve point; the server public key K_pub = K_pri · P is also published.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000150",
+              "start_line": 150,
+              "end_line": 150,
+              "explanation": "The curve, base point and system public keys are available to the attacker.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "A concrete omitted attacker computation is M · Q_i, followed by public h and XOR with sign_i to obtain Auth_ij from an observed first-hop transcript, under the same scalar representation presumed by the paper. The wire message includes M and sign_i and registration publishes Q_i. An adversary does not need d_i to compute M · Q_i, yet the displayed secret-function model does not grant this public computation.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+              "start_line": 182,
+              "end_line": 184,
+              "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000154",
+              "start_line": 150,
+              "end_line": 154,
+              "explanation": "The relay public key is a curve point; the server public key K_pub = K_pri · P is also published.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000184-L000184",
+              "start_line": 184,
+              "end_line": 184,
+              "explanation": "The actual protocol exposes an expression that can be combined with known public inputs using the operations restricted in the model.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The displayed model also treats these operations as uninterpreted function applications without specifying the XOR cancellation or scalar algebra on which the real verification equations rely. The Figure 6 results therefore cannot establish the claimed security against the actual arithmetic-capable network adversary merely from this encoding.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=9",
+              "location_type": "artifact_local",
+              "location": "Figure 5, declarations at the top",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The displayed model declares the operators for XOR and scalar multiplication to be secret functions."
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=9",
+              "location_type": "artifact_local",
+              "location": "Figure 5, complete displayed model",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The displayed code uses opaque function applications and supplies no equations implementing the protocol's algebra."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Classify this as an adversary-computational-power mismatch, not a complaint about performance experiments: security against an attacker deprived of publicly executable operations is not the advertised authentication or confidentiality result.",
+          "evidence": [
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+              "location_type": "line_range",
+              "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=8 L000518-L000520",
+              "start_line": 518,
+              "end_line": 520,
+              "explanation": "Section V.C uses the displayed Scyther model to support authentication and confidentiality claims for the protocol.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            },
+            {
+              "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=9",
+              "location_type": "artifact_local",
+              "location": "Figure 5, declarations at the top",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The displayed model declares the operators for XOR and scalar multiplication to be secret functions."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The symbolic verification excludes ordinary operations available to the real adversary. A no-attack result in that restricted model does not show the absence of attacks that use public XOR, public-key scalar multiplication, or their algebra. The paper therefore overstates what the displayed Scyther evidence proves about AIAS-oceanMT.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=8 L000518-L000520",
+          "start_line": 518,
+          "end_line": 520,
+          "explanation": "Section V.C uses the displayed Scyther model to support authentication and confidentiality claims for the protocol.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=9",
+          "location_type": "artifact_local",
+          "location": "Figure 5, declarations at the top",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed model declares the operators for XOR and scalar multiplication to be secret functions."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000169-L000169",
+          "start_line": 169,
+          "end_line": 169,
+          "explanation": "Table II restricts x · Q to a scalar x and a curve point Q; it also identifies XOR as a bitwise operation.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=4 L000150-L000154",
+          "start_line": 150,
+          "end_line": 154,
+          "explanation": "The relay public key is a curve point; the server public key K_pub = K_pri · P is also published.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10508561#page=5 L000182-L000184",
+          "start_line": 182,
+          "end_line": 184,
+          "explanation": "The sender masks the product of its long-term scalar and the public message. M itself is included in the transmitted tuple.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ],
+      "impact": "Figures 5–6 do not provide sound support for transferring the listed authentication and secrecy claims to the stated public-channel protocol and attacker.",
+      "limitations": [
+        "Only the displayed code, OCR and PDF are supplied; no executable Scyther project was available or run. This finding does not claim to reproduce the tool's output or establish that every listed claim is false.",
+        "The criticism is confined to the model's explicit treatment of public arithmetic. It does not assume that symbolic tools can or should prove every computational property of ECC.",
+        "Correcting the operator declarations alone may be insufficient; a faithful algebraic model and protocol-to-model correspondence are also needed."
+      ],
+      "conclusion": "The Scyther evidence supports, at most, a restricted symbolic model rather than the real protocol's publicly computable arithmetic and adversary."
+    }
+  ],
+  "summary": "Five technical issues affect AIAS-oceanMT. The relay construction multiplies curve points using an undefined operation. Even if its intended mask computation is granted, the scalar equations used in its correctness proof let a receiving relay recover its predecessor's private key. A separate missing message-binding check permits ciphertext substitution without changing any specified authentication predicate. The ROR experiment discloses the value it is meant to distinguish, and the Scyther model restricts the adversary from using public arithmetic. Consequently, the supplied correctness and security analyses do not establish the advertised authentication and data-integrity guarantees. The key-recovery derivation explicitly depends on the scalar interpretation used by the paper's proof, and the data-substitution finding does not assume a particular unspecified AES mode.",
+  "limitations": [
+    "The supplied material contains a 14-page paper, OCR and extracted figures, but no implementation or executable formal-verification model. Findings concern the specified protocol and security arguments.",
+    "The paper omits message-to-scalar encodings, some arithmetic domains, and the AES mode. Findings state where their conclusions depend on the intended scalar interpretation or only establish authentication acceptance rather than application-level plaintext acceptance.",
+    "The audit assessed assumptions, corruption and network models, definitions, construction steps, correctness and the ROR proof. It did not use external papers, outside security claims, or performance measurements as finding evidence.",
+    "The findings are distinct: the undefined operation is a literal correctness defect; key recovery concerns the proof's favorable scalar interpretation; ciphertext substitution does not need recovered keys; and the ROR and Scyther defects independently limit the security analyses."
+  ]
+}

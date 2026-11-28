@@ -1,0 +1,227 @@
+{
+  "issue_id": "A0-002",
+  "title": "A fog can commit to the wrong file key and receive payment after a successful hash check",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Modified proxy re-encryption and controller key-delivery escrow",
+  "affected_claim_or_component": "Procedures 1, 3 and 4; Section VI Case I and fairness theorem",
+  "issue_core_idea": "Verify_KeyHash proves only consistency with a hash selected by the fog. It does not establish that the committed ciphertext delivers the key used for the stored file, yet payment is released before key recovery.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Let Cl and C be honest and corrupt only F, as in Case I. Complete storage normally: f' encrypts f under K_F, the agreed file hash is unchanged, and the original key ciphertext is (c1,c2)=(g^(xr),Z^r K_F), with Z=e(g,g). This avoids any need to forge a file or alter a preagreed digest.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000315-L000325, AesEncrypt and Encrypt_AesKey",
+          "start_line": 315,
+          "end_line": 325,
+          "explanation": "The original file and key ciphertext can remain correctly committed before the later key-delivery deviation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000340, Case I",
+          "start_line": 340,
+          "end_line": 340,
+          "explanation": "The paper explicitly considers a malicious fog at key delivery.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compute the ordinary re-encryption components A=g^(y/(xt)) and B=g^(xrt), which satisfy e(A,B)^(1/y)=Z^r. F knows its own x,r,t and public pk_C, so producing these components needs no knowledge of y. Choose another valid represented symmetric key L different from K_F, and replace only the last coordinate with c2_bad=Z^r L.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1 Encrypt_AesKey and ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual producer equations give correctly formed A and B; the witness does not rely on identity elements or malformed group inputs."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000330-L000331, ReEncrypt_AesKey",
+          "start_line": 330,
+          "end_line": 331,
+          "explanation": "F can compute the re-encryption key from its own secret and C's public key.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "F writes h3_bad=H(T_bad), where T_bad=(A,B,c2_bad), into its own Meta2 record, locks the required P4, and sends exactly T_bad to C. A malicious party may choose its own signed metadata and sent ciphertext; this neither forges another party's signature nor tampers with an existing blockchain record. In particular, F can hash the full transmitted tuple even though the separate honest tuple-construction defect hashes a pair.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000333-L000334, ReEncrypt_AesKey metadata and send",
+          "start_line": 333,
+          "end_line": 334,
+          "explanation": "F supplies the reference hash against which its own delivered object will be checked.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000175, malicious-party definition",
+          "start_line": 175,
+          "end_line": 175,
+          "explanation": "The governing definition does not require a malicious F to commit the correct object first.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute honest C's check: it locks P3 and computes H(T_bad), which equals the stored h3_bad exactly. Procedure 4 compares just these digests and returns true. Neither it nor the client verifies a relation between T_bad and the earlier ciphertext whose hash h2 was stored. No collision is used: the two hash inputs are identical.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000418, Decrypt_AesKey",
+          "start_line": 410,
+          "end_line": 418,
+          "explanation": "The success decision is based on the newly received object's hash.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474, Verify_KeyHash",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "This complete verifier has no original-ciphertext consistency or correct-key-delivery test.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The true branch transfers P3+P4 to F before decryption. C then computes c2_bad/e(A,B)^(1/y)=(Z^r L)/Z^r=L, not K_F. Therefore the fog receives its service fee and its returned collateral without delivering the designated key needed for the unchanged f'. A later inability to decrypt does not reverse the printed completed settlement.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000417-L000425, Decrypt_AesKey and DecryptFile",
+          "start_line": 417,
+          "end_line": 425,
+          "explanation": "The payment precedes the computation that exposes the wrong key, with no later dispute or rollback in this path.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000170, fog-service fairness requirement",
+          "start_line": 170,
+          "end_line": 170,
+          "explanation": "The required outcome is a useful shared file key or a fog penalty, not payment for an arbitrary key.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is a deterministic, polynomial-cost deviation for distinct valid K_F and L under the key representation already needed by the construction. It obtains the advertised incentive P3 for withheld service; no bribery or interference between honest parties is involved. Case I analyzes only committing a correct ciphertext and later sending a different one, so it misses commitment to an incorrect key from the start. The missing computation is verification of the delivered key's binding to the actual file-key ciphertext before settlement.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000340, Case I proof",
+          "start_line": 340,
+          "end_line": 340,
+          "explanation": "The proof fixes the reference ciphertext to be correct rather than treating it as an adversarial choice.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000177, rationality restriction",
+          "start_line": 177,
+          "end_line": 177,
+          "explanation": "Payment is a permitted benefit; the paper does not impose a separate formal utility comparison excluding a paid false service.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Test the local repairs separately. Hashing the full tuple at both ends fixes honest tuple consistency but still accepts T_bad. Ordinary group checks also accept A and B, and the tuple is a valid encryption of L. The protocol needs an independently verified relation to the committed original key/file and settlement conditioned on that relation. This is distinct from a receiver lying about its hash: even an entirely honest receiver accepts and pays on this execution.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "pages 6-8, complete ReEncrypt_AesKey, Decrypt_AesKey and Verify_KeyHash interfaces",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These interfaces carry only the sender-chosen reference digest into the payment decision, not a proof that the right file key is delivered."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000236, Section V modification of PRE",
+          "start_line": 236,
+          "end_line": 236,
+          "explanation": "The delegated validity obligation is not fulfilled by sender self-commitment alone.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated honest-client fairness condition fails with only F corrupt: the client pays, does not receive the key used for its file, and F is not penalized. Hash collision resistance and blockchain immutability preserve a bad commitment just as effectively as a good one; neither establishes the missing correctness relation assumed by Case I.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000469-L000474, Verify_KeyHash",
+      "start_line": 469,
+      "end_line": 474,
+      "explanation": "The verifier accepts equality with the fog's own digest, independent of key correctness.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000418-L000420, successful key settlement",
+      "start_line": 418,
+      "end_line": 420,
+      "explanation": "The successful hash result finalizes payment before the wrong key is returned.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An honest client can lose the key-service payment while a malicious fog retains both the fee and its deposit. The claimed Case I accountability/fairness proof and the claimed replacement of PRE validity checks by blockchain hashing do not establish correct key delivery.",
+  "limitations": [
+    "This is a wrong-key delivery and payment failure, not a demonstrated forgery of a valid alternative plaintext file.",
+    "The algebra uses the paper's implicit representation of symmetric keys in the target group; the witness encrypts another valid key and does not depend on an encoding omission.",
+    "The paper gives no numerical utility model. The concrete benefit established is receipt of P3 for an undelivered designated service, not a proved game-theoretic equilibrium or comparative profit bound.",
+    "Payment effects refer to Procedure 3 and Figure 2, not an audit of unavailable contract implementation code."
+  ],
+  "conclusion": "A sender's hash of its own chosen ciphertext is not evidence that it supplied the correct file key; the resulting payment does not satisfy the stated fairness guarantee."
+}

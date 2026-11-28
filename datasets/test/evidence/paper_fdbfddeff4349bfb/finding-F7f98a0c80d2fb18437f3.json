@@ -1,0 +1,109 @@
+{
+  "issue_id": "A0-012",
+  "title": "MPC UC simulator aborts before messages sent by the real signer",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "mpc",
+  "affected_claim_or_component": "Simulator 34's online BCC branch and Theorem 33's zero-distance assertion",
+  "issue_core_idea": "A BCC-failing session exposes an online challenge and response broadcasts in the real protocol, but Simulator 34 aborts before producing either.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "MPC preprocessing does not know the aggregate LowBits and therefore cannot test BCC. In the real online protocol the coordinator announces c and signers broadcast z_i, after which assembly, hint creation and final Verify decide whether to abort.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001011-L001016",
+          "start_line": 1011,
+          "end_line": 1016,
+          "quote": "BCC is not verified during preprocessing",
+          "explanation": "Fixes the real protocol's branch timing."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001084-L001127",
+          "start_line": 1084,
+          "end_line": 1127,
+          "quote": "Each signer ... broadcasts z_i",
+          "explanation": "Establishes public messages before the final Verify branch."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Simulator 34 stores a private BCC flag but, upon a failing flag, immediately broadcasts an online abort; only the passing branch executes the simulation that emits challenge and response shares.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002008-L002016",
+          "start_line": 2008,
+          "end_line": 2016,
+          "quote": "If not BCC ... broadcast an online abort ... Otherwise, proceed",
+          "explanation": "Shows the simulated branch stops before real-world messages."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose zero corruptions and S of size T, so the separate ideal-functionality honest-count guard is satisfied. On a BCC-failing nonce, observe whether the abort preceded any challenge broadcast: simulator says yes, real Protocol 16 says no. The paper estimates BCC fails with probability about 1−0.3166, so the observable gap is substantial under its stated nonce model, even if both eventually abort.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000445-L000457",
+          "start_line": 445,
+          "end_line": 457,
+          "quote": "p_BCC ... ≈ 0.3166",
+          "explanation": "Quantifies the branch under the paper's stated heuristic."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002027-L002034",
+          "start_line": 2027,
+          "end_line": 2034,
+          "quote": "both worlds deliver an online abort ... Δ(REAL, IDEAL) ... = 0",
+          "explanation": "Identifies the incorrect full-transcript conclusion."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Matching the number of aborts cannot establish zero statistical distance when the transcript preceding each abort differs. This falsifies the printed simulator's claimed real/ideal transcript equality even after independent construction defects are repaired.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001011-L001012",
+      "start_line": 1011,
+      "end_line": 1012,
+      "quote": "failure ... detected implicitly during online signing",
+      "explanation": "Real branch cannot be taken before its broadcasts."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L002013-L002016",
+      "start_line": 2013,
+      "end_line": 2016,
+      "quote": "BCC gate ... broadcast an online abort",
+      "explanation": "Simulated branch aborts prematurely."
+    }
+  ],
+  "impact": "Theorem 33's proof of zero-distance UC simulation has a directly observable failing branch.",
+  "limitations": [
+    "This disproves the printed simulator and zero-distance argument, not the existence of every possible alternative simulator.",
+    "The approximately 68% branch probability is the paper's heuristic BCC estimate; the observable distinction only requires a positive BCC-failure probability.",
+    "The independent public-key and comparison faults are set aside when comparing these two intended branches."
+  ],
+  "conclusion": "Simulate the challenge, response and final rejection at the real protocol's timing before claiming UC transcript equality."
+}

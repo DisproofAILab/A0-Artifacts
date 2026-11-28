@@ -1,0 +1,1078 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "The GK simulator checks a verifier opening before that opening is computed",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 1.4 and Lemma 13.5",
+      "affected_claim_or_component": "Section 13 simulator, its EDT commitment projector, and the GK verifier's delayed opening",
+      "issue_core_idea": "The printed commitment projector tests raw response registers before running the malicious verifier that fills them; a valid eventual opening can take the early-abort branch and receive a response for another challenge.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The GK verifier first commits to a challenge, receives the prover's first message, and only then opens the commitment; the security definition ranges over malicious quantum verifiers.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32",
+              "location_type": "artifact_local",
+              "location": "Figure 7, commitment and opening exchange",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The challenge is committed before the prover's first message."
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=80 L002496-L002502",
+              "start_line": 2496,
+              "end_line": 2502,
+              "explanation": "Allows the fixed-opening verifier used below.",
+              "pdf_page": 80,
+              "pdf_end_page": 80
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "In the printed EDT, the first measurement is B and then A; failure of either stops with b=0. Section 13 sets B=M_Sim but sets A=M_com to a projector on the raw (r,ω) registers, while M_R alone is conjugated by U_V*.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=96 L002984-L002998",
+              "start_line": 2984,
+              "end_line": 2998,
+              "explanation": "Identifies the dominating early return.",
+              "pdf_page": 96,
+              "pdf_end_page": 96
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003033",
+              "start_line": 3026,
+              "end_line": 3033,
+              "explanation": "The valid-opening projection acts directly on opening registers rather than their post-U image.",
+              "pdf_page": 97,
+              "pdf_end_page": 97
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Choose an efficient verifier that commits to r*=1 using an opening ω*, retains (1,ω*) privately, but leaves its designated output registers R,W equal to (0,0) until its continuation U_V* receives a. Choose the ordinary binding-commitment instance so com=Commit(ck,1;ω*) differs from Commit(ck,0;0); the verifier later writes its stored valid opening to R,W.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003037-L003047",
+              "start_line": 3037,
+              "end_line": 3047,
+              "explanation": "The simulator invokes the continuation only after the EDT branch.",
+              "pdf_page": 97,
+              "pdf_end_page": 97
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32 L000804-L000808",
+              "start_line": 804,
+              "end_line": 808,
+              "explanation": "The intended opening is produced after receiving a.",
+              "pdf_page": 32,
+              "pdf_end_page": 32
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The initial state |0>_{R'}|Sim_0> passes M_Sim; raw R,W=(0,0) fails M_com, so EDT stops before M_R or Transform and returns b=0. Steps 4–5 restore the initial Sim_0 state; Step 6 obtains the valid (1,ω*) but sends the old response z_0 associated with challenge 0.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003047",
+              "start_line": 3026,
+              "end_line": 3047,
+              "explanation": "The response replacement occurs only on b=1.",
+              "pdf_page": 97,
+              "pdf_end_page": 97
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003043-L003047",
+              "start_line": 3043,
+              "end_line": 3047,
+              "explanation": "A valid opening on the b=0 path still causes the stale response to be sent.",
+              "pdf_page": 97,
+              "pdf_end_page": 97
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "For a paper-permitted SHVZK sigma protocol, append the challenge r to each response and have its verifier check this echo before its original test; honest completeness and SHVZK are unchanged. The fixed verifier tests that echo: real interaction yields 1, whereas Sim_0 yields 0, giving distinguishing advantage 1 for the printed simulator. The source-derived local correction is to conjugate the valid-opening projector by U_V*, as the overview describes.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=31 L000786-L000792",
+              "start_line": 786,
+              "end_line": 792,
+              "explanation": "Identifies the allowed underlying sigma-protocol family.",
+              "pdf_page": 31,
+              "pdf_end_page": 32
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=33 L000826-L000834",
+              "start_line": 826,
+              "end_line": 834,
+              "explanation": "The overview confirms the post-continuation check that the raw projector fails to implement.",
+              "pdf_page": 33,
+              "pdf_end_page": 33
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003049-L003049",
+              "start_line": 3049,
+              "end_line": 3049,
+              "explanation": "The executed distinguishing view contradicts the asserted simulator lemma.",
+              "pdf_page": 97,
+              "pdf_end_page": 97
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "A legal fixed-opening verifier is distinguished from the specified simulator with constant advantage, so Lemma 13.5's simulation argument, and hence the presented proof of Theorem 1.4, fail.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003028-L003033",
+          "start_line": 3028,
+          "end_line": 3033,
+          "explanation": "Contrasts the conjugated challenge measurement against the raw commitment projector.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003041-L003049",
+          "start_line": 3041,
+          "end_line": 3049,
+          "explanation": "Connects the missed replacement to the simulation claim.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32",
+          "location_type": "artifact_local",
+          "location": "Figure 7, final verifier condition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier decides on the opened challenge and response."
+        }
+      ],
+      "impact": "The paper's actual GK simulator is not zero knowledge for the described legal verifier; the result may admit a different or repaired simulator.",
+      "limitations": [
+        "This is a counterexample to the printed simulator and its proof, not a proof that no GK simulator can exist.",
+        "The challenge-echo response wrapper is a legal SHVZK instantiation; the same failure also applies to any instantiation that rejects a challenge-0 response under challenge 1.",
+        "The distinct-opening condition uses the conventional intended binding property, not the malformed game independently reported below."
+      ],
+      "conclusion": "The commitment projection must test the verifier's opening after its continuation, not raw registers before it."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "The binding game accepts two identical openings",
+      "taxonomy": {
+        "id": "3c",
+        "bucket": "definition issue",
+        "label": "incorrect winning condition",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Section 3.4 commitment-binding experiment",
+      "affected_claim_or_component": "Statistical/computational binding game and commitment assumptions in Sections 10–12",
+      "issue_core_idea": "The game's win test omits the requirement that the two committed messages differ, so every scheme loses its own binding game.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The experiment accepts any adversarial tuple (m0,ω0,m1,ω1) when the two computed commitments are equal; the paper then requires its winning probability to be negligible.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=41 L001052-L001061",
+              "start_line": 1052,
+              "end_line": 1061,
+              "explanation": "The sole winning test omits m0≠m1.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "After receiving any generated ck, a polynomial-time adversary chooses a well-typed message m and randomness ω and returns (m,ω,m,ω). Because the two deterministic Commit evaluations have identical arguments, the equality test holds for every ck.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=41 L001054-L001056",
+              "start_line": 1054,
+              "end_line": 1056,
+              "explanation": "No distinct-message restriction is placed on the tuple.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "This adversary wins with probability 1 rather than negligible probability; the discrepancy is a defective winning condition, independently of the hardness of finding two distinct openings.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=41 L001056-L001061",
+              "start_line": 1056,
+              "end_line": 1061,
+              "explanation": "The explicit probability guarantee contradicts the in-game replay.",
+              "pdf_page": 41,
+              "pdf_end_page": 41
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The paper separately uses commitment assumptions to instantiate proof systems. Adding m0≠m1 to this game is the natural local repair; the identical-opening witness does not break a commitment under that repaired definition.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32 L000792-L000792",
+              "start_line": 792,
+              "end_line": 792,
+              "explanation": "A GK premise invokes the named primitive property.",
+              "pdf_page": 32,
+              "pdf_end_page": 32
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=92 L002850-L002858",
+              "start_line": 2850,
+              "end_line": 2858,
+              "explanation": "The FS theorem consumes a scheme governed by the paper's commitment discussion.",
+              "pdf_page": 92,
+              "pdf_end_page": 92
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The literal binding definition is unattainable by any deterministic commitment scheme; results relying on that definition have an impossible premise as printed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=41 L001036-L001038",
+          "start_line": 1036,
+          "end_line": 1038,
+          "explanation": "Places the game inside the paper's formal commitment definition.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=41 L001052-L001061",
+          "start_line": 1052,
+          "end_line": 1061,
+          "explanation": "Shows both the missing inequality and required negligible win.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ],
+      "impact": "Commitment-based assumptions in the paper cannot be instantiated under the printed binding game; this is not a cryptanalytic break of ordinary binding.",
+      "limitations": [
+        "The issue concerns the game as written; adding the distinct-message requirement restores the usual intended condition.",
+        "The paper's separate collapse-binding experiment has a different predicate and is not invalidated by this identical-opening witness."
+      ],
+      "conclusion": "The binding-game win condition must require two distinct messages."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "Unique valid witnesses do not imply witness binding with Pred=1",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Corollaries 10.6 and 10.7; GNI's use of Corollary 10.7",
+      "affected_claim_or_component": "Their claim that uniqueness of valid witnesses satisfies the full witness-binding game",
+      "issue_core_idea": "The corollaries replace the witness-binding predicate by constant 1 even though the game's adversary can provide coherent invalid witness strings whose measurement is detectable.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Definition 10.2 lets the adversary choose the entire quantum witness register W and auxiliary register Y; the challenger filters only by Pred and, for b=1, measures f(W) before returning W.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=81 L002527-L002531",
+              "start_line": 2527,
+              "end_line": 2531,
+              "explanation": "The game grants the adversary the whole witness register.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=81 L002529-L002531",
+              "start_line": 2529,
+              "end_line": 2531,
+              "explanation": "Only the chosen predicate can restrict the measurement branch.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Corollary 10.6 sets Pred=1 and f=Id solely because valid UP witnesses are unique; Corollary 10.7 similarly assumes f constant only on valid witnesses, yet also sets Pred=1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=84 L002627-L002639",
+              "start_line": 2627,
+              "end_line": 2639,
+              "explanation": "Identifies the unsupported binding inference.",
+              "pdf_page": 84,
+              "pdf_end_page": 85
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Choose two distinct equal-length invalid witness strings u,v and prepare W=(|u>+|v>)/√2, with Y empty and arbitrary x,a. Pred=1 accepts. For f=Id, b=0 leaves the pure superposition, while b=1 returns the incoherent mixture after the f-measurement.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=81 L002527-L002531",
+              "start_line": 2527,
+              "end_line": 2531,
+              "explanation": "Directly separates the two game branches.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The adversary projects the returned W onto (|u>+|v>)/√2: acceptance is 1 under b=0 and 1/2 under b=1. This violates the negligible-gap requirement regardless of any language's unique *valid* witness.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=81 L002533-L002536",
+              "start_line": 2533,
+              "end_line": 2536,
+              "explanation": "The game disallows the constant distinguishing gap.",
+              "pdf_page": 81,
+              "pdf_end_page": 81
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Lemma 10.3 actually requires binding for the predicate it is given, and the GNI proof explicitly uses Corollary 10.7. Restricting Pred to valid NP witnesses would block the invalid strings and is compatible with the extractor's correctness, but the corollaries' printed Pred=1 inference does not establish the stated application.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=82 L002543-L002548",
+              "start_line": 2543,
+              "end_line": 2548,
+              "explanation": "The caller needs the exact binding premise.",
+              "pdf_page": 82,
+              "pdf_end_page": 82
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=89 L002756-L002756",
+              "start_line": 2756,
+              "end_line": 2756,
+              "explanation": "The GNI proof calls the challenged corollary.",
+              "pdf_page": 89,
+              "pdf_end_page": 89
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The premise invoked to convert guaranteed extraction into state-preserving extraction is false for the printed Pred=1 choice, leaving the stated corollary proofs and their GNI use unsupported.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=81 L002527-L002536",
+          "start_line": 2527,
+          "end_line": 2536,
+          "explanation": "Identifies adversarial control over the unvalidated witness state.",
+          "pdf_page": 81,
+          "pdf_end_page": 81
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=84 L002627-L002639",
+          "start_line": 2627,
+          "end_line": 2639,
+          "explanation": "Identifies the defective corollary instantiation.",
+          "pdf_page": 84,
+          "pdf_end_page": 85
+        }
+      ],
+      "impact": "The stated witness-binding consequence and its direct use in the GNI proof do not follow; no attack on a repaired extraction theorem is established.",
+      "limitations": [
+        "Valid-witness uniqueness does suffice if Pred checks validity; the finding is limited to the printed Pred=1 claims.",
+        "The commit-and-prove compiler's separate predicate checks a commitment opening and is not refuted by this witness."
+      ],
+      "conclusion": "The corollaries must restrict the witness-register state to the valid-witness subspace before appealing to uniqueness."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "The Appendix separation assumes one-wayness for domains outside its assumption",
+      "taxonomy": {
+        "id": "1d",
+        "bucket": "assumption issue",
+        "label": "missing assumption",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Appendix Lemma A.3 second bullet",
+      "affected_claim_or_component": "Definition A.1 one-wayness range versus the game G indexed by i=1,...,λ",
+      "issue_core_idea": "The one-way premise protects f_{T,λ} only for polynomial T, whereas the game tests f_{2^i,λ} at superpolynomial T, which the premise permits to be trivially invertible.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Definition A.1 quantifies inversion hardness only over T=poly(λ), although the function family is defined efficiently for arbitrary T.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=103 L003277-L003281",
+              "start_line": 3277,
+              "end_line": 3281,
+              "explanation": "States the limited assumption range.",
+              "pdf_page": 103,
+              "pdf_end_page": 103
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Lemma A.3 samples y_i=f_{2^i,λ}(x_i) for every i≤λ, but its proof invokes Definition A.1 to rule out inversion at *any* index above k=O(log T), including indices i≫log λ.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003298-L003303",
+              "start_line": 3298,
+              "end_line": 3303,
+              "explanation": "Shows the unprotected game inputs.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003307-L003319",
+              "start_line": 3307,
+              "end_line": 3319,
+              "explanation": "Shows the attempted hardness implication.",
+              "pdf_page": 104,
+              "pdf_end_page": 105
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Take a family F satisfying A.1 and define F' to equal F when (log₂T)²<λ and to output a fixed zero string when (log₂T)²≥λ. This branch is efficient in (λ,log T). For each polynomial T, (log₂T)²<λ eventually, so F' retains every A.1 hardness requirement.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=103 L003277-L003287",
+              "start_line": 3277,
+              "end_line": 3287,
+              "explanation": "Allows this explicit efficient piecewise family.",
+              "pdf_page": 103,
+              "pdf_end_page": 104
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=103 L003281-L003281",
+              "start_line": 3281,
+              "end_line": 3281,
+              "explanation": "Explains why changing only superpolynomial domains preserves the premise.",
+              "pdf_page": 103,
+              "pdf_end_page": 103
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "For all i≥⌈√λ⌉ the game now sends y_i=0. A classical polynomial-time adversary returns z_i=1 and guessed b'_i=0 for these indices. Each z_i is a valid preimage; at least one of the independent hidden b_i equals 0 with probability 1−2^{−(λ−⌈√λ⌉+1)}=1−negl.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003300-L003303",
+              "start_line": 3300,
+              "end_line": 3303,
+              "explanation": "Provides the independent hidden-bit law and the game's winning rule.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The second bullet forbids even an EQPT_c adversary from winning with 1−negl under A.1, but the above strict polynomial-time adversary does. Strengthening one-wayness to the game's superpolynomial T values is necessary; Appendix Theorem A.4 separately assumes a stronger all-T PRG condition.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003295-L003296",
+              "start_line": 3295,
+              "end_line": 3296,
+              "explanation": "Directly contradicted second bullet.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003285-L003285",
+              "start_line": 3285,
+              "end_line": 3285,
+              "explanation": "Contrasts the stronger A.2 assumption used later.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "There is an explicit family satisfying the printed A.1 premise for which an efficient adversary violates Lemma A.3's second conclusion; the lemma needs an additional superpolynomial-domain hardness premise.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=103 L003281-L003281",
+          "start_line": 3281,
+          "end_line": 3281,
+          "explanation": "Only polynomial domains receive one-wayness.",
+          "pdf_page": 103,
+          "pdf_end_page": 103
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003300-L003303",
+          "start_line": 3300,
+          "end_line": 3303,
+          "explanation": "The game accesses larger domains.",
+          "pdf_page": 104,
+          "pdf_end_page": 104
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=105 L003319-L003319",
+          "start_line": 3319,
+          "end_line": 3319,
+          "explanation": "Locates the failed proof transfer.",
+          "pdf_page": 105,
+          "pdf_end_page": 105
+        }
+      ],
+      "impact": "The first advertised separation game is not established—and is false for an admitted family—under its stated one-way assumption.",
+      "limitations": [
+        "This does not by itself refute Appendix Theorem A.4, which invokes Definition A.2's all-T pseudorandomness premise.",
+        "The counterfamily is conditional on an A.1-hard family, whose existence the paper itself discusses; it preserves every polynomial-domain requirement of A.1."
+      ],
+      "conclusion": "Lemma A.3 must require hardness on the superpolynomial domain sizes that its game uses."
+    },
+    {
+      "issue_id": "A0-005",
+      "title": "The Appendix game's success cannot approach one beyond its number of hidden bits",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Appendix Lemma A.3 first bullet",
+      "affected_claim_or_component": "Its unrestricted 'for every ε' probability guarantee",
+      "issue_core_idea": "The game hides only λ independent challenge bits, imposing an unconditional success ceiling 1−2^{-λ}, contrary to the lemma's promise for smaller ε.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The first bullet promises success at least 1−ε for every ε; the game chooses exactly λ independent uniform bits b_i and reveals y_i, not the bits.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003293-L003303",
+              "start_line": 3293,
+              "end_line": 3303,
+              "explanation": "Provides the claimed quantifier.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003300-L003303",
+              "start_line": 3300,
+              "end_line": 3303,
+              "explanation": "Defines the available independent guesses.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Condition on any adversary randomness, y_i values, and returned z_i,b'_i. The hidden b_i remain independent fair bits, so the event that all λ guesses b'_i differ from b_i has probability exactly 2^{-λ}; the win predicate fails on that event even if every preimage is correct.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003300-L003303",
+              "start_line": 3300,
+              "end_line": 3303,
+              "explanation": "A matching hidden bit is necessary at at least one of the λ indices.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Thus even an unbounded adversary wins with probability at most 1−2^{-λ}. For ε=2^{-(λ+1)}, the asserted lower bound 1−ε exceeds this maximum.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003293-L003296",
+              "start_line": 3293,
+              "end_line": 3296,
+              "explanation": "This first-bullet target is impossible at the chosen ε.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The proposed proof chooses k=log(1/ε) and enumerates y_1,...,y_k; for this ε, k=λ+1, so y_{λ+1} does not exist. Limiting ε to at least 2^{-λ} (with integer rounding) would address this specific quantifier failure but not the independent hardness-range issue.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003300-L003305",
+              "start_line": 3300,
+              "end_line": 3305,
+              "explanation": "The attempted method exceeds the game's index range.",
+              "pdf_page": 104,
+              "pdf_end_page": 104
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Lemma A.3's first promise is mathematically false at permitted ε below 2^{-λ}; the game provides too few hidden bits for the claimed accuracy.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003293-L003305",
+          "start_line": 3293,
+          "end_line": 3305,
+          "explanation": "The proof's chosen k is limited by i≤λ.",
+          "pdf_page": 104,
+          "pdf_end_page": 104
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=104 L003300-L003303",
+          "start_line": 3300,
+          "end_line": 3303,
+          "explanation": "A failure on every hidden bit defeats every possible preimage.",
+          "pdf_page": 104,
+          "pdf_end_page": 104
+        }
+      ],
+      "impact": "The universal quantitative theorem is false as written, though ordinary inverse-polynomial ε remains outside this counterexample.",
+      "limitations": [
+        "The defect is independent of whether F satisfies one-wayness and independent of the missing assumption in A0-004.",
+        "A restricted statement for ε≥2^{-λ} may still support the intended inverse-polynomial-accuracy application."
+      ],
+      "conclusion": "The first bullet of Lemma A.3 needs an explicit attainable accuracy range."
+    },
+    {
+      "issue_id": "A0-006",
+      "title": "The pseudoinverse lemma divides by zero on an allowed state",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Lemma 7.1 pseudoinverse state",
+      "affected_claim_or_component": "Its claim for every A-supported state, including full zero-overlap Jordan support",
+      "issue_core_idea": "The lemma admits a state completely orthogonal to B, for which its normalizing denominator and conditional state are undefined.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The only restriction on input ρ in Lemma 7.1 is Tr(Π_Aρ)=1; it defines E using only Jordan eigenspaces with p_j>0 and asserts a B-supported pseudoinverse state with formulas dividing by Tr(Eρ).",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=58 L001617-L001625",
+              "start_line": 1617,
+              "end_line": 1625,
+              "explanation": "Shows the admissible domain lacks positive overlap.",
+              "pdf_page": 58,
+              "pdf_end_page": 58
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=58 L001619-L001625",
+              "start_line": 1619,
+              "end_line": 1625,
+              "explanation": "The assertion explicitly uses this normalization.",
+              "pdf_page": 58,
+              "pdf_end_page": 58
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Choose the one-qubit projectors Π_A=|0><0| and Π_B=|1><1|, and ρ=|0><0|. The premise holds, but the only Jordan overlap is p=0, so Π_0ρ=ρ and E=0.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=58 L001617-L001617",
+              "start_line": 1617,
+              "end_line": 1617,
+              "explanation": "The sum is empty for orthogonal A,B.",
+              "pdf_page": 58,
+              "pdf_end_page": 58
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "C=Π_AΠ_B=0, so C⁺ρ(C⁺)†=0 and Tr(Eρ)=0. The proof's definition of ρ' is 0/0, and every B-supported state has Tr(Π_Aρ')=0, making the second normalized claim undefined.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=59 L001630-L001640",
+              "start_line": 1630,
+              "end_line": 1640,
+              "explanation": "The displayed pseudoinverse cannot be normalized in this permitted example.",
+              "pdf_page": 59,
+              "pdf_end_page": 59
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=58 L001619-L001621",
+              "start_line": 1619,
+              "end_line": 1621,
+              "explanation": "A second normalization also divides by zero.",
+              "pdf_page": 58,
+              "pdf_end_page": 58
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Requiring Tr((I−Π_0)ρ)>0 repairs this boundary instance. The main extractor later projects its actual pseudoinverse call onto strictly positive Jordan eigenvalues, so the counterexample refutes the unrestricted lemma but does not itself refute Theorem 8.2.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=65 L001918-L001918",
+              "start_line": 1918,
+              "end_line": 1918,
+              "explanation": "The cited main call excludes zero-overlap input.",
+              "pdf_page": 65,
+              "pdf_end_page": 65
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Lemma 7.1 is false as an unrestricted statement and its proof is undefined for a legitimate input; its actual positive-support use may survive a local domain correction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=58 L001617-L001625",
+          "start_line": 1617,
+          "end_line": 1625,
+          "explanation": "The lemma contemplates zero-eigenvalue subspaces.",
+          "pdf_page": 58,
+          "pdf_end_page": 58
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=59 L001631-L001640",
+          "start_line": 1631,
+          "end_line": 1640,
+          "explanation": "Shows the denominator that vanishes.",
+          "pdf_page": 59,
+          "pdf_end_page": 59
+        }
+      ],
+      "impact": "The general pseudoinverse lemma needs a positive-overlap premise; no direct attack on the extraction algorithm follows from this boundary case.",
+      "limitations": [
+        "The Section 8 application explicitly removes zero-spectrum mass before invoking the lemma.",
+        "This is a false standalone mathematical claim, not evidence that honest protocol transcripts fail."
+      ],
+      "conclusion": "Restrict the lemma's input to states with positive weight on p_j>0 eigenspaces."
+    },
+    {
+      "issue_id": "A0-007",
+      "title": "Special soundness can be vacuous before the claimed repetition theorem",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Lemma 5.8 parallel-repetition special soundness",
+      "affected_claim_or_component": "General implication from (k,g)-special soundness to (k²,g^t)-probabilistic special soundness",
+      "issue_core_idea": "The premise permits k>|R|, so it can hold without any extractor case, while the repetition conclusion requires extraction on admissible tuples.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Definition 5.2 tests an extractor only on tuples with k distinct challenges and requires g to be downward-consistent. Neither that definition nor Lemma 5.8 requires k≤|R| or g-consistency to imply verifier acceptance.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=48 L001276-L001280",
+              "start_line": 1276,
+              "end_line": 1280,
+              "explanation": "This premise can be impossible for a small challenge set.",
+              "pdf_page": 48,
+              "pdf_end_page": 48
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=48 L001278-L001278",
+              "start_line": 1278,
+              "end_line": 1278,
+              "explanation": "The only printed structural condition on g is downward consistency.",
+              "pdf_page": 48,
+              "pdf_end_page": 48
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Set R={0,1}, k=3, g≡1; take a perfectly complete and sound three-message protocol for the trivial language L={0} whose verifier accepts exactly x=0. There are no three distinct challenges, so its (3,g)-special-sound premise holds vacuously even on x=1.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=47 L001254-L001266",
+              "start_line": 1254,
+              "end_line": 1266,
+              "explanation": "No lower bound on |R| is attached to k.",
+              "pdf_page": 47,
+              "pdf_end_page": 47
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=48 L001280-L001280",
+              "start_line": 1280,
+              "end_line": 1280,
+              "explanation": "With |R|=2 this condition is never met for k=3.",
+              "pdf_page": 48,
+              "pdf_end_page": 48
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "In the repeated protocol, fix the false instance x=1, use g^t≡1 and draw nine independent uniform vectors in R^t using nine queries to O_{R^t}. This marginal is admissible under Definition 5.4, and every tuple is in Consistent_9 even though the verifier rejects it.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=48 L001290-L001294",
+              "start_line": 1290,
+              "end_line": 1294,
+              "explanation": "Nine ordinary sampling calls are admissible.",
+              "pdf_page": 48,
+              "pdf_end_page": 48
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=49 L001320-L001320",
+              "start_line": 1320,
+              "end_line": 1320,
+              "explanation": "Here k²=9 and g^t remains constantly one.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Definition 5.6 demands an extractor that outputs a valid witness for x=1 with probability 1−negl on every such admissible consistent distribution, but x=1 has no witness; its success is zero. Lemma 5.8's extractor indeed aborts because no coordinate ever contains three distinct challenges.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=49 L001300-L001304",
+              "start_line": 1300,
+              "end_line": 1304,
+              "explanation": "The conclusion quantifies over this false-instance distribution.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=50 L001334-L001336",
+              "start_line": 1334,
+              "end_line": 1336,
+              "explanation": "The printed extractor cannot find the assumed distinct-challenge coordinate.",
+              "pdf_page": 50,
+              "pdf_end_page": 50
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Adding k≤|R|, and explicitly relating consistency to accepting transcripts if that was intended, rules out this counterinstance. The large challenge spaces in the paper's concrete Section 8 applications meet the nonvacuous condition.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=49 L001306-L001310",
+              "start_line": 1306,
+              "end_line": 1310,
+              "explanation": "The paper itself distinguishes useful large-R applications from small-R cases.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            },
+            {
+              "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+              "location_type": "line_range",
+              "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=49 L001320-L001320",
+              "start_line": 1320,
+              "end_line": 1320,
+              "explanation": "The stated lemma lacks that qualifier.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "An admitted perfectly sound base protocol satisfies the premise vacuously but violates the repeated protocol's claimed probabilistic extraction property, so the general lemma is false as stated.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=48 L001280-L001280",
+          "start_line": 1280,
+          "end_line": 1280,
+          "explanation": "The vacuous premise.",
+          "pdf_page": 48,
+          "pdf_end_page": 48
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=49 L001300-L001304",
+          "start_line": 1300,
+          "end_line": 1304,
+          "explanation": "The nonvacuous repeated obligation.",
+          "pdf_page": 49,
+          "pdf_end_page": 49
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=50 L001334-L001334",
+          "start_line": 1334,
+          "end_line": 1334,
+          "explanation": "The failed proof step.",
+          "pdf_page": 50,
+          "pdf_end_page": 50
+        }
+      ],
+      "impact": "The abstract repetition theorem cannot be used without a nonvacuous challenge-size premise; the cited concrete large-R uses are not directly broken by this example.",
+      "limitations": [
+        "The counterexample uses the paper's formal g condition, which requires downward consistency but does not require g=1 to imply acceptance.",
+        "If one adds an unprinted convention requiring g to certify accepted transcripts, this particular false-instance distribution would be excluded; the missing k≤|R| condition remains a gap in the printed general statement."
+      ],
+      "conclusion": "The parallel-repetition lemma needs explicit nonvacuity and consistency requirements."
+    }
+  ],
+  "summary": "The printed Goldreich–Kahan simulator can answer a valid opening with a response for the wrong challenge, so its claimed simulation proof does not hold as written. The audit also found an impossible commitment-binding game, an invalid witness-binding premise, two independent failures of Appendix Lemma A.3, and two false unrestricted supporting lemmas. The latter observations do not by themselves prove that the protocols lack a corrected security proof.",
+  "limitations": [
+    "The reported simulator counterexample establishes failure of the paper's specified simulator, not impossibility of all simulators for the GK protocol.",
+    "The two unrestricted supporting-lemma counterexamples fall outside the narrower positive-overlap or large-challenge calls made in the principal extraction applications.",
+    "An Appendix A.4 hybrid-index observation and a Lemma 9.5 runtime-factor observation were investigated but were not retained because the paper admits a conditioned or fixed-module reading that prevents a supported independent finding."
+  ]
+}

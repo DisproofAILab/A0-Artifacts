@@ -1,0 +1,111 @@
+{
+  "issue_id": "A0-007",
+  "title": "Ledger Read drops earlier transaction blocks from a multi-block history",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and the lock-enabling ledger realization",
+  "affected_claim_or_component": "Figure 12 Ledger Read versus the inherited read interface of Figure 11",
+  "issue_core_idea": "The printed read loop extracts transactions from every later block but appends a reconstructed block only once, after the loop, so it cannot return the full ledger history.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal ledger inherits the base ledger read interface. Figure 12 says its wrapper must hide signature-bearing base transactions, whose actual ledger format is (tx,signature vector), while preserving the ledger view.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000664",
+          "start_line": 664,
+          "end_line": 664,
+          "quote": "wraps ... interfaces ... for reading and submitting",
+          "explanation": "States the objective of the read transform."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000669",
+          "start_line": 669,
+          "end_line": 669,
+          "quote": "inherit the read and submit interfaces",
+          "explanation": "Identifies the ideal consumer's full history."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Figure 12, state' starts as st1. One bullet loops over st2,...,stn and extracts transactions; a following, separate bullet constructs x', appends one Blockify(x') to state', and returns. Neither the loop nor a separate accumulator stores a stripped version of every extracted block.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Ledger Read, three separate bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure makes the post-loop placement and single append visible."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take base-ledger state st1 || st2* || st3*, with signed transaction tx_a in st2* and different signed transaction tx_b in st3*. The loop's second iteration replaces the temporary extracted tx_a with tx_b. The single post-loop append returns st1 || Blockify(tx_b), omitting tx_a and one full block; the inherited ideal read returns st1 || Blockify(tx_a) || Blockify(tx_b).",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000803–L000809",
+          "start_line": 803,
+          "end_line": 809,
+          "quote": "Set state' := state' || Blockify(x') and return",
+          "explanation": "The accumulator is updated and returned only once, after the stated extraction loop."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The one-transaction-block case does work: st1||st2* produces st1||Blockify(tx_a). The failure begins at two transaction blocks. Moving only the append inside the loop without moving the return would still exit early; each stripped block must be appended during iteration and the return must follow the loop.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Ledger Read",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source shows the branch structure and distinct later return bullet."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A reader sees a truncated ledger history after two transaction-containing blocks, although the modeled ideal ledger exposes all those blocks; applications depending on prior transactions or heights can receive the wrong state.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Ledger Read bullets 2–3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The append and return occur once outside the extraction bullet."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000742",
+      "start_line": 742,
+      "end_line": 742,
+      "quote": "UC-realizes",
+      "explanation": "The reader is part of the claimed ideal-ledger realization."
+    }
+  ],
+  "impact": "The protocol's read output ceases to match the ideal ledger after a three-block history containing two successive transaction blocks.",
+  "limitations": [
+    "The right-hand operand of the PDF's assignment is primed state'; there is no claim of a signature leak or duplicate block in the one-transaction-block case.",
+    "Ordinary signed transaction blocks become reachable after separate local repairs to the earlier session/verification path; the read defect is evaluated on its stated three-block base-ledger input, not on an execution that passed the unrepaired account-generation path."
+  ],
+  "conclusion": "Reconstruct and append each individual stripped block before returning the complete read result."
+}

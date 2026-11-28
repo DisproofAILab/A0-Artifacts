@@ -1,0 +1,169 @@
+{
+  "issue_id": "A0-001",
+  "title": "ExtTok's two-response case can retain a valid CTok opening",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ExtTok extraction argument and Theorem 3",
+  "affected_claim_or_component": "Section 5, the claim that two receiver-token responses imply an unopenable CTok commitment, immediately after Figure 4",
+  "issue_core_idea": "A committer can preprogram one valid CTok output and request MACs on both algebraic opening candidates. CTok binding prevents two physical openings, not two responses from the receiver's weaker algebraic test, so it does not justify rejecting this case as unopenable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the extraction obligation. Theorem 3 invokes Definition 3: an extractor must determine the eventual bit during commitment, and an output of bottom is permitted only if an accepting decommitment has negligible probability. Thus the paper's explanation of the ambiguous two-query case must exclude valid later openings.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000115-L000121, Definition 3",
+          "start_line": 115,
+          "end_line": 121,
+          "explanation": "The Extraction and Binding clauses require the extracted result to agree with any subsequently accepted opening.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Examine what the receiver token actually checks. For one authenticated transcript (r,c), it accepts any y satisfying c=y or c=y XOR r. Consequently both candidates y=c and y=c XOR r pass using the same receiver tag. The token does not query the committer's CTok token or check its secret point x.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000354, Figure 4 commitment step 1",
+          "start_line": 354,
+          "end_line": 354,
+          "explanation": "The displayed gate consists solely of transcript-MAC verification and the two algebraic alternatives; its output authenticates y.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Construct a valid ComBit transcript. Before receiving r, choose x and y0 and send an ordinary honest point-function token with T_C(x)=y0 and zero elsewhere. After receiving r, set c=y0. This is precisely a valid CTok commitment to bit 0; it respects the token-transfer order and does not require the token to learn r.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000319-L000323, Figure 3 commitment phase",
+          "start_line": 319,
+          "end_line": 323,
+          "explanation": "The protocol sends the point-function token before r and uses c=y for bit 0, exactly as in this counterexample.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Receive the legitimate tag sigma_rec for (r,c). Query T_R once with y0 and once with y1=y0 XOR r, reusing that tag. The first query satisfies c=y0 and the second satisfies c=y1 XOR r. For r nonzero, which occurs with probability 1-2^(-3n), these are two distinct accepted messages under k_tok. Only two physical-token queries are needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000354-L000362, Figure 4 commitment steps 1-4",
+          "start_line": 354,
+          "end_line": 362,
+          "explanation": "The receiver issues the transcript tag after ComBit; the token then accepts either algebraic candidate without consuming that tag or maintaining state.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check physical openability independently of the second query. Sending (0,x) makes the CTok receiver obtain T_C(x)=y0=c, so the original bit-0 opening succeeds. The adversary need not open bit 1 or arrange that T_C outputs y1. This directly contradicts the stated reason that a two-query commitment cannot have a valid opening because its token cannot output either candidate.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000327-L000329, Figure 3 decommitment",
+          "start_line": 327,
+          "end_line": 329,
+          "explanation": "The honest point-function token satisfies the bit-0 acceptance equation.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000338, two-query discussion",
+          "start_line": 338,
+          "end_line": 338,
+          "explanation": "This is the specific case-exclusion claim falsified by the preprogrammed y0 opening.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check the authentication consequence. Figure 4 assumes only one-time MAC security, but the adversary has two distinct tags under k_tok. For example, over a sufficiently large finite field, Mac((a,d),m)=a*m+d with independent uniform a,d is one-time unconditionally secure: after one tag, a remains uniform and a new-message tag is uniform. Two distinct message/tag pairs reveal a=(t1-t0)/(m1-m0) and d=t0-a*m0, enabling arbitrary forgeries. Thus the stated MAC requirement alone does not cover this interaction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000349-L000354, Figure 4 MAC requirement and token output",
+          "start_line": 349,
+          "end_line": 354,
+          "explanation": "The protocol permits a one-time MAC and returns tags on both accepted candidate messages. The finite-field calculation is a self-contained counterexample to extending that requirement to two tags.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Compare with the intended complete protocol, setting aside the independent decommitment errors in A0-003 and A0-004. The committer can honestly commit to the obtained tag on y0 in ComResp and later open both commitments, so a consistent decommitment would accept. Therefore the supplied explanation cannot safely assign bottom merely because both candidate queries were observed. This is a false intermediate security claim, rather than a violation of CTok binding or the polynomial-query model.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000338-L000340, two-query argument and response commitment",
+          "start_line": 338,
+          "end_line": 340,
+          "explanation": "The paper excuses extraction failure by claiming decommitment cannot accept, then specifies committing to and checking the obtained response. That excuse fails for this transcript.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The two-query exception is not ruled out by physical commitment binding: only one candidate needs to be physically openable. The argument therefore neither establishes the claimed one-response bound nor justifies the extractor's bottom output in the ambiguous case. Theorem 3's supplied extraction justification fails, even after repairing the local decommitment errors. It does not follow that no different extractor or modified construction could work.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000310 and L000338, Section 5 token-query argument",
+      "start_line": 310,
+      "end_line": 338,
+      "explanation": "The one-response claim and its asserted unopenable exception are contradicted by a valid bit-0 commitment that requests both candidate tags.",
+      "pdf_page": 16,
+      "pdf_end_page": 17
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17",
+      "location_type": "artifact_local",
+      "location": "Figure 4, Commitment Phase step 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Visual inspection confirms that the receiver token tests both algebraic possibilities, without verifying the committer token's output."
+    }
+  ],
+  "impact": "The stated one-time-MAC reasoning and ambiguous-query extraction case do not establish ExtTok as an ideal extractable commitment. Consequently this argument does not supply the required premise for using ExtTok in Theorem 1's UC compiler. Two queries can also reveal the token MAC key for an allowed one-time MAC instantiation.",
+  "limitations": [
+    "The counterexample proves a false case exclusion and an authentication-assumption gap, not impossibility of every extractor for ExtTok.",
+    "The accepting full-protocol comparison uses the intended consistent decommitment; the literal Figure 4 additionally has the independent correctness errors reported in A0-003 and A0-004.",
+    "Two tags need not reveal the key of every one-time MAC. The explicit affine example shows that one-time security alone is insufficient.",
+    "The formal proof of Theorem 3 is referred to an unavailable full version."
+  ],
+  "conclusion": "Two receiver-token responses are compatible with a valid CTok opening, invalidating the supplied reason for treating that extraction case as harmless."
+}

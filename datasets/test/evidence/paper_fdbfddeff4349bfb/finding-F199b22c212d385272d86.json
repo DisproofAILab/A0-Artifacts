@@ -1,0 +1,150 @@
+{
+  "issue_id": "A0-012",
+  "title": "The MPC UC simulator aborts on BCC failures that the real signer can accept",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C2/C5: BCC gate and MPC UC realization",
+  "affected_claim_or_component": "Protocol 16, Simulator 34 online BCC gate and Theorem 33's exact real/ideal coupling",
+  "issue_core_idea": "BCC suffices for validity but is not necessary; Simulator 34 treats BCC failure as a mandatory abort absent from the real MPC signing protocol.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 5 makes BCC a strict condition |r0|<gamma2-beta. MPC preprocessing explicitly does not test it; real Protocol 16 checks z, hint weight and final Verify, not the BCC predicate.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000342-L000348",
+          "start_line": 342,
+          "end_line": 348,
+          "quote": "athbf{r}_0\\|_\\infty < \\gamma_2 - \\beta$ (see Figure 2).",
+          "explanation": "Sets the exact strict boundary of BCC."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001011-L001012",
+          "start_line": 1011,
+          "end_line": 1012,
+          "quote": "BCC is not verified during preprocessing",
+          "explanation": "Identifies the missing real-world BCC gate."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001113-L001126",
+          "start_line": 1113,
+          "end_line": 1126,
+          "quote": "\\sigma$). If the result is 0, discard $\\sigma$, abort this session, and signal parties to re-run",
+          "explanation": "Shows the real protocol's actual last guard."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Consider an all-honest T=N=2 key-generation outcome with s1=s2=0, so the printed public key also has t1=t0=0. Select an honestly sampled short aggregate nonce with BCC false, a passing z-bound, and correct offline w1. The paper gives positive BCC-failure probability, near-certain z-bound acceptance, and an explicit positive probability of correct w1; thus their simultaneous event is nonempty under its stated nonce model without requiring a specially chosen matrix in ExpandA's image.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000169-L000174",
+          "start_line": 169,
+          "end_line": 174,
+          "quote": "Set $\\mathbf{t} = \\mathbf{A}\\mathbf{s}_1 + \\mathbf{s}_2$",
+          "explanation": "Zero permitted key material gives zero public-key rounding terms."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000445-L000457",
+          "start_line": 445,
+          "end_line": 457,
+          "quote": "p_{\\text{BCC}} \\approx (0.999252)^{1536}",
+          "explanation": "The claimed BCC pass rate is strictly below one, so failing honest nonces have positive probability."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001014-L001016",
+          "start_line": 1014,
+          "end_line": 1016,
+          "quote": "except with per-coefficient probability",
+          "explanation": "Correct carry computation has positive probability in the claimed MPC branch."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For every challenge with this zero-key outcome, Protocol 16 gives z=y+c s1=y and r=Az-c t1 2^d=Ay=w. With a correct offline w1=HighBits(w), every h_j=1[HighBits(r_j)!=w1_j]=0. The z and hint guards pass and real Verify accepts regardless of the failed BCC flag.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001090-L001126",
+          "start_line": 1090,
+          "end_line": 1126,
+          "quote": "\\mathbf{1}[\\text{HighBits}(r_j, 2\\gamma_2) \\neq (w_1)_j]",
+          "explanation": "Substituting zero key material gives h=0 and an accepting real verifier when offline w1 is correct."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Simulator 34 stores the BCC flag and immediately broadcasts an online abort whenever it is false. With no corrupt parties Functionality 28's honest-participant guard is satisfied, so the disagreement is separate from A0-008. Theorem 33 nevertheless assigns the two worlds exact statistical distance zero and identical BCC-retry counts.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002009-L002029",
+          "start_line": 2009,
+          "end_line": 2029,
+          "quote": "broadcast an online abort to all parties",
+          "explanation": "The ideal-side abort occurs before any verification of the otherwise valid real signature."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001992-L001995",
+          "start_line": 1992,
+          "end_line": 1995,
+          "quote": "with $\\Delta(\\text{REAL}, \\text{IDEAL}) = 0$. Instantiating $\\mathcal{F}_{\\text{PRF}}$ with a PRF",
+          "explanation": "The exact claim cannot tolerate even a positive-probability unmatched branch."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The same BCC-failing in-domain branch yields a real signature but a simulated abort, so the asserted exact equality of real and ideal executions and the geometrically distributed retry claim are false as written.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "pages 59–60, Simulator 34 online signing",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the simulator adds the unprinted real-world guard."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001084-L001126",
+      "start_line": 1084,
+      "end_line": 1126,
+      "quote": "Mandatory pre-output verification",
+      "explanation": "Real signing instead decides acceptance with the full verifier."
+    }
+  ],
+  "impact": "Theorem 33's claimed exact zero-distance UC coupling and matching abort distribution fail even in an all-honest execution.",
+  "limitations": [
+    "The zero-key branch suffices to refute an exact zero-distance claim but may be rare; this execution does not quantify a non-negligible distinguishing advantage under the full honest key distribution.",
+    "The paper's BCC pass probability uses a heuristic and experimental estimate; the argument uses its asserted positive failure probability, not a new independently proved distribution bound.",
+    "The printed MPC public-key inconsistency in A0-002 is bypassed in this zero-key witness; a simulator repaired to match actual Verify could remove this distinct discrepancy."
+  ],
+  "conclusion": "A sufficient BCC condition cannot be substituted for real verification as an if-and-only-if abort rule."
+}

@@ -1,0 +1,206 @@
+{
+  "issue_id": "A0-001",
+  "title": "Repeated tree inputs violate the RO-VSC hiding bound even with a positive query budget",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC multi-instance hiding, Definition 4 and Lemma 4",
+  "affected_claim_or_component": "Lemma 4's bound Q_I^2/2^(2lambda)+Q/2^lambda for the Figure 1 construction",
+  "issue_core_idea": "The same unseparated tree oracle is reused at every node. Equal internal-node inputs must therefore have equal left children, a publicly testable constraint on the final seed vector that a random hidden-message replacement can violate with probability of order 1/2^lambda not covered by Lemma 4 at the chosen budget.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Let M=2^lambda. Choose the permitted parameters N=8, Q_I=1 and Q=1. The first adversary stage makes one irrelevant H_com query and stores no information from its answer. The final stage receives all messages, so it can inspect their lambda-bit seed prefixes without further oracle calls. With one instance, Definition 4's cross-instance prefix adjustment does not run.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 4, steps 1-6",
+          "start_line": 245,
+          "end_line": 255,
+          "explanation": "The game samples a root and a puncture, replaces one message in the ideal branch, and gives the complete message vector to the second adversary invocation. The correction is only for instances 2 through Q_I.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The literal Figure 1 algorithm has the independent executable-contract errors reported below. To isolate a defect that survives those repairs, correct the parent loop to i in [2^(e-1)], retain the opening seeds, and use componentwise verification. Do not alter the tree function F(t)=H_tree(salt,t). This is the ordinary binary tree described in Section 2.3 with exactly the printed correlated-child rule; no level or position is added to F's input.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 1, Commit step 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The oracle input depends only on the salt and parent value. The argument below is explicitly for the locally repaired execution, not an execution past the literal undefined loop."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 2.3, binary-tree parent range",
+          "start_line": 124,
+          "end_line": 130,
+          "explanation": "The preliminary tree definition supplies the natural parent-count repair without changing the function's domain separation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Write the seven internal nodes as r, a=F(r), b=a XOR r, c=F(a), d=c XOR a, e=F(b), and f=e XOR b. Let the four bottom parents be p=(c,d,e,f). Their leaf pairs are (u_i,v_i)=(F(p_i), F(p_i) XOR p_i). From the disclosed seed vector the adversary can reconstruct every p_i as u_i XOR v_i.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1, correlated children and seed assignments",
+          "start_line": 301,
+          "end_line": 309,
+          "explanation": "Substituting the two-child recurrence through depth three gives these exact eight seed prefixes; tape coordinates are unnecessary.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Test T: there exist distinct i,j with p_i=p_j but u_i!=u_j. In the real experiment T is impossible for every root and every oracle, since u_i=F(p_i) and u_j=F(p_j) use the identical function input whenever the parents agree. This is a deterministic consistency test, not a guessed oracle output.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 1, Commit step 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same random-oracle function is used for all left-child computations, so the reconstructed parent/left-child pairs must define a function."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the ideal experiment exactly one uniformly selected leaf prefix is replaced by an independent uniform lambda-bit string. This changes only its bottom pair h. The other three reconstructed parents and left children remain unchanged. Conditional on the honest tree, the modified parent p'_h is uniform over M values, whether the replaced leaf is the left or right member of its pair.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 4, random puncture and ideal replacement",
+          "start_line": 249,
+          "end_line": 253,
+          "explanation": "The ideal replacement is a uniform message, hence has a uniform independent seed prefix. Q_I=1 avoids any subsequent prefix correction.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Let G say that r,a,b,c,d,e,f are nonzero and pairwise distinct. A lazy-sampling union bound gives Pr[G]>=1-23/M: r=0 costs 1/M; a in {0,r} costs at most 2/M; choosing c with either c or c XOR a in {0,r,a,b} costs at most 8/M; choosing e with either e or e XOR b in {0,r,a,b,c,d} costs at most 12/M. On the preceding good branches each queried input is fresh, so these uniform-output bounds apply in order. Conditional on G, the four bottom outputs u_i are fresh independent uniform values.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 3.1 oracle model and Figure 1 recurrence",
+          "start_line": 270,
+          "end_line": 270,
+          "explanation": "Random-oracle sampling and the unchanged correlated recurrence justify the explicit sequential bounds. The calculation does not assume that all seven internal values were sampled independently.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "For a replaced right leaf, retain u_h and require u_j!=u_h for the three other pairs; their total exceptional probability is at most 3/M. For a replaced left leaf, retain v_h and instead require u_j!=p_j XOR v_h, again costing at most 3/M. Outside these exceptions and G's failure, each of the three distinct choices p'_h=p_j makes T true. These correspond to three distinct replacement prefixes, so Pr_ideal[T]>=(3/M)(1-26/M).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1 child XOR rule and Definition 4 replacement",
+          "start_line": 302,
+          "end_line": 304,
+          "explanation": "The unchanged sibling determines the changed parent bijectively from the replacement prefix. The three collision targets are distinct on G.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Output ideal bit 1 exactly when T holds and output 0 otherwise. Since Pr_real[T]=0, the game's advantage is Pr_ideal[T]/2, at least 3/(2M)-39/M^2. The adversary performs a constant-size comparison on eight prefixes and makes no post-disclosure query. Lemma 4 at Q_I=1,Q=1 instead gives 1/M+1/M^2. The difference is at least (M-80)/(2M^2)>0 for every permitted lambda>=64.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 4 advantage",
+          "start_line": 258,
+          "end_line": 261,
+          "explanation": "The paper's advantage is success probability minus one half in absolute value, giving the factor one half used here.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Lemma 4 displayed bound",
+          "start_line": 286,
+          "end_line": 289,
+          "explanation": "Substitution of the legal budgets contradicts the displayed upper bound, not merely an unprinted proof step.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "A repair must account for internal repeated-input events, or change the tree function so position-distinct calls are separated. Merely fixing loop indices, storing leaves, correcting Verify, or separating only depths does not remove equal-input constraints between different parents at the same depth. The analogous ideal-cipher theorem already includes an explicit (2N+1)^2 Q_I/M term, so this witness does not contradict Lemma 7 or establish an rBN++ forgery.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Lemma 7 displayed hiding bound",
+          "start_line": 523,
+          "end_line": 529,
+          "explanation": "The IC claim includes an internal-collision loss at the scale absent from Lemma 4. The affected formal statement is therefore specifically the RO bound.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A fully specified admissible adversary has advantage strictly larger than Lemma 4 permits, even with Q=1 and after the unrelated executable-contract errors are repaired. The lemma needs an additional collision term or a changed construction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Page 11, Figure 1, unseparated correlated tree",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Equal reconstructed parents must produce equal left children in the real experiment."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Lemma 4",
+      "start_line": 286,
+      "end_line": 289,
+      "explanation": "The legal positive-query witness exceeds this exact quantitative claim.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The stated RO-VSC hiding bound is false for the intended repaired tree. Its missing internal-collision loss matters for concrete security accounting and for any use of that bound as written.",
+  "limitations": [
+    "The literal Figure 1 algorithm first encounters separate specification errors. This counterexample explicitly analyzes the natural local repairs while preserving its printed tree function.",
+    "The demonstrated advantage is still negligible in lambda for the fixed-size witness; it does not disprove asymptotic hiding.",
+    "No attack on the ideal-cipher hiding bound or the signature scheme follows from this RO-only calculation."
+  ],
+  "conclusion": "Lemma 4 omits a concrete repeated-input distinguishing loss; its quantitative bound does not hold for the intended RO-VSC."
+}

@@ -1,0 +1,273 @@
+{
+  "issue_id": "A0-002",
+  "title": "The generic ASIC protocol does not ensure that the eavesdropper receives the randomness needed for extraction",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic ASIC-ZKPoCK resource interface and forced-revelation argument",
+  "affected_claim_or_component": "Section 6.2 SigmaMap and Figure 3, used by the special-soundness extraction claim in Sections 6.2-6.3",
+  "issue_core_idea": "The eavesdropper is guaranteed ASIC-query inputs, but those inputs contain a response and only a prefix of the challenge computation; the missing verifier randomness can remain hidden on an encrypted prover-verifier channel.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Resolve the governing observation model first. Section 4.1 expressly explains that the prover-verifier transcript cannot simply be given to the practical extractor: it may be encrypted, including when the verifier runs inside a TEE. The replacement mechanism guarantees observation of plaintext queries to the special resource, not of internal TEE hash computations or the separate verifier channel.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000324-L000338",
+          "start_line": 324,
+          "end_line": 338,
+          "explanation": "The paper rejects assuming that the eavesdropper obtains the prover-verifier transcript and replaces that access with observation of resource queries.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000332-L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The eavesdropper's enforced view is the resource-facing plaintext channel, not internal TEE computations.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The invoked special-soundness property requires complete accepting transcripts (a,c,s) and (a,c',s') for a common a and distinct challenges. Merely observing two responses, or two header prefixes, does not meet that interface.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000264-L000274",
+          "start_line": 264,
+          "end_line": 274,
+          "explanation": "The stated special-soundness interface requires two complete transcripts with the same commitment and distinct challenges; quasi-soundness restricts different responses at one challenge.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the printed mapping. An ASIC header is split as B=B[1]||B[2], with response s=B[2], while challenge c=H(B[1]||r). Figure 3 sends a and r over the prover-verifier path. Neither the generic mapping nor the listed acceptance checks require B[1] to expose r or the matching a to the ASIC observer.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, round message order and verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each commitment precedes r, Sigma validity is checked each round, and the final puzzle threshold is checked separately."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose the encrypted prover-verifier path already contemplated by the model. The prover's TEE holds a valid witness, receives r privately, and chooses legal header prefixes U_j that do not contain r. It internally computes c_j=H(U_j||r) and the valid corresponding responses s_j, then supplies B_j=U_j||s_j to the ASIC for normal nonce search. This does not require encrypted ASIC inputs, nested SGX, or excessive CPU mining.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000324-L000338",
+          "start_line": 324,
+          "end_line": 338,
+          "explanation": "The paper rejects assuming that the eavesdropper obtains the prover-verifier transcript and replaces that access with observation of resource queries.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000326-L000326",
+          "start_line": 326,
+          "end_line": 326,
+          "explanation": "The model specifically recognizes that hash evaluations inside a TEE need not be visible to the resource eavesdropper.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Run acceptance on an output from that search. The verifier knows r and a, computes exactly c_j and s_j, obtains a valid PoKAccept result, checks v<beta and the PoW target, and applies the ordinary round threshold. No listed check rejects the omission of r from U_j, so normal successful ASIC execution remains possible even when many headers are exposed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520-L000525",
+          "start_line": 520,
+          "end_line": 525,
+          "explanation": "Acceptance combines Sigma validity with a nonce-bounded puzzle test and a threshold on successful rounds.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, round message order and verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each commitment precedes r, Sigma validity is checked each round, and the final puzzle threshold is checked separately."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Now substitute the actual observer output into the extractor requirement. The observer has U_j, s_j and resource-query information but not the privately exchanged r. It therefore does not receive the c_j=H(U_j||r) values required to form the asserted special-soundness input pairs. The central step 'different ASIC headers yield transcripts from which E extracts' has an unavailable-input gap; the paper's premise that the ASIC channel is plaintext does not supply the missing verifier-channel data.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000264-L000274",
+          "start_line": 264,
+          "end_line": 274,
+          "explanation": "The stated special-soundness interface requires two complete transcripts with the same commitment and distinct challenges; quasi-soundness restricts different responses at one challenge.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000332-L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The eavesdropper's enforced view is the resource-facing plaintext channel, not internal TEE computations.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000514-L000514",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "The extraction claim assumes access to complete transcripts, which the literal resource view need not contain.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "A local repair is to transmit parseable r and a in a resource-visible encoding and verify their binding to the actual round, or to restrict the construction to a deployment giving E the matching public transcript. Under that repair E can compute c_j and invoke special soundness. The implementation's public commitment registration and blockchain-derived randomness provide a distinct, public-data setting, so this generic gap is not attributed to that implementation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000698-L000703",
+          "start_line": 698,
+          "end_line": 703,
+          "explanation": "The implementation uses public chain randomness; Figure 7 also registers the public key and commitments.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13",
+          "location_type": "artifact_local",
+          "location": "Figure 7, registration and challenge derivation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public on-chain commitments and challenge derivation distinguish this deployment from the generic hidden-transcript setting."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The generic construction does not enforce the information transfer needed by its proposed extractor in a communication setting expressly allowed by the paper. Obtaining multiple plaintext ASIC headers alone does not establish the stated special-soundness extraction argument when r remains private.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000324-L000338",
+      "start_line": 324,
+      "end_line": 338,
+      "explanation": "The paper rejects assuming that the eavesdropper obtains the prover-verifier transcript and replaces that access with observation of resource queries.",
+      "pdf_page": 6,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000531-L000537",
+      "start_line": 531,
+      "end_line": 537,
+      "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000264-L000274",
+      "start_line": 264,
+      "end_line": 274,
+      "explanation": "The stated special-soundness interface requires two complete transcripts with the same commitment and distinct challenges; quasi-soundness restricts different responses at one challenge.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+      "location_type": "artifact_local",
+      "location": "Figure 3, round message order and verification",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Each commitment precedes r, Sigma validity is checked each round, and the final puzzle threshold is checked separately."
+    }
+  ],
+  "impact": "The generic CK-soundness argument needs an additional resource-visible transcript step or a public-transcript model restriction. Its extraction conclusion does not follow from the printed ASIC interface in encrypted prover-verifier deployments.",
+  "limitations": [
+    "This is an explicit missing-input extraction gap, not a claim that no alternative extractor could ever recover a witness from any particular underlying protocol.",
+    "The issue requires that the verifier randomness remain unavailable to E. If E already has the matching public r and commitment, this particular gap disappears.",
+    "Section 7.1 and Figure 7 use public chain randomness and registered commitments; no break of that public-data deployment is established.",
+    "Keeping ASIC inputs plaintext does not repair the issue by itself; the hidden data are on the distinct prover-verifier path."
+  ],
+  "conclusion": "The generic protocol must ensure access to the verifier randomness and matching transcript before its special-soundness extraction argument applies."
+}

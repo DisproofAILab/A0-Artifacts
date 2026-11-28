@@ -1,0 +1,208 @@
+{
+  "issue_id": "A0-001",
+  "title": "The hinted-verification constraints do not exclude a zero denominator",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3: Hinted simple and double scalar-multiplication verification; component-4: Hinted GLV verification",
+  "affected_claim_or_component": "Section 3.1's verifier checks and the corresponding hinted-verification constructions in Sections 3.2-3.4",
+  "issue_core_idea": "Checking only x = kz modulo r and [x]P - [z]Q = 0 does not verify a fraction decomposition: without an in-circuit check that z is nonzero modulo r, x = z = 0 passes independently of Q.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the statement the circuit must establish. Section 3.1 allows the prover to supply Q and seeks to verify [k]P = Q using small decomposition witnesses. It explicitly specifies the group check [x]P - [z]Q = 0 and describes the additional correctness check as kz = x modulo r.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.1, L000336-L000344",
+          "start_line": 336,
+          "end_line": 344,
+          "explanation": "This passage specifies the check used to validate the prover's fraction decomposition.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Derive the exact cancellation obligation, even assuming that P and Q both lie in the intended prime-order subgroup. From x = kz modulo r, the group check becomes [z]([k]P - Q) = 0. In a group of prime order r, this implies [k]P - Q = 0 only if z is nonzero modulo r. Thus the nonzero-denominator premise of k = x/z must be enforced in addition to cross multiplication.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.2, L000084-L000090",
+          "start_line": 84,
+          "end_line": 90,
+          "explanation": "The prime-order assumption makes cancellation by z valid precisely for nonzero residues.",
+          "pdf_page": 4,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.1, displayed equivalence, L000339",
+          "start_line": 339,
+          "end_line": 339,
+          "explanation": "Substituting the stated decomposition check into the right-hand side exposes the multiplication by z that must be cancelled.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Test the omitted case directly. Set x = z = 0. The modular check becomes 0 = 0 and the group check becomes [0]P - [0]Q = 0 for every Q. Zero also satisfies the stated upper size bounds on the sub-scalars. Therefore the specified checks accept witnesses that do not represent any fraction x/z and place no restriction on the output point.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.1, L000339-L000344",
+          "start_line": 339,
+          "end_line": 344,
+          "explanation": "The supplied size condition is an upper bound; it does not exclude the zero witness that satisfies both displayed equations.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Instantiate a false statement using Example 2. The paper gives E/F_103: y^2 = x^3 + 5, group order 97, P = (38,94), and [11]P = (95,27). Instead supply Q = P = (38,94), which is a valid point in the same prime-order group but is not [11]P. With k = 11 and x = z = 0, 11z = x modulo 97 and [x]P - [z]Q = 0 both hold. This counterexample does not depend on malformed points, subgroup ambiguity, or an unproved computational assumption.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.1, Example 2, L000348",
+          "start_line": 348,
+          "end_line": 348,
+          "explanation": "Example 2 provides the curve, order, base point, and correct output used to construct and check the false-output witness.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Distinguish honest witness generation from verification. Lattice reduction or the Euclidean algorithm may produce a genuine nonzero fraction for an honest prover, but those computations are performed outside the circuit. The paper says the circuit only verifies the precomputed decomposition. Consequently, the honest generator's output properties do not exclude an adversarial all-zero witness unless the circuit checks them. The phrase k = x/z supplies the intended mathematical premise, but the explicitly stated replacement check kz = x does not enforce it.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, Note 2, item 2, L000405",
+          "start_line": 405,
+          "end_line": 405,
+          "explanation": "This rules out treating execution of the honest out-of-circuit decomposition algorithm as an enforced circuit condition.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.1, L000344",
+          "start_line": 344,
+          "end_line": 344,
+          "explanation": "The stated verification check is cross multiplication, not a proof that the denominator is invertible.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check the other constructions without treating them as separate findings. In Section 3.2, x1 = x2 = z = 0 satisfies both modular decomposition equations and the three-term group relation. In Sections 3.3 and 3.4, setting every decomposition coordinate to zero likewise satisfies the cross-multiplied decomposition equations and the four- or six-term group relation. Their required nonzero denominator is z + lambda t modulo r, not merely a nonzero coordinate tuple. These are instances of the same missing verification condition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.2, L000352-L000355",
+          "start_line": 352,
+          "end_line": 355,
+          "explanation": "The double-scalar construction uses the same denominator and therefore the same zero-witness failure.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.3, fraction decomposition, L000367",
+          "start_line": 367,
+          "end_line": 367,
+          "explanation": "This identifies the effective denominator whose invertibility must be checked in the GLV variant.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.4, L000387-L000393",
+          "start_line": 387,
+          "end_line": 393,
+          "explanation": "The GLV double-scalar construction shares this effective denominator and the same missing condition.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the issue as a missing construction check, not an assumption failure or a failure of the underlying SNARK. The weaker relation has satisfying witnesses for false scalar-multiplication statements. A sound proof system for that relation therefore cannot establish the intended scalar-multiplication claim. Enforcing z != 0 modulo r, or z + lambda t != 0 in the GLV variants, is necessary for the stated cancellation argument in the intended subgroup.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.1, L000059",
+          "start_line": 59,
+          "end_line": 59,
+          "explanation": "The guarantee concerns the relation actually arithmetized; an underconstrained relation is not repaired by the proof system.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated checks prove only that z annihilates the difference between the desired result and Q. They do not establish that the difference is zero. Since z = 0 and x = 0 satisfy those checks for an explicitly incorrect Q, the described verifier relation is not equivalent to scalar-multiplication correctness. The same missing denominator check affects the stated generalizations.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "Section 3.1, L000339-L000344",
+      "start_line": 339,
+      "end_line": 344,
+      "explanation": "The construction identifies this insufficient cross-multiplication test as the decomposition correctness check.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "Section 3.1, Example 2, L000348",
+      "start_line": 348,
+      "end_line": 348,
+      "explanation": "The counterexample uses the paper's own prime-order group, so it already respects the intended group assumption.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://eprint.iacr.org/2025/933.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 12, Section 3.1, paragraph following the verification equivalence",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Direct PDF text confirms the displayed relations and the specified decomposition check."
+    }
+  ],
+  "impact": "A circuit enforcing only the stated modular and group constraints admits an incorrect output point with an all-zero decomposition. This breaks the intended soundness of the scalar-multiplication arithmetization, without breaking Groth16, PLONK, or any computational assumption.",
+  "limitations": [
+    "The mathematical fraction identities are valid when their denominators are assumed nonzero. The issue is the failure of the explicitly stated circuit check to enforce that premise.",
+    "The supplied artifacts contain no implementation source. An implementation that independently enforces denominator invertibility would not have this issue.",
+    "The counterexample establishes satisfaction of the paper's stated field and group relations, not an end-to-end SNARK exploit. Details of incomplete affine formulas could affect a particular implementation's handling of zero scalars."
+  ],
+  "conclusion": "The stated hinted-verification construction needs an explicit nonzero effective-denominator constraint; its listed checks alone do not establish the claimed scalar-multiplication relation."
+}

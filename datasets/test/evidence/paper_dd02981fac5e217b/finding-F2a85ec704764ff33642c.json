@@ -1,0 +1,129 @@
+{
+  "issue_id": "A0-001",
+  "title": "The construction multiplies an AES key as a target-group element without an encoding or KDF",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Modified proxy re-encryption and key-recovery path",
+  "affected_claim_or_component": "Generate_AesKey, Encrypt_AesKey, Decrypt_AesKey, and the authorized-client recovery claim",
+  "issue_core_idea": "K_F is defined and used as an AES symmetric key, but c2 multiplies K_F by an element of G_T and later divides in G_T without defining any reversible bitstring-to-group encoding or key-derivation step.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the caller's actual object: the notation table and Fog procedure define K_F as a symmetric key, and AesEncrypt uses it directly for file encryption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=5 L000278-L000278 and L000305-L000317",
+          "start_line": 278,
+          "end_line": 317,
+          "explanation": "This fixes K_F's construction-level domain as an AES key rather than a group element.",
+          "pdf_page": 5,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The pairing output e(g,g)^r is an element of the multiplicative target group G_T.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=3 L000100-L000106",
+          "start_line": 100,
+          "end_line": 106,
+          "explanation": "This supplies the callee-side algebraic domain required by multiplication and division.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Encrypt_AesKey computes c2 = e(g,g)^r multiplied by K_F. That group multiplication is defined only if K_F has a representation in G_T, but the paper provides no such representation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=6 L000319-L000326",
+          "start_line": 319,
+          "end_line": 326,
+          "explanation": "This is the first ill-typed operation in the honest path.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The pairing exponents otherwise cancel: for x=sk_F, y=sk_C, the printed c1', c1'', and client exponent produce e(g,g)^r. The quotient therefore returns a G_T-side value, not an AES bitstring, unless an omitted conversion is supplied.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798 pages 6-7, Procedures 1 and 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms the unprimed c1 in c1'' and the exact recovery expression."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "DecryptFile passes the returned K_F directly into symmetric decryption; no Decode, serialization rule, injective map, inverse, or KDF bridges the group result to the AES key domain.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=7 L000410-L000425",
+          "start_line": 410,
+          "end_line": 425,
+          "explanation": "The immediate consumer exposes the missing interface step.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Consequently, the printed honest algorithm is not a well-defined AES key-encapsulation path, so primitive-security assumptions cannot establish its claimed correctness.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=6 L000301-L000336",
+          "start_line": 301,
+          "end_line": 336,
+          "explanation": "A generic security premise does not define the missing concrete domain conversion.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The honest key-delivery algorithm is undefined at both encapsulation and recovery, so the paper has not established that an authorized client obtains the AES key or can decrypt the file.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798 pages 6-7, Procedures 1 and 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the cross-domain multiplication and direct return."
+    }
+  ],
+  "impact": "Authorized retrieval, the privacy argument that depends on controlled key release, and the fairness condition tied to successful key recovery all lack a well-defined construction.",
+  "limitations": [
+    "A conventional KEM/DEM construction using XOR with a KDF of the pairing value could repair this interface.",
+    "This issue does not claim insecurity of a coherently specified repaired KEM/DEM scheme."
+  ],
+  "conclusion": "The proxy re-encryption wrapper is malformed because it treats an AES key as a G_T element without a defined reversible interface."
+}

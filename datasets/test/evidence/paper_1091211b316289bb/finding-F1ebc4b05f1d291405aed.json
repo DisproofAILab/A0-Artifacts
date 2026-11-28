@@ -1,0 +1,218 @@
+{
+  "issue_id": "A0-004",
+  "title": "The hiding simulator requests logarithms not supplied by its proof extractor",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-5: Critical-query DDH reduction supporting Theorem 3.1",
+  "affected_claim_or_component": "Section 3.3.1 Case 1 computation of T0,T0'; Case 2's reuse of that simulation",
+  "issue_core_idea": "The reduction treats witnesses for powers of aggregate U as discrete logarithms relative to G, although U includes an unknown DDH exponent.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In Section 3.3.1 Case 1 the reduction receives (G,G^alpha,G^beta,G^gamma), sets the honest server public key to G^alpha, and injects U0=G^beta at the target query. It then claims to extract tildeu,tildeu' satisfying tildeU=G^tildeu and tildeU'=G^tildeu' and to compute T0=(G^alpha)^tildeu and T0' analogously.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000732–L000736",
+          "start_line": 732,
+          "end_line": 736,
+          "explanation": "The critical-query reduction injects U0=G^beta and claims the proof extractor obtains base-G logarithms of the phase-2 aggregates.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "PDF page 9, Section 3.3.1 Case 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms that the claimed extracted values are logarithms with base G."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The actual Figure 4 unprimed phase-2 statement proves tildeU_j=U^a_j and tildeV_j=V^a_j. The primed statement proves tildeU'_j=U^a'_j together with a share-dependent equation. Thus its extracted scalar witnesses are a_j and a'_j, not log_G U or log_G tildeU.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase-2 π2,i and π′2,i statements",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The bases in these proof statements are the aggregate U and V, not G; their witness coordinates are blinding exponents and the key share."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The first-phase aggregate is U=G^(beta+rho), where rho=sum_{j∈P} lambda_j*r_j. Even granting extraction of every malicious phase-1 r_j and phase-2 blinder, aggregation yields tildeU=G^((beta+rho)*a), with a=sum_j a_j. The claimed base-G witness is (beta+rho)*a; knowing rho and a does not supply beta.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, first-phase U product and second-phase tildeU product",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These exact aggregation equations carry the unknown injected exponent into the later proof bases."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000732–L000736",
+          "start_line": 732,
+          "end_line": 736,
+          "explanation": "The critical-query reduction injects U0=G^beta and claims the proof extractor obtains base-G logarithms of the phase-2 aggregates.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A smallest legal Case-1 execution makes the missing computation explicit: set t=m=1, corrupt the rate-limiter, and have it use phase-1 randomizer r1=0 and unprimed phase-2 randomizer a1=0, with valid proofs. The honest server's known randomizer a0 then gives U=G^beta and tildeU=(G^beta)^a0. If the stated extractor returned tildeu, the reduction could compute beta=tildeu/a0 whenever a0≠0, which occurs with probability 1−1/p.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 1, initialization; ChO; DecO lines 1 and 5–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The server may be corrupted alone; challenge encryption still runs honest server code. DecO permits replacing the corrupted server and counts using rate-limiter nonce outputs."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase-2 π2,i and π′2,i statements",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The bases in these proof statements are the aggregate U and V, not G; their witness coordinates are blinding exponents and the key share."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Prove and Vf equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a true generalized discrete-log statement, the supplied known witness produces an accepting proof; no forgery is needed in the attacks."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Computing beta in that distribution solves the discrete logarithm of a random G^beta; it would also decide DDH by testing whether G^gamma=(G^alpha)^beta. The printed proof extractor only returns witnesses to the actual statements, so it does not justify this additional efficient computation. The server's injected proof about U0 is simulated in the earlier hybrid and does not furnish a known beta either.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000448–L000455",
+          "start_line": 448,
+          "end_line": 455,
+          "explanation": "The reduction operates after replacing honest proofs by simulation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=13 L001082–L001088",
+          "start_line": 1082,
+          "end_line": 1088,
+          "explanation": "Proof-of-knowledge extraction is for the statement supplied to it, with the stated random-oracle access.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000732–L000736",
+          "start_line": 732,
+          "end_line": 736,
+          "explanation": "The critical-query reduction injects U0=G^beta and claims the proof extractor obtains base-G logarithms of the phase-2 aggregates.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Consequently the claimed polynomial-time DDH adversary has no justified way, by the stated method, to generate T0,T0'. Case 2 explicitly invokes the same method. Fixing the refund check, rejecting aggregate identity values for soundness, or deleting the extra G does not turn a relative-U witness into a base-G logarithm. A different full joint-decryption simulation argument is required.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000864–L000864",
+          "start_line": 864,
+          "end_line": 864,
+          "explanation": "The second corruption case reuses the failed simulation.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000434–L000436",
+          "start_line": 434,
+          "end_line": 436,
+          "explanation": "Theorem 3.1 asserts hiding under DDH and CCA-secure SKE.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The critical-query hybrid bound depends on an efficient reduction, but its explicit extraction step asks for information equivalent to an unknown input logarithm rather than the witnesses proved in the protocol. The presented argument therefore does not establish that bound.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000732–L000736",
+      "start_line": 732,
+      "end_line": 736,
+      "explanation": "The critical-query reduction injects U0=G^beta and claims the proof extractor obtains base-G logarithms of the phase-2 aggregates.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+      "location_type": "artifact_local",
+      "location": "Figure 4, phase-2 π2,i and π′2,i statements",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The bases in these proof statements are the aggregate U and V, not G; their witness coordinates are blinding exponents and the key share."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000434–L000436",
+      "start_line": 434,
+      "end_line": 436,
+      "explanation": "Theorem 3.1 asserts hiding under DDH and CCA-secure SKE.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "PDF page 9, Section 3.3.1 Case 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source confirms that the unavailable logarithms are used immediately in the server's decryption shares."
+    }
+  ],
+  "impact": "Theorem 3.1 remains unsupported by this critical-query DDH simulation even after the independent construction errors are repaired. The same missing computation affects the primed decryption share and the referenced Case-2 simulation.",
+  "limitations": [
+    "This finding invalidates the presented reduction method, not every possible proof and not the security of the repaired coarse-grained construction.",
+    "Using the DDH tuple in a different way might support another simulation, but its complete distributions and all oracle responses would need to be proved; no such impossibility is claimed here.",
+    "The witness is chosen at t=m=1 and nonidentity aggregates occur with overwhelming probability, so the issue survives the stated local construction repairs."
+  ],
+  "conclusion": "The proof must replace the unsupported base-G extraction with an efficient simulation that works for the actual relative-U proof witnesses."
+}

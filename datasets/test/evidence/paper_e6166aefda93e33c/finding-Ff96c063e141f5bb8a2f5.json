@@ -1,0 +1,160 @@
+{
+  "issue_id": "A0-004",
+  "title": "Poison handling detects corruption only after deduplication can discard the correct copy",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Data integrity and poison-attack resistance",
+  "affected_claim_or_component": "Data outsourcing/deduplication together with Section 5.4.2's claim that SED resists poison attacks",
+  "issue_core_idea": "SED has no pre-storage binding check between a valid tag and the uploaded ciphertext and no recovery step, so a malicious first uploader can install a corrupted sole copy; later honest users suppress their correct upload as a duplicate and can only detect, not repair or recover from, the corruption.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the claimed integrity outcome: the outsourced data must not be maliciously corrupted and every honest user, including a subsequent uploader, must be able to recover correct data.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=3 L000088-L000090",
+          "start_line": 88,
+          "end_line": 90,
+          "explanation": "This is the recovery property against which poison handling must be checked.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The deduplication decision is made by tag matching. When a matching tag already exists, the later user is explicitly not asked to upload C; the system retains only one copy.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=5 L000190-L000202",
+          "start_line": 190,
+          "end_line": 202,
+          "explanation": "These rules make the correctness of the first stored ciphertext decisive for every later owner.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The paper's own poison scenario gives a malicious uploader the same data m and hence a valid tag tau=T(m), but a ciphertext C' for m' not equal to m. It expressly states that CSPs cannot detect the fake at upload time.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=7 L000330-L000332",
+          "start_line": 330,
+          "end_line": 332,
+          "explanation": "This establishes the missing tag-ciphertext validation using the exact adversary considered by the paper.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If that malicious uploader is first, C' becomes the sole stored copy. When an honest owner later uploads m, the valid equal tag triggers deduplication, and the honest ciphertext is discarded rather than replacing or validating C'.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=5 L000192-L000202",
+          "start_line": 192,
+          "end_line": 202,
+          "explanation": "Combining the admitted malicious first tuple with this deterministic duplicate branch yields a stored-corruption execution.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The later verification may notice that C' is corrupt, but it returns failure and the paper supplies no accepted correct copy, repair operation, or rollback from which the honest owner can recover m.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=7 L000332-L000336",
+          "start_line": 332,
+          "end_line": 336,
+          "explanation": "The described response ends at detection; it does not restore the correct data required by the integrity definition.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Therefore detection does not imply resistance in the paper's stated sense: the adversary has caused the only cloud copy to be unusable and the honest subsequent uploader cannot recover correct data.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=7 L000304-L000306",
+          "start_line": 304,
+          "end_line": 306,
+          "explanation": "The constructed first-uploader execution contradicts this claimed consequence.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the issue as missing computation in the construction: outsourcing/deduplication contains neither a computation that validates the first ciphertext against the matched plaintext tag before accepting it nor any subsequent computation that restores a correct copy after detection.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=5 L000188-L000202",
+          "start_line": 188,
+          "end_line": 202,
+          "explanation": "The complete stated decision path checks tag equality only and then suppresses or accepts the ciphertext.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The poison analysis proves at most eventual detection, while the integrity definition also requires correct recovery. In the permitted ordering where the malicious valid-tag uploader is first, deduplication prevents a later correct ciphertext from being stored. Detecting C' during access leaves the honest owner with bottom and no correct cloud copy, so the construction does not resist the attack or satisfy its own integrity condition.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=5 L000190-L000202",
+      "start_line": 190,
+      "end_line": 202,
+      "explanation": "This is the deduplication behavior that suppresses the later correct copy.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990#page=7 L000330-L000336",
+      "start_line": 330,
+      "end_line": 336,
+      "explanation": "The paper admits upload-time acceptance and offers only later detection.",
+      "pdf_page": 7,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "A malicious user who possesses m can deny correct recovery to all later owners by being the first uploader of a valid tag paired with a corrupt ciphertext. The only stored copy remains unusable, contrary to the integrity and anti-poison claims.",
+  "limitations": [
+    "The counterexample requires the malicious valid-tag uploader to precede the honest uploader; if an honest correct copy is already stored, the stated duplicate branch suppresses the later malicious ciphertext.",
+    "This issue is evaluated under the poison adversary explicitly considered in Section 5.4.2, even though the general threat-model prose elsewhere calls users typically honest.",
+    "The analysis assumes the later phases are reachable; the separate authentication and integrity-equation findings independently show other failures in those phases."
+  ],
+  "conclusion": "SED can notice a poisoned first copy only after it has suppressed the honest replacement, so the missing validation/recovery computation defeats both correct recovery and the claimed poison resistance."
+}

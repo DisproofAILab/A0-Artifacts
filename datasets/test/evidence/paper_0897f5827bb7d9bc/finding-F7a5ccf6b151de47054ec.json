@@ -1,0 +1,136 @@
+{
+  "issue_id": "A0-002",
+  "title": "Ledger account generation calls the adaptor-signature functionality with an impossible session identifier",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3: realization of the lock-enabling ledger",
+  "affected_claim_or_component": "Figure 12 Account Generation and Authorize/Lock TX versus Figure 9 Key Generation and signing",
+  "issue_core_idea": "The ledger protocol orders its session tuple as (outer sid, owner, other owner), but its adaptor-signature subroutine requires the two actual signers in the first two positions.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 9 key generation, triggered by two parties P0 and P1, processes requests only when the session identifier has shape (P0,P1,sid0); otherwise it ignores the request.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000529-L000531",
+          "start_line": 529,
+          "end_line": 531,
+          "quote": "verify that sid = (P0, P1, sid') ... If not, ignore",
+          "explanation": "This is the callee's mandatory guard."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For two distinct honest owners A and B, the printed ledger protocol instead sends keygen with sid'=(s,A,B), where s is the external session ID. The callee requires (A,B,t); equality of second tuple positions would require A=B, independently of s.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000761-L000765",
+          "start_line": 761,
+          "end_line": 765,
+          "quote": "sid' := (sid, P, P') ... (keygen, sid')",
+          "explanation": "The actual caller tuple reverses the required roles and external identifier."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Consequently Figure 9 ignores both honest keygen invocations. Figure 12 then waits for verification-key and cannot store the account key, while Figure 11's consenting two-owner account path records and returns an AccountId.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000671-L000675",
+          "start_line": 671,
+          "end_line": 675,
+          "quote": "add (AccountId, ...) ... return (create-account, sid, AccountId)",
+          "explanation": "Shows the intended successful ideal account result."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000763-L000765",
+          "start_line": 763,
+          "end_line": 765,
+          "quote": "Receive (verification-key, sid, vk)",
+          "explanation": "The real caller waits for a response the callee does not issue."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This is not repaired by choosing a special external sid. Moreover, after repairing the keygen tuple, the signing coordinator sends (sid,P0,P1), while signer P1 parses it as (sid,P1,P0); the same tuple cannot meet both requirements for distinct owners. Thus authorization and locking require a coherent shared role/session convention.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000771-L000783",
+          "start_line": 771,
+          "end_line": 783,
+          "quote": "sid' := (sid, P0, P1) ... (sid, Pb, P1-b)",
+          "explanation": "The same printed signing path uses contradictory ordered party roles."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Even after fixing that handshake, Figure 12's ledger validator verifies using the outer sid while signature records in Figure 9 are indexed by the signing sid'. The formal proof must reconcile those exact identifiers; an honest signature is not automatically recognized under a different session.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000529-L000553",
+          "start_line": 529,
+          "end_line": 553,
+          "quote": "All lists are indexed by a session identifier",
+          "explanation": "Verification searches the indexed key/signature lists."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12 Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The validator supplies the outer sid rather than the signing subroutine's sid'."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed realization does not get past the subroutine's mandatory key-generation guard for a genuine two-party account. Later honest signing and signature validation also fail to preserve the subroutine's session contract, so the construction does not implement the successful ideal account/authorization interfaces without additional changes.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "pages 9, 11-12, Figures 9, 11, 12",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Normative callee and caller display incompatible session tuple orders."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000740-L000742",
+      "start_line": 740,
+      "end_line": 742,
+      "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+      "explanation": "Identifies the theorem whose implementation contract is affected."
+    }
+  ],
+  "impact": "Ordinary honest two-party accounts cannot be created through the printed hybrid protocol, preventing the authorization and lock flows used by the claimed ledger realization.",
+  "limitations": [
+    "The ideal account-generation interface requests an adversary-selected AccountId; an ideal simulator may delay this response. The finding establishes the printed construction's honest-path failure, not a standalone scheduling-independent UC distinguishing experiment.",
+    "The full UC proof is deferred. Subsequent ledger findings explicitly analyze their own interfaces after correcting this earlier session mismatch."
+  ],
+  "conclusion": "A consistent session-ID and owner-order convention is necessary before the stated ledger construction can perform honest account generation."
+}

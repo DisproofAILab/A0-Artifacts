@@ -1,0 +1,372 @@
+{
+  "issue_id": "A0-002",
+  "title": "LLRing-P's Dory checks accept non-coordinatewise witnesses and a third tag from two keys",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 2: prefix linkability of LLRing-P",
+  "affected_claim_or_component": "Section 6, equations (64)-(67), and Figure 5, equations (71)-(77); Theorem 2 and Appendix A Definition 5",
+  "issue_core_idea": "The construction invokes a proof of arbitrary group-vector pairing relations but does not verify that the witnesses have the intended coordinatewise form G_i^{c_i},H_i^{c_i} for one Boolean unit vector. Explicit mixed-coordinate witnesses satisfy every Dory equation while binding the tag to a secret outside the two-key ring.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Set n=2 and p>3, and use CO on both fixed ring keys, obtaining distinct s_1,s_2. This is legal under Definition 5. Let h_i=Hash[pk_i] and G_i=pk_i R^{h_i}. Choose one common prefix f with tag base J of order p. The goal is three accepted signatures with distinct tags; there is no requirement in this game to leave either key uncorrupted.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary has corruption and signing oracles and wins by producing n+1 accepted signatures that are pairwise unlinked for one prefix and the fixed n-key ring. Definition 1 returns a queried ring key's secret."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, Figure 5, equations (68)-(73)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover supplies cm, Â and B; the verifier computes A from the first two. The auxiliary Schnorr proof is a commitment-opening proof."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, Linkability Schema and Tags, steps 3-4 and Figure 1, equations (4)-(7)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Link is implemented using tags. Figure 1 proves consistency of the tag and the secret-key commitment, not membership of that secret in the ring."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Distinguish the callee relation from the intended witness notation. Equation (64) proves existence of arbitrary Ω∈G_1^n, Θ∈G_2^n and commitment randomizers satisfying three pairing equations. Equations (65)-(67) describe intended witnesses using one scalar selector c, but their public statements do not add a check of that coordinatewise representation. The prover may therefore prove the same public statements with other well-typed group witnesses. A malicious prover is not constrained to use the honest prover's private-variable formulas.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, Section 6, equation (64) and its witness declaration",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other two equations are D_1=e(Ω,Λ)Q^{r_1} and D_2=e(Γ,Θ)Q^{r_2}. The witnesses are arbitrary group vectors Ω∈G_1^n and Θ∈G_2^n, not scalar vectors with imposed coordinatewise exponent structure."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (65); Figure 5, equation (74), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first Dory triple has public commitments (e(L′,L),e(L′-vector,H),A). The intended witnesses are (L′-vector,L^c) with randomizers (0,0,r_A)."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (66); Figure 5, equation (75), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All three public commitments in this triple are B. Intended witnesses G^c,H^c are described but are not enforced as a scalar-coordinate relation by equation (64)."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (67); Figure 5, equation (76), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The third triple has public commitments (A,B,e(G,L-vector)) and intended witnesses (G^c,L-vector), with randomizers (r_A,r_B,0) in the normative PDF."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Construct the alternative witnesses using public group operations. In Z_p set v=(2/3,1/3), u=(2,−1), so Σv=Σu=u·v=1, although both entries of v are non-Boolean. Define X=G_1^{2/3}G_2^{1/3}∈G_1 and Y=H_1²H_2^{−1}∈G_2. Let t=(2s_1+s_2)/3 and m=(2h_1+h_2)/3; then X=P^tR^m. Choose normal nonzero masks, set cm=e(P,L)^t Q^{r_cm}, Â=e(R,L)^m Q^{r̂_A}, r_A=r_cm+r̂_A, A=cm·Â=e(X,L)Q^{r_A}, and B=e(X,Y)Q^{r_B}. The prover may supply this B, including its cross-pairing terms. The auxiliary Schnorr proof accepts its known opening m,r̂_A.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, Figure 5, equations (68)-(73)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover supplies cm, Â and B; the verifier computes A from the first two. The auxiliary Schnorr proof is a commitment-opening proof."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 12, Figure 3, equations (28)-(32), and page 13 equation (35)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The generic Schnorr proof checks knowledge of an opening m,r_cm. Its public inputs do not contain the ring or a hash-list membership predicate."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (66); Figure 5, equation (75), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All three public commitments in this triple are B. Intended witnesses G^c,H^c are described but are not enforced as a scalar-coordinate relation by equation (64)."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute all three equations of the first Dory call (65)/(74). Supply Ω′=(L′,L′), Θ′=(L^{2/3},L^{1/3}), with randomizers (0,0,r_A). Then e(Ω′,Θ′)=e(L′,L)^{2/3+1/3}=e(L′,L); e(Ω′,H)=e((L′,L′),H), exactly the fixed second public commitment; and e(G,Θ′)Q^{r_A}=e(G_1^{2/3}G_2^{1/3},L)Q^{r_A}=A. Thus this entire call accepts.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, Section 6, equation (64) and its witness declaration",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other two equations are D_1=e(Ω,Λ)Q^{r_1} and D_2=e(Γ,Θ)Q^{r_2}. The witnesses are arbitrary group vectors Ω∈G_1^n and Θ∈G_2^n, not scalar vectors with imposed coordinatewise exponent structure."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (65); Figure 5, equation (74), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first Dory triple has public commitments (e(L′,L),e(L′-vector,H),A). The intended witnesses are (L′-vector,L^c) with randomizers (0,0,r_A)."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Execute all three equations of the second Dory call (66)/(75). Supply Ω″=(X²,X^{−1}) and Θ″=(Y^{2/3},Y^{1/3}), with all three randomizers r_B. Bilinearity gives e(Ω″,Θ″)=e(X,Y)^{4/3−1/3}=e(X,Y); e(Ω″,H)=e(X,H_1²H_2^{−1})=e(X,Y); and e(G,Θ″)=e(G_1^{2/3}G_2^{1/3},Y)=e(X,Y). Multiplying each by Q^{r_B} yields B in all three positions. These witnesses need not be (G_1^{c_1},G_2^{c_2}) and (H_1^{c_1},H_2^{c_2}) for any common Boolean selector.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, Section 6, equation (64) and its witness declaration",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other two equations are D_1=e(Ω,Λ)Q^{r_1} and D_2=e(Γ,Θ)Q^{r_2}. The witnesses are arbitrary group vectors Ω∈G_1^n and Θ∈G_2^n, not scalar vectors with imposed coordinatewise exponent structure."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (66); Figure 5, equation (75), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All three public commitments in this triple are B. Intended witnesses G^c,H^c are described but are not enforced as a scalar-coordinate relation by equation (64)."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Execute all three equations of the third Dory call (67)/(76). Supply Ω‴=(X²,X^{−1}), Θ‴=(L,L), with randomizers (r_A,r_B,0). Then e(Ω‴,Θ‴)Q^{r_A}=e(X,L)^{2−1}Q^{r_A}=A; e(Ω‴,H)Q^{r_B}=e(X,Y)Q^{r_B}=B; and e(G,Θ‴)=e((G_1,G_2),(L,L)), the required fixed third commitment. This checks the final triple as well. Every one of the nine Dory equations is genuinely true, so the prover can use Dory's ordinary completeness; batching those checks cannot introduce the missing scalar-coordinate restriction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (67); Figure 5, equation (76), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The third triple has public commitments (A,B,e(G,L-vector)) and intended witnesses (G^c,L-vector), with randomizers (r_A,r_B,0) in the normative PDF."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, paragraph beginning 'Note that Dory supports the batching'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Batching is presented as checking the same three true-or-false relation sets, not an additional scalar-coordinate constraint."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Complete the tag proof honestly for the known t,r_cm. For the ordinary ring signatures the tags are J^{s_1},J^{s_2}; for the new accepted signature the tag is J^t. Since t−s_1=(s_2−s_1)/3 and t−s_2=2(s_1−s_2)/3, all three exponents differ when s_1≠s_2 and p>3. Thus the two honest signatures and this third signature, on any chosen distinct messages under f, satisfy all three Verify predicates and every pairwise Link=0 predicate in Definition 5. The attack has polynomial cost, uses only two legal corruptions, and has no challenge-dependent denominator failure.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, Linkability Schema and Tags, steps 3-4 and Figure 1, equations (4)-(7)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Link is implemented using tags. Figure 1 proves consistency of the tag and the secret-key commitment, not membership of that secret in the ring."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary has corruption and signing oracles and wins by producing n+1 accepted signatures that are pairwise unlinked for one prefix and the fixed n-key ring. Definition 1 returns a queried ring key's secret."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, Figure 5, equations (68)-(73)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover supplies cm, Â and B; the verifier computes A from the first two. The auxiliary Schnorr proof is a commitment-opening proof."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The accepted effective vector v has v_i(v_i−1)=−2/9≠0 in both coordinates. The verifier therefore accepts even though the specific unit-vector property that Section 6 claims to enforce is false. The missing computation is verification that the Dory witnesses share the intended coordinatewise scalar representation; this is taxonomy 4a. The conclusion does not require a weakness in Dory: a sound proof system accepts these true pairing statements.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 14, Section 6, equations (61)-(63)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Together with sum(c_i)=1, this is the intended unit-vector restriction. Equation (63) ties the selected key to cm and the auxiliary hash commitment."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, Section 6, equation (64) and its witness declaration",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other two equations are D_1=e(Ω,Λ)Q^{r_1} and D_2=e(Γ,Θ)Q^{r_2}. The witnesses are arbitrary group vectors Ω∈G_1^n and Θ∈G_2^n, not scalar vectors with imposed coordinatewise exponent structure."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (66); Figure 5, equation (75), on page 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All three public commitments in this triple are B. Intended witnesses G^c,H^c are described but are not enforced as a scalar-coordinate relation by equation (64)."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, Theorem 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The accepted non-unit witnesses contradict the stated prefix-linkability property."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Test the natural repairs and the scope of propagation. Enforcing the intended same-c coordinatewise representation, or replacing these public statements with an argument that actually proves a Boolean unit selector, would reject this witness and needs a new security proof. Merely correcting typographical issues, using independent G_i, or batching the three existing relation sets does not remove the witness algebra: the nine identities use only bilinearity and Σu=Σv=u·v=1. This issue is consequently independent of the LLRing-DL known-generator-kernel defect. It refutes Theorem 2's prefix-linkability claim, without transferring full-corruption permissions into the stricter games.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 14, Section 6, equations (61)-(63)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Together with sum(c_i)=1, this is the intended unit-vector restriction. Equation (63) ties the selected key to cm and the auxiliary hash commitment."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, Section 6, equation (64) and its witness declaration",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other two equations are D_1=e(Ω,Λ)Q^{r_1} and D_2=e(Γ,Θ)Q^{r_2}. The witnesses are arbitrary group vectors Ω∈G_1^n and Θ∈G_2^n, not scalar vectors with imposed coordinatewise exponent structure."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, paragraph beginning 'Note that Dory supports the batching'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Batching is presented as checking the same three true-or-false relation sets, not an additional scalar-coordinate constraint."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 16, Theorem 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The accepted non-unit witnesses contradict the stated prefix-linkability property."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 19, Appendix A, Definitions 4, 6 and 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Anonymity excludes corrupted challenge keys, unforgeability excludes corrupted final-ring keys, and non-slanderability's first stage has only the signing oracle. Full-corruption attacks cannot simply be transferred to those games."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The actual proof interface establishes satisfiability of nine pairing equations, not the asserted shared unit-vector representation. The explicit n=2 witnesses satisfy every equation but let the prover bind cm and the tag to a third secret. Three distinct valid tags from the two fixed ring keys are a direct counterexample to Definition 5 and the prefix-linkability part of Theorem 2.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 15, Section 6, equation (64) and its witness declaration",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The other two equations are D_1=e(Ω,Λ)Q^{r_1} and D_2=e(Γ,Θ)Q^{r_2}. The witnesses are arbitrary group vectors Ω∈G_1^n and Θ∈G_2^n, not scalar vectors with imposed coordinatewise exponent structure."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 15, equation (65); Figure 5, equation (74), on page 16",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The first Dory triple has public commitments (e(L′,L),e(L′-vector,H),A). The intended witnesses are (L′-vector,L^c) with randomizers (0,0,r_A)."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 15, equation (66); Figure 5, equation (75), on page 16",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "All three public commitments in this triple are B. Intended witnesses G^c,H^c are described but are not enforced as a scalar-coordinate relation by equation (64)."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 15, equation (67); Figure 5, equation (76), on page 16",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The third triple has public commitments (A,B,e(G,L-vector)) and intended witnesses (G^c,L-vector), with randomizers (r_A,r_B,0) in the normative PDF."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 16, Figure 5, equations (68)-(73)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The prover supplies cm, Â and B; the verifier computes A from the first two. The auxiliary Schnorr proof is a commitment-opening proof."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 8, Linkability Schema and Tags, steps 3-4 and Figure 1, equations (4)-(7)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Link is implemented using tags. Figure 1 proves consistency of the tag and the secret-key commitment, not membership of that secret in the ring."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The adversary has corruption and signing oracles and wins by producing n+1 accepted signatures that are pairwise unlinked for one prefix and the fixed n-key ring. Definition 1 returns a queried ring key's secret."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 16, Theorem 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The accepted non-unit witnesses contradict the stated prefix-linkability property."
+    }
+  ],
+  "impact": "Two colluding ring members can produce an extra accepted tag identity. The claimed repair of DualDory's linkability problem therefore does not provide the advertised prefix-linkability guarantee. The failure is in the relation being proved and survives even a perfectly sound and complete implementation of Dory.",
+  "limitations": [
+    "The attack relies on corrupting the two fixed ring keys, as allowed by Definition 5. It does not by itself establish unforgeability, anonymity, or non-slanderability failures in the paper's other games.",
+    "The distinct-tag conclusion is for a prefix hash of order p, with p>3 and distinct ring keys. The paper does not provide a complete sampler specification for the separate tag group.",
+    "Dory's internals and batching proof are deferred. This finding uses only their explicitly stated group-vector relation and completeness: all three individual statements are true. An additional unprinted scalar-coordinate constraint would be a change to the audited construction.",
+    "Generic commitment notation is interpreted consistently with the paper's AFGHO convention and Figure 5. The attack does not depend on a Pedersen-versus-AFGHO typing ambiguity.",
+    "The normative PDF, not the erroneous OCR rendering, supplies the third call's randomizers (r_A,r_B,0)."
+  ],
+  "conclusion": "The printed LLRing-P verifier accepts a concrete third tag from a two-key ring because its Dory relations do not enforce the required common unit selector."
+}

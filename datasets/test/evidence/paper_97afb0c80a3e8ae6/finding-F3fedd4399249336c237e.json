@@ -1,0 +1,207 @@
+{
+  "issue_id": "A0-001",
+  "title": "The Goldreich–Kahan simulator checks an opening before computing it",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Goldreich–Kahan simulator and Lemma 13.5",
+  "affected_claim_or_component": "Section 13.2 Sim^{V*}, its EDT call, and Lemma 13.5 supporting Theorem 1.4",
+  "issue_core_idea": "The commitment-validity projector acts on uncomputed response registers, while the verifier is run to produce its actual opening only after the projector's result has selected a simulator branch.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the claimed interface. The simulator must produce the malicious verifier's real interaction view for a general special honest-verifier zero-knowledge Sigma protocol.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L000786-L000798",
+          "start_line": 786,
+          "end_line": 798,
+          "explanation": "The protocol is not restricted to a fixed response format; Lemma 13.5 later asserts simulated-view indistinguishability.",
+          "pdf_page": 31,
+          "pdf_end_page": 32
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Expand the EDT contract: it first tests B, then A, and returns (0, bottom) immediately if either rejects. The simulator supplies B=M_Sim and A=M_com.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002984-L002998",
+          "start_line": 2984,
+          "end_line": 2998,
+          "explanation": "This is the dominating control flow for the later response.",
+          "pdf_page": 96,
+          "pdf_end_page": 96
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003035-L003045",
+          "start_line": 3035,
+          "end_line": 3045,
+          "explanation": "Substitutes the simulator's actual projectors into EDT.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare projector frames. M_R explicitly conjugates the challenge projector with U_V*, but M_com is only the raw equality projector on the opening registers. The simulator applies U_V* to produce (r',omega) in Step 6, after the EDT call.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003028-L003033",
+          "start_line": 3028,
+          "end_line": 3033,
+          "explanation": "The adjacent challenge measurement shows how a verifier output is transported to the pre-verifier frame; the displayed M_com lacks that transport.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003041-L003047",
+          "start_line": 3041,
+          "end_line": 3047,
+          "explanation": "The response is actually computed only after EDT has already checked the bare registers.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose an efficient verifier that commits to challenge 1 with opening omega, keeps its response registers at their initialized zero values until invoked on a, and then writes the valid pair (1,omega). For a commitment with distinct-message binding, its commitment to 1 is not also an opening of (0,0) except negligibly.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001011-L001015",
+          "start_line": 1011,
+          "end_line": 1015,
+          "explanation": "The black-box unitary convention permits zero-initialized response registers before the verifier operation.",
+          "pdf_page": 40,
+          "pdf_end_page": 40
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001169-L001181",
+          "start_line": 1169,
+          "end_line": 1181,
+          "explanation": "The separately stated unique-message binding condition rules out the same commitment opening to both 0 and 1 for the assumed collapse-binding instantiation.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "On that initialized state M_Sim accepts its own Sim_0 component, but bare M_com sees (0,0) and rejects. EDT therefore follows b=0, its inverse restores the challenge-0 simulator state, and Step 6 obtains the valid challenge-1 opening and releases the stored challenge-0 response.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003026-L003047",
+          "start_line": 3026,
+          "end_line": 3047,
+          "explanation": "The replacement with a challenge-r response occurs only on b=1; b=0 retains Sim_0 before the verifier's actual output is measured.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The governing Sigma-protocol interface permits appending the challenge as a checked prefix of each response: the SHVZK simulator prefixes its input challenge, and soundness and honest transcripts are unchanged. Under this valid response format, the real response to committed challenge 1 has prefix 1, but the printed simulator sends a prefix-0 response. The verifier distinguishes these transcript-state views with probability 1 minus the negligible binding exception.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001140-L001147",
+          "start_line": 1140,
+          "end_line": 1147,
+          "explanation": "The per-challenge simulator permits the described checked prefix without imposing cross-challenge response validity.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003047-L003049",
+          "start_line": 3047,
+          "end_line": 3049,
+          "explanation": "The wrong-format response is observable in precisely the view claimed indistinguishable.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The direct repair is to test U_V*^dagger Pi_com U_V* in EDT, as already done for M_R; the current execution establishes a defect in the printed simulator, not an impossibility of repairing the protocol or theorem.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L000826-L000834",
+          "start_line": 826,
+          "end_line": 834,
+          "explanation": "The overview explicitly describes a post-verifier validity test, unlike the un-conjugated test in Section 13.2.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Lemma 13.5 claims the displayed simulator's output is computationally indistinguishable from a real execution. A permitted verifier and Sigma-response format distinguish those outputs directly; the hybrid's claimed equivalence cannot hold for that simulator as printed.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L002984-L002998",
+      "start_line": 2984,
+      "end_line": 2998,
+      "explanation": "Specifies EDT's actual early-return branch.",
+      "pdf_page": 96,
+      "pdf_end_page": 96
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L003026-L003049",
+      "start_line": 3026,
+      "end_line": 3049,
+      "explanation": "The source-confirmed bare projector, late verifier execution and claimed simulator result establish the mismatch.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    },
+    {
+      "file": "https://eprint.iacr.org/2021/1543.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 97 (printed page 94)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the security-critical algorithm order and missing conjugation are not OCR artifacts."
+    }
+  ],
+  "impact": "A QPT verifier can detect a simulated response invalid for its committed challenge, so the displayed EQPT_c simulator does not establish Theorem 1.4's zero-knowledge claim.",
+  "limitations": [
+    "The witness targets the simulator in Section 13.2; it does not prove that a corrected simulator or the underlying Goldreich–Kahan protocol is insecure.",
+    "The failure is witnessed with a challenge-tagged Sigma response, a format permitted by the stated generic SHVZK interface."
+  ],
+  "conclusion": "The printed projector must test the verifier's computed response, not its pre-execution output workspace."
+}

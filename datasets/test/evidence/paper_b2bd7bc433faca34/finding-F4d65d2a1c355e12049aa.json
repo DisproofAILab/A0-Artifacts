@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-002",
+  "title": "MAYO's key-combination attack omits the fixed blocks' affine contribution",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MAYO S-CEO and S-DEO key-combination attacks (component-6)",
+  "affected_claim_or_component": "Section 6.2 S-CEO displayed linear-combination equality and the S-DEO attack that reuses it",
+  "issue_core_idea": "With seed_pk fixed, evaluation is affine, not homogeneous linear, in the variable P_i^(3) blocks. Combining only those blocks produces t + (1-sum_a lambda_a)C, where C is the fixed blocks' contribution, rather than the claimed target t.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Separate the public-key parts that the attack varies from those it holds fixed. Section 6.2 states that seed_pk expands to P_i^(1) and P_i^(2), while the explicit P_i^(3) blocks are the remaining public-key material. The proposed attack keeps seed_pk unchanged and samples only P_i^(3). Thus the complete matrices used in different trials share potentially nonzero fixed blocks; they are not arbitrary full matrices being combined.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2 key-pair description, L000767–L000773",
+          "start_line": 767,
+          "end_line": 773,
+          "explanation": "The key definition identifies the seed-derived fixed blocks and the explicit variable blocks.",
+          "pdf_page": 30,
+          "pdf_end_page": 30
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2 S-CEO construction, L000783",
+          "start_line": 783,
+          "end_line": 783,
+          "explanation": "The attack explicitly retains the seed rather than combining all public-key coefficients.",
+          "pdf_page": 31,
+          "pdf_end_page": 31
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Derive the correct dependence on the variable blocks. Fix the signature vectors S = (s1,...,sk), and let Z collect all P_i^(3). Each quadratic evaluation is linear in the full matrix entries, and Equation (2) only takes fixed linear combinations of these evaluations and their polar forms. Therefore the whipped-map evaluation with the fixed seed has the form F(Z) = C + L(Z), where C is the evaluation with all variable blocks zero and L is linear in Z. Terms from P_i^(1) and P_i^(2) contribute to C. Neither the construction nor the valid-signature condition requires C = 0.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6 background, L000669",
+          "start_line": 669,
+          "end_line": 669,
+          "explanation": "The expression x^T P x shows linearity in the complete coefficient matrix, including the fixed blocks.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2, Equation (2), L000759–L000765",
+          "start_line": 759,
+          "end_line": 765,
+          "explanation": "The fixed E_ij combinations preserve the affine dependence when only part of each matrix is varied.",
+          "pdf_page": 30,
+          "pdf_end_page": 30
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Follow the actual algorithm. It obtains linearly independent full evaluations x_a = F(Z_a), solves sum_a lambda_a x_a = t, and sets Z_bar = sum_a lambda_a Z_a while retaining the original seed. No step imposes sum_a lambda_a = 1, subtracts C from the evaluations, or changes the fixed blocks. Linear independence of the x_a alone supplies none of these conditions.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/591.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 31, Section 6.2 S-CEO construction immediately before the displayed equality",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that only the randomly generated P_i^(3) blocks are combined and that the seed is retained."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Evaluate the constructed key using the affine expression from step 2: F(Z_bar) = C + sum_a lambda_a L(Z_a) = sum_a lambda_a(C+L(Z_a)) + (1-sum_a lambda_a)C = t + (1-sum_a lambda_a)C. Thus the paper's displayed equality F(Z_bar) = sum_a lambda_a F(Z_a) = t holds only when (1-sum_a lambda_a)C = 0. If C is nonzero, this requires the missing coefficient-sum condition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2 S-CEO displayed equality, L000783–L000786",
+          "start_line": 783,
+          "end_line": 786,
+          "explanation": "This is the precise equality contradicted by retaining one copy of the fixed blocks rather than their weighted sum.",
+          "pdf_page": 31,
+          "pdf_end_page": 31
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check concretely why a basis of full evaluations does not remove the offset. As an elementary characteristic-two illustration, take F(Z) = C+Z on two coordinates, C = (1,0), Z1 = (1,1), and Z2 = (0,1). Then x1 = (0,1) and x2 = (1,1) are linearly independent. The target t = (1,0) has coefficients lambda1 = lambda2 = 1, yet F(Z1+Z2) = (0,0), not t. This illustrates the exact algebraic failure in step 4; it is not asserted to be a complete instantiated MAYO attack transcript.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2, basis argument and claimed result, L000783–L000789",
+          "start_line": 783,
+          "end_line": 789,
+          "explanation": "The illustration tests the claimed implication from independent full evaluations to a valid recombined key.",
+          "pdf_page": 31,
+          "pdf_end_page": 31
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Carry the discrepancy through the verification and the second attack. Figure 10 requires the constructed public map evaluated on the unchanged signature to equal the target exactly, so an extra nonzero offset makes verification fail. The S-DEO paragraph only changes the target and reuses the same basis and combination, so it inherits the same missing term. The appropriate classification is 5c: the security analysis asserts an incorrect linearity identity, rather than establishing a valid output invariant for the attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Figure 10 verification, L000696–L000701",
+          "start_line": 696,
+          "end_line": 701,
+          "explanation": "Exact target equality is the acceptance condition violated by a nonzero affine error.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2 S-DEO paragraph, L000791",
+          "start_line": 791,
+          "end_line": 791,
+          "explanation": "The destructive-ownership analysis explicitly reuses the affected construction.",
+          "pdf_page": 31,
+          "pdf_end_page": 31
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The equality used to certify the constructed public key is false when only P_i^(3) is combined and the seed-derived blocks remain fixed. A target representation in a basis of full evaluations need not produce a key that verifies the signature. Consequently the displayed S-CEO attack and its S-DEO reuse are not established by the presented derivation; an affine construction or an additional success analysis is required.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 30, Section 6.2 key-pair paragraph; page 31, S-CEO displayed equality and S-DEO paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original PDF confirms both the fixed-seed key structure and the incorrect combination identity, excluding an OCR-only explanation."
+    }
+  ],
+  "impact": "The prescribed combination can output a public key that fails verification, undermining the paper's worked demonstration of MAYO S-CEO and S-DEO attacks. The condition needed for guaranteed target equality is absent from both the construction and its analysis.",
+  "limitations": [
+    "This finding does not show that MAYO is S-CEO- or S-DEO-secure; the insecurity conclusions may remain correct with a corrected or further analyzed attack.",
+    "The combination does work in special cases, such as C = 0 or sum_a lambda_a = 1. The issue is that the paper establishes neither condition for its construction.",
+    "The characteristic-two illustration is an algebraic sanity check, not a claim about a specific deployed MAYO key, signature, or parameter set.",
+    "A complete repaired attack would also need to establish any required rank, running-time, and distinct-public-key conditions; this finding does not assume those additional obligations are impossible."
+  ],
+  "conclusion": "The attack treats an affine family of evaluations as a homogeneous linear map. Its missing fixed-block contribution must be accounted for before the claimed verification invariant follows."
+}

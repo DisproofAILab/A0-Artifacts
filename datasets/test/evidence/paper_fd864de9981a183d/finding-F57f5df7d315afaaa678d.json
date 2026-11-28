@@ -1,0 +1,121 @@
+{
+  "issue_id": "A0-006",
+  "title": "The type-II EDLP reduction cannot simulate the target key or extract its logarithm",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Appendix Lemma 2 type-II unforgeability reduction",
+  "affected_claim_or_component": "Lemma 2 target public-key, secret-value and signing oracles; equations (10)–(12) and claimed EDLP extraction",
+  "issue_core_idea": "The written reduction neither returns the target public key on an allowed query nor obtains the embedded challenge logarithm from its proposed fork, so its asserted EDLP solution does not follow.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The reduction embeds an EDLP challenge Q=zP as target P_J=Q; its target secret-value handler aborts if x_J is not already in the table. A type-II adversary is allowed the target public key: the phase restriction names target secret-value and signature queries, not target public-key queries.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "paragraph",
+          "location": "Appendix, Lemma 2 initialization and Phase 2, page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unknown discrete log of Q is the value the reduction must ultimately output."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Starting with the empty target table, the target Public Key Query calls Private Key Query, which calls Secret Value Query; that last call aborts for ID_J. Therefore a legal public-key query has no returned key and the promised adversary view is not simulated.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "paragraph",
+          "location": "Appendix, Lemma 2 public/private/secret query handlers, page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The public-key handler explicitly enters the chain ending in the target secret-value abort."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "paragraph",
+          "location": "Appendix, Lemma 2 Secret Value Query, page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the literal consequence when the chained call reaches the fresh target."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Even grant the natural local repair of directly programming P_J=Q and returning its public key. The printed target signing branch chooses known a, T=aP and δ=y(h+a). A fork on that same T with another H2 value h* gives δ*=y(h*+a), both valid under R=y^−1P without using z=log_P Q.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "paragraph",
+          "location": "Appendix, Lemma 2 Signature Query, page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The reduction's own target signer uses P rather than the challenge public key P_J=Q."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute this favorable fixed-T fork into the paper's extraction formula: (δh*−δ*h)/[a(δ*−δ)]=[ya(h*−h)]/[ay(h*−h)]=1, not z except accidental z=1. The two verifier equalities instead reveal only log_P R=1/y, already known to the simulator; they do not determine log_P P_J.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "equation",
+          "location": "Appendix, Lemma 2 extraction after equations (11)–(12), page 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Direct substitution of the printed signing branch gives 1, not the challenge's discrete logarithm."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Interpreting T as honest T=a_real P_J does not rescue the written extraction: for a forgery the reduction does not know the honest nonce a_real, and the verifier never checks knowledge of that nonce. The type-II EDLP conclusion therefore has both an oracle-simulation failure and an extraction failure independent of repairing the recursion alone.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "section",
+          "location": "§IV.D Lemma 2 and Appendix forgery/extraction, pages 6 and 13",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the claimed reduction consequence that neither printed route establishes."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal target-key query terminates the simulator, and even with that call locally repaired the paper's own forked target signing equations yield 1 rather than the unknown EDLP solution. The presented argument cannot establish Lemma 2's reduction claim.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "paragraph",
+      "location": "Appendix, Lemma 2 query handlers, page 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Permitted target public-key requests lead into the aborting handler."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "equation",
+      "location": "Appendix, Lemma 2 claimed x_J, page 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The formula fails when evaluated on the reduction's actual forked target signing distribution."
+    }
+  ],
+  "impact": "Lemma 2's written ROM/EDLP proof does not substantiate its type-II unforgeability assertion, independently of the construction-level attack by an issuing KGC.",
+  "limitations": [
+    "An invalid presented reduction does not by itself prove insecurity in a narrower master-key-only model where per-user KGC issuance state has been erased; the issuing-KGC construction attack is separately established in A0-002.",
+    "The extraction comparison grants a fixed-T fork favorable to the reduction; the paper does not itself establish that two displayed T values are equal."
+  ],
+  "conclusion": "The reduction's target simulation and EDLP extraction are both unsound as written."
+}

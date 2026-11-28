@@ -1,0 +1,101 @@
+{
+  "issue_id": "A0-005",
+  "title": "The VOLE check length does not meet the theorem's claimed soundness domain",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE UC realization",
+  "affected_claim_or_component": "Protocol 5.2's rho parameter, Claim 6.7, Claim 6.10, Lemma 6.2, and Theorem 6.1",
+  "issue_core_idea": "The paper sets rho=ceil(kappa/lambda_c) but proves soundness using q^{-rho}<=2^{-lambda_c}; that inequality is false for small primes that Theorem 6.1 explicitly quantifies over.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 5.2 defines kappa as the bit length of q and rho as ceil(kappa/lambda_c).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "This is the check-vector length used by the proof.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Claim 6.7 asserts that the probability of satisfying all rho random equations is 1/q^rho and then upper-bounds it by 2^{-lambda_c}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=52 L001314-L001322",
+          "start_line": 1314,
+          "end_line": 1322,
+          "explanation": "This inequality supplies the claimed per-query soundness.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Theorem 6.1 ranges over every prime q up to a polynomially described exponential bound and states no lower bound connecting the bit length of q to lambda_c.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=44 L001028-L001032",
+          "start_line": 1028,
+          "end_line": 1032,
+          "explanation": "Constant primes remain inside the formal parameter family.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose the permitted q=2 while lambda_c grows. Then rho=1 for all sufficiently large lambda_c, so 1/q^rho=1/2, not at most 2^{-lambda_c}. Polynomially many oracle trials therefore cannot be bounded by the negligible term used in Claims 6.7 and 6.10.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=53 L001350-L001358",
+          "start_line": 1350,
+          "end_line": 1358,
+          "explanation": "The later hybrid bound directly consumes the invalid Claim 6.7 estimate.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof's soundness term is constant on an explicitly quantified parameter subfamily. Consequently Lemma 6.2 and the generic all-prime Theorem 6.1 are not established with the printed parameter choice.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=52 L001314-L001322",
+      "start_line": 1314,
+      "end_line": 1322,
+      "explanation": "This is the false quantitative step.",
+      "pdf_page": 52,
+      "pdf_end_page": 52
+    }
+  ],
+  "impact": "The VOLE theorem is overbroad, and for allowed small moduli the printed consistency check can have constant rather than negligible error.",
+  "limitations": [
+    "The paper's common ECDSA instantiation kappa=2 lambda_c lies in a safe subrange; the finding targets the generic formal theorem.",
+    "A repair can either use rho at least ceil(lambda_c/log_2 q) or restrict the theorem to moduli for which the printed inequality holds."
+  ],
+  "conclusion": "Theorem 6.1 needs a modulus-size restriction or a corrected check length."
+}

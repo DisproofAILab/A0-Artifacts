@@ -1,0 +1,134 @@
+{
+  "issue_id": "A0-001",
+  "title": "The generic insecurity results assume an unsupported inverse distribution",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic PA1-insecurity results",
+  "affected_claim_or_component": "Proposition 1 and Corollary 1 for Encrypt-and-MAC; Proposition 4 for default Encrypt-then-MAC; the exact quantitative bound of Proposition 2 for streaming MAC-then-Encrypt",
+  "issue_core_idea": "Correctness and length preservation do not make an unknown plaintext uniformly unpredictable. Identity encryption contradicts the universal negative claims, and a key-guessing extractor contradicts the arbitrary-alpha bounds even for confidential finite-key encryption.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the actual encryption premises. Section 2.3 gives enc and dec keyed, nonce-based interfaces, length preservation, and dec_K^N(enc_K^N(M))=M. Confidentiality is separately defined in Section 2.2.1, but is not imposed as a premise of Propositions 1 or 4.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "pp6–7, Definition 1 and Section 2.3 encryption interface",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The defined encryption class includes correct length-preserving maps without a secrecy requirement."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The real-world inverse test is sound: at each fixed key, nonce and length, correctness makes enc injective, and its equally sized finite domain and codomain make it bijective. Therefore enc_K^N(dec_K^N(C))=C. This fact gives no distributional statement about what a keyless extractor can predict.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "p14, equation (4b) and Proposition 1 proof, steps 2–4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack checks inverse consistency; its real success follows from correctness, not from a secrecy property."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Instantiate the permitted interface with enc_K^N(M)=M and dec_K^N(C)=C, leaving the independent MAC arbitrary and correct. Equations (4b) and (8b) then return C on every decryption query. The efficient keyless extractor E(N,A,C,T)=C reproduces every response exactly, so every adversary has refined PA1 advantage zero.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "p14 equation (4b); p17 equation (8b); p13 Definition 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both default decryption functionalities simply return the encryption primitive's inverse and ignore the supplied tag."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This configuration is valid under Definition 7: its elementary dec result is directly output, not computed and suppressed as an intermediate plaintext value. It therefore contradicts Corollary 1 as well as Propositions 1 and 4. In the printed Proposition 1 attack, ideal re-encryption returns C with probability one, rather than the asserted 2^−alpha.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "p12 Definition 7; pp14–15 Proposition 1 proof and Corollary 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The universal claim includes the identity-encryption configuration and is not rescued by the stated coarse-building-block restriction."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "There is also a counterargument to the exact bounds that does not use insecure encryption. For any finite encryption key length k_enc, define an extractor that samples K′ uniformly and independently once, then runs the printed decryption with K′. For Proposition 2 it also applies the printed message-prefix truncation. It needs neither the actual key nor encryption history.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "p7 finite encryption-key interface; p14 equation (4b); p15 equation (5b); p17 equation (8b)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The encryption key is sampled from a finite key space, and the relevant default decryption algorithms depend only on that encryption key."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Couple the real and ideal experiments using the same actual encryption key K, MAC key, and adversary coins. On the event K′=K, of probability 2^−k_enc, every adaptive oracle response is identical. Hence every adversary's distinguishing advantage against this extractor is at most 1−2^−k_enc. Choosing alpha=k_enc+1 makes this strictly smaller than the claimed lower bound 1−2^−alpha.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "p14 Proposition 1; p15 Proposition 2; p17 Proposition 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The universal extractor quantifier includes the independently sampled-key extractor, while alpha is not bounded by the key length."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Both counterarguments expose the same failed probability step: treating inverse consistency as a uniform alpha-bit guess without an appropriate distributional premise. Adding a computational confidentiality assumption would exclude the identity example, but would not justify the exact probability or remove the finite-key counterbound. The propositions need a qualified quantitative statement tied to the primitive and resources, not merely the existing correctness premise.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "p14, Proposition 1 ideal-world probability calculation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This unsupported ideal probability is the common source of the false scope and exact bounds."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An explicitly admitted encryption instance makes the asserted universal PA1 insecurity false. Independently, finite-key guessing disproves the stated arbitrary-alpha lower bounds in Propositions 1, 2 and 4. The real inverse test can still be useful against genuine confidential encryption, but the paper has not established its claimed ideal probability under the printed premises.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2025/1183.pdf",
+      "location_type": "pdf_page",
+      "location": "pp7,14–17, Section 2.3, Propositions 1,2,4 and Corollary 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The unbounded message-length quantifier and universal extractor quantifier allow the explicit counterinstances above."
+    }
+  ],
+  "impact": "The blanket assertion that no valid generic Encrypt-and-MAC configuration can be PA1 secure is false at the paper's stated primitive scope. The exact negative-result bounds also overstate the advantage available against every extractor, including for finite-key secure primitives.",
+  "limitations": [
+    "Identity encryption is not confidential; its relevance is that the negative propositions do not require confidentiality and plaintext awareness is separately defined.",
+    "The finite-key argument refutes the exact arbitrary-alpha bounds, not the usual asymptotic insecurity of unguarded decryption under suitably secure encryption.",
+    "No independently secure configuration of plain streaming MAC-then-Encrypt is established here; Corollary 2's qualitative conclusion is not disproved by the key-guessing argument alone."
+  ],
+  "conclusion": "The negative results need explicit primitive-dependent scope and corrected probability bounds; correctness does not supply the asserted inverse unpredictability."
+}

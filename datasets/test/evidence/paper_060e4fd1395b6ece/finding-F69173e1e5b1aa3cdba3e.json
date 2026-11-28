@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-011",
+  "title": "The corrupt-Alice simulator indexes theta outside its declared domain",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE UC realization",
+  "affected_claim_or_component": "Simulator 6.3, Hybrid H3, Claim 6.7, Lemma 6.2, and Theorem 6.1",
+  "issue_core_idea": "The corrupt-Alice simulation defines theta as an ell-by-rho matrix but repeatedly uses theta_{j,i} with j in [xi] and no k column, where the derivation requires theta_{i,k}.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Simulator 6.3 defines theta as the random-oracle output in Z_q^{ell times rho}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=45 L001065-L001071",
+          "start_line": 1065,
+          "end_line": 1071,
+          "explanation": "This fixes theta's two legal index ranges.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The simulator's delta^eta equation instead uses theta_{j,i}, where j ranges over xi and i ranges over ell. For ell=1 and xi>1, theta_{j,1} is already undefined for every j>1, and the expression has no k-dependent column.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=46 L001075-L001085",
+          "start_line": 1075,
+          "end_line": 1085,
+          "explanation": "The printed indices do not belong to the declared matrix or the output coordinate k.",
+          "pdf_page": 46,
+          "pdf_end_page": 46
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The honest cancellation eta_k=hat a_k+sum_i theta_{i,k}a_i and Bob's real check both require theta_{i,k}. With theta_{j,i}, the simulator cannot establish delta^eta=0, perform the beta consistency check, choose j*, or extract Alice's input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=46 L001082-L001090",
+          "start_line": 1082,
+          "end_line": 1090,
+          "explanation": "Every later simulator action consumes the malformed delta^eta array.",
+          "pdf_page": 46,
+          "pdf_end_page": 46
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Claim 6.7 repeats theta rows indexed by j and j*, so its claimed rho independent equations and 1/q^rho bound are also not derived from the declared random-oracle matrix. Replacing those terms with theta_{i,k} repairs both the simulator and this probability step.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=52 L001314-L001322",
+          "start_line": 1314,
+          "end_line": 1322,
+          "explanation": "The same incorrect variable use reaches the theorem's soundness claim.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed corrupt-Alice simulator cannot compute a well-typed check or extract the ideal input, and the later probability argument uses the same malformed indices. Lemma 6.2 therefore does not establish the required simulation.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/765.pdf displayed pages 44-46 and 50",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the incorrect index in the simulator, hybrid, and claim."
+    }
+  ],
+  "impact": "The corrupt-Alice half of Theorem 6.1 is unproved by the simulator and hybrid sequence as printed.",
+  "limitations": [
+    "The surrounding honest equations make theta_{i,k} the unambiguous local repair.",
+    "This is a simulator/proof executability issue; it does not by itself demonstrate insecurity after correction."
+  ],
+  "conclusion": "Simulator 6.3, H3, and Claim 6.7 must consistently use theta_{i,k}."
+}

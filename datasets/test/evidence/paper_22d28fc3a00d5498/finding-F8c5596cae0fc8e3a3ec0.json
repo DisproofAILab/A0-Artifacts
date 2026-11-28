@@ -1,0 +1,237 @@
+{
+  "issue_id": "A0-002",
+  "title": "RQC reverses the public-key tuple before encryption",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Improved RQC PKE and Theorem 5.1",
+  "affected_claim_or_component": "Figure 3, the RQC.KGen output and RQC.Enc input; Section 5.1 correctness",
+  "issue_core_idea": "KGen returns (h,s), but Enc takes its input as (s,h), swapping the two fields and destroying the decryption cancellation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Name the original key-generation samples H, x, y and set S=x+Hy. KGen returns the ordered tuple (H,S). Figure 3 instead parses the encryption input as pk=(s,h), assigning s=H and h=S in a literal positional execution.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.KGen and RQC.Enc",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The producer's tuple order differs from Enc's printed input order pk = (s, h)."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "With those assignments the printed encryption formulas produce u=r1+S*r2 and v=mG+H*r2+e. The decryption formula therefore receives z=v-u*y=mG+H*(1-y^2)*r2-x*y*r2-r1*y+e. This is not the claimed mG+x*r2+e-r1*y.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.Enc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are the concrete encryption equations; decryption calls Decode on v - uy."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Section 5.1, Correctness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed cancellation assumes that encryption uses the same h and s as key generation."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Under the stated irreducible ideal-ring setup, every nonzero element is invertible. The application y-ranks are 4 or 5, so y is neither the ring identity nor its negative, both of which have rank one. Hence 1-y^2=(1-y)*(1+y) is nonzero; positive-rank r2 is also nonzero, making A=(1-y^2)*r2 invertible.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 53, Appendix E, paragraph before Definition E.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This makes multiplication by a nonzero ideal-ring element invertible under the stated application conventions."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Table 3, improved RQC parameter rows",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The three rows have y-ranks 4, 5, 5 and (m,n,k) = (83,79,7), (127,113,3), (139,137,3)."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Condition on x,y,r1,r2,e and the message. The original H is uniform and independent of these coins, so H*A is uniform in the entire ideal ring. Adding the remaining terms leaves z uniform and independent of the message. For a uniform message, any deterministic decoder therefore recovers it with probability at most 1/|message space|, not with the claimed decryption correctness.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.KGen and RQC.Enc",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The producer's tuple order differs from Enc's printed input order pk = (s, h)."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.Enc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are the concrete encryption equations; decryption calls Decode on v - uy."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 53, Appendix E, paragraph before Definition E.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This makes multiplication by a nonzero ideal-ring element invertible under the stated application conventions."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "An explicit admitted counterexecution uses q=2,m=11,n=7,k=1 and rank-one constant ring elements x=r1=1, y=a, r2=a^2, e=a^3. The key and encryption block supports are direct, and the claimed error budget is 1+1+1=3, equal to the Gabidulin radius. The actual decoder input for message 0 is H*(a^2+a^4)+a.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 7, Section 2, power-basis notation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper uses the first m powers of its primitive element as a base-field basis."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.Enc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are the concrete encryption equations; decryption calls Decode on v - uy."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Section 5.1, Correctness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed cancellation assumes that encryption uses the same h and s as key generation."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Choose any nonzero message m' and the permitted public sample H=(m'G+a)/(a^2+a^4). The denominator is nonzero. The decoder receives the exact codeword m'G and therefore returns m', not 0. Thus a full honest round trip can fail even when the intended rank budget is satisfied.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 53, Appendix E, paragraph before Definition E.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This makes multiplication by a nonzero ideal-ring element invertible under the stated application conventions."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.Enc and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are the concrete encryption equations; decryption calls Decode on v - uy."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Section 5.1, Correctness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed cancellation assumes that encryption uses the same h and s as key generation."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Changing the Enc parser to pk=(h,s) restores the intended cancellation. This local correction is separate from the ordered-vector error in the displayed security proof reported as A0-008.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Figure 3, RQC.KGen and RQC.Enc",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The producer's tuple order differs from Enc's printed input order pk = (s, h)."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Section 5.1, Correctness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed cancellation assumes that encryption uses the same h and s as key generation."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The correctness calculation uses different public-key field roles from the printed algorithms. Literal execution does not produce bounded decoding noise; for the concrete parameter ranks it instead makes the decoder input independent of the message.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Figure 3, RQC.KGen and RQC.Enc",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The producer's tuple order differs from Enc's printed input order pk = (s, h)."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Figure 3, RQC.Enc and RQC.Dec",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These are the concrete encryption equations; decryption calls Decode on v - uy."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Section 5.1, Correctness",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The claimed cancellation assumes that encryption uses the same h and s as key generation."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 53, Appendix E, paragraph before Definition E.3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This makes multiplication by a nonzero ideal-ring element invertible under the stated application conventions."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 29, Table 3, improved RQC parameter rows",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The three rows have y-ranks 4, 5, 5 and (m,n,k) = (83,79,7), (127,113,3), (139,137,3)."
+    }
+  ],
+  "impact": "The printed positional construction is not a correct PKE. The advertised Gabidulin radius calculation applies only after the tuple order is corrected.",
+  "limitations": [
+    "This finding concerns literal ordered-pair semantics. If the public key was intended as a record with named fields, consistently naming those fields supplies the natural local repair.",
+    "No attack on the corrected RQC construction is claimed; the explicit counterexecution and uniform-input argument apply to the reversed tuple as printed."
+  ],
+  "conclusion": "Use the same public-key order in KGen and Enc before applying the stated correctness or security analysis."
+}

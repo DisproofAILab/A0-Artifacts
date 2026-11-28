@@ -1,0 +1,211 @@
+{
+  "issue_id": "A0-007",
+  "title": "The pipelined ideal functionality tests message equality while the construction tests hash equality",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: Pipelined threshold-signing functionality",
+  "affected_claim_or_component": "Functionality 3.7 step 7 versus the Section 3.3 timing modification of Protocol 3.6",
+  "issue_core_idea": "Pipelining changes when the message is supplied but leaves all cryptographic computations dependent only on SHA2(m). Its new ideal functionality nevertheless treats unequal raw messages as inconsistent, without the collision-resistance qualification that the paper explicitly requires for this stronger test.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Carry forward the paper's governing hash convention. After Functionality 3.1 the paper explicitly states that it makes no assumptions about SHA2 and says that replacing hash-image equality by raw-message equality would require collision resistance. Protocol 3.6 likewise states that SHA2 is not assumed to have cryptographic properties. These are applicable definitions and construction conditions, not a missing local restatement.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000240-L000246",
+          "start_line": 240,
+          "end_line": 246,
+          "explanation": "The paper itself distinguishes the two message-consistency predicates and explains when the stronger one is justified.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=19 L000350-L000350",
+          "start_line": 350,
+          "end_line": 350,
+          "explanation": "The construction has no hidden collision-resistance premise.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Section 3.3 modifies only the point at which m is supplied: pipelining delays it until after the first round, before the second-round operations. It does not add a raw-message comparison or authenticate the raw message bytes. The actual message-dependent fragment remains w_i=SHA2(m_i)*phi_i+r^x*v_i; final ECDSAVerify also consumes m only through SHA2(m).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000462-L000468",
+          "start_line": 462,
+          "end_line": 468,
+          "explanation": "The section specifies an input-timing modification rather than a new message-agreement step.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=21 L000448-L000459",
+          "start_line": 448,
+          "end_line": 459,
+          "explanation": "The unchanged fragment and verification equations use the hash image.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The underlying verifier also depends on the message only through its image.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take two distinct messages m_0 and m_1 with SHA2(m_0)=SHA2(m_1)=h. Use two honest signers, a fresh pipelined session, and complete both pre-sign inputs before their delayed sign inputs. Supply m_0 to one signer and m_1 to the other. This is an in-domain message pair; for the information-theoretic comparison it can be supplied as precomputed auxiliary input. No efficient algorithm to find a SHA2 collision is claimed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=23 L000485-L000487",
+          "start_line": 485,
+          "end_line": 487,
+          "explanation": "The ideal pipelined interface permits separate sign inputs after all parties are ready.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=28 L000555-L000558",
+          "start_line": 555,
+          "end_line": 558,
+          "explanation": "The base statistical-security setting permits arbitrary environments and auxiliary input; the section does not state a new hash assumption.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Run the construction on the same randomness as a same-message execution. Both message-dependent inputs to field arithmetic are h, so every commitment, VOLE operation, check, and fragment equals the corresponding same-message value. In particular U=r*Phi and W=(h+r^x*sk)*Phi. Both signers reconstruct the same s and both verifications accept on a nondegenerate run. Thus the real message difference is not observable by any construction check.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000397-L000459",
+          "start_line": 397,
+          "end_line": 459,
+          "explanation": "The complete printed path contains no byte-level message-equality test and produces the same output for equal hash images.",
+          "pdf_page": 20,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Now execute the specified ideal condition. Functionality 3.7 step 7 tests whether the value of m submitted is consistent among all parties, rather than comparing SHA2 images as Functionality 3.1 does. Since m_0 differs from m_1, this enters the failure/wait branch. Under its intended terminal-failure interpretation it returns failure; under literal sequential continuation it must first wait for failure instructions and emit failures before later success. Neither is the real transcript containing only successful signature outputs.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 23, Functionality 3.7 step 7, printed page 21",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The predicate compares the submitted message values, with no hash-image computation."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000240-L000240",
+          "start_line": 240,
+          "end_line": 240,
+          "explanation": "The original ideal functionality explicitly uses the weaker predicate that agrees with the construction.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The mismatch survives the natural full-point-signature repair and all OT/VOLE specification repairs: those changes do not make different equal-hash messages produce different field computations. A local repair is to define pipelined consistency by SHA2(m_i) equality, matching the original functionality. Alternatively, a computational, collision-resistant-message scope must be stated and justified. The general 'consistent' wording cannot silently supply that assumption when the paper expressly distinguishes the predicates.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000246-L000246",
+          "start_line": 246,
+          "end_line": 246,
+          "explanation": "The paper provides the precise missing qualification for the stronger semantics.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=23 L000474-L000495",
+          "start_line": 474,
+          "end_line": 495,
+          "explanation": "This is a distinct supplied ideal interface, not merely the already-correct hash-based original definition.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The revised ideal interface requires a stronger form of message agreement than the unchanged pipelined construction implements. Under the paper's no-hash-assumption semantics, colliding message inputs give a concrete functionality mismatch. Section 3.3 therefore does not justify this exact ideal functionality without changing its predicate or narrowing its claimed scope.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000246-L000246",
+      "start_line": 246,
+      "end_line": 246,
+      "explanation": "The paper explicitly identifies the difference and the needed extra assumption.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000466-L000468",
+      "start_line": 466,
+      "end_line": 468,
+      "explanation": "Pipelining changes message timing, not message-binding computations.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 23, Functionality 3.7 step 7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The raw-message mismatch changes the ideal execution to a failure-dependent branch."
+    }
+  ],
+  "impact": "The pipelined protocol and its supplied functionality disagree on admissible equal-hash message inputs. This is a separate specification/security-interface issue, not an unauthorized signature forgery or a practical collision-search result.",
+  "limitations": [
+    "The witness requires an actual pair of colliding SHA2 messages, supplied as input rather than found efficiently by the adversary. It targets the paper's no-assumption/information-theoretic interface, not a separately collision-resistant computational formulation.",
+    "Section 3.3 does not give a separate formal theorem for the modified protocol. The finding is therefore stated as a mismatch in its presented realization interface, not as a direct application of Theorem 4.1 to an unstated modified theorem.",
+    "Step 7's continuation after failure is not fully explicit. Both its intended failure-branch reading and its literal wait-before-continuation reading differ from the real solely-successful execution; no extra outputs or termination convention are assumed.",
+    "Changing 'consistent messages' to explicitly mean consistent SHA2 images removes this particular issue."
+  ],
+  "conclusion": "The pipelined functionality needs the original hash-image consistency predicate, or an explicit stronger hash assumption and a correspondingly narrower security claim."
+}

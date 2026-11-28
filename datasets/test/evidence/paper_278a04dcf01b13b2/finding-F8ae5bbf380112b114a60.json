@@ -1,0 +1,240 @@
+{
+  "issue_id": "A0-001",
+  "title": "Claim 1 omits accumulation of truncated-permutation bias across tweaks",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: CHILOW-(32 + tau) standalone and joint primitive security",
+  "affected_claim_or_component": "Section 3.7, Claim 1, second and third inequalities: the PRF and joint advantages are bounded by t/2^128 + f_Stam(n, tau, q_t), independently of the number of queried tweaks.",
+  "issue_core_idea": "A fixed per-tweak query maximum does not prevent a distinguisher from accumulating the known truncation bias over many tweaks; an explicit two-query-per-tweak test exceeds the stated bound for the actual permutation-based PRF.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the real and ideal objects. The paper defines F(K,T,X) as the first tau bits of the 32-bit tweakable permutation D'32(K,T,X). The ideal joint game instead supplies a uniformly random function on the entire domain T x {0,1}^32. Thus the real function has equally sized output-prefix classes under each fixed key and tweak, whereas the ideal function has independent uniform outputs at distinct inputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000444-L000446, Section 3, primitive interfaces",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "Establishes the truncated-permutation structure, 32-bit inputs, and supported tau values 8 and 16.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000615-L000617, Claim 1 joint-security game",
+          "start_line": 615,
+          "end_line": 617,
+          "explanation": "The comparison object is a random function across tweak-input pairs, not another truncated permutation.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Set n = 32 and tau = 16. Use r = 2^16 distinct 64-bit tweaks. Independently for each tweak T_j, sample an ordered pair of uniformly random distinct 32-bit inputs (X_j,Y_j), and query only F at those two inputs. Output 1 exactly when none of the r pairs has equal tags. This uses q = 2r = 2^17 queries and q_t = 2, well within q <= 2^40 and q_t <= 2^8. Sampling, comparing, and enumerating tweaks take O(r) fixed-length operations; even the conservative time budget t = 2^64 covers the test.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000444-L000446, Section 3, primitive input sizes",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "Provides ample distinct tweaks and the domain sizes used by the test.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000603-L000613, Claim 1 query limits and resource definitions",
+          "start_line": 603,
+          "end_line": 613,
+          "explanation": "Confirms that the test meets both limits and that q_t is only a per-tweak maximum.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute the real collision probability for one pair, without assuming that CHILOW behaves randomly. For any fixed K and T_j, D'32 is a permutation. Each 16-bit prefix has exactly 2^16 full preimages. After fixing the first input, exactly 2^16 - 1 of the other 2^32 - 1 inputs produce the same prefix. Therefore p_R = (2^16 - 1)/(2^32 - 1) = 1/65537.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000446, definition of D'32 and F",
+          "start_line": 446,
+          "end_line": 446,
+          "explanation": "A tweakable block cipher is a permutation for every fixed key and tweak; counting its prefix classes gives the probability exactly.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000267, Section 2.2, tweakable-permutation definition",
+          "start_line": 267,
+          "end_line": 267,
+          "explanation": "Anchors the per-tweak permutation property used in the counting argument.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Account for the shared key carefully. Conditional on any fixed K, each collision indicator is a function only of that tweak's independently sampled input pair. The indicators are therefore independent conditional on K, and each has the same probability p_R, regardless of K or the particular tweak permutation. Consequently Pr[output 1 in real] = (1 - p_R)^r even if the permutations at different tweaks are correlated through the key. No independence assumption about the cipher's tweak schedule is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000601-L000603, Claim 1 shared-key setting",
+          "start_line": 601,
+          "end_line": 603,
+          "explanation": "Makes the shared-key qualification explicit; conditioning on that key avoids assuming independent real tweak permutations.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the ideal game all queried tweak-input pairs are distinct. Their tags are independent uniform 16-bit strings, so each pair collides with probability p_I = 2^-16 = 1/65536. Distinct pairs use disjoint function inputs, giving Pr[output 1 in ideal] = (1 - p_I)^r.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000615-L000617, Claim 1 ideal game",
+          "start_line": 615,
+          "end_line": 617,
+          "explanation": "Uniform random functions give independent outputs on distinct domain points, including points under different tweaks.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Subtract in the paper's real-minus-ideal orientation. Since p_R < p_I, the test has positive advantage Delta = (1 - 1/65537)^65536 - (1 - 1/65536)^65536. The two acceptance probabilities are approximately 0.367882247850995 and 0.367876634456201, respectively. Thus Delta is approximately 0.000005613394794. This is an exact counting-based lower bound on the resource-parameterized advantage, not an experimental estimate.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000615-L000617, real-minus-ideal advantage definition",
+          "start_line": 615,
+          "end_line": 617,
+          "explanation": "The displayed definition subtracts ideal acceptance from real acceptance, matching the positive difference above.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Evaluate the asserted upper bound at exactly these resources. The paper's formula gives f_Stam(32,16,2) = (1/2) sqrt(2(2^16 - 1)/(2^32 - 1)^2), approximately 0.000000042146527. With t = 2^64, the additional key-search term is only 2^-64. The claimed total is therefore less than 4.215e-8, while the explicit advantage is 5.613e-6, about 133.19 times the statistical term. The inequalities cannot both hold.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000607-L000609, Claim 1 PRF and joint bounds",
+          "start_line": 607,
+          "end_line": 609,
+          "explanation": "The stated upper bound contains no number-of-tweaks term.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000622-L000626, f_Stam formula and its interpretation",
+          "start_line": 622,
+          "end_line": 626,
+          "explanation": "Provides the exact formula evaluated above and describes its single-permutation scope.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, printed page 226, Section 3.7, Claim 1 and f_Stam display",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms the square root, per-tweak argument, and lack of any aggregation term in the original display."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The adversary never calls D32 or its inverse, so it is valid both in the standalone PRF experiment and in the larger joint experiment. The same contradiction therefore applies to Claim 1's second and third inequalities. It does not contradict the first inequality about D32 alone.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000607-L000617, Claim 1 inequalities and joint interfaces",
+          "start_line": 607,
+          "end_line": 617,
+          "explanation": "A joint-game adversary may ignore its extra permutation oracles and use only F.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Classify the demonstrated failure as an incorrect claim statement, taxonomy 5c. The construction really is a truncated permutation as specified; the technical error is the asserted multi-tweak advantage bound. The later ACE2 instantiation explicitly invokes Claim 1, so its justification must be revisited, but the present distinguisher is not automatically an ACE attack because the ACE interface and its additional birthday and forgery terms differ.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000628-L000634, CHILOW-(32 + tau) ACE2 consequence",
+          "start_line": 628,
+          "end_line": 634,
+          "explanation": "Identifies the downstream dependence while showing that the mode inequality has additional terms not present in the primitive claim.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Claim 1 is quantitatively false for the specified permutation-based PRF, even without exploiting any weakness in CHILOW's rounds or key schedule. A permitted adversary has a rigorously computed advantage larger than the asserted upper bound. Applying a bound for one truncated permutation at the maximum per-tweak query count does not bound a joint transcript containing many such tests.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000446, definition of the truncated-permutation PRF",
+      "start_line": 446,
+      "end_line": 446,
+      "explanation": "Establishes the exact balanced structure exploited by the test.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000603-L000626, Claim 1",
+      "start_line": 603,
+      "end_line": 626,
+      "explanation": "Confirms that f_Stam is evaluated at a maximum per-tweak count even though many distinct tweaks are allowed.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The standalone truncated-PRF and joint-security guarantees in Claim 1 understate distinguishing advantage. With only 2^17 queries and two queries per tweak, the actual advantage of the given test is approximately 133 times the displayed statistical allowance. Any use of Claim 1 as a primitive-security premise needs an aggregation-aware bound or a direct analysis of the restricted mode interface.",
+  "limitations": [
+    "The explicit numerical counterexample uses the supported tau = 16 variant and randomized distinct inputs; it does not assume that the real tweak permutations are independent.",
+    "This is a distinguishing attack, not key recovery or a demonstrated code forgery. It does not refute D32's standalone PRP claim or CHILOW-40's Claim 2.",
+    "The example does not by itself refute the displayed ACE2 mode inequality: that inequality includes additional terms and exposes a different interface."
+  ],
+  "conclusion": "Claim 1's PRF and joint-security bounds are false as written because the single-tweak truncation allowance does not cover accumulation across many queried tweaks."
+}

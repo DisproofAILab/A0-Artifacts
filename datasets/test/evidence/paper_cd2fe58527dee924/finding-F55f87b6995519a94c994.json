@@ -1,0 +1,236 @@
+{
+  "issue_id": "A0-001",
+  "title": "The CMA proof treats key-fixed tree roots as replaceable PRF outputs",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-7: Theorem 2, EUF-CMA security of rBN++",
+  "affected_claim_or_component": "Theorem 2 proof sketch, G1-to-G2 transition, compared with Section 4.1 and Definition 2",
+  "issue_core_idea": "G2 randomizes both the salt and the tree roots under a PRF argument, although the specified construction computes only the salt with H3 and fixes every tree root to sk.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Separate the two inputs to IC-VSC in the actual signature construction. Section 4.1 fixes every tree root to the lambda-bit secret key; independently, it computes the salt as H3(sk, mu, rho). For a longer key, the root is its fixed lambda-bit prefix. Thus the root is not an H3 output.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000543-L000545",
+          "start_line": 543,
+          "end_line": 545,
+          "explanation": "The rBN++ construction fixes each tree root to sk, rather than deriving it from H3.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000551-L000554",
+          "start_line": 551,
+          "end_line": 554,
+          "explanation": "H3 generates the salt from sk, the hashed message, and internal randomness; roots are not listed as its outputs.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify the invariant affected by a change of root. Definition 2 requires the XOR of all leaf-seed prefixes in a tree to equal its root. With the construction's root assignment, this XOR equals sk in every repetition. The paper explicitly uses this property to set the secret-key-share correction to zero.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=8 L000213-L000221",
+          "start_line": 213,
+          "end_line": 221,
+          "explanation": "Definition 2 ties the XOR of the leaf-seed prefixes to the supplied root, explaining why key-fixed roots matter.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000543-L000545",
+          "start_line": 543,
+          "end_line": 545,
+          "explanation": "The rBN++ construction fixes each tree root to sk, rather than deriving it from H3.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Apply just the claimed PRF substitution to the specified construction: replace the keyed function H3(sk, ., .) by a random function. This changes the salt distribution, but leaves every root assignment root_k := sk unchanged, because those assignments do not call H3. The correlation invariant therefore still equals sk after a genuine H3-only switch.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000551-L000554",
+          "start_line": 551,
+          "end_line": 554,
+          "explanation": "H3 generates the salt from sk, the hashed message, and internal randomness; roots are not listed as its outputs.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000543-L000545",
+          "start_line": 543,
+          "end_line": 545,
+          "explanation": "The rBN++ construction fixes each tree root to sk, rather than deriving it from H3.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare that genuine switch with G2. G2 says that both salt and the vector of lambda-bit root seeds are replaced by randomly sampled values 'instead of computing H3(sk, mu, rho)'. This changes an additional input that was never computed by H3. Under independent uniform sampling of the displayed root vector, all tau roots equal sk with probability 2^(-lambda*tau), rather than probability one. This is an internal-distribution comparison, not a claim that the roots are publicly visible.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 24 (printed page 450), Theorem 2 proof sketch, game G2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "G2 expressly randomizes the root seeds as well as the salt, and attributes this transition to PRF security of H3."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=24 L000860-L000860",
+          "start_line": 860,
+          "end_line": 860,
+          "explanation": "The stated transition expressly includes randomizing the root-seed vector.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check the reduction obligation. A PRF reduction can replace answers to the keyed-function calls it simulates; that operation cannot itself turn the separate assignment root_k := sk into a fresh random root. Consequently the claimed PRF explanation does not connect G1 to the written G2. A separate argument preserving the key-share relation, or a corrected G2 that does not make this change, is required.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 24 (printed page 450), Theorem 2 proof sketch, game G2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "G2 expressly randomizes the root seeds as well as the salt, and attributes this transition to PRF security of H3."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000551-L000554",
+          "start_line": 551,
+          "end_line": 554,
+          "explanation": "H3 generates the salt from sk, the hashed message, and internal randomness; roots are not listed as its outputs.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=8 L000213-L000221",
+          "start_line": 213,
+          "end_line": 221,
+          "explanation": "Definition 2 ties the XOR of the leaf-seed prefixes to the supplied root, explaining why key-fixed roots matter.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Locate the consequence for the security claim. Theorem 2 accounts for this transition using an H3 PRF advantage, and the later games proceed from G2. Since the stated transition changes more than the PRF outputs, the supplied game sequence does not establish its claimed reduction as written. This is an incorrect claim in the proof, rather than evidence of a forgery or of a weak underlying ideal cipher.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=23 L000837-L000854",
+          "start_line": 837,
+          "end_line": 854,
+          "explanation": "Theorem 2 includes a PRF term for H3 and a hiding term for IC-VSC, but the stated G2 transition must still be justified.",
+          "pdf_page": 23,
+          "pdf_end_page": 24
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 24 (printed page 450), Theorem 2 proof sketch, game G2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "G2 expressly randomizes the root seeds as well as the salt, and attributes this transition to PRF security of H3."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=24 L000866-L000866",
+          "start_line": 866,
+          "end_line": 866,
+          "explanation": "The hiding replacement occurs later, in G5; it is not the justification stated for G1-to-G2.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The PRF term does not justify the root-randomization operation described in G2. Because the roots determine the XOR of the secret-key shares, this is not an interchangeable source of signing randomness. The supplied sketch therefore leaves a gap in the EUF-CMA reduction of Theorem 2.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000543-L000545",
+      "start_line": 543,
+      "end_line": 545,
+      "explanation": "The rBN++ construction fixes each tree root to sk, rather than deriving it from H3.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000551-L000554",
+      "start_line": 551,
+      "end_line": 554,
+      "explanation": "H3 generates the salt from sk, the hashed message, and internal randomness; roots are not listed as its outputs.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 24 (printed page 450), Theorem 2 proof sketch, game G2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "G2 expressly randomizes the root seeds as well as the salt, and attributes this transition to PRF security of H3."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=8 L000213-L000221",
+      "start_line": 213,
+      "end_line": 221,
+      "explanation": "Definition 2 ties the XOR of the leaf-seed prefixes to the supplied root, explaining why key-fixed roots matter.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "The stated EUF-CMA bound is not established by the supplied proof sketch. A reader cannot conclude that the fixed-root signature construction follows from this game sequence merely by assuming PRF security of H3.",
+  "limitations": [
+    "This finding establishes a proof gap, not a concrete forgery or an efficient distinguisher for the public signature distributions.",
+    "The paper labels this proof a sketch and defers full signing algorithms and a full proof to material not supplied here. Such material could contain a different, valid transition.",
+    "Deleting the root-randomization clause may be a possible correction, but the remaining hybrids would still need to be checked with roots fixed to the key."
+  ],
+  "conclusion": "The G1-to-G2 PRF claim does not apply to the key-fixed roots and does not justify Theorem 2 as written."
+}

@@ -1,0 +1,134 @@
+{
+  "issue_id": "A0-013",
+  "title": "The MPC simulator aborts before responses that the real protocol always sends",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MPC UC transcript simulation",
+  "affected_claim_or_component": "Simulator 34 online BCC gate; Theorem 33 abort-placement and zero-distance argument",
+  "issue_core_idea": "On a BCC-failing stored nonce, the simulator aborts immediately, whereas real signing releases the challenge and honest responses before its norm, hint and verification checks.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "MPC preprocessing stores the nonce even when BCC fails; Protocol 13 explicitly does not test BCC there. Thus a non-BCC nonce reaches the online signing interface rather than being discarded before signing begins.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Protocol 13, step 10",
+          "start_line": 1012,
+          "end_line": 1014,
+          "quote": "BCC is not verified during preprocessing",
+          "explanation": "The real protocol exposes a genuine online branch for BCC-failing nonces."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute real Protocol 16 in order: the coordinator derives and sends the challenge, and honest signers send z_i=y_i+c*s_{1,i}. Only afterwards does the coordinator check responses, the aggregate norm, hint weight and final Verify. A failed nonce does not prevent the honest response message from being sent.",
+      "evidence": [
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v2",
+          "location_type": "pdf_page",
+          "location": "pages 31-32, Protocol 16 steps 1-8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative algorithm places response transmission before every relevant later abort guard."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Simulator 34 instead first checks its internal BCC flag. If false, it broadcasts an online abort and schedules new preprocessing. Its step 2, which invokes the signing simulation and generates responses, is reached only otherwise. The simulated failed branch therefore omits the real challenge/response prefix.",
+      "evidence": [
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v2",
+          "location_type": "pdf_page",
+          "location": "page 60, Simulator 34 online signing steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The early conditional abort skips the response-producing branch."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A cooperative corrupted coordinator or a recipient of the stated response broadcasts can observe whether the honest response arrives before the abort. The real branch includes it; the simulated branch does not. Public Phi_{h,0} even allow the BCC-failing nonce to be recognized from sum_h Phi_{h,0}=Ay, but the message-presence distinction does not require the adversary to know that flag in advance.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Online response broadcast and public constant-term commitments",
+          "start_line": 1215,
+          "end_line": 1215,
+          "quote": "broadcasts",
+          "explanation": "The response is part of the adversary-visible online transcript."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Nonce-polynomial public commitments",
+          "start_line": 961,
+          "end_line": 970,
+          "quote": "polynomial coefficients",
+          "explanation": "The committed k=0 images also determine the aggregate nonce image in the printed protocol."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 33 equates only the final online-abort event and geometrically distributed retry count. That does not equate the complete observable transcript. Even if the real nonce eventually aborts, the earlier response difference remains. Moreover BCC is only sufficient for successful verification, so it cannot replace executing the actual later checks.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Theorem 33 abort-placement argument",
+          "start_line": 2027,
+          "end_line": 2029,
+          "quote": "abort point matches",
+          "explanation": "The claimed exact match ignores the missing response prefix and assumes a BCC flag is equivalent to the actual verification outcome."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A local repair must generate the actual online messages and execute the real guards before deciding to abort, with their correct joint distributions. This requirement is independent of fixing the ideal functionality's participant count or key-generation interface, and independent of the ordinary ML-DSA oracle filtering gap.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Theorem 33 zero-distance conclusion",
+          "start_line": 2029,
+          "end_line": 2037,
+          "quote": "perfect UC security",
+          "explanation": "Exact transcript agreement, rather than merely the same final failure label, is needed for this conclusion."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The real and simulated online views differ before the final abort on a paper-permitted nonce branch. Consequently Theorem 33's asserted zero distance does not follow even if its final-output comparison happened to agree.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "Simulator 34 online signing",
+      "start_line": 2013,
+      "end_line": 2016,
+      "quote": "broadcast an online abort",
+      "explanation": "The simulator aborts before the honest response-producing step that is unconditional in the real protocol."
+    }
+  ],
+  "impact": "The printed MPC simulator does not reproduce failed-session transcripts, invalidating its exact UC simulation argument. The distinction is about observable messages and does not need a valid final signature or a key-recovery attack.",
+  "limitations": [
+    "The finding is scoped to the printed simulator and its exact-distance claim; no impossibility of an alternative simulator is asserted.",
+    "The paper supplies a heuristic non-BCC frequency of about 68 percent. The witness uses the admitted non-BCC branch and does not turn that heuristic into an independently proved cryptanalytic success bound.",
+    "The independent ideal-participant and ideal-key errors must also be repaired before a complete UC proof is available."
+  ],
+  "conclusion": "Matching the final abort label does not match the response transcript already released by the real protocol."
+}

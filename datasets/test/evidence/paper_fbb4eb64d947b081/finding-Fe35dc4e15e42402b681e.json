@@ -1,0 +1,201 @@
+{
+  "issue_id": "A0-001",
+  "title": "The TDDT examples omit the input-set divisor and invalidate the full-round differential resources",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TDDT probability machinery and the chosen-plaintext/chosen-ciphertext seven-round differential attacks",
+  "affected_claim_or_component": "Equations (2a), (2b), and (3); Figure 3's 2^-3.04 key-recovery phase; Section 5.1's data, time, SNR, and success claims",
+  "issue_core_idea": "Equations (2a) and (2b) divide DDT mass by 2^6 but omit the required average over 2^5 input differences, overstating each transition by 2^5 and the full attack trail by at least 2^10.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The two examples each use a truncated input set with one fixed bit and therefore 2^5 concrete input differences, while their output is a fixed six-bit difference.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000153-L000160",
+          "start_line": 153,
+          "end_line": 160,
+          "explanation": "The paper itself fixes the cardinality that must appear in the average.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The paper's general definition divides the accumulated TDDT count by both |Delta_in| and 2^N; here N=6, so the denominator is 32·64.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Equation (3), L000170-L000176",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the governing formula against which the examples are checked."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Enumerating the supplied Table 3 S-box gives accumulated DDT counts 44 for **0*** -> 010000 and 36 for 0***** -> 010000. Equation (3) therefore gives 44/(32·64)=2^-5.540568 and 36/(32·64)=2^-5.830075.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The exact S-box entries permit direct DDT enumeration using only the paper artifact."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000153-L000157",
+          "start_line": 153,
+          "end_line": 157,
+          "explanation": "The printed values are exactly the two DDT sums divided by 64, showing that the factor 32 was omitted.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Figure 3 and the accompanying text use these unnormalized values inside the claimed 2^-3.04 key-recovery phase. Correcting just the two identified transitions lowers the seven-round trail probability from 2^-185.53 to at most 2^-195.53.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=13 L000299-L000301",
+          "start_line": 299,
+          "end_line": 301,
+          "explanation": "This is the caller that absorbs the Figure 3 transition weights.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=15",
+          "location_type": "artifact_local",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=15, Figure 3 key-recovery labels",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure places the -0.54 and -0.83 weights on the extended key-recovery path."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The attack collects about 2^185.53 candidate pairs in total. With per-pair probability at most 2^-195.53, the expected number of right pairs is at most 2^-10, and the probability of obtaining even one is at most 2^-10.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000410",
+          "start_line": 365,
+          "end_line": 410,
+          "explanation": "The paper's pair and structure counts multiply to 2^185.53 trials, enabling direct propagation of the corrected probability.",
+          "pdf_page": 16,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Restoring one expected right pair requires at least 2^195.53 pairs, or 2^40.53 chosen-plaintext structures. At 2^156 plaintexts per structure this is at least 2^196.53 data, exceeding the entire 192-bit codebook. The chosen-ciphertext variant likewise needs 2^160.53 of its 2^36-ciphertext structures, more than the 2^156 disjoint structures available.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=4 L000070-L000072",
+          "start_line": 70,
+          "end_line": 72,
+          "explanation": "This fixes the complete codebook at 2^192 blocks.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000365",
+          "start_line": 365,
+          "end_line": 365,
+          "explanation": "This supplies the chosen-plaintext data and pair count per structure.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000410-L000412",
+          "start_line": 410,
+          "end_line": 412,
+          "explanation": "These lines supply the claimed total structures and the reverse-structure pair yield.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Because the omitted normalization directly changes the data needed for the claimed SNR and success rate, this is faulty computational-resource accounting rather than a cosmetic exponent typo.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000408-L000412",
+          "start_line": 408,
+          "end_line": 412,
+          "explanation": "The affected statements are central quantitative attack claims.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed full-round differential attacks require the printed transition probabilities to obtain a usable signal within the codebook. Applying the paper's own normalization reduces the expected signal below 2^-10 at the advertised data and pushes the minimum data above 2^192, so the stated data, time, SNR, and 79.15% success no longer follow.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "equation",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Equations (2a), (2b), and (3), L000153-L000176",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The examples contradict the denominator in the immediately following definition."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=13 L000299-L000301",
+      "start_line": 299,
+      "end_line": 301,
+      "explanation": "This is the downstream trail value that incorporates the two erroneous weights.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000408-L000412",
+      "start_line": 408,
+      "end_line": 412,
+      "explanation": "These are the resource and success claims invalidated by the missing ten probability bits.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "The paper does not establish either advertised full-round differential attack within the 192-bit data space; their headline complexity and success comparisons fail under the corrected probabilities.",
+  "limitations": [
+    "The calculation corrects only the two source-confirmed transition errors, so 2^-195.53 is an upper bound on the trail probability rather than a complete recomputation of every Figure 3 weight.",
+    "This finding does not rule out a different differential trail or a redesigned attack."
+  ],
+  "conclusion": "The two omitted input-set averages cost at least ten probability bits and are fatal to the full-round differential resource claims as stated."
+}

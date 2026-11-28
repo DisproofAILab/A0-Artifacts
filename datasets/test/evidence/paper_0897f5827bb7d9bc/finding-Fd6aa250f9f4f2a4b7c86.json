@@ -1,0 +1,110 @@
+{
+  "issue_id": "A0-007",
+  "title": "Pi_LedgerLocks omits the ideal handlers' observable results",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and the lock-enabling-ledger realization",
+  "affected_claim_or_component": "Figure 12 account, authorization, locking, and release handlers",
+  "issue_core_idea": "The real handlers finish without returning the AccountId or status values that their ideal counterparts expose to the caller.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal account handler returns a tagged AccountId, and the authorization, locking, and release handlers return tagged result bits.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000671-L000711",
+          "start_line": 671,
+          "end_line": 711,
+          "quote": "return (create-account ... AccountId) ... return (release-tx ... b)",
+          "explanation": "These outputs are part of the ideal functionality's observable API."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After counterfactually repairing all session calls, Figure 12's corresponding real paths end after local storage or ledger submission and contain no response to the environment.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000761-L000791",
+          "start_line": 761,
+          "end_line": 791,
+          "quote": "store ... Invoke G_Ledger on input (submit ...)",
+          "explanation": "No AccountId or result flag is emitted by these handlers."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The omission is not a paper-wide convention: the same Figure 12 explicitly says that Signal Witness returns y and Ledger Read returns the transformed state.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000793-L000809",
+          "start_line": 793,
+          "end_line": 809,
+          "quote": "return y ... return (read, sid, state')",
+          "explanation": "The figure writes outputs explicitly when they are intended."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On an honest approved two-party account request, the ideal caller receives AccountId while the repaired real caller receives nothing. The same response-versus-silence distinction applies to authorization, locking, and release outcomes.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "pages 11-12, Figures 11-12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative side-by-side interfaces make the observable mismatch explicit."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A repair must define an AccountId-to-key/session mapping and return the exact tagged ideal outputs on every success and failure branch; internal storage alone is insufficient for UC interface equivalence.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000668-L000669",
+          "start_line": 668,
+          "end_line": 669,
+          "quote": "L_AccId with entries of the form (AccountId, ...)",
+          "explanation": "The ideal exposes an account identifier that the real interface never maps or returns."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The environment can distinguish the ideal and real interfaces by whether a completed request returns. This difference remains after the session and account-arity issues are locally repaired.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000740-L000742",
+      "start_line": 740,
+      "end_line": 742,
+      "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+      "explanation": "UC realization requires matching the functionality's external API."
+    }
+  ],
+  "impact": "Callers cannot obtain the account identifiers or operation results required to drive subsequent ideal-interface calls, and response-versus-silence directly distinguishes the systems.",
+  "limitations": [
+    "This is a defect in the printed protocol specification; explicit output lines and a mapping could repair it.",
+    "The analysis assumes no unprinted convention silently supplies outputs, consistent with Figure 12's explicit returns in other handlers."
+  ],
+  "conclusion": "Pi_LedgerLocks does not implement several externally visible outputs of G_LedgerLocks."
+}

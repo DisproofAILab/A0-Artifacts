@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-002",
+  "title": "Parallel aggregation includes the first core's commitment twice",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-2",
+  "affected_claim_or_component": "Figure 14 aggregate operator, Section 4.3's parallel LPZK instantiation, and Theorem 4.1's correct-aggregation precondition",
+  "issue_core_idea": "The fold starts with core 0's output but also folds over core 0, constructing an aggregate for two copies of that core rather than one copy of each core.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the precise proof obligation for applying the generic parallel theorem: the concrete aggregate operator must yield the same output as sequential execution of the original circuit.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000476-L000483, Theorem 4.1",
+          "start_line": 476,
+          "end_line": 483,
+          "explanation": "Correct aggregation is an explicit hypothesis, not a consequence of arbitrary parallel execution.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify the intended LPZK instantiation: split output circuits are recombined with addition gates, so every output circuit's commitment must contribute once to the reconstructed commitment.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000523-L000523, Section 4.3",
+          "start_line": 523,
+          "end_line": 523,
+          "explanation": "This states how the constituent core commitments are meant to be joined.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Evaluate the actual fold inputs in Figure 14: c_0 is fetched from assoc(cs, 0); reorganize is formed over iota_ 0 nprocesses, including processor 0; the fold's initial accumulator is c_0 and its first addition combines that accumulator with the commitment of processor 0 again.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528-L000536, Figure 14",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "The code lists the first core both as the fold seed and as the first element of its input list.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Consequently, for core output values y_0,...,y_(p-1), the printed aggregation represents 2y_0 + y_1 + ... + y_(p-1), whereas the claimed reconstruction is y_0 + y_1 + ... + y_(p-1). The commitment tree also contains two copies of core 0's subtree.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000531-L000536, Figure 14",
+          "start_line": 531,
+          "end_line": 536,
+          "explanation": "Each fold iteration appends its selected core output to the current accumulator via an addition node.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Choose two independent output computations with values y_0 = 1 and y_1 = -1 in a field: the intended aggregate is zero, as required for the paper's zero-output circuit setting, but the Figure 14 aggregate is 2(1) + (-1) = 1. Thus correct aggregation fails even on a circuit satisfying the stipulated final zero-output condition.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000523-L000523, split and zero-output rationale",
+          "start_line": 523,
+          "end_line": 523,
+          "explanation": "Only the aggregate, not each separate output circuit, is required to be zero.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000211-L000218, Figure 3",
+          "start_line": 211,
+          "end_line": 218,
+          "explanation": "The circuit language permits constants and additions needed for this elementary instance.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because Figure 14 is presented as the concrete aggregate operator for parallel LPZK, its double counting violates the correct-aggregation hypothesis of Theorem 4.1. Therefore that theorem cannot establish observational equivalence, or transfer the sequential protocol's security and correctness guarantees, for the displayed instantiation. The failure is an invalid aggregation computation, separate from the missing reference-verifier check.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000476-L000480, theorem assumption",
+          "start_line": 476,
+          "end_line": 480,
+          "explanation": "The exhibited concrete aggregate does not meet this hypothesis for the given zero-output example.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000495-L000497, Section 4.3",
+          "start_line": 495,
+          "end_line": 497,
+          "explanation": "The paper purports to instantiate the generic result with its LPZK aggregation code.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The generic theorem explicitly applies only to correctly aggregating functions. Figure 14's fold returns a different value and different commitment tree for ordinary valid split computations, so the displayed parallel LPZK instantiation has not met the theorem's prerequisite and cannot inherit sequential observable behavior by this argument.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 14",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms the zero-based list and the core-0 fold seed."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000476-L000480, Theorem 4.1 precondition",
+      "start_line": 476,
+      "end_line": 480,
+      "explanation": "This is the precise condition contradicted by counting one core twice.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The depicted parallel prover can produce a commitment for a different sum of subcircuits and need not have the sequential prover's output; the generic equivalence theorem does not establish the claimed security transfer for this implementation.",
+  "limitations": [
+    "The conclusion is about Figure 14 as printed; the complete machine-checked development and extracted code are not supplied, so this audit does not determine whether those artifacts contain the same fold range.",
+    "The derivation uses the conventional zero-based iota_ 0 nprocesses enumeration indicated by the displayed processor IDs; the paper does not separately define that helper in the supplied text."
+  ],
+  "conclusion": "Figure 14 must exclude processor 0 from the fold input when c_0 is already its seed; otherwise the presented parallel LPZK aggregation does not satisfy Theorem 4.1's prerequisite."
+}

@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-004",
+  "title": "ExtPuf accepts a helper that bypasses its required PUF query",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C2: Theorem 2 and ExtPuf",
+  "affected_claim_or_component": "Figure 2 ComResp helper acceptance and the forced-query extraction argument",
+  "issue_core_idea": "The receiver accepts any committed helper p_R' for which FuzRep returns the committed st_R', without checking that this helper was produced by FuzGen on a prior PUF answer.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper's stated extraction mechanism requires the committer to query the receiver's PUF before binding ComResp to its response; Figure 2 honestly calls FuzGen^1(sigma_R) to obtain (st_R,p_R).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000230-L000232; L000284-L000287",
+          "start_line": 230,
+          "end_line": 232,
+          "explanation": "Identifies why authentication of the response and helper matters.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The only described fuzzy-extractor guarantees concern a helper emitted by FuzGen and reproduction from a close input using that helper. Take any suitable pair (G,R), define G*(w)=(s,0||p) whenever G(w)=(s,p), let R*(w',0||p)=R(w',p), and let R*(w',1||p)=0^ell for every w'. Honest correctness, output distribution, and helper leakage remain unchanged.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000135-L000141",
+          "start_line": 135,
+          "end_line": 141,
+          "explanation": "The stated guarantees apply to generated helpers; a fixed public prefix preserves them.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A malicious committer runs an honest ComBit but makes no query to P_R. It commits in ComResp to (st_R'=0^ell,p_R'=1||p), using a string of the same helper length produced by G*. This pair is adversary-selected, not an output of G*.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000284-L000291",
+          "start_line": 284,
+          "end_line": 291,
+          "explanation": "ComResp binds a string, but the figure supplies no generated-helper validation at this stage.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "At opening, honestly open ComBit and the selected ComResp pair. Whatever response sigma_R' the receiver gets from P_R, its exact final operation is R*(sigma_R',1||p)=0^ell=st_R', so the figure accepts without the alleged earlier query; no response prediction, PUF cloning, or proximity assumption is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=15",
+          "location_type": "artifact_local",
+          "location": "Figure 2, decommitment step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The full displayed final check accepts the constructed arbitrary-helper output."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Therefore the printed final check does not establish the prior-query premise used in the extraction explanation for all fuzzy extractors meeting the printed honest-input guarantees. A validation/binding rule for p_R, or an additional arbitrary-helper robustness requirement, would be a separate repair; alternative extractor information cannot be excluded from the abbreviated model.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000232-L000244; L000143",
+          "start_line": 232,
+          "end_line": 244,
+          "explanation": "The bypass contradicts this stated extraction inference; formal PUF functionality is deferred at L000143.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal padded fuzzy extractor satisfies the described honest properties but makes Figure 2 accept a ComResp unrelated to any earlier receiver-PUF query. Thus the paper's forced-query argument does not prove Theorem 2 under the stated fuzzy-extractor conditions.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000284-L000295",
+      "start_line": 284,
+      "end_line": 295,
+      "explanation": "There is no check that p'_R was honestly generated with the PUF response.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000135-L000141",
+      "start_line": 135,
+      "end_line": 141,
+      "explanation": "Describes the inherited fuzzy-extractor guarantees used by the counterexample.",
+      "pdf_page": 8,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "Theorem 2's displayed extraction reasoning needs an additional condition on arbitrary committed helper strings or a different extraction argument.",
+  "limitations": [
+    "The counterexample applies to a fuzzy-extractor family with ordinary correctness and security on honestly generated helpers; it does not claim all concrete fuzzy extractors admit the same malformed-helper behavior.",
+    "The formal PUF functionality and CPuf string-opening specification are deferred, and the extractor may observe other auxiliary-functionality queries. The demonstrated result is acceptance without the specified receiver-PUF query, not impossibility of every extractor."
+  ],
+  "conclusion": "Figure 2 does not bind the accepted helper to the prior PUF measurement, leaving the paper's forced-query proof step unjustified."
+}

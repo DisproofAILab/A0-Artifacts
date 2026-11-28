@@ -1,0 +1,113 @@
+{
+  "issue_id": "A0-007",
+  "title": "The Carry Elimination Framework is hard-coded to modulo 16 and fails for ML-DSA-44",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "All-parameter TALUS-MPC Carry Elimination Framework",
+  "affected_claim_or_component": "Lemma 2, Lemma 4, Protocol 13, Theorem 14, and Appendix E",
+  "issue_core_idea": "The MPC formulas assume the high-bit range has 16 values, but ML-DSA-44 has M=(q-1)/alpha=44, so reducing every high component and output modulo 16 destroys valid high bits.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Lemma 2 specializes q=16 alpha+1, alpha inverse=-16, and HighBits in {0,...,15}; the masked broadcast and final formula reduce all high values modulo 16.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000513-L000526",
+          "start_line": 513,
+          "end_line": 526,
+          "quote": "For ML-DSA-65, q = 16 alpha + 1 ... HighBits takes values in {0,...,15}",
+          "explanation": "The identity is explicitly parameter-specific."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001002-L001008",
+          "start_line": 1002,
+          "end_line": 1008,
+          "quote": "w1 = (...) mod 16",
+          "explanation": "Protocol 13 hard-codes the specialized modulus."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Appendix E claims the same construction applies to ML-DSA-44, whose gamma2=95,232 gives alpha=190,464 and (q-1)/alpha=44 rather than 16.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002164-L002178",
+          "start_line": 2164,
+          "end_line": 2178,
+          "quote": "TALUS applies to all three ML-DSA parameter sets",
+          "explanation": "This supplies the claimed all-parameter scope."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/figures/picture_p0064_07_ocr.md",
+          "location_type": "artifact_local",
+          "location": "Table 17 ML-DSA-44 row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table gives the parameter from which M=44 follows using the paper's q."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take an allowed coefficient w=16 alpha with zero low part and no residual mask/carry after cancellation. FIPS HighBits is 16 in the 44-element range, but the printed H=floor(w/alpha) mod 16 and equation (4) both output 0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000940-L000947",
+          "start_line": 940,
+          "end_line": 947,
+          "quote": "H_h = floor(w_h/alpha) mod 16",
+          "explanation": "The counterexecution directly exercises this computation."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Protocol 16 hashes the wrong w1 and the standard verifier reconstructs the true high bits, so honest ML-DSA-44 MPC signatures fail mandatory verification.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001084-L001126",
+          "start_line": 1084,
+          "end_line": 1126,
+          "quote": "Run ML-DSA.Verify ... discard sigma if the result is 0",
+          "explanation": "The standard verifier catches the incorrect preprocessed high bits."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal MPC preprocessing cannot compute FIPS HighBits for the paper's claimed ML-DSA-44 instantiation. This is an honest correctness failure, not merely a proof-loss issue.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001016-L001030",
+      "start_line": 1016,
+      "end_line": 1030,
+      "quote": "w1 = HighBits(A yhat, 2 gamma2)",
+      "explanation": "Theorem 14 asserts the equality contradicted by the coefficient execution."
+    }
+  ],
+  "impact": "The advertised TALUS-MPC-44 construction and its correctness, security, and performance claims do not follow; valid high indices 16 through 43 are collapsed modulo 16.",
+  "limitations": [
+    "This parameter defect does not target ML-DSA-65 or ML-DSA-87, for which the paper's M=16 identity is numerically applicable.",
+    "The TEE profile computes HighBits directly and is not affected by this CEF-specific issue."
+  ],
+  "conclusion": "The framework must be parameterized by M=(q-1)/alpha and re-proved with M=44 for ML-DSA-44."
+}

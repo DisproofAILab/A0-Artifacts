@@ -1,0 +1,124 @@
+{
+  "issue_id": "A0-002",
+  "title": "MEDS signing and verification hash different transcript tuples",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MEDS signature and verification interfaces",
+  "affected_claim_or_component": "Section 3.2 MEDS signing/verification description and correctness prerequisite of its BUFF analysis",
+  "issue_core_idea": "The printed signer hashes an unconstructed G̃₀ in addition to G̃₁,…,G̃ₜ, while the verifier hashes only G̃₁,…,G̃ₜ.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper's correctness requirement is that Verify on an honestly produced Sign output accept with overwhelming probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000096-L000102",
+          "start_line": 96,
+          "end_line": 102,
+          "explanation": "This is the honest signing-to-verification interface being tested.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For MEDS, the signer constructs precisely G̃ᵢ for i=1,…,t, but calls H(G̃₀,G̃₁,…,G̃ₜ,msg); thus its first hash argument is never constructed by the stated procedure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000273-L000274",
+          "start_line": 273,
+          "end_line": 274,
+          "explanation": "The produced index set excludes G̃₀ even though it appears in the signing hash.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The verifier computes G̃ᵢ from the signed equivalences and public components and accepts only if h=H(G̃₁,…,G̃ₜ,msg). Feeding the signer output into this check leaves different ordered hash tuples on the two sides.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000274-L000276",
+          "start_line": 274,
+          "end_line": 276,
+          "explanation": "The verifier excludes the extra signing argument.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On the literal path h cannot be computed because G̃₀ has no assignment. Even if it were defined as an ordinary matrix, the two distinct tuple inputs would receive independent random-oracle outputs and the honest verification equality would occur only with collision probability, not overwhelming probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=6 L000092",
+          "start_line": 92,
+          "end_line": 92,
+          "explanation": "The paper's random-oracle convention makes the consequence of distinct fully defined tuples explicit.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000273-L000276",
+          "start_line": 273,
+          "end_line": 276,
+          "explanation": "The signer and verifier supply distinct inputs to that oracle.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Deleting the extra G̃₀ from the signer is a local natural repair, but it changes the printed construction. MEDS's subsequent S-CEO/S-DEO/MBS/wNR discussion presupposes that signer-produced pairs already verify.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=12 L000278-L000278",
+          "start_line": 278,
+          "end_line": 278,
+          "explanation": "The security analysis begins from a valid message-signature pair.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated MEDS construction does not establish honest correctness, so its later analysis of valid MEDS signatures is not an execution of the printed signing interface.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2024/591.pdf",
+      "location_type": "pdf_page",
+      "location": "page 12, MEDS Signature and Verify paragraphs",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the extra zero-index signer argument is not an OCR indexing error."
+    }
+  ],
+  "impact": "As specified in this paper, MEDS signing is undefined; assigning the extra matrix without also changing the hash leaves overwhelmingly rejecting honest signatures in the random-oracle model.",
+  "limitations": [
+    "This concerns the paper's printed MEDS abstraction, not an independently inspected implementation. Removing G̃₀ from the signer hash restores this particular interface; the separate hash-alphabet issue remains. LESS has no corresponding complete printed signer, so this defect is not attributed to LESS."
+  ],
+  "conclusion": "The MEDS signer and verifier must hash the same fully defined tuple before their correctness and BUFF conclusions can be applied."
+}

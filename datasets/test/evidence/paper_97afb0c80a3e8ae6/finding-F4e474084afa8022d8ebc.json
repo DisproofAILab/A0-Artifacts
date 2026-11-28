@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-001",
+  "title": "Channel substitution into a D-circuit is not independent of the chosen unitary dilation",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "runtime-model",
+  "affected_claim_or_component": "Definition 9.2's well-definedness assertion, Definition 9.3, and their use in Definition 9.6 and Lemma 9.5",
+  "issue_core_idea": "A channel determines a dilation only on initialized ancillary inputs. The definition subsequently uses the inverse on states outside that constrained image, so specifying the channel alone does not determine the D-circuit's output.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 9.2 permits one forward gate G followed by its inverse, with arbitrary ordinary gates on the designated system between them. It defines C[Φ] by choosing any unitary dilation U of Φ, initializing its private ancilla to zero, substituting U and U†, and finally tracing that ancilla out.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2",
+          "start_line": 2424,
+          "end_line": 2430,
+          "explanation": "A system-only bit flip between the forward and inverse calls is expressly permitted; the definition constrains U only through its zero-ancilla channel action.",
+          "pdf_page": 78,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take a one-qubit system X and the reset channel Φ(ρ)=|0><0|. With a one-qubit ancilla Z, define U₁=SWAP(X,Z) and U₂=SWAP(X,Z)·CNOT(Z→X), where the rightmost gate acts first. For every |ψ>_X, the controlled-NOT acts trivially on |ψ>_X|0>_Z; hence both unitaries send this initialized state to |0>_X|ψ>_Z. Both therefore meet exactly the printed dilation requirement for the same Φ.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, dilation requirement",
+          "start_line": 2428,
+          "end_line": 2428,
+          "explanation": "The requirement compares the reduced output only after an ancilla initialized to zero. The two explicit unitaries agree even before that partial trace on every such input.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use the legal D-circuit G;X_X;G⁻¹ and input |0>_X. Under U₁ the joint computational-basis path is 00→00→10→01, so the final system is 0. Under U₂ it is 00→00→10→11, so the final system is 1. Tracing out Z leaves orthogonal system outputs; a computational-basis measurement distinguishes the choices with certainty.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, substitutions and output",
+          "start_line": 2429,
+          "end_line": 2432,
+          "explanation": "Executing the prescribed substitution and final trace gives two different maps, directly contradicting the asserted independence.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The explanation invoking equivalence up to an ancillary isometry does not resolve this execution. The dilations already agree on every initialized input; their difference is in the remaining unitary extension. The middle system bit flip moves the state out of the reset isometry's image, where that extension matters to the inverse.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.2, well-definedness justification",
+          "start_line": 2432,
+          "end_line": 2432,
+          "explanation": "The stated justification does not constrain the off-image inverse action exposed by the example.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A canonical implementation cannot be imported as an unstated convention: the overview expressly says that Figure 1's dilation is not part of the definition. Claim 9.4, by contrast, proves its approximation property for the particular Figure 1 implementation. That special-case proof cannot establish a dilation-independent semantics already contradicted above.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.1, dilation independence",
+          "start_line": 339,
+          "end_line": 341,
+          "explanation": "This explicitly rules out resolving the ambiguity by silently fixing Figure 1.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Claim 9.4",
+          "start_line": 2440,
+          "end_line": 2443,
+          "explanation": "The truncation claim selects one implementation, unlike Definition 9.2.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Definition 9.3 uses C[M₁,…,M_k] to define coherent-runtime computation, and Definition 9.6 uses that model to define zero-knowledge simulation. Those definitions therefore need the missing implementation information. Fixing a full coherent implementation, or restricting allowed extensions sufficiently to make the inverse unambiguous, removes this witness but changes the printed definition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definitions 9.3 and 9.6",
+          "start_line": 2436,
+          "end_line": 2436,
+          "explanation": "The ambiguous substitution is the defining operation of the computational model.",
+          "pdf_page": 79,
+          "pdf_end_page": 79
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "Definition 9.6",
+          "start_line": 2496,
+          "end_line": 2502,
+          "explanation": "The model in turn determines which simulators satisfy the security definition.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The same permitted channel and D-circuit denote two observably different computations, so the claimed well-defined computational model has no unique output semantics as written. Its approximation and security interpretations cannot be transferred from a selected canonical implementation without first repairing that definition.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "Definition 9.2 and its justification",
+      "start_line": 2424,
+      "end_line": 2436,
+      "explanation": "The explicit constant-size counterexample falsifies this assertion under the definition's own permitted operations.",
+      "pdf_page": 78,
+      "pdf_end_page": 79
+    },
+    {
+      "file": "https://eprint.iacr.org/2021/1543.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 14, paragraph immediately below Figure 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative artifact explicitly declines to fix the canonical dilation."
+    }
+  ],
+  "impact": "The central simulation model and security definitions depending on it require additional implementation semantics. The counterexample is exact, uniform, and constant size; it does not depend on a computational assumption or negligible exceptional event.",
+  "limitations": [
+    "This is a defect in the printed abstract model, not a proof that the intended canonical coherent implementations or the underlying GNI, FS, or GK protocols are insecure.",
+    "The witness uses arbitrary unitary extensions expressly permitted by Definition 9.2. Restricting the definition to fixed coherent implementations excludes it."
+  ],
+  "conclusion": "Definition 9.2 must specify more than the CPTP channel before forward/intermediate/inverse composition is well-defined."
+}

@@ -1,0 +1,145 @@
+{
+  "issue_id": "A0-005",
+  "title": "The KEM experiment reverses the declared public and secret key outputs",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-stage KEM security experiment",
+  "affected_claim_or_component": "Section 2 KeyGen interface and correctness clause; Figure 2 line 3 and subsequent calls",
+  "issue_core_idea": "KeyGen is declared to return (pk,sk), but Figure 2 assigns that output to (sk,pk), reversing the argument roles used to generate and decapsulate the challenge.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2 explicitly declares KeyGen's output to be the ordered public/secret pair (pk,sk). Encaps consumes the public key and Decaps consumes the secret key. Figure 8 follows that convention when assigning (epk_A,esk_A) from KeyGen. Thus there is a paper-visible interface against which the game can be checked.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "KEM interface, L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "The prose explicitly fixes the semantic roles and tuple order.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 17, Figure 8 ephemeral key generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The compiler's actual caller uses public-first ordering consistently with the interface."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 2 instead binds (sk,pk) from KeyGen(), then calls Encaps(pk), gives pk to the adversary and uses sk in its decapsulation oracle. Substituting a declared output (P,S) therefore gives local sk=P and local pk=S: the next encapsulation call receives the secret object rather than the public object. The same reversed quantifier appears in Section 2's correctness sentence.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2 lines 3-7 and Decaps⊥",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the reversal and the downstream calls that consume it."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2 correctness clause",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adjacent correctness clause repeats the same ordering inconsistency rather than supplying a consistent global convention."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The mismatch is observable as a type failure for an otherwise admissible KEM. Wrap any KEM so public keys are tagged (0,p) and secret keys (1,s), with Encaps defined for public-tagged keys and Decaps for secret-tagged keys. Tagging preserves intended correctness and security because the tags reveal no extra information. The literal Figure 2 calls Encaps((1,s)) and stops outside its domain before producing a challenge. A choice of secret-first convention cannot fix both this game and the explicit public-first interface and Figure 8 simultaneously.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Encaps/Decaps input roles, L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "The declared interface permits disjoint key types and does not authorize encapsulation under secret-key inputs.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2 line 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the first operation reached after the wrong assignment in the typed counterinstance."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The natural repair is to assign (pk,sk) in Figure 2 and in the correctness quantifier, preserving the rest of the declared interface. The challenge is then generated with P, the adversary receives P and the oracle decapsulates with S. This is a printed experiment defect, not an established secret-key recovery attack: the original wrong-key Encaps call may be undefined, and no challenge or observable response may be reached.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2 lines 3-8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Changing the local tuple assignment restores the intended experiment without altering the primitive algorithms."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The KEM advantages used in Theorems 1-3 are defined through this security model, so their literal executable meaning requires the correction. The separate XtM and failure-handling analyses explicitly execute the corrected tuple interface and remain valid after this repair; they are not claimed as executions past the malformed original call.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Figure 2 advantage reference, L000121",
+          "start_line": 121,
+          "end_line": 121,
+          "explanation": "The paper connects the printed experiment to the advantage quantities used by the later robustness theorems.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The experiment is not well-defined for all KEMs satisfying its own declared key interface, since it can call Encaps and Decaps on the wrong key types. Its advantages and associated theorem statements therefore require a tuple-order correction before literal execution.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "Section 2 interface, L000102",
+      "start_line": 102,
+      "end_line": 102,
+      "explanation": "This declared ordering conflicts directly with the game assignment.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 7, Figure 2 line 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The reversal is confirmed in the normative figure."
+    }
+  ],
+  "impact": "The printed KEM security game can fail before challenge generation for ordinary typed key representations. This is a local formal-specification error, not a cryptanalytic attack on the intended KEM notions.",
+  "limitations": [
+    "Readers may infer the intended public/secret roles and silently correct the tuple order; under that correction this particular defect disappears.",
+    "No secret-key exposure or successful distinguishing attack is attributed to the malformed original experiment, because its wrong-key call need not return any value."
+  ],
+  "conclusion": "The security experiment and correctness clause should use the same public-first KeyGen output ordering as the declared interface."
+}

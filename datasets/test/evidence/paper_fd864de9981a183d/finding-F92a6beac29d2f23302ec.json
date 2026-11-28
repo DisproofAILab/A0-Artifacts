@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-001",
+  "title": "The KGC's issued scalar suffices to forge a device's signature and authentication",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Certificateless registration, signature verification, and LCLMA-BS mutual authentication",
+  "affected_claim_or_component": "Section IV.B signature verification; Lemma 2 (type-2 EUF-CMA unforgeability); Sections VI.A-C mutual authentication, exclusive key negotiation, and nonrepudiation",
+  "issue_core_idea": "Verification never requires a user-only secret: the KGC can turn its issued y_i into valid signatures and authentication messages for user i without knowing x_i.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "At registration the KGC chooses r_i and computes y_i = (r_i+sQ_i)^(-1) and R_i = r_i P+Q_i P_pub, with P_pub=sP. Hence R_i=y_i^(-1)P. The KGC necessarily learns y_i when issuing it to the device.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000148-L000150, Section IV.B",
+          "start_line": 148,
+          "end_line": 150,
+          "explanation": "These are the KGC's issued values; Section IV.B setup also specifies P_pub=sP.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000132-L000132, Section IV.B setup",
+          "start_line": 132,
+          "end_line": 132,
+          "explanation": "Substitution into R_i gives R_i=(r_i+sQ_i)P=y_i^(-1)P.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "An honest device uses D_i=x_i y_i, T_i=a x_i P, and delta_i=D_i(h_i x_i^(-1)+a). Substitution gives delta_i=y_i(h_i+a x_i), so the verifier sees the ephemeral scalar only through T_i=(a x_i)P and delta_i; it does not test knowledge of x_i separately.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000148-L000157, Section IV.B",
+          "start_line": 148,
+          "end_line": 157,
+          "explanation": "The stated signing computation simplifies by cancellation of x_i in its hash term.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For a chosen fresh message and recipient, a KGC that retains the value it generated chooses any nonzero t, sets T_i=tP, queries H_2 on the specified tuple to obtain h_i, and sets delta_i=y_i(h_i+t). It neither obtains the device's x_i nor needs to solve for the unknown a=t/x_i.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000149-L000152, Section IV.B",
+          "start_line": 149,
+          "end_line": 152,
+          "explanation": "The issuer knows y_i, and all hash inputs are public or chosen by the forger.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000510-L000512, Appendix proof of Lemma 2",
+          "start_line": 510,
+          "end_line": 512,
+          "explanation": "The paper's own type-2 signature-query simulation uses the same scalar construction without x_i.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The verifier computes delta_i R_i-h_i P = y_i(h_i+t)y_i^(-1)P-h_i P=tP=T_i. Thus the forged signature passes the exact acceptance check for a message the device never signed; the type-2 unforgeability lemma does not hold against a KGC with its own issued value.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000154-L000163, Section IV.B",
+          "start_line": 154,
+          "end_line": 163,
+          "explanation": "This is the entire signature acceptance equation; it is satisfied by the constructed forgery.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000210-L000214, Section IV.D",
+          "start_line": 210,
+          "end_line": 214,
+          "explanation": "Lemma 2 claims unforgeability against the KGC-powered adversary class.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The authentication check has the same algebra: for an alleged Alice, set T_A=tP, h=H_3(ID_A,ID_B,T_A,P_A,R_A,P_pub), and xi_A=y_A(h+t). Bob accepts because xi_A R_A-hP=T_A. When Bob sends T_B=bP_B, the impersonator computes tT_B=bx_B T_A and therefore H_4(tT_B,h,h_B), exactly Bob's session key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000270, Section V.B",
+          "start_line": 246,
+          "end_line": 270,
+          "explanation": "Bob's acceptance and key derivation are computable by the alleged Alice who chose t.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The paper's nonrepudiation argument assumes that lacking x_i prevents the KGC-powered type-2 adversary from producing xi_i. Steps 1-5 give the missing counterexample: the effective authentication scalar is y_i(h+t), and KGC-held y_i is enough.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000318-L000320, Section VI.C",
+          "start_line": 318,
+          "end_line": 320,
+          "explanation": "This is the explicit device-secret-dependence claim contradicted by the forgery.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Knowledge of an issued KGC scalar produces a fresh accepted signature and a complete impersonation with Bob's session key without learning the user's secret. This directly contradicts the claimed absence of key escrow, type-2 unforgeability, exclusive key negotiation, and nonrepudiation against a malicious issuing KGC.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000148-L000163, Section IV.B",
+      "start_line": 148,
+      "end_line": 163,
+      "explanation": "Combining issuance and acceptance yields the unconditional forgery equation.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000260-L000265, Section V.B",
+      "start_line": 260,
+      "end_line": 265,
+      "explanation": "The same issued scalar enables accepted authentication and computation of Bob's key.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An issuing KGC can forge arbitrary messages for a registered device, impersonate it to a peer, and learn the resulting session key without its user-generated secret.",
+  "limitations": [
+    "The attack requires the KGC to use or retain its own per-user y_i (or equivalent r_i); disclosure of s alone to someone who has neither value is not shown to suffice for an already registered user's R_i.",
+    "The protocol's H_4 key derivation is analyzed as written in Section V.B; no external security-game formalization is assumed."
+  ],
+  "conclusion": "The KGC-generated value y_i is effectively a signing and authentication key; a user-only secret does not protect the stated claims from the issuing KGC."
+}

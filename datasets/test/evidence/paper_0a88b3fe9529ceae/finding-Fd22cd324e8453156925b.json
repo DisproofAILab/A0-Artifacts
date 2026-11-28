@@ -1,0 +1,379 @@
+{
+  "issue_id": "A0-001",
+  "title": "Known relations among hash-derived generators break prefix linkability in both LLRing schemes",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "LLRing-DL and LLRing-P unit-vector/ring-membership constructions; prefix-linkability parts of Theorems 1 and 2",
+  "affected_claim_or_component": "Section 5, Re-defining Generators and Figure 4(a), especially equations (37)-(48); Section 6, equations (65)-(67) and Figure 5, equations (68)-(77)",
+  "issue_core_idea": "The generators G_i = pk_i R^{Hash[pk_i]} have efficiently known relations once enough ring secret keys are corrupted. Consequently the displayed unit-vector checks accept non-unit witnesses, allowing a new committed signing scalar and tag not corresponding to any individual ring key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the paper's own prefix-linkability game, with n=4. Query the corruption oracle on all four public keys and write their secret keys as s_1,...,s_4. Definition 5 permits this: its adversary has CO access and its winning event contains no uncorrupted-key restriction. The target is five accepted, pairwise unlinked signatures under one prefix, not an unforgeability attack on an uncorrupted ring.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Appendix A, Definitions 1 and 5, L000705 and L000723-L000726",
+          "start_line": 705,
+          "end_line": 726,
+          "explanation": "Definition 1 supplies the secret keys, and Definition 5 explicitly gives both stages corruption access.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 19, Definition 5 winning event and experiment",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The event counts n+1 valid signatures with every pair unlinked; there is no exclusion of corrupted keys."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each key let h_i=Hash[pk_i]. Since pk_i=P^{s_i} and R_i=R^{h_i}, the actual generators in both protocols are G_i=P^{s_i}R^{h_i}. Every coefficient s_i,h_i is now known. Thus the attacker knows a two-base representation of all four generators, even without knowing any discrete logarithm between P and R. In particular any vector w satisfying sum(s_i w_i)=sum(h_i w_i)=0 gives product(G_i^{w_i})=1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 2, ring public-key definition, L000108",
+          "start_line": 108,
+          "end_line": 108,
+          "explanation": "The public-key exponent is precisely the secret key revealed by corruption.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Figure 4(a) precomputation, L000438",
+          "start_line": 438,
+          "end_line": 438,
+          "explanation": "Combined with R_i=R^{h_i}, this is the exploitable generator choice.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Figure 5 precomputation, equation (68), L000602",
+          "start_line": 602,
+          "end_line": 602,
+          "explanation": "LLRing-P makes the same generator substitution.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Here is an explicit computable relation. The four known coefficient vectors (s_i,h_i) have rank at most two. Label two reference keys 3,4 so their coefficient vectors span all four, and label the remaining target keys 1,2. This is notation only, not a change to the verifier's ring order; challenge weights retain their original indices. Solve the two-dimensional linear systems to obtain G_1=G_3^a G_4^b and G_2=G_3^u G_4^v. In rank two, Delta=s_3 h_4-s_4 h_3 is nonzero and the coefficients are a=(s_1 h_4-s_4 h_1)/Delta, b=(s_3 h_1-s_1 h_3)/Delta, u=(s_2 h_4-s_4 h_2)/Delta, v=(s_3 h_2-s_2 h_3)/Delta. In rank one, solve against a single nonzero reference vector instead. Thus w=(1,0,-a,-b) is a known, nonzero relation vector in either case. This uses the actual hash outputs, not chosen outputs or a hash collision.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 5, Re-defining Generators, L000396",
+          "start_line": 396,
+          "end_line": 396,
+          "explanation": "The stated protection is contradicted by the explicit linear relations derived from this paragraph's generator formulas.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "All following arithmetic is modulo the odd prime p, with p>4. Choose t so s_*=t*s_1+(1-t)*s_2 is not any of the four ring secret keys. This is efficient: s_1 differs from s_2, so the affine map in t is a bijection and only four values are forbidden, including t=0 and t=1. Set c=(t,1-t,0,0) and h_*=t*h_1+(1-t)*h_2. Then sum(c_i)=1 but c is not a unit basis vector, and product(G_i^{c_i})=P^{s_*}R^{h_*}. Commit cm to s_* and Ahat to h_*, with masks r_cm and r_hat, using the scheme's Pedersen or pairing version. Then A=cm*Ahat is exactly a commitment to G^c with mask r_A=r_cm+r_hat. The additional Schnorr proof succeeds honestly because the adversary knows h_* and r_hat. Figure 3 does not check that h_* equals a listed h_i.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13, equations (34)-(35) and first check of (47)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The transcribed verifier equality holds for the two affine-combination scalars just as it does for an honest ring member."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=12",
+          "location_type": "artifact_local",
+          "location": "Figure 3, witness interface and equations (28)-(32)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The witness is an arbitrary scalar opening; there is no hash-list membership test. Mathematical notation is transcribed."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=16",
+          "location_type": "artifact_local",
+          "location": "Figure 5, equations (71)-(73)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "LLRing-P uses the corresponding pairing commitments and the same opening proof. Mathematical notation is transcribed."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For LLRing-DL, before receiving y,z, send A=G^c Q^{r_A} and B=G^{c-1} Q^{r_B}, together with ordinary mask commitments S_1=G^{svec_1}Q^{r_S1} and S_2=G^{svec_2}Q^{r_S2}. Because G^w=1, the same B also opens to d=c-1+lambda*w for every lambda, with exactly the same r_B. No change to the already-sent commitment or mask commitment is necessary.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Figure 4(a), equations (36)-(38), L000446-L000450",
+          "start_line": 446,
+          "end_line": 450,
+          "explanation": "A, B, S_1, and S_2 precede the challenges. The known relation defeats the intended binding of B at that point.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Expand the constant coefficient of the inner-product polynomial. Write yvec=(q_1,q_2,q_3,q_4), where q_i is the power of y assigned to the original ring index of key i. Thus yvec is (1,y,y^2,y^3) with the notational relabeling from step 3. Let l_0=c-z*1 and r_0=yvec*(d+z*1)+z^2*1, where * on vectors denotes coordinatewise multiplication. Equations (26) and (43)-(44) require <l_0,r_0>=delta(y,z). Subtracting delta gives M=sum_i[c_i*d_i*q_i]+z*sum_i[(c_i-d_i-1)*q_i]+z^2*(sum_i c_i-1). Substituting d=c-1+lambda*w and sum_i c_i=1 reduces this to M=E+lambda*D, with E=sum_i[c_i(c_i-1)q_i] and D=sum_i[(c_i-z)w_i*q_i]. This exhibits exactly the scalar condition the adaptive opening must satisfy.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 5, equation (26) and delta definition, L000369-L000372",
+          "start_line": 369,
+          "end_line": 372,
+          "explanation": "Expanding the displayed inner product and this delta yields the residual M.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Figure 4(a), equations (43)-(44), L000460-L000462",
+          "start_line": 460,
+          "end_line": 462,
+          "explanation": "The actual outer protocol uses precisely this polynomial construction, with the complement witness in the indicated position.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "After learning y,z, choose lambda=-E/D whenever D is nonzero and use d as the complement witness. Then M=0 although c is not a bit vector. This succeeds for almost every challenge: since w=(1,0,-a,-b), D=t*q_1-z*(q_1-a*q_3-b*q_4). For any fixed nonzero y, t*q_1 is nonzero. Either the coefficient of z is zero and D is nonzero, or at most one nonzero z makes D=0. Thus the attack can abort on the exceptional case and still succeeds with probability at least 1-1/(p-1). Its computation is polynomial time and requires no challenge prediction or rewinding.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Figure 4(a), challenge (38) followed by coefficient computation (39)-(41), L000450-L000456",
+          "start_line": 450,
+          "end_line": 456,
+          "explanation": "The prover computes and commits the polynomial's nonconstant coefficients only after y,z, leaving time to choose this alternative opening.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Compute t_1,t_2 and the remainder of LLRing-DL normally, using c and the adapted d. The constant term is now delta, so <l(x),r(x)>=delta+t_1*x+t_2*x^2. This makes the F,Q equality in (47) true. The W_1 and W_2 equalities are also true because A, B, S_1, and S_2 have the required openings; B's opening to d was established in step 5. Finally, the adversary knows the actual l(x),r(x) satisfying the two inner-product statements in (48), so it runs the segregated proof honestly. All four outer checks and the recursive proof accept; no soundness failure of the inner-product subroutine itself is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13, Figure 4(a), equations (39)-(48), and Figure 4(b)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed coefficient formulas, four verifier equations, and inner-product call are all satisfied by these witnesses. The PDF, including its alpha-squared recursion, was used for this check."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "For LLRing-P, use the same non-bit c and affine-combination scalars. Set A=e(P^{s_*}R^{h_*},L)*Q_T^{r_A}. Let T=e(G_1,H_1)^t*e(G_2,H_2)^{1-t} and B=T*Q_T^{r_B}. The first Dory relation (65) is satisfied by Omega'=(L',L',L',L'), Theta'=(L^t,L^{1-t},1,1), and masks (0,0,r_A): the sum of c is one, the second equality is unchanged, and the third equality is exactly A. Thus this relation does not reject the non-unit selection.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (65)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This triple is intended to enforce the sum constraint, which the fractional c already satisfies."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=16",
+          "location_type": "artifact_local",
+          "location": "Figure 5, equations (71)-(74)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prescribed first Dory call uses exactly these three masks. Mathematical notation is transcribed."
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "For the purported bitness relation (66), choose Omega''=(G_1^t,G_2^{1-t},1,1), but do not choose the intended Theta''=H^c. Instead choose Theta''=(H_1,H_2,H_1^{-a(1-t)}H_2^{-u*t},H_1^{-b(1-t)}H_2^{-v*t}), using the known a,b,u,v from step 3. These are efficiently computable group elements, hence valid Dory witness types under (64). All three unmasked pairings equal T: e(Omega'',H)=T; e(Omega'',Theta'')=T because the last two Omega entries are identities; and e(G,Theta'')=e(G_1,H_1)e(G_2,H_2)e(G_3^a G_4^b,H_1)^{-(1-t)}e(G_3^u G_4^v,H_2)^{-t}=T. Taking every mask equal to r_B satisfies all three B equations. The alleged bitness test therefore accepts without Theta'' sharing c coordinatewise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Dory witness interface, L000547-L000550",
+          "start_line": 547,
+          "end_line": 550,
+          "explanation": "Dory proves existence of group-vector witnesses; its interface does not impose the intended scalar-exponent shape.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (66), all three B equalities",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each displayed equality in the claimed bitness check is satisfied by the alternative witnesses above."
+        }
+      ]
+    },
+    {
+      "step_number": 11,
+      "description": "The remaining consistency relation (67) also accepts: use Omega'''=(G_1^t,G_2^{1-t},1,1), Theta'''=(L,L,L,L), and masks (r_A,r_B,0). Its first equality is A=e(G^c,L)*Q_T^{r_A}, its second is B=e(G^c,H)*Q_T^{r_B}, and its third is the identity e(G,L)=e(G,L). Thus all nine equations (65)-(67) have explicit known witnesses simultaneously. Batching proofs of those equations cannot exclude these witnesses, because every underlying statement is true. This attack does not depend on a flaw in Dory's own proof or extractor.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, equation (67), including the witness masks printed below it",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended cross-commitment consistency triple is true for the fractional c; it does not cure the alternative bitness witnesses."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=16",
+          "location_type": "artifact_local",
+          "location": "Figure 5, equations (74)-(76) and batching comment",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual construction invokes these same statements; batching does not add a displayed scalar-witness restriction."
+        }
+      ]
+    },
+    {
+      "step_number": 12,
+      "description": "In either scheme, run the tag proof honestly with the known s_* and r_cm, producing tag_*=(Hash[f])^{s_*}. The tag proof checks equality with the committed scalar, which really is s_*, so it accepts. Also produce four ordinary signatures using s_1,...,s_4. For distinct s_i, an s_* not among them, and a nonidentity tag base of order p, the five tags are distinct. The tag-equality linking rule therefore returns zero for every pair. Together with steps 8 and 11, this is the n+1=5 winning event of Definition 5 for an n=4 ring.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 3, tags and tag proof, L000196-L000202",
+          "start_line": 196,
+          "end_line": 202,
+          "explanation": "The construction links by the prefix-dependent tag, so a genuinely new scalar supplies a new unlinkable tag.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 1, equations (4)-(7)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both Schnorr verification equations are true with the new known signing scalar. Mathematical notation is transcribed."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Appendix A, Definition 5, L000723-L000726",
+          "start_line": 723,
+          "end_line": 726,
+          "explanation": "Five valid signatures with distinct tags violate the four-key game's required bound.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    },
+    {
+      "step_number": 13,
+      "description": "The failure is in the construction's generator parameters, not a failure of the DL or SXDH problems and not merely a missing proof in this version. The parameters supplied to the unit-vector arguments have efficiently known nontrivial relations in the permitted corruption model. LLRing-DL consequently loses binding of its complement commitment; LLRing-P admits the explicit alternative pairing witnesses above. These are two manifestations of the same shared generator-construction issue, classified as 4d because the argument systems are instantiated with incompatible generator parameters. The resulting accepted transcripts contradict the prefix-linkability portions of Theorems 1 and 2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 5, footnote 2, L000388",
+          "start_line": 388,
+          "end_line": 388,
+          "explanation": "The paper itself identifies known generator relations under multiple-key knowledge as security-relevant before replacing the generator construction.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 5, Theorem 1, L000400",
+          "start_line": 400,
+          "end_line": 400,
+          "explanation": "This claimed LLRing-DL property is contradicted by the adaptive-opening attack.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "Section 6, Theorem 2, L000588",
+          "start_line": 588,
+          "end_line": 588,
+          "explanation": "This claimed LLRing-P property is contradicted by the alternative-witness attack.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Definition 5 explicitly allows the adversary to learn all ring secret keys, yet requires the number of pairwise unlinked accepted signatures to remain bounded by the ring size. The construction permits an extra signature whose committed scalar is t*s_1+(1-t)*s_2, chosen outside the ring's secret keys. Its ring-membership/unit-vector checks and tag proof all accept, and its tag differs from those of the four actual ring keys. This directly contradicts prefix linkability for both schemes. The supplied transcripts are witnesses to the actual verifier equations, so supplying the deferred reductions or assuming stronger computational hardness cannot justify the displayed constructions as they stand.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "line_range",
+      "location": "Section 5, Re-defining Generators, L000396",
+      "start_line": 396,
+      "end_line": 396,
+      "explanation": "Hash-derived powers of a single R leave computable relations once the secret-key exponents are known.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 13, Figure 4(a), equations (37)-(48)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The adaptive complement opening satisfies every displayed LLRing-DL verification equation."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 15, equations (65)-(67)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The explicit alternative group witnesses satisfy all three intended checks despite fractional c."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 19, Definition 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The constructed five-signature output is exactly the prohibited event for a four-key ring."
+    }
+  ],
+  "impact": "Colluding or corrupted ring members can exceed the advertised one-tag-per-ring-key limit under a fixed prefix. This defeats the stated mechanism for preventing repeated use, such as the paper's double-voting/double-spending motivation. The explicit four-member attack refutes the prefix-linkability parts of both main security theorems; it does not by itself establish an attack on anonymity or the unforgeability game restricted to uncorrupted ring keys.",
+  "limitations": [
+    "The displayed attack uses an odd-prime field with p>4 and a ring of four distinct public keys, hence distinct secret exponents. A basis can be chosen in rank one or rank two, and t is selected after corruption to avoid the four existing secret keys. No control over hash outputs, adversarial key generation, or special hash collision is required.",
+    "Distinct tags use the intended nonidentity order-p tag base. The discrete-log attack can abort on a denominator-zero verifier challenge, which occurs for at most one z per y; the pairing attack has no such challenge-dependent exception.",
+    "The audit establishes attacks on the displayed interactive protocols. Their choices respect the protocol order and require no challenge prediction; a concrete implementation's Fiat-Shamir transcript encoding and any additional checks were not supplied or tested.",
+    "The full reductions and Dory implementation are deferred to an extended paper not included in the clean artifacts. The pairing argument instead provides known witnesses satisfying the exact relation (64) for all three displayed calls; it does not allege a defect in Dory itself."
+  ],
+  "conclusion": "The shared hash-derived generator construction permits known relations under the paper's allowed corruptions. Those relations yield explicit accepted signatures with an extra signing scalar and tag, so the claimed prefix linkability of both LLRing-DL and LLRing-P is false for the displayed constructions."
+}

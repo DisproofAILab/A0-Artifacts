@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 5 lacks key information needed to compute its prefix partner",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: differential-linear pair generation",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 input k and line 3; Figure 5 initial key-recovery layer",
+  "issue_core_idea": "The supplied 61-bit key guess does not determine the full S-box inputs required by E and D. Fixed plaintext-difference coordinates still contain unknown key bits, and these bits change the partner that reaches the required distinguisher difference.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Appendix F first guesses 61 bits of k0 and then calls Algorithm 5, whose key input is explicitly that 61-bit guess. Its line 3 computes p'=D(E(p xor k) xor delta_in) xor k before using the ciphertexts or performing FWHT.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F first paragraph and Algorithm 5 inputs, line 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This fixes the information available when the prefix computation must be performed."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 5 has fourteen active initial S-box rows: nine rows allow input differences under mask 011011 and five under 111011. These masks contain 61 active coordinates, but the fourteen six-bit S-box inputs contain 84 key coordinates. The other 23 coordinates have fixed plaintext bits, not known key bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, initial P xor k0, S2^0 and S3^0 grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The red input coordinates and their fourteen successor S-boxes identify the distinction between active differences and actual nonlinear inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use the allowed all-zero fixed-coordinate structure and correct active-coordinate guess zero. Take p=0. At each active row the computed zero-key partner is 8, since S(0)=8, S(8)=12, and 8 xor 12=4. Thus this partner is inside both allowed row masks and survives a membership-check repair.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.21, Table 3, entries S[00]=08 and S[08]=0c; p.25, Algorithm 5 line 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These entries give an explicit legal partner for the printed prefix formula, with SC and its inverse simply relocating and restoring the target difference."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Now change only the true key at row 1 by the inactive-coordinate bit 000100. Its 61 active guessed bits are still zero. For the same collected pair with row values 0 and 8, the real S-box difference is S(4) xor S(12)=0x38 xor 0x30=0x08, not the required 0x04. All other rows can retain the zero key, so the whole prefix difference fails in that row.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.21, Table 3, entries S[04]=38 and S[0c]=30",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same supplied active-key guess admits two real keys requiring different prefix partners."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, row 1 of S2^0 and S3^0",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bit 000100 is outside row 1's 011011 input mask, while the required S-box output difference is 000100."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The issue is not resolved by silently choosing another 61-bit encoding of all necessary key effects. For a row mask M, enumerate the 64 keyed maps T_k(x)=S^-1(S(x xor k) xor 4) xor k on x subset M, returning rejection when the partner is outside M. Table 3 gives 36 distinct guarded maps for M=27 and 64 for M=59. Independent master-key rows therefore yield 36^9 times 64^5, or more than 2^76.52, distinct full guarded pairing maps, too many for a 61-bit input alone.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.21, Table 3; p.25, Algorithm 5 partner formula",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete permutation and the printed formula allow finite enumeration of all row-key choices, without assuming a particular encoding of the 61 guessed bits."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check the adjacent key-schedule channel rather than assuming later guesses supply the missing information. Figure 5 has 72 terminal-key coordinates. Applying the printed key permutation five times gives overlap 29 with the 61 active initial coordinates, but covers only 6 of the 23 other prefix coordinates. Even if all these later key bits were already provided, 17 needed prefix coordinates would remain unavailable; Algorithm 5 in fact receives none of them as an extra input.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.5, Key Schedule",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The schedule j=(7i+1) mod 192 determines exact coordinate availability."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, terminal purple rows 6,7,8,9,10,12,13,16,22,27,28,30 and key label k5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These twelve six-bit rows are the actual later-key coordinates used in the overlap substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "A valid repair must supply the missing prefix-key information, or an explicit alternative computation producing the required pairs, before Algorithm 5 is called. This changes the algorithm and requires rechecking the key-guess and FWHT accounting. Adding only an in-structure test does not repair the accepted but wrong-difference pair above.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F ordering of Algorithm 5 and FWHT",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The later recovery step cannot retroactively provide inputs absent when the printed prefix computation runs."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 5 cannot establish its advertised output condition from the supplied key guess: even the correct active-coordinate guess can produce collected pairs with the wrong real prefix difference. The subsequent distinguisher and recovery calculation are therefore not justified by this procedure.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "p.25, Algorithm 5 inputs and line 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The algorithm supplies only 61 guessed key bits to an operation whose required key-dependent map has more possibilities."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+      "location_type": "artifact_local",
+      "location": "Figure 5, initial nonlinear key-recovery layer",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The nonlinear layer prevents fixed difference coordinates from being treated as known actual input coordinates."
+    }
+  ],
+  "impact": "The written differential-linear attack lacks a computable, correct pair-generation step for general keys. Additional key information or a new algorithm and resource analysis are needed.",
+  "limitations": [
+    "The finding concerns the supplied Algorithm 5 interface and its next consumer, not an impossibility result for all differential-linear attacks.",
+    "The explicit witness uses a legal key and a full affine structure; it requires no extra oracle, corruption or uncollected plaintext.",
+    "An optimized joint treatment of further key bits could be a possible replacement, but it is not specified by the printed call."
+  ],
+  "conclusion": "The 61-bit input is insufficient to execute the claimed prefix pairing correctly."
+}

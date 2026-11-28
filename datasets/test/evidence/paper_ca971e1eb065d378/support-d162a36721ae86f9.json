@@ -1,0 +1,520 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "The described randomness generator does not enforce the nonzero value required for perfect completeness",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Reference IT-LPZKv1 randomness generation and Theorem 3.1 perfect completeness",
+      "affected_claim_or_component": "The honest dealer/random generator, the verifier in Figure 8, and the application of Theorem 3.1 to the end-to-end reference implementation",
+      "issue_core_idea": "The construction samples the final multiplication-gate value a as a random field element but shows no conditioning or resampling to make it nonzero, even though the verifier rejects when that value is zero and perfect completeness relies on excluding that event.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify how the protocol generates the value that will belong to the final multiplication gate. Section 2 says that a_k is generated randomly for every multiplication gate, and Section 3 adds a final multiplication gate to every circuit.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000186-L000186",
+              "start_line": 186,
+              "end_line": 186,
+              "explanation": "The sampling rule applies to multiplication gates without stating a nonzero exception for the last one.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000281",
+              "start_line": 274,
+              "end_line": 281,
+              "explanation": "The output gate whose a value is later checked is always a multiplication gate covered by the random-generation rule.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Extract the extra precondition imposed by the formalized reference implementation: valid prover randomness requires the final a value to be nonzero.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000231-L000241",
+              "start_line": 231,
+              "end_line": 241,
+              "explanation": "This predicate excludes one field value from the final a coordinate.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Trace that final a value into the proof message. The commit procedure returns get_a on the final circuit, so this value becomes the commitment component checked as n.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000276",
+              "start_line": 274,
+              "end_line": 276,
+              "explanation": "The prover transmits the selected final-gate a value as part of the commitment.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Check the verifier's behavior on the excluded value. Figure 8 conjoins n != 0 with the algebraic verification equation, so an honestly generated n = 0 is rejected even when the equation itself holds.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000311-L000315",
+              "start_line": 311,
+              "end_line": 315,
+              "explanation": "The nonzero test is an unconditional acceptance requirement.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Determine whether the paper's stated generator rules out n = 0. It instead describes four random field elements per gate and later calls them uniformly sampled; it also explicitly acknowledges that a = 0 can occur. No resampling or conditional sampling step appears in the supplied construction.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000340",
+              "start_line": 330,
+              "end_line": 340,
+              "explanation": "The paper treats the zero value as a possible outcome rather than an outcome removed by the generator.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+              "start_line": 340,
+              "end_line": 348,
+              "explanation": "The concrete prover-randomness generator is described without a special final-coordinate sampling rule.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Derive the honest rejection probability. Under the paper's uniform field sampling, the final a equals zero with probability 1/q. On exactly that event, commit outputs n = 0 and prove returns false because of its first conjunct. Thus the displayed construction has completeness at most 1 - 1/q, not one.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000344-L000348",
+              "start_line": 344,
+              "end_line": 348,
+              "explanation": "Uniform sampling over a field assigns probability 1/q to zero; the earlier commitment and verifier snippets establish the resulting rejection.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Compare the construction-level result with Theorem 3.1. The theorem can be read as conditional on valid randomness, but the described generator does not establish that condition, so the theorem does not justify perfect completeness for the stated end-to-end implementation.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "theorem",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Theorem 3.1, L000320-L000326",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "This probability-one conclusion is not obtained for the unconditioned sampler described elsewhere in the paper."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The formal perfect-completeness statement is supported only after excluding final a = 0, but the construction supplied as the honest randomness generator does not perform that exclusion. Consequently, the conditional theorem does not transfer to the paper's described end-to-end protocol, and an honest proof can be rejected with nonzero probability.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000186-L000186",
+          "start_line": 186,
+          "end_line": 186,
+          "explanation": "This is the unconditioned construction-side sampling rule.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000231-L000241",
+          "start_line": 231,
+          "end_line": 241,
+          "explanation": "This is the nonzero precondition required by the formalization.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "This is the verifier check that turns the missing sampling condition into honest rejection.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "theorem",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Theorem 3.1, L000320-L000326",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the perfect-completeness probability that the displayed sampler fails to achieve."
+        }
+      ],
+      "impact": "For the protocol as described, valid witnesses do not yield acceptance with probability one. The gap also prevents the paper from using its conditional completeness result as an end-to-end guarantee for the extracted implementation unless the actual generator includes an unstated nonzero-sampling operation.",
+      "limitations": [
+        "The EasyCrypt source and extracted generator are not included in the supplied artifacts. An unshown implementation could condition the final a on being nonzero, but that operation is absent from the paper's presented construction and concrete generator description.",
+        "The rejection probability 1/q is small for the benchmark fields, but any positive probability contradicts perfect completeness."
+      ],
+      "conclusion": "The paper proves completeness only for randomness satisfying a nonzero predicate that its displayed honest generator does not enforce, leaving the claimed perfect completeness of the implemented construction unestablished."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "The synchronous PRAM procedure never advances its loop index",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "PRAM MapReduce algorithm and Theorem 4.1 secure parallel execution",
+      "affected_claim_or_component": "Figure 11 stepS and the stepS simulation step in the proof intuition for Theorem 4.1",
+      "issue_core_idea": "Figure 11's stepS loops while i is below nprocesses but contains no assignment that increments or otherwise changes i, so the displayed synchronous procedure cannot advance all cores and return as the theorem's proof assumes.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Establish the specified role of stepS. The paper defines it as synchronous core execution and permits the real-world adversary to invoke it.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "section",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Section 4.1, L000394-L000415",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The procedure is not dead illustrative code; it is an interface exposed in the parallel security model."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Extract the intended operational postcondition: one stepS call is supposed to animate the entire set of cores, after which aggregation can occur.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000435-L000437",
+              "start_line": 435,
+              "end_line": 437,
+              "explanation": "This supplies the behavior against which the Figure 11 body must be checked.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Inspect every operation in the displayed loop body. It calls stepP(i) and rewrites the entry at index i, but it never assigns a new value to i.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The complete displayed stepS body has no i <- i + 1 or equivalent update."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Derive the execution behavior when the loop guard is initially true. Because neither stepP nor the following pst assignment changes the loop variable shown in stepS, i < nprocesses remains true. After the selected core obtains output, later stepP(i) calls may do no work, but the outer loop still cannot terminate or reach aggregate.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000446-L000459",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The guard of stepP can become false after one core finishes, but the separate stepS loop guard depends only on unchanged i."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Check the other possible initial state. If i is already at least nprocesses, stepS skips every core and immediately aggregates the old state. Thus no initial value of an unchanged i gives the advertised traversal of all processor identifiers.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The code provides only the looping case and the immediate-skip case; neither advances all cores."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Compare the actual displayed procedure with the proof obligation. Theorem 4.1's proof says that a stepS query executes the entire set of cores before the sequential machine, which is not an execution of Figure 11 as written.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000491",
+              "start_line": 480,
+              "end_line": 491,
+              "explanation": "The simulation argument assumes the missing traversal behavior.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Classify the defect as a missing computation in the construction: the loop requires an index initialization/update operation to implement the procedure used by the security argument.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The defect is in the stated parallel algorithm, not a presentation-only discussion."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The secure-parallel-execution proof explicitly reasons about an adversarial stepS query by executing all cores in both worlds. The concrete procedure shown for that interface does not implement this transition and generally does not return. Therefore the displayed MapReduce construction is not the construction analyzed by the proof intuition, and Theorem 4.1 does not establish the claimed executable synchronous parallel behavior as presented.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000415-L000415",
+          "start_line": 415,
+          "end_line": 415,
+          "explanation": "The defective branch is inside the quantified adversarial interface.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000452-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop contains no update to the value controlling its termination and processor selection."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000487-L000493",
+          "start_line": 487,
+          "end_line": 493,
+          "explanation": "The proof assumes a state transition absent from the shown construction.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ],
+      "impact": "An environment or adversary using the synchronous interface can prevent the displayed parallel evaluation from completing. More fundamentally, the implementation snippet and the theorem's simulated transition are different algorithms, so the paper's security-preservation result cannot directly justify code extracted from Figure 11 as written.",
+      "limitations": [
+        "The supplied paper does not include the EasyCrypt source. The published figure may have omitted an index update that exists in the checked development, but the stepS body itself is not marked with an ellipsis and the missing operation is material to the paper's displayed construction."
+      ],
+      "conclusion": "Figure 11 lacks the state update needed for stepS to traverse the cores, exposing a direct gap between the concrete PRAM algorithm and the execution assumed by Theorem 4.1."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "The parallel LPZK aggregator includes core 0 twice",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "LPZK instantiation of the secure parallel execution framework",
+      "affected_claim_or_component": "Figure 14 aggregate and the claim that the parallel prover has the same output and security as the sequential prover",
+      "issue_core_idea": "The aggregator seeds the fold with core 0's output and then folds the processor list beginning at identifier 0, so its first fold step adds core 0's commitment to itself and the result is not the sequential output required by Theorem 4.1.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Extract the framework's exact correctness obligation for an instantiation: aggregation of the split executions must produce the same output as one sequential RAM execution.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000466-L000478",
+              "start_line": 466,
+              "end_line": 478,
+              "explanation": "Exact output equality, rather than mere acceptance of the same relation, is the premise used by Theorem 4.1.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Identify the processor identifier range used by the concrete PRAM code. Figure 11 treats identifiers satisfying 0 <= id < nprocesses as valid, so core 0 is an ordinary member of the collection to aggregate.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 11, L000446-L000450",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "This fixes core 0 as the first valid processor output."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Trace the initial accumulator in Figure 14. The code reads core 0's zo value into c_0 and uses c_0 as the initial second component of the fold state.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 14, L000526-L000536",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Before any list element is folded, the accumulator already contains core 0."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Trace the list that is folded. The reorganize list is constructed from iota_ 0 nprocesses and therefore begins with the valid processor identifier 0 under the zero-based convention stated in Figure 11.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 14, L000530-L000536",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The folded processor sequence starts at the same core already used to seed the accumulator."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Evaluate the first fold step. With acc = c_0 and the first com also taken from assoc cs 0, the constructor is AdditionZ(..., c_0, c_0). Subsequent iterations add the remaining cores to this already duplicated first output.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "artifact_local",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 14, L000532-L000536",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Substituting the initializer and first list element gives two copies of the core-0 commitment."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Compare that result with the required sequential output. Even in the one-core case, the shown function returns an AdditionZ node containing two copies of the sole core output rather than that output itself. Thus it does not satisfy the paper's correctly-aggregates premise or its claim of equal observable behavior.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000476-L000493",
+              "start_line": 476,
+              "end_line": 493,
+              "explanation": "The theorem's final equality is conditional on the exact property violated by the duplicated output.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Carry the mismatch to the LPZK security claim. Section 4.3 says the parallel output is formed by compiling all per-core z values and later claims that the parallel implementation maintains the sequential implementation's high-assurance guarantees; the malformed fold does not establish that transfer.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000523-L000540",
+              "start_line": 523,
+              "end_line": 540,
+              "explanation": "Figure 14 is the concrete LPZK function intended to discharge the generic theorem's aggregation premise.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000552-L000556",
+              "start_line": 552,
+              "end_line": 556,
+              "explanation": "This is the downstream preservation claim that depends on correct aggregation.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 is explicitly conditional on an aggregate function that exactly reproduces the sequential output. Figure 14's function does not meet that condition because it duplicates the first per-core commitment. The generic theorem therefore cannot be instantiated with the displayed LPZK aggregator to transfer completeness, soundness, and zero knowledge from the sequential implementation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000476-L000483",
+          "start_line": 476,
+          "end_line": 483,
+          "explanation": "Correct aggregation is a theorem precondition, not a conclusion that holds for arbitrary functions.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 Figure 14, L000530-L000536",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Together these expressions place core 0 both in the initializer and in the folded sequence."
+        }
+      ],
+      "impact": "The parallel prover can emit a structurally and algebraically different commitment from the sequential prover. As a result, the paper's equality-of-observable-behavior argument does not establish that the parallel LPZK implementation inherits the reference implementation's completeness, soundness, or zero-knowledge guarantees.",
+      "limitations": [
+        "The supplied artifacts do not define iota_ separately. The analysis follows the paper's explicit zero-based processor convention and the displayed range beginning at 0; if the actual EasyCrypt source used a different range that excludes 0, the duplication would not occur.",
+        "The EasyCrypt development is not supplied, so the audit cannot determine whether Figure 14 differs from the machine-checked source."
+      ],
+      "conclusion": "Figure 14 does not meet the correct-aggregation premise used to justify secure parallel LPZK because the fold incorporates the first core twice."
+    }
+  ],
+  "summary": "The paper contains meaningful provable-security content for a reference LPZK implementation and for transformations intended to preserve its security. The audit found three concrete construction-level gaps in the presented artifacts. First, the described honest randomness generation samples the final multiplication-gate value a as an ordinary random field element, while the verifier rejects when that value is zero and the perfect-completeness theorem assumes it is nonzero. Second, the synchronous PRAM procedure stepS never updates its loop index, so it cannot perform the execution assumed by the secure-parallel-execution argument. Third, the LPZK output aggregator initializes its accumulator with core 0 and then folds a list beginning at core 0, duplicating that core rather than reproducing the sequential output. These issues leave the paper's perfect-completeness and parallel security-preservation claims unsupported for the constructions as displayed.",
+  "limitations": [
+    "The supplied artifacts contain the 15-page conference paper but not the referenced full version or the EasyCrypt source development. The audit therefore evaluates the constructions, theorem statements, and proof explanations actually presented in the supplied paper.",
+    "Machine-checked status by itself cannot resolve a mismatch between the displayed algorithm and an unavailable source file; each code-level finding is scoped to the paper's presented construction.",
+    "No external papers, repositories, or implementations were consulted."
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "issue_id": "A0-009",
+  "title": "Protocol 7.1 outputs an unassigned secret-share scalar",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed threshold key-generation realization",
+  "affected_claim_or_component": "Protocol 7.1 step 5, Functionality 3.2's output contract, and Protocol 3.6 setup",
+  "issue_core_idea": "Even after repairing the opening handlers, Protocol 7.1 never computes p(i)=sum_j p_j(i) before returning p(i) as the party's secret share.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Each participant samples only its own polynomial p_i and later receives the evaluations p_j(i) from the other participants.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001592-L001610",
+          "start_line": 1592,
+          "end_line": 1610,
+          "explanation": "These are the scalar inputs from which the aggregate share must be formed.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Step 4 computes only the curve point P'(i)=sum_j p_j(i)G; it never assigns the scalar sum to a variable p(i).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001611-L001620",
+          "start_line": 1611,
+          "end_line": 1620,
+          "explanation": "A group-point sum is computed, but the scalar output is absent.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Step 5 nevertheless outputs p(i), so the success return tuple is undefined. The proof later states the missing intended formula, confirming that it is not inherited from an earlier assignment.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001623-L001625",
+          "start_line": 1623,
+          "end_line": 1625,
+          "explanation": "The construction consumes an unassigned scalar.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=65 L001759-L001765",
+          "start_line": 1759,
+          "end_line": 1765,
+          "explanation": "The proof supplies the natural computation that the protocol omits.",
+          "pdf_page": 65,
+          "pdf_end_page": 65
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Functionality 3.2 must output an actual scalar share, and Protocol 3.6 immediately multiplies the returned p(i) by a Lagrange coefficient. An undefined value therefore breaks both the realization theorem and its advertised consumer.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000268",
+          "start_line": 262,
+          "end_line": 268,
+          "explanation": "The ideal output contract requires the missing scalar.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000394-L000402",
+          "start_line": 394,
+          "end_line": 402,
+          "explanation": "The signing protocol cannot proceed without that scalar.",
+          "pdf_page": 20,
+          "pdf_end_page": 21
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Protocol 7.1 does not return the object required by Functionality 3.2 or by Protocol 3.6. Theorem 7.2's claimed output-distribution equality therefore does not hold for the written algorithm.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001611-L001625",
+      "start_line": 1611,
+      "end_line": 1625,
+      "explanation": "The missing scalar assignment is visible within the same algorithm path.",
+      "pdf_page": 61,
+      "pdf_end_page": 61
+    }
+  ],
+  "impact": "The key-generation success branch and the threshold-signing setup that consumes it are malformed.",
+  "limitations": [
+    "The local repair p(i):=sum_j p_j(i) is explicit in the later proof.",
+    "This issue is independent of the opening-handler mismatch: it remains after those handlers are corrected."
+  ],
+  "conclusion": "Protocol 7.1 must compute the aggregate scalar share before returning it."
+}

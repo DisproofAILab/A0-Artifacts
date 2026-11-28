@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-003",
+  "title": "Theorem 3 covers multi-party accounts that the protocol does not implement",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3's UC-realization statement",
+  "affected_claim_or_component": "The unqualified statement of Theorem 3 compared with the account-generation interfaces of Figures 11 and 12",
+  "issue_core_idea": "G_LedgerLocks creates accounts for an arbitrary list of owners, while Pi_LedgerLocks creates a key only for P and one P'; the paper acknowledges this restriction but Theorem 3 still claims realization of the unrestricted functionality.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the ideal account interface: a requester P supplies a list (P_1,...,P_m), the functionality asks every listed party to consent, and the resulting AccountId is owned by all listed parties plus P.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000669-L000675",
+          "start_line": 669,
+          "end_line": 675,
+          "quote": "create-account, sid, (P_1, ..., P_m) ... return ... AccountId to all P_1, ..., P_m and P",
+          "explanation": "The ideal interface is parameterized by an arbitrary owner list and creates genuinely multi-party accounts."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the real account interface: it accepts a single peer P' and constructs one adaptor-signature session sid' = (sid,P,P'), so the resulting account has exactly the two participants P and P'.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000757-L000765",
+          "start_line": 757,
+          "end_line": 765,
+          "quote": "create-account, sid, P' ... sid' := (sid, P, P')",
+          "explanation": "No loop, owner list, or multi-party key-generation operation is provided by Pi_LedgerLocks."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Confirm that the difference is intentional and explicit rather than an OCR omission: the prose says the ideal functionality models multi-party account generation but Figure 12 considers only two-party account generation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000574-L000574",
+          "start_line": 574,
+          "end_line": 574,
+          "quote": "the ideal functionality models multi-party account generation ... our protocol ... only consider[s] two-party account generation",
+          "explanation": "The paper itself states the exact scope mismatch."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "pages 10-12, Section 7 and Figures 11-12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The supplied PDF confirms the prose and the incompatible interface arities."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct an interface-level distinguishing request: have P request an account jointly owned with two distinct peers P_1 and P_2, and have both peers consent. G_LedgerLocks can create the three-owner AccountId and notify all three parties; Pi_LedgerLocks has no matching request or key-generation path.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000671-L000675",
+          "start_line": 671,
+          "end_line": 675,
+          "quote": "For each P_i ... receive ... b_i ... return ... AccountId to all",
+          "explanation": "Setting m = 2 yields the concrete three-owner ideal execution used by the distinguisher."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000761-L000765",
+          "start_line": 761,
+          "end_line": 765,
+          "quote": "Party P ... create-account ... P'",
+          "explanation": "The real request has space for only one peer and cannot generate the same owner set."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check whether Theorem 3 restricts its functionality or environment to two-party accounts. It does not: the statement names the full G_LedgerLocks functionality without a restricted variant or interface condition.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "theorem",
+          "location": "Theorem 3 at ../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000740-L000742",
+          "start_line": null,
+          "end_line": null,
+          "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+          "explanation": "The theorem contains no qualification matching the protocol's stated two-party limit."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The ability to create and use an account with more than two owners is observable through the ideal response and later owner-consent messages. Since the real protocol has no corresponding execution, the unrestricted realization theorem is false even if its two-party subcase were correct.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000671-L000685",
+          "start_line": 671,
+          "end_line": 685,
+          "quote": "return ... AccountId to all ... [and] For P_i in the owner set ... receive auth-rep",
+          "explanation": "The ideal functionality exposes ownership to the parties and uses the complete owner set in authorization, making the mismatch externally visible."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "UC realization is an interface-wide claim. A protocol implementing only two-owner accounts cannot realize a functionality that exposes arbitrary owner lists unless the functionality or theorem restricts that interface. The stated motivation that two parties suffice for envisioned applications does not establish the unrestricted Theorem 3.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000574-L000574",
+      "start_line": 574,
+      "end_line": 574,
+      "quote": "ideal functionality models multi-party ... protocol ... only ... two-party",
+      "explanation": "The paper explicitly acknowledges the mismatch."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000669-L000675",
+      "start_line": 669,
+      "end_line": 675,
+      "quote": "create-account ... (P_1, ..., P_m)",
+      "explanation": "This is the general ideal interface."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000761-L000765",
+      "start_line": 761,
+      "end_line": 765,
+      "quote": "create-account ... P'",
+      "explanation": "This is the two-party concrete interface."
+    }
+  ],
+  "impact": "Theorem 3 does not establish the security of the advertised general account abstraction. Protocols using accounts with three or more owners cannot soundly replace Pi_LedgerLocks by G_LedgerLocks on the basis of this theorem, even apart from the separate multi-account release defect.",
+  "limitations": [
+    "This finding does not show that the two-party-account restriction used by the paper's atomic-swap example is itself unrealizable.",
+    "A theorem explicitly restricted to a two-party-account version of G_LedgerLocks would avoid this particular overclaim, but that is not the theorem stated in the supplied artifact."
+  ],
+  "conclusion": "Theorem 3 is overbroad: its ideal functionality supports arbitrary multi-party accounts, while its concrete protocol and stated design scope support only two owners."
+}

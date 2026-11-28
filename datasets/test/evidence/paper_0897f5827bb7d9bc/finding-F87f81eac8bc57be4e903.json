@@ -1,0 +1,110 @@
+{
+  "issue_id": "A0-005",
+  "title": "CheckAdapt verifies honest signatures under an unavailable session",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and the lock-enabling-ledger realization",
+  "affected_claim_or_component": "Figure 12 Validate Predicate and F_AdaptSig verification state",
+  "issue_core_idea": "Signatures are recorded under per-account adaptor sessions, but CheckAdapt has no such session input or mapping and verifies under a free/base sid.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "F_AdaptSig stores keys, full signatures, and pre-signatures in K[sid], Q[sid], and P[sid], and verification's completeness branch requires the key and exact signature in those session-indexed lists.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000527-L000551",
+          "start_line": 527,
+          "end_line": 551,
+          "quote": "All lists are indexed by a session identifier",
+          "explanation": "Verification can find honest records only under the session used to create them."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Under the natural repair of the earlier ordering defect, account authorization or release creates each signature under a canonical per-account session sid'.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000771-L000789",
+          "start_line": 771,
+          "end_line": 789,
+          "quote": "invoke F_AdaptSig on input (sign, sid', ...)",
+          "explanation": "This is the producer session of the honest signature record."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "CheckAdapt is declared with inputs tx and state, and the signed transaction contains verification keys and signatures but no adaptor-session identifier. Nevertheless, it calls verify with sid rather than the producer sid'.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The validator has no paper-visible way to recover the session it passes."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substituting an honestly produced vk and sigma leaves them in K[sid'] and Q[sid'], not K[sid] and Q[sid]. The completeness and cached-result branches therefore need not apply; the fallback value phi supplied through the functionality can be 0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000545-L000553",
+          "start_line": 545,
+          "end_line": 553,
+          "quote": "Else, set f = phi",
+          "explanation": "A wrong-session verification is not guaranteed to accept the honest signature."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The ideal CheckCond accepts once every account authorization exists and CheckBase is true. Thus a paper-permitted adversary choice phi=0 makes an honestly authorized real transaction reject where the ideal accepts. A repair must authenticate and carry each key's adaptor session into validation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000725-L000731",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "Return b_1,1 and ... and b_2",
+          "explanation": "The ideal acceptance condition depends on authorization state, not an unrelated verification session."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Even after local repairs to key generation and signing, the real ledger is not guaranteed to accept its own honestly authorized transactions, while the ideal ledger does. This contradicts the construction channel of Theorem 3.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000664 and L000740-L000742",
+      "start_line": 664,
+      "end_line": 742,
+      "quote": "CheckAdapt verifies the signatures attached to the transactions",
+      "explanation": "The printed validator does not meet the role claimed for it."
+    }
+  ],
+  "impact": "Honest authorizations and releases may fail ledger validation, preventing the real protocol from reproducing ideal transaction inclusion.",
+  "limitations": [
+    "The finding is evaluated after repairing the earlier session-order defect so that the validator is actually reached.",
+    "No paper-visible convention equates the outer ledger sid with the per-account F_AdaptSig session."
+  ],
+  "conclusion": "The validation predicate loses the session lineage needed to recognize honest signatures."
+}

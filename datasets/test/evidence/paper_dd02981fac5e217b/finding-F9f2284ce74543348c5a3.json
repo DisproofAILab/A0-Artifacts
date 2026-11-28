@@ -1,0 +1,188 @@
+{
+  "issue_id": "A0-003",
+  "title": "Colluding cloud and client can bypass the only access-policy check",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Access-policy verification before key release; security theorem, Case VI",
+  "affected_claim_or_component": "Procedure 2 Verify_AccessPolicy, Procedure 1 ReEncrypt_AesKey, and the unauthorized-access argument in Section VI Case VI",
+  "issue_core_idea": "The only party instructed to invoke the controller's authorization check is the cloud, which may be malicious; the honest fog neither rechecks access rights nor requires an authenticated successful check before releasing the decryption key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose the expressly analyzed corruption pattern in which cloud and client collude while the fog remains honest. Let the registered client's public key be valid but let the stored policy for the target file exclude this client. The intended guarantee is that such a client cannot access the file even if the cloud grants its request.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000484, Section VI, Case VI opening",
+          "start_line": 484,
+          "end_line": 484,
+          "explanation": "The paper explicitly claims protection against this unauthorized cloud-client coalition.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000387-L000390, Procedure 3, client key generation",
+          "start_line": 387,
+          "end_line": 390,
+          "explanation": "The counterexample uses an ordinary registered key, not an invalid key or a signature forgery.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Locate the enforcement step: Verify_AccessPolicy is a cloud-side function. It calls Compare_AccessPolicy and forwards Req only if the result is true. Thus the honest execution relies on the cloud voluntarily making and obeying the query before forwarding anything to the fog.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000355-L000362, Procedure 2, Verify_AccessPolicy",
+          "start_line": 355,
+          "end_line": 362,
+          "explanation": "Both invocation of the check and conditional forwarding belong to the cloud's local procedure.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect the honest fog's complete release condition. ReEncrypt_AesKey runs if Req is received from Cl, then computes a re-encryption key for C, creates the ciphertext, posts its hash, locks the deposit, and sends the ciphertext to C. It does not call Compare_AccessPolicy, inspect the policy, or verify an authorization result bound to the client and target file. The controller's policy function merely returns a boolean; it specifies no indispensable authorization state transition checked by the fog.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "PDF page 6 (printed page 2934), complete ReEncrypt_AesKey function in Procedure 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The entire subsequent body performs key delivery without an independent authorization predicate."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000462-L000467, Procedure 4, Compare_AccessPolicy",
+          "start_line": 462,
+          "end_line": 467,
+          "explanation": "The displayed controller function returns a comparison result; no mandatory release credential or state change is specified.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The malicious cloud skips its local verification function and sends the ordinary request and incentive directly to the fog. This is a message from the cloud itself, so authenticating the cloud would not block it. Figure 2 labels the cloud-to-fog message as Req and an incentive, not an unforgeable authorization certificate. An immutable contract cannot force a compromised party to make an optional off-chain query.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 2, Data Request to Retrieval, cloud-to-fog arrow",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The published message supplies a request and incentive, with no depicted contract-authenticated authorization result."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000175-L000177, malicious parties and coordinated attacks",
+          "start_line": 175,
+          "end_line": 177,
+          "explanation": "Skipping the cloud's local check and sending its own request is within the stated adversarial model.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Receipt of that request satisfies the honest fog's stated precondition, so it correctly re-encrypts the actual file key for the excluded client's public key. The client can complete normal key settlement and decrypt with its own secret key. The colluding cloud already holds f' and can provide it to the client, either through ordinary file exchange or directly. Paying the prescribed fees does not make an excluded client authorized, and the unauthorized data itself provides the adversarial benefit.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334, Procedure 1, re-encryption and delivery",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "The fog releases a key ciphertext usable by that client's legitimate secret key once a cloud request arrives.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000315-L000317, Procedure 1, file storage",
+          "start_line": 315,
+          "end_line": 317,
+          "explanation": "The cloud has the encrypted file needed to complete the unauthorized client's recovery after key release.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000419-L000425, Procedure 3, key and file decryption",
+          "start_line": 419,
+          "end_line": 425,
+          "explanation": "The released key and stored ciphertext suffice for plaintext recovery with no remaining authorization check.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Case VI argues that the controller will reject the unauthorized request because it performs the comparison, but it does not establish that this comparison must occur on the adversarial execution path. The missing computation is an unavoidable authorization check at the honest key releaser, or equivalent verified authorization gating, not a weakness of the controller's comparison when actually called.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000512, Section VI, Case VI continuation",
+          "start_line": 512,
+          "end_line": 512,
+          "explanation": "The proof assumes invocation of the check despite placing its invocation under control of the corrupted cloud.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The access-control check is not on every path to release of the decryption key. A permitted two-party coalition can omit it while the remaining honest fog follows its published procedure exactly. Consequently, Case VI does not prove that unauthorized access is prevented, and the theorem's privacy guarantee against that coalition fails for the described construction.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000355-L000362, cloud-side access check",
+      "start_line": 355,
+      "end_line": 362,
+      "explanation": "The compromised cloud controls whether to obey the authorization result before sending a request.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "PDF page 6 (printed page 2934), Procedure 1, ReEncrypt_AesKey",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The honest key holder does not independently enforce the stored policy."
+    }
+  ],
+  "impact": "An unauthorized registered client colluding with the cloud can recover the target plaintext while the fog remains honest. The result conflicts with the explicit Case VI claim and the conclusion that access is restricted to authorized entities, without breaking any cryptographic primitive or tampering with the blockchain.",
+  "limitations": [
+    "The counterexample assumes a registered client excluded by the target policy, not a revoked client that already retained the file key.",
+    "A fog-side authorization check or a contract-authenticated, request-bound release credential would change the execution, but neither is specified in Procedure 1, Figure 2, or the controller functions.",
+    "The missing supplementary Appendix C and external implementation were not available or consulted; the finding applies to the supplied construction."
+  ],
+  "conclusion": "The controller's correct comparison does not secure key release when the malicious cloud can bypass invoking it; the honest fog needs an authorization condition that this construction omits."
+}

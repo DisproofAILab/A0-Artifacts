@@ -1,0 +1,165 @@
+{
+  "issue_id": "A0-009",
+  "title": "UC simulator hashes the wrong signing challenge",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TEE UC simulator challenge hash",
+  "affected_claim_or_component": "Simulator 30 online signing step 1; Functionality 28 Sign validity check; Theorems 31 and 33",
+  "issue_core_idea": "The printed UC simulator computes the challenge from pk||m||w1enc, while the actual signer and verifier use the prehashed message mu||w1enc, so the ideal functionality rejects the simulated signature.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the real signing and verification contract: Protocol 7 derives the challenge from mu and w1, and Theorem 8 requires the verifier to check that same challenge after recovering w1 from the hint.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000699-L000701",
+          "start_line": 699,
+          "end_line": 701,
+          "quote": "derive $\\tilde{c} \\leftarrow H(\\mu \\| \\mathbf{w}_1)$",
+          "explanation": "The real signer hashes the preprocessed message mu, not raw pk and m."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000737-L000737",
+          "start_line": 737,
+          "end_line": 737,
+          "quote": "accepts iff $H(\\mu \\| \\mathbf{w}'_1) = \\tilde{c}$",
+          "explanation": "The proof's verification equation uses the same preprocessed message."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Resolve the input convention: Appendix F explicitly defines mu by hashing the public key and message in two stages and identifies hashing pkBytes||m||w1Enc directly as a bug. Thus the two inputs are not alternate names for the same byte string.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002216-L002216",
+          "start_line": 2216,
+          "end_line": 2216,
+          "quote": "a bug was identified and fixed",
+          "explanation": "The paper itself distinguishes the direct hash input from the required two-stage hash."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute the simulator's actual value into its consumer: Simulator 30 instead hashes pk||m||w1enc and submits the resulting signature to Functionality 28, which independently runs ML-DSA.Verify before releasing it.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001882-L001882",
+          "start_line": 1882,
+          "end_line": 1882,
+          "quote": "H(\\text{pk} \\parallel m \\parallel \\text{w1enc}(\\mathbf{w}_1))",
+          "explanation": "The simulator computes the direct-hash challenge."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001853-L001856",
+          "start_line": 1853,
+          "end_line": 1856,
+          "quote": "verify $\\text{ML-DSA.Verify}(\\text{pk}, m, \\sigma) = 1$",
+          "explanation": "The ideal functionality checks the submitted signature under the actual verifier."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose T=N=2 with no corruptions and an ordinary BCC-passing nonce whose response and hint satisfy the stated bounds. The ideal functionality's two-honest-participant guard passes. Even when the simulator's hint recovers w1, its challenge equals the verifier's challenge only on an accidental equality of random-oracle outputs at two different inputs; otherwise the real signer outputs a valid signature and the ideal functionality does not output the simulator's signature.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001856-L001856",
+          "start_line": 1856,
+          "end_line": 1856,
+          "quote": "if fewer than $T$ honest parties participate, output $\\perp$",
+          "explanation": "All-honest 2-of-2 participation passes this separate guard."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001885-L001888",
+          "start_line": 1885,
+          "end_line": 1888,
+          "quote": "Submit $\\sigma$ to $\\mathcal{F}_{\\text{Sig}}$'s Sign interface",
+          "explanation": "Connects the simulator's generated signature to the ideal verifier."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002208-L002216",
+          "start_line": 2208,
+          "end_line": 2216,
+          "quote": "FIPS 204 requires the two-step",
+          "explanation": "Confirms the verifier's actual hash input and excludes a convention-based repair."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Replacing the simulator's direct-hash input with the defined mu||w1enc fixes this simulation error, but does not repair the independent wrong honest-participant condition in A0-004. Theorem 33 also imports Simulator 30's online steps.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002013-L002016",
+          "start_line": 2013,
+          "end_line": 2016,
+          "quote": "proceed identically to Simulator 30, steps 1–5",
+          "explanation": "Shows the same printed hash step is reused by the MPC UC proof."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written simulator cannot pass its own ideal functionality's signature validity check on an ordinary all-honest signing session, contrary to its asserted identical real/ideal challenge distribution and Theorem 31's stated simulation.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001882-L001882",
+      "start_line": 1882,
+      "end_line": 1882,
+      "quote": "H(\\text{pk} \\parallel m \\parallel \\text{w1enc}(\\mathbf{w}_1))",
+      "explanation": "The wrong simulator challenge."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002216-L002216",
+      "start_line": 2216,
+      "end_line": 2216,
+      "quote": "whereas FIPS 204 requires the two-step",
+      "explanation": "The paper's express statement that the direct hash is not the verifier's hash."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001930-L001932",
+      "start_line": 1930,
+      "end_line": 1932,
+      "quote": "TALUS-TEE UC-realizes",
+      "explanation": "The security claim depending on the simulation."
+    }
+  ],
+  "impact": "The printed UC realization argument fails even with no corrupted signers because the ideal world rejects a signature that the corresponding real-world signing path accepts.",
+  "limitations": [
+    "This refutes the specific printed simulator and its proof step; it does not prove that no different simulator could establish UC security.",
+    "The paper says its implementation fixed this exact direct-hash bug; the finding concerns the still-printed Simulator 30, not the tested implementation."
+  ],
+  "conclusion": "Simulator 30 must use the paper's prehashed ML-DSA message in its challenge before its claimed ideal-world signature can verify."
+}

@@ -1,0 +1,165 @@
+{
+  "issue_id": "A0-002",
+  "title": "FO decryption does not handle rejection by the underlying public-key decoder",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Quantum chosen-ciphertext security of Fujisaki–Okamoto encryption",
+  "affected_claim_or_component": "Dec and Dec_FO in Section 6 and Appendix F.1; the CCA oracle and Theorems 5 and 6 for base schemes whose decryption can reject",
+  "issue_core_idea": "The base decoder is allowed to return perpendicular, but the FO decoder immediately uses that result in a random-oracle query and public-key re-encryption without first rejecting. Those operations have no specified meaning for the special rejection symbol, leaving permitted CCA queries undefined.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Separate honest correctness from the full decoder interface. The base PKE definition permits Dec_P(sk,c) to return either a message or the special rejection symbol perpendicular. Correctness constrains honestly generated encryptions; it does not prohibit rejection on other ciphertexts.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, public-key encryption interface, L001528–L001536",
+          "start_line": 1528,
+          "end_line": 1536,
+          "explanation": "Rejection is explicitly an allowed output of the base decoder.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Show that this branch is compatible with all theorem premises, rather than assuming an unspecified malformed-input response. From any admissible base PKE Pi with n-bit plaintexts, define Enc'_P(pk,m;r)=0||Enc_P(pk,m;r). Let Dec'_P reject every 1-prefixed ciphertext and otherwise remove the 0 prefix and run Dec_P. Use the same keys. Correctness is unchanged. Every ciphertext probability is preserved by the injective prefixing, so well-spreadness is unchanged. An inverter for the prefixed scheme would invert Pi simply by receiving 0||c, so one-way security is also unchanged.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, well-spread and one-way requirements, L001541–L001560",
+          "start_line": 1541,
+          "end_line": 1560,
+          "explanation": "The wrapper preserves this pointwise distribution condition and the printed uniformly random-message inversion experiment.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "theorem",
+          "location": "Appendix F.2, Theorem 6, L001617",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem imposes no additional requirement that the underlying decoder never reject. The unchanged symmetric scheme retains its one-time security."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose an unquestionably legal decryption query. Before making any challenge query, compute an ordinary base ciphertext c0 using the public encryption algorithm and set c_bad=1||c0. Choose any syntactically valid symmetric ciphertext d. Submit (c_bad,d) as a classical basis-state CCA query. There is no prior challenge to exclude it, and basis-state queries are included in the allowed quantum-query interface.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, CCA queries, L001581–L001587",
+          "start_line": 1581,
+          "end_line": 1587,
+          "explanation": "The game's only stated ciphertext exclusion is a previous challenge output. It does not restrict CCA queries to honestly generated ciphertexts.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the printed FO decoder. Its first step sets delta'=Dec'_P(sk,c_bad)=perpendicular. Its next step attempts Enc'_P(pk,delta';G(delta',d))=c_bad. Thus it calls G(perpendicular,d) and treats the distinguished rejection symbol as a plaintext for Enc'_P. No representation of that symbol in the n-bit delta domain, extension of these calls to it, or immediate rejection is specified. The re-encryption comparison cannot supply a defined guard when evaluating its operands already requires these unspecified calls.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, FO encryption and decryption, L001597–L001611",
+          "start_line": 1597,
+          "end_line": 1611,
+          "explanation": "This step can produce the rejection symbol on the legal wrapper query.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "page 53, Dec_FO, first and second bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the equality check immediately follows base decryption, with no intervening rejection-symbol branch."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check the second algorithm listing and the proof interface. Section 6 repeats the same direct transition from base decryption to re-encryption. Theorem 6 applies to the wrapper because its premises were preserved, but the corresponding CCA experiment has no specified response for the legal query just executed. Hybrids invoking the same FO Dec inherit this specification gap. This is not a successful decryption attack: no response, plaintext release, or distinguishing probability can be inferred from an undefined call.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 6, decryption algorithm, L000742",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The missing branch is present in both descriptions, rather than being resolved by the earlier algorithm summary."
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "equation",
+          "location": "Appendix F.2, Hybrid 1, L001634",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The reduction's decryption hybrids consume the same decoder on nonchallenge ciphertexts."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test the minimal repair: immediately after base decryption, return perpendicular if delta'=perpendicular. The wrapper query then has a defined rejection before any hash or re-encryption call. Honest ciphertexts are unaffected because base correctness gives delta'=delta; the re-encryption equality and symmetric decryption still recover the original message. The retained problem is therefore the missing rejection computation, not a failure of the theorem for this repaired transform.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, FO algorithms, L001595–L001611",
+          "start_line": 1595,
+          "end_line": 1611,
+          "explanation": "The rejection guard can be placed before all operations that require delta' to be an actual message, without changing the honest producer-consumer calculation.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Quantum CCA security is stated for a decryption oracle on all nonchallenge ciphertext queries, not only honest encryptions. The base-scheme premises allow a rejecting decoder, and the prefix wrapper proves that this case remains inside those premises. The printed FO algorithm does not define the subsequent computation on that allowed output, so the claimed experiment and its simulation are incomplete until this branch is supplied.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "paragraph",
+      "location": "Appendix F.1, base PKE decryption, L001532",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This output is expressly legal under the theorem's base interface."
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.1, Dec_FO, L001605–L001611",
+      "start_line": 1605,
+      "end_line": 1611,
+      "explanation": "No branch handles the special output before this operation requires a message-valued delta'.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "For allowed rejecting base schemes, the written FO construction and its CCA experiment are not fully defined on adversary-permitted inputs. An explicit inner-rejection rule is needed before treating the decoder as the function queried in the quantum CCA game.",
+  "limitations": [
+    "This is a decryption-totality defect, not an established chosen-ciphertext plaintext-recovery or distinguishing attack. Unspecified behavior is not assigned an adversary-visible output.",
+    "An implicit convention that all operations propagate the rejection symbol, or an explicit immediate-rejection guard, would remove this witness. No such convention is stated in the inspected definitions or either algorithm listing.",
+    "The wrapper is a mathematical transformation of any base scheme meeting the paper's premises, not an assumption about an implementation or an external cryptosystem.",
+    "The analysis uses the G/H roles fixed by the actual encryption and decryption equations; the surrounding prose reverses those names, but that separate notation inconsistency is not needed for this finding."
+  ],
+  "conclusion": "The FO decoder needs an explicit rejection branch when Dec_P returns perpendicular. Without it, legal CCA inputs can reach computations outside the specified interface, so the security experiment is incomplete as written."
+}

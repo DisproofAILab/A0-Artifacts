@@ -1,0 +1,139 @@
+{
+  "issue_id": "A0-001",
+  "title": "The four-round differential-linear trail is attached to the wrong cipher rounds",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: 4-round chosen-plaintext differential-linear key recovery",
+  "affected_claim_or_component": "Figure 5, Appendix E's search model and §5.4's four-round attack",
+  "issue_core_idea": "The proposed attack replaces the defined cipher's first SB–SC with operations after its genuine four-round endpoint, and uses k5 where four-round SPEEDY outputs under k4.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the claimed caller: §5.4 attacks a four-round reduction of SPEEDY, and §4.1 indexes the first round by zero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000428–L000430",
+          "start_line": 428,
+          "end_line": 430,
+          "explanation": "Specifies the cipher and attack length whose actual input/output must be used.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000253",
+          "start_line": 253,
+          "end_line": 253,
+          "explanation": "Fixes the paper's round indexing.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Instantiate r=4 in Figure 1: P⊕k0 enters S0^0 before SB then SC; rounds 0, 1 and 2 have MC; final round 3 ends after SB–SC–SB and XOR with k4. The paper's other four-round attack, Figure 7, uses these same endpoints.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Fig. 1; page 33, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative round diagram and independent four-round diagram fix the ordinary cipher boundary."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute the actual plaintext and ciphertext into Figure 5. Its printed P⊕k0 is instead labeled S2^0, bypassing the first SB–SC; it then crosses MC from S4^3 to S0^4 and finishes with one more SB and k5. Thus it has four MC layers and terminal k5, not three MC layers and k4.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Fig. 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The diagram expressly connects real external P and C to the shifted internal states."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The first discrepancy is executable: for plaintext and k0 both zero, the defined first S-box maps every zero row to 0x08, and SC preserves the repeated-row value, so the genuine S2^0 is not zero. Figure 5 instead sets its S2^0 directly to P⊕k0=0. This is not just a relabeling of otherwise identical states.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "Table 3, first S-box entry",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Table 3 gives S-box(0)=0x08, providing a concrete initial-state contrast."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000086, §2.1",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "SC does not change a column whose 32 rows all carry the same bit.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The trail's chosen-plaintext pair generator, output mask and final-key inference therefore apply to a shifted-round transform, not to the specified four-round encryption oracle. Adding the omitted first SB–SC and removing the extra tail changes the trail and the key-bit relations; the reported attack parameters cannot simply be carried over.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000311–L000315, §4.3",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "Shows how the paper constructs the misaligned path and derives its key relation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A trail evaluated on a transform with a different first-state producer, an additional MC and a different final subkey does not establish its differential-linear correlation or key-recovery complexity for the stated four-round SPEEDY cipher.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "pages 5 and 24, Figs. 1 and 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Figure 5's actual endpoints conflict with the cipher defined by Figure 1."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000428–L000430",
+      "start_line": 428,
+      "end_line": 430,
+      "explanation": "States the attacked claim rather than a hypothetical shifted-round variant.",
+      "pdf_page": 19,
+      "pdf_end_page": 19
+    }
+  ],
+  "impact": "The claimed 2^61-data, 2^105-time four-round differential-linear attack is not established by its printed distinguisher and key-recovery path.",
+  "limitations": [
+    "This does not rule out a new or corrected attack on the actual four-round cipher.",
+    "The distinct four-round differential attack in Figure 7 uses the correct round boundaries."
+  ],
+  "conclusion": "The construction modeled in Figure 5 is not the specified four-round SPEEDY encryption."
+}

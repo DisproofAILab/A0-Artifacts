@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-012",
+  "title": "The Merkle-Damgard completion interface has incompatible input widths",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Merkle-Damgard indifferentiability for prefix-free encodings",
+  "affected_claim_or_component": "Definition 6, Lemma 26, and their FindCompletion callers in Appendix D",
+  "issue_core_idea": "Definition 6 and Lemma 26 assign widths that do not match the 2n-bit compression inputs consumed by FindCompletion, so the completion predicate is not typed for the simulator calls that rely on it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Appendix D fixes h with a 2n-bit input and parses every compression input as an n-bit chaining value paired with an n-bit message block.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=42 L001178-L001182",
+          "start_line": 1178,
+          "end_line": 1182,
+          "explanation": "This fixes the actual compression-query domain.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Definition 6 nevertheless types a stored compression key as an n-bit value paired with an (n-m)-bit block, where m is not defined for the Appendix D construction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=42 L001188-L001196",
+          "start_line": 1188,
+          "end_line": 1196,
+          "explanation": "The declared product has the wrong width and introduces an unrelated parameter.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Lemma 26 then quantifies the current completion input x as n bits even though Definition 6 and the simulator pass a full h-query input of 2n bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=42 L001196-L001208",
+          "start_line": 1196,
+          "end_line": 1208,
+          "explanation": "The lemma's domain does not cover the actual caller object.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Changing n-m to n in Definition 6 and changing Lemma 26's x-domain to 2n bits makes the completion interface agree with FindCompletion, Encode, Decode, and the simulator's h-query input.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=43 L001201-L001227",
+          "start_line": 1201,
+          "end_line": 1227,
+          "explanation": "The callers consistently treat x as the complete compression input.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The uniqueness lemma and completion algorithm do not apply to the simulator's actual 2n-bit input under their printed types, so the construction and following proof obligations lack a well-formed common interface.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2018/276.pdf page 42, Definition 6 and Lemma 26",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both incompatible width declarations."
+    }
+  ],
+  "impact": "As written, FindCompletion's domain and uniqueness guarantee cannot be substituted into the Merkle-Damgard simulator and its Encode/Decode proof, making those algorithms malformed at a central interface.",
+  "limitations": [
+    "Later n-bit chaining-value and block notation makes both intended width corrections clear.",
+    "This type defect does not itself show insecurity after the interface is repaired."
+  ],
+  "conclusion": "The completion machinery must consume a 2n-bit pair of n-bit components; the printed n-m and n-bit domains are incompatible with its callers."
+}

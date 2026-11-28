@@ -1,0 +1,271 @@
+{
+  "issue_id": "A0-003",
+  "title": "The complete t=1 checks still permit soundness error 2/q",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C2: Theorem 3.2 quantitative soundness",
+  "affected_claim_or_component": "Theorem 3.2 and its final-multiplication proof intuition, tested against the full Section 2 equations",
+  "issue_core_idea": "A malicious prover can choose the multiplication-message coefficients so the complete residual check is a quadratic with two distinct roots, contradicting the claimed 1/q bound even after omitted checks are restored.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Test the stronger, complete Section 2 verifier, not just Figure 8. Set t=1, so each multiplication must satisfy e''=alpha*c in addition to the zero-output check e=n*alpha. Theorem 3.2 nevertheless claims an upper bound of 1/q for all malicious provers with fixed valid rp.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, final verification paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier must check both e_n=n_1*alpha+w_n and product(e_j'')=alpha^t*n_i; at t=1 the latter is e''=alpha*c for each multiplication."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 and Soundness paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose the false constant-1 circuit followed by the prescribed multiplication by 1. Keep both constant-1 child encodings honest, writing e_l=a_l*alpha+1 and e_r=a_r*alpha+1; a directly represented constant has slope 0. At the root let the known prover randomness be a,b,a',b', with a nonzero.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Figure 3 and Arithmetic circuits paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Circuits distinguish public and secret input leaves and include constant, addition and multiplication gates."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final multiplication-by-one transformation preserves both true and false zero-output statements."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, dealer paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The dealer samples alpha and sets v=a*alpha+b and v'=a'*alpha+b'; the prover receives a,b,a',b', while the verifier receives alpha and correlated values."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validity restricts the final prover coefficient a to be nonzero, and requires the two correlation equations and matching vector lengths. It does not restrict alpha to be nonzero."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Submit root m=-b, n=a, m'=a_l*a_r-a'-1, and c=a_l+a_r-a-b'. All these values are efficiently computed from rp and known constant wire values before alpha is known. Other gates, if present, retain honest encodings.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, dealer paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The dealer samples alpha and sets v=a*alpha+b and v'=a'*alpha+b'; the prover receives a,b,a',b', while the verifier receives alpha and correlated values."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, multiplication-wire equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed verifier equation is e''=e_l*e_r-e-alpha*e', with e=v+m and e'=v'+alpha*m'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 and Soundness paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Expand the full root computation: e=a*alpha, e'=b'+(a_l*a_r-1)*alpha, and e''=(a_l*alpha+1)*(a_r*alpha+1)-a*alpha-alpha*(b'+(a_l*a_r-1)*alpha)=alpha*c+alpha^2+1. The output check is always true, and the residual check is true exactly when alpha^2+1=0.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, multiplication-wire equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed verifier equation is e''=e_l*e_r-e-alpha*e', with e=v+m and e'=v'+alpha*m'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, final verification paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier must check both e_n=n_1*alpha+w_n and product(e_j'')=alpha^t*n_i; at t=1 the latter is e''=alpha*c for each multiplication."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Instantiate the allowed finite field F5. Both alpha=2 and alpha=3 satisfy alpha^2+1=0, while 0,1,4 do not. Thus all complete checks accept this false statement with probability 2/5 under uniform alpha, exceeding the advertised 1/5. The constraint a!=0 is satisfied and does not change either root.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Figure 3 and Arithmetic circuits paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Circuits distinguish public and secret input leaves and include constant, addition and multiplication gates."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, dealer paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The dealer samples alpha and sets v=a*alpha+b and v'=a'*alpha+b'; the prover receives a,b,a',b', while the verifier receives alpha and correlated values."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validity restricts the final prover coefficient a to be nonzero, and requires the two correlation equations and matching vector lengths. It does not restrict alpha to be nonzero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 and Soundness paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The effect is not peculiar to a small field. For distinct nonzero r,s in any field of size q>2, set A=(r*s)^(-1), B=-(r+s)/(r*s), choose m'=a_l*a_r-a'-A and c=(a_l+a_r-a-b')-B. Then e''-alpha*c=A*alpha^2+B*alpha+1=(alpha-r)*(alpha-s)/(r*s), giving exactly two accepting challenges and probability 2/q.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, multiplication-wire equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed verifier equation is e''=e_l*e_r-e-alpha*e', with e=v+m and e'=v'+alpha*m'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, final verification paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier must check both e_n=n_1*alpha+w_n and product(e_j'')=alpha^t*n_i; at t=1 the latter is e''=alpha*c for each multiplication."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 and Soundness paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The witness uses no public inputs, so public-instance validation does not remove it; it already executes the restored multiplication check, so A0-001's repair does not remove it either. Excluding alpha=0 also leaves both nonzero roots and changes success to 2/(q-1), not 1/q. The failed claim is the theorem's quantitative bound, independently of those construction omissions.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final multiplication-by-one transformation preserves both true and false zero-output statements."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, final verification paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier must check both e_n=n_1*alpha+w_n and product(e_j'')=alpha^t*n_i; at t=1 the latter is e''=alpha*c for each multiplication."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof attributes the 1/q bound to an equation at the final multiplication after excluding zero a. The actual malicious residual can be quadratic with two roots."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The complete accepting equation can have two roots for one fixed malicious proof. Excluding zero output a does not make that equation linear or uniquely solvable, so it does not establish a 1/q bound.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 7, Theorem 3.2 and Soundness paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 7, Theorem 3.2 proof intuition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The proof attributes the 1/q bound to an equation at the final multiplication after excluding zero a. The actual malicious residual can be quadratic with two roots."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 5, Section 2, multiplication-wire equations",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The displayed verifier equation is e''=e_l*e_r-e-alpha*e', with e=v+m and e'=v'+alpha*m'."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 5, Section 2, final verification paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The verifier must check both e_n=n_1*alpha+w_n and product(e_j'')=alpha^t*n_i; at t=1 the latter is e''=alpha*c for each multiplication."
+    }
+  ],
+  "impact": "The stated soundness bound is false for the full printed t=1 equations, independently of the root-only verifier and public-instance defects. Any repetition or parameter argument using exactly 1/q must be reconsidered.",
+  "limitations": [
+    "This finding deliberately executes the full Section 2 checks, or equivalently Figure 8 after those checks are restored. Figure 8 alone already accepts the simpler A0-001 witness with probability 1.",
+    "The supplied field equations and constant-gate syntax support the example; the detailed constant branch and full formal game are not supplied. Honest child encodings are the only behavior required of that branch.",
+    "The counterexample proves a lower bound of 2/q for this attack; it does not prove that 2/q is a sufficient upper bound for every circuit, batching rule or adversary.",
+    "This is a quantitative soundness contradiction, not a claim of efficient witness recovery or a practical attack against unavailable code."
+  ],
+  "conclusion": "Theorem 3.2 needs a new soundness analysis or a protocol restriction that excludes the demonstrated two-root proofs."
+}

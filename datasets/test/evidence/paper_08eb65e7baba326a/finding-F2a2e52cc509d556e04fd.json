@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-003",
+  "title": "Both compiler loops put the increment before the loop bound",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C1: Theorem 1 and UCComCompiler",
+  "affected_claim_or_component": "Figure 1 commitment-phase BobEquality loop and decommitment-phase OpenBlob loop",
+  "issue_core_idea": "The printed for-headers place i=i+2 where the continuation test belongs and i≤2n−1 where the update belongs, so they do not enumerate the n defined blob pairs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The compiler creates exactly 2n blobs and intends one equality proof and one opening for each of n consecutive pairs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000176-L000178; L000197",
+          "start_line": 176,
+          "end_line": 178,
+          "explanation": "Establishes intended bounds and the universal pair obligation.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Both original figure headers instead read `for i=1; i=i+2; i≤2n−1`; in an ordinary init/test/update for-header the middle expression changes i and the last expression only compares it, without advancing it.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 1, both for-headers",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the same reversed clauses in both phases in the source image."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "At the smallest legal n=1, there are only B1,B2. The first condition assigns i=3 before a body could call BobEquality(B_i,B_{i+1}), so this cannot be the intended proof on (B1,B2); larger n also have no effective terminating bound in the header.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000197-L000205",
+          "start_line": 197,
+          "end_line": 205,
+          "explanation": "Substitutes the minimal number of created blobs into the actual loop arguments.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Reordering both headers to `for i=1; i≤2n−1; i=i+2` gives i=1,3,...,2n−1 and exactly n valid adjacent pairs; the current text needs this correction for the stated protocol and its proof sketch to coincide.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L000199-L000207; L000214",
+          "start_line": 199,
+          "end_line": 207,
+          "explanation": "The receiver's check and extraction sketch rely on the n iterations missing from the printed header.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Read literally as conventional for-headers, the two loops cannot produce the n equality checks and n valid openings on which Theorem 1's printed compiler and extraction argument depend.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=11",
+      "location_type": "artifact_local",
+      "location": "Figure 1, commitment and decommitment loop headers",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The actual test and update clauses are reversed."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L000178-L000184",
+      "start_line": 178,
+      "end_line": 184,
+      "explanation": "Names the intended algorithm and affected theorem.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The literal generic compiler is malformed at its main proof and opening loops; this is a printed-construction correctness defect, not evidence of a forgery against the intended reordered loops.",
+  "limitations": [
+    "The surrounding prose states the intended n pairs and makes a local clause-swap repair clear.",
+    "The paper does not define programming-language loop syntax; the failure concerns the conventional literal reading of its printed for-headers."
+  ],
+  "conclusion": "Both Figure 1 loop headers must interchange their test and increment to implement the compiler the theorem describes."
+}

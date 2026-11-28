@@ -1,0 +1,96 @@
+{
+  "issue_id": "A0-014",
+  "title": "The combiner-privacy proposition proves M-LWR security for a different object than Protocol 13 broadcasts",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-MPC combiner and masked-broadcast privacy",
+  "affected_claim_or_component": "Protocol 13 and Proposition 1 in Section 8.4",
+  "issue_core_idea": "Proposition 1 assumes the observed value is HighBits of A times a full-field-uniform Lagrange-scaled Shamir evaluation, whereas Protocol 13 broadcasts masked high/low decompositions of A times each dealer's bounded additive constant.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 13 samples each dealer's additive constant from a short interval, computes w-hat_h=A y-hat_h, decomposes it as H_h and b_h, and broadcasts masked versions of those two values.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000936-L000958",
+          "start_line": 936,
+          "end_line": 958,
+          "quote": "y-hat_h sampled from [-gamma_1/|S|+1, gamma_1/|S|] ... w-hat_h=A y-hat_h ... H-tilde_h ... b-tilde_h",
+          "explanation": "These are the actual security-facing broadcast inputs and outputs."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Proposition 1 instead states that the combiner observes h_i=HighBits(A(lambda_i y_i)) and argues that y_i, hence lambda_i y_i, is uniform over the full ring because it is a Shamir evaluation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001484-L001492",
+          "start_line": 1484,
+          "end_line": 1492,
+          "quote": "h_i = HighBits(A(lambda_i y_i)) ... y_i ... uniform over Z_q ... u_i ... uniform over R_q^ell",
+          "explanation": "These are the exact premise and object used to form the Module-LWR instance."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The protocol value y-hat_h is a bounded polynomial constant with unit additive coefficient, not a full-field-uniform Shamir evaluation multiplied by a Lagrange coefficient. Substituting the actual object therefore violates the uniform-secret premise of the claimed Module-LWR instance.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000940-L000952",
+          "start_line": 940,
+          "end_line": 952,
+          "quote": "Role A (additive contributor) ... own constant term ... Role B (Shamir share holder) ... y-hat_i=sum g_h(i)",
+          "explanation": "The paper itself distinguishes the additive contributor object used in the broadcast from the Shamir share used online."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Consequently Proposition 1 may analyze a Lagrange-CEF variant, but it does not establish pseudorandomness or privacy of Protocol 13's actual bounded additive masked broadcast. A bounded-secret assumption or a reduction for the real masked object is missing.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001492-L001494",
+          "start_line": 1492,
+          "end_line": 1494,
+          "quote": "an instance of Module-LWR ... secret u_i uniformly sampled from R_q^ell",
+          "explanation": "That condition is not satisfied by the Protocol 13 dealer constant."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof's caller supplies a bounded additive constant and a masked quotient/remainder pair, while the proposition's callee requires a uniform Shamir evaluation and exposes only rounded A u. Since those distributions and leakages differ, the proposition cannot support the paper's actual combiner or broadcast privacy claim.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000927-L000958",
+      "start_line": 927,
+      "end_line": 958,
+      "quote": "Masked broadcast ... additive nonce piece ... without learning any individual y-hat_h",
+      "explanation": "This is the real privacy obligation for which Proposition 1 does not provide the stated reduction."
+    }
+  ],
+  "impact": "The paper lacks the claimed Module-LWR justification for the real TALUS-MPC preprocessing view. This is independent of, and weaker than, the direct mask-removal and linear-commitment attacks in A0-002 and A0-003.",
+  "limitations": [
+    "The issue shows that Proposition 1 does not prove privacy for Protocol 13; it does not by itself construct a distinguisher for a separately repaired masking scheme.",
+    "The proposition could remain relevant to a different protocol that actually publishes Lagrange-scaled HighBits of full-field Shamir evaluations."
+  ],
+  "conclusion": "The privacy proof must substitute Protocol 13's bounded additive constant and complete masked broadcast into an appropriate assumption or reduction rather than invoking uniform-secret Module-LWR for another object."
+}

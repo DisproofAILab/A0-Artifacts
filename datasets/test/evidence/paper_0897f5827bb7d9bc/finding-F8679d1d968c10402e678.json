@@ -1,0 +1,110 @@
+{
+  "issue_id": "A0-002",
+  "title": "F_AdaptSig generates valid pre-signatures that its adaptation interface rejects",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Adaptor-signature functionality and adaptability contract",
+  "affected_claim_or_component": "Definition 2, Figure 9 F_AdaptSig, and Section 6's adaptability claim",
+  "issue_core_idea": "Pre-signing accepts any Y in the relation language without registration, but adaptation later imposes G_Cond's unstated registry-equality requirement.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 2 permits pre-signing for any statement Y in L_R, and the paper states that any valid pre-signature can be adapted with a witness y satisfying (Y,y) in R.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000402-L000424",
+          "start_line": 402,
+          "end_line": 424,
+          "quote": "for any statement Y in L_R ... any valid pre-signature ... can be adapted",
+          "explanation": "This fixes the advertised input domain and adaptability obligation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "F_AdaptSig's pre-signature handler checks the session and key but performs no G_Cond registration lookup for Y. It stores the resulting tuple with verification flag 1, and exact verification then returns 1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000537-L000547",
+          "start_line": 537,
+          "end_line": 547,
+          "quote": "add (m, hatsigma, bottom, v, Y, bottom, 1) into P[sid]",
+          "explanation": "The functionality itself creates and recognizes the pre-signature as valid without registration."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Adaptation does impose a registry condition: it calls G_Cond open-cond(Y,y), whose printed predicate compares y with L[Y], not merely with relation R.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000471 and L000533",
+          "start_line": 471,
+          "end_line": 533,
+          "quote": "send (open-cond ... (Y,y)) ... if b=0, then abort",
+          "explanation": "This introduces a later requirement absent from pre-signing and Definition 2."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose a fresh GenR pair (Y,y), do not register it, generate and verify a pre-signature under a valid session/key, then adapt with the correct y. Pre-signing and verification succeed, but L[Y] is unset, so adaptation deterministically aborts.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "pages 8-9, Figures 7 and 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The combined handlers yield the stated execution."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Section 6 says the modular use of G_Cond makes no assumption about condition creation, so no inherited registered-only restriction repairs this input. The definition must either validate R at adaptation or require and check registration before marking a pre-signature valid.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000522 and L000558-L000560",
+          "start_line": 522,
+          "end_line": 560,
+          "quote": "we do not make any assumption about the creation of conditions",
+          "explanation": "The paper expressly rules out the unstated caller restriction needed to avoid the mismatch."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The target functionality does not provide adaptability over the domain that Definition 2 and Figure 9 claim. Realizing this functionality would therefore not establish the advertised adaptor-signature property for all permitted statements.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000522-L000533",
+      "start_line": 522,
+      "end_line": 533,
+      "quote": "any valid pre-signature ... can be adapted",
+      "explanation": "The functionality's inline guarantee is contradicted by its own branches."
+    }
+  ],
+  "impact": "Protocols using the stated any-Y pre-signature interface can obtain a pre-signature that the ideal functionality recognizes as valid but cannot adapt with a genuine witness.",
+  "limitations": [
+    "Pi_AdaptSig and its proof are deferred, so this finding does not by itself establish a concrete UC distinguisher for Theorem 2.",
+    "The supported conclusion is a defect in the advertised functionality/definition contract, not a break of a particular adaptor-signature scheme."
+  ],
+  "conclusion": "The definition omits the condition-registration premise that its adaptation branch requires."
+}

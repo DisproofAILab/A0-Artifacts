@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-007",
+  "title": "Bob-corruption proof gives the ideal share the wrong sign",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization, Theorem 6.1",
+  "affected_claim_or_component": "Lemma 6.11, Simulator 6.12 and its Equation (10)",
+  "issue_core_idea": "Equation (10) asserts a plus sign on β_j·tilde a_{j,i}, but the ideal VOLE equation and the simulator's actual Bob share require a minus sign.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "With Bob corrupt, Functionality 3.5 computes Alice's ideal share c_i=a_i b-d_i. Simulator 6.12 supplies b=Σ_j g_jβ_j and chooses Bob's share d_i=Σ_j g_j(γ_{j,i}+β_j tilde a_{j,i}). These actual caller values are fixed before the proof states Equation (10).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 3.5, L000302-L000308; Simulator 6.12, L001429-L001453",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal output law determines the sign upon substituting the simulator's Bob share."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Direct substitution yields c_i=Σ_j g_j(β_j a_i-γ_{j,i}-β_j tilde a_{j,i}). Equation (10) instead prints Σ_j g_j(β_j a_i+β_j tilde a_{j,i}-γ_{j,i}); the difference is 2Σ_j g_jβ_j tilde a_{j,i}, which is not identically zero over an admitted odd prime field.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "Equation (10), L001526-L001530",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equality asserts the opposite sign from the ideal output calculation."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 58, Equation (10)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the plus sign is not an OCR artifact."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For a nonzero gadget coordinate g_{j*}, choose an odd q such as 5, β_{j*}=1 and other β_j=0; choose a_i=1, γ_{j,i}=0, and tilde a_{j*,i}=1 (a legitimate value on a positive-probability honest-OT transcript). The real ideal-functionality formula gives c_i=0, while Equation (10) gives 2g_{j*}≠0, demonstrating that the stated equality is false, not a harmless renaming.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Simulator 6.12 arbitrary nonzero gadget and Bob's choice, L001425-L001453",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The witness uses an allowed nonzero gadget coordinate and a legal choice vector."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "Equation (10), L001529",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This coefficient produces the nonzero mismatch in the concrete substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The proof's own real-Alice Equation (12), after tilde a=α⁰-α¹+a and the OT choice relation are substituted, gives the minus form, not Equation (10). The conclusion that these two displayed equations imply identical joint output distributions does not follow from the stated calculation. Flipping the plus sign in (10) is a narrow repair and removes this algebraic discrepancy without repairing other simulator or construction issues.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "Equations (11)-(12) and Lemma 6.11 conclusion, L001532-L001550",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof's asserted final equality depends on the incorrect signed expression."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The Bob-corruption proof equates two formulae that differ for legal parameter and transcript values. Its displayed derivation therefore does not establish the exact real/ideal equality asserted by Lemma 6.11, although a corrected proof may do so.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Functionality 3.5 and Simulator 6.12, L000302-L000308 and L001429-L001453",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Actual output and simulator input fix the negative coefficient."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "page 58, Equation (10)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The independent false proof equality is present in the normative source."
+    }
+  ],
+  "impact": "Lemma 6.11's proof of the Bob-corruption case is algebraically invalid as printed; this issue remains after repairing the separate Alice-side check and simulator indices.",
+  "limitations": [
+    "This is a proof-equation error, not evidence that a naturally corrected VOLE protocol is insecure.",
+    "Simulator 6.12 also gives tilde a the wrong array dimensions and uses θ before assignment; the comparison here assumes their evident typing repairs and isolates the independent Equation (10) sign error."
+  ],
+  "conclusion": "The ideal-share calculation in Equation (10) needs a negative β_j·tilde a_{j,i} term and a rechecked Bob-corruption proof."
+}

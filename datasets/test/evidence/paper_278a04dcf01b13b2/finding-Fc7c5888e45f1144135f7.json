@@ -1,0 +1,169 @@
+{
+  "issue_id": "A0-002",
+  "title": "Claim 1's truncation term fails to account for collision evidence accumulated across tweaks",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Claim 1's truncated-PRF and joint-security bounds, and the derived CHILOW-(32+tau) cae-a bound",
+  "affected_claim_or_component": "The term f_Stam(n,tau,q_t) in Claim 1 and its substitution as f_Stam(32,tau,q_d+q_n) in the concrete ACE2 bound",
+  "issue_core_idea": "The stated statistical term depends only on the maximum queries under one tweak, but a distinguisher can repeat the same two-query collision test under many tweaks and obtain an advantage larger than the claimed bound while remaining far below both q_t and q limits.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the claimed resources and bound: Claim 1 permits q_t up to 2^8 and total q up to 2^40, but its truncated-PRF term is only f_Stam(n,tau,q_t), with no dependence on how many tweaks are queried.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000599-L000623",
+          "start_line": 599,
+          "end_line": 623,
+          "explanation": "This identifies the omitted resource dimension: total q is constrained but does not enter the statistical term.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify the structural source of the generic distinguishing signal. D'32 is a tweakable block cipher, hence for each fixed key and tweak it is a permutation on 32-bit inputs, and F returns its first tau bits.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000442-L000446",
+          "start_line": 442,
+          "end_line": 446,
+          "explanation": "Permutation structure changes the prefix-collision probability for two distinct inputs under one tweak.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000267-L000275",
+          "start_line": 267,
+          "end_line": 275,
+          "explanation": "These are the two distributions compared by the collision test.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Define a permitted randomized adversary for the supported tau=8 case. Select R=256 distinct tweaks. For each tweak, choose two distinct uniformly random 32-bit inputs, query both, and record whether the two 8-bit outputs collide. Output one exactly when none of the 256 pairs collides. This uses q=512 and q_t=2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "The attack uses an expressly supported output length and stays inside Claim 1's q and q_t limits.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compute the exact per-tweak probabilities. For any fixed permutation, a uniformly random ordered pair of distinct inputs maps to a uniformly random ordered pair of distinct 32-bit outputs. Their 8-bit prefixes collide with probability p_P=(2^(32-8)-1)/(2^32-1). Under a random function the two outputs are independent, so the collision probability is p_F=2^-8.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000267-L000275",
+          "start_line": 267,
+          "end_line": 275,
+          "explanation": "The probability calculation follows directly from the paper's permutation and random-function ideals and does not assume anything about CHILOW's key schedule.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Aggregate across tweaks. Conditional on any key and its fixed per-tweak permutations, the adversary's independently sampled input pairs make the 256 collision indicators independent with the same p_P. Thus its advantage is (1-p_P)^256-(1-p_F)^256, which is approximately 2.1884427421e-8 (about 2^-25.45).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000601-L000613",
+          "start_line": 601,
+          "end_line": 613,
+          "explanation": "The paper's own resource model permits distributing a total query budget over many tweaks, which is exactly what the distinguisher does.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Evaluate the paper's stated term at the same parameters. Its displayed formula gives f_Stam(32,8,2) approximately 2.6290281194e-9 (about 2^-28.50), more than eight times smaller than the explicit advantage. The t/2^128 term is negligible for this O(512)-work adversary; it would require assigning the adversary more than about 2^102 units of time to cover the gap.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000615-L000626",
+          "start_line": 615,
+          "end_line": 626,
+          "explanation": "Substituting n=32, tau=8, and q_t=2 into this exact paper formula gives the claimed value used in the comparison.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Trace the error into the construction-level result: the paper substitutes the same single-per-tweak function into the CHILOW-(32+tau) cae-a bound, so that bound also omits accumulation over the number of used tweaks and total queries.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000628-L000634",
+          "start_line": 628,
+          "end_line": 634,
+          "explanation": "The final ACE bound carries forward the undercounted statistical term.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Claim 1 asserts an upper bound for every adversary within q and q_t, but the explicit adversary satisfies q=512 and q_t=2 and has advantage larger than the bound's statistical term by a factor greater than eight. The discrepancy is generic to truncated permutations and arises before any cryptanalysis of CHILOW. Therefore the stated primitive bound and the concrete ACE2 bound derived from it are not valid as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000603-L000626",
+      "start_line": 603,
+      "end_line": 626,
+      "explanation": "This is the contradicted upper bound and its allowed resource range.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000628-L000634",
+      "start_line": 628,
+      "end_line": 634,
+      "explanation": "This is the downstream construction-level claim weakened by the same accounting error.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The claimed PRF and joint-security guarantees underestimate generic distinguishing advantage, and the advertised concrete security of CHILOW-(32+8) is unsupported at the stated value. A corrected term must depend on the allocation of total queries across tweaks, not only on the maximum q_t for one tweak.",
+  "limitations": [
+    "The numerical counterexample targets the tau=8 variant. That is sufficient to refute the claim as universally stated for the supported variants; the report does not calculate the optimal multi-tweak bound for tau=16.",
+    "The distinguisher addresses the formal PRF advantage in Claim 1. It does not by itself recover the key or produce a code forgery."
+  ],
+  "conclusion": "The f_Stam term is a single-tweak quantity used as a multi-tweak bound; an allowed 512-query adversary already exceeds it, so Claim 1 and the derived ACE bound require a total-query-aware correction."
+}

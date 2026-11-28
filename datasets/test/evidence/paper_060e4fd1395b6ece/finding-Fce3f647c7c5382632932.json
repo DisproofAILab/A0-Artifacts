@@ -1,0 +1,126 @@
+{
+  "issue_id": "A0-004",
+  "title": "Protocol 7.1 cannot produce its stated key-share output",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed key-generation construction and Theorem 7.2",
+  "affected_claim_or_component": "Protocol 7.1 steps 2, 4, and 5 and Theorem 7.2",
+  "issue_core_idea": "The key-generation algorithm uses undefined party-set and output identifiers and a mismatched opening tuple, so its literal honest path cannot reach the key-pair output required by the functionality.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 7.1 declares parties P_1 through P_n but step 2 iterates over an undefined set P and uses P^{-i} derived from that set.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=60 L001586-L001599",
+          "start_line": 1586,
+          "end_line": 1599,
+          "explanation": "No P is defined in this protocol, so the commitment recipients cannot be enumerated literally.",
+          "pdf_page": 60,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The broadcast commitment contains sender i's coefficient points {P_i(j)}, but step 4's opening from sender j omits sid and still names {P_i(j)} rather than j's committed payload.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001598-L001609",
+          "start_line": 1598,
+          "end_line": 1609,
+          "explanation": "The consumer tuple does not match the producer tuple's session or sender-indexed value.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Even if those identifiers are repaired, step 5 outputs p(i), although the algorithm has defined only the local polynomial p_i and received values p_j(i); it never computes an aggregate named p(i).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001611-L001625",
+          "start_line": 1611,
+          "end_line": 1625,
+          "explanation": "The output share is undefined on the literal path.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The proof later reveals the intended missing computation p(i)=sum_j p_j(i), confirming that the construction omitted the aggregation rather than defining it implicitly.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=65 L001759-L001765",
+          "start_line": 1759,
+          "end_line": 1765,
+          "explanation": "This proof equation supplies the missing producer for the output variable.",
+          "pdf_page": 65,
+          "pdf_end_page": 65
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Functionality 3.2 and Protocol 3.6 require a concrete (key-pair,sid,P(0),p(i)) tuple. Because Protocol 7.1 cannot produce it as written, exact real/ideal equality in Theorem 7.2 cannot hold for the literal algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000264-L000268",
+          "start_line": 264,
+          "end_line": 268,
+          "explanation": "This is the required ideal output shape.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001631-L001635",
+          "start_line": 1631,
+          "end_line": 1635,
+          "explanation": "The theorem claims perfect equality for the malformed protocol.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem's real experiment is not an executable implementation of the claimed output interface until the undefined and mismatched identifiers are repaired. The proof reasons about the repaired aggregate, not the printed protocol.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=60 L001586-L001625",
+      "start_line": 1586,
+      "end_line": 1625,
+      "explanation": "This range contains the three connected identifier failures.",
+      "pdf_page": 60,
+      "pdf_end_page": 61
+    }
+  ],
+  "impact": "Honest parties cannot follow the printed algorithm to a well-defined key share, so the key-generation realization and Protocol 3.6's setup dependency are not established as written.",
+  "limitations": [
+    "The intended repairs are local and visible from the proof; this finding does not claim the repaired key-generation design is insecure."
+  ],
+  "conclusion": "Protocol 7.1 must replace P by [n], restore the exact sender/session opening tuple, and define p(i) as the sum of received polynomial shares before output."
+}

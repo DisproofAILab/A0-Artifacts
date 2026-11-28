@@ -1,0 +1,163 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 6 uses the plaintext difference to deduce the last-round key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round 7-round differential key-recovery attack",
+  "affected_claim_or_component": "Algorithm 6 line 5, which constructs the set K^7 of 36-bit last-round-key guesses",
+  "issue_core_idea": "The last-round DDT recovery step is printed with m_0 xor m_1 even though it must use the observed ciphertext difference c_0 xor c_1, as the paper itself states in the preceding attack description.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the attacked endpoint and target key material. The attack partially inverts the ciphertext side to deduce 36 bits of k_7 before translating those bits to k_0 through the key schedule.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000367-L000371",
+          "start_line": 367,
+          "end_line": 371,
+          "explanation": "The prose correctly identifies the ciphertext-side difference as the DDT input for last-round-key recovery.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Check Algorithm 6's available variables. Each loop item contains both plaintexts m_0,m_1 and ciphertexts c_0,c_1, so the algorithm has the ciphertext difference available.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000609-L000618",
+          "start_line": 609,
+          "end_line": 618,
+          "explanation": "Both endpoints are explicit inputs to the algorithm; this is not an absence-of-data problem.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Read the actual deduction instruction. Contrary to the prose, line 5 supplies m_0 xor m_1 together with delta_out to the DDT deduction of k_7.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000616-L000623",
+          "start_line": 616,
+          "end_line": 623,
+          "explanation": "This is the incorrect variable use in the formal attack algorithm.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The substitution is not type-equivalent in the attack. m_0 xor m_1 is the difference before all seven rounds, whereas the DDT step for k_7 partially inverts the final S-box layer and therefore needs the observed difference at the ciphertext endpoint.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=14 L000331-L000333",
+          "start_line": 331,
+          "end_line": 333,
+          "explanation": "The attack has distinct input and output endpoints and recovers the final-round key from the output side.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000367-L000369",
+          "start_line": 367,
+          "end_line": 369,
+          "explanation": "The surrounding explanation resolves which endpoint the deduction requires.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "All subsequent partial-master-key enumeration is conditioned on each element of K^7. If K^7 is constructed from the wrong endpoint difference, the derived k_0 bits and all later sieve lists are not the candidate space described by the attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000620-L000631",
+          "start_line": 620,
+          "end_line": 631,
+          "explanation": "The erroneous K^7 set is the root input to every subsequent key-recovery operation.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the defect as incorrect variable usage: the construction has the required ciphertext variables and the prose names them correctly, but the formal algorithm uses the plaintext variables in their place.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000369-L000369",
+          "start_line": 369,
+          "end_line": 369,
+          "explanation": "This gives the correct variable against which Algorithm 6 can be compared directly.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000620-L000620",
+          "start_line": 620,
+          "end_line": 620,
+          "explanation": "This gives the conflicting variable in the formal algorithm.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Literal execution of Algorithm 6 applies the last-round DDT relation to the wrong endpoint. It therefore need not include the correct 36-bit k_7 candidate, and every subsequent deduction and sieve is then disconnected from the claimed ciphertext-side partial decryption. The algorithm as printed cannot establish the candidate-key and success claims.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000367-L000369",
+      "start_line": 367,
+      "end_line": 369,
+      "explanation": "This is the paper's correct prose description of the final-round deduction.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000616-L000623",
+      "start_line": 616,
+      "end_line": 623,
+      "explanation": "This is the contradictory instruction in Algorithm 6.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    }
+  ],
+  "impact": "The published pseudocode can construct the wrong final-round-key candidate set and consequently fail to recover the master key, so it does not correctly instantiate the claimed full-round differential attack.",
+  "limitations": [
+    "The preceding prose explicitly gives c_0 xor c_1, so this is likely a localized pseudocode transcription error rather than evidence against the underlying last-round recovery method.",
+    "Replacing m_0 xor m_1 with c_0 xor c_1 addresses this specific issue; the corrected procedure would still need the multi-list sieve repair described in A0-001."
+  ],
+  "conclusion": "Algorithm 6 uses the plaintext difference where its last-round DDT deduction requires the ciphertext difference, making the formal key-recovery algorithm incorrect as written."
+}

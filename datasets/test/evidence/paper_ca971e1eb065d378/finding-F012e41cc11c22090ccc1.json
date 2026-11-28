@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-002",
+  "title": "The verifier does not bind a proof to the public input instance",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C2: LPZK soundness and verifier acceptance",
+  "affected_claim_or_component": "Figure 8 prove/gen_f, public-input syntax in Figure 3, and Theorem 3.2",
+  "issue_core_idea": "The prover uses public instance values, but the verifier discards them and depends only on the circuit, so a proof for one public instance verifies for a different false instance.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The statement separates a circuit from its public instance: commit unpacks (c,inst) and calls gen_z with inst and the secret witness. The circuit language has a distinct PInput constructor. Thus a public input's value is part of the statement, not freely chosen private witness data.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Figure 3 and Arithmetic circuits paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Circuits distinguish public and secret input leaves and include constant, addition and multiplication gates."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 6, commit",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover separates witness, circuit and public instance, preprocesses the circuit, and passes both inst and w to gen_z."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose C=PInput(0) with one public input and no secret inputs. The statement x0=(C,[0]) is true for the zero-output relation with an empty witness, whereas x1=(C,[1]) is false. Appending multiplication by one preserves this distinction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Figure 3 and Arithmetic circuits paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Circuits distinguish public and secret input leaves and include constant, addition and multiplication gates."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final multiplication-by-one transformation preserves both true and false zero-output statements."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Theorem 3.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem states perfect completeness for valid witnesses and statements with honest correlated randomness."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use the same valid prover randomness rp for both instances: Figure 4's prover validity depends on topology and the final nonzero a, while verifier validity only enforces correlations. The paper's input-independent setup supplies the same admissible correlation law. The malicious prover locally runs honest commit on x0 using its known rp.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validity restricts the final prover coefficient a to be nonzero, and requires the two correlation equations and matching vector lengths. It does not restrict alpha to be nonzero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 2, Introduction, LPZK model",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The dealer setup is independent of the witness and the proof is a single prover message."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 6, commit",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover separates witness, circuit and public instance, preprocesses the circuit, and passes both inst and w to gen_z."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Now substitute x1 into prove with that honest x0 commitment. The only use of x is fst x, so valid_z receives the same circuit as for x0; gen_f receives the same r and z; the final predicate receives the same n and alpha. Therefore prove(r,x1,c0)=prove(r,x0,c0) exactly, regardless of the unprinted internals of valid_z.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 8, prove and gen_f",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only use of verifier input x is its circuit fst x. gen_f receives only r and z, not the public instance."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After valid_z, the printed final acceptance predicate checks only nonzero n and the root e equation; it contains no e'' test."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The honest zero-input transcript satisfies the gate equations and root check, so the x0 decision is true under valid correlated randomness. Consequently the false x1 decision is also true with probability 1. No oracle, replay permission or knowledge of alpha is needed: the prover computes c0 itself.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Theorem 3.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem states perfect completeness for valid witnesses and statements with honest correlated randomness."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, input-wire equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed input equation is m_i=w_i-b_i; together with v_i=a_i*alpha+b_i it gives v_i+m_i=a_i*alpha+w_i."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 8, multiplication branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "At a multiplication root, the e coordinate is just the root correlated value plus the prover's root message; child values affect e'' but not e."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After valid_z, the printed final acceptance predicate checks only nonzero n and the root e equation; it contains no e'' test."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Adding the omitted multiplication checks from A0-001 does not fix this attack: c0 is internally honest for public input 0 and satisfies every such check. A separate verifier computation must authenticate the public input against the current instance. This independently contradicts Theorem 3.2 even after multiplication verification is restored.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2, final verification paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier must check both e_n=n_1*alpha+w_n and product(e_j'')=alpha^t*n_i; at t=1 the latter is e''=alpha*c for each multiplication."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 8, prove and gen_f",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only use of verifier input x is its circuit fst x. gen_f receives only r and z, not the public instance."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 7, Theorem 3.2 and Soundness paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier's decision factors through the circuit alone, while truth of the claimed statement also depends on public input values. Two instances with different truth values therefore receive identical decisions for the same proof.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 6, Figure 6, commit",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The prover separates witness, circuit and public instance, preprocesses the circuit, and passes both inst and w to gen_z."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 6, Figure 8, prove and gen_f",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The only use of verifier input x is its circuit fst x. gen_f receives only r and z, not the public instance."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Validity restricts the final prover coefficient a to be nonzero, and requires the two correlation equations and matching vector lengths. It does not restrict alpha to be nonzero."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 7, Theorem 3.2 and Soundness paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The claimed soundness bound is 1/q against all malicious provers, with prover randomness fixed beforehand; the paragraph sets t=1."
+    }
+  ],
+  "impact": "A prover can replace a false public instance by a satisfiable one during proof generation and obtain acceptance with probability 1. Correct arithmetic checks alone do not provide statement soundness.",
+  "limitations": [
+    "The full statement relation and game definitions are deferred, but Figure 6 explicitly makes circuit evaluation depend on inst. The finding concerns that printed public-instance semantics.",
+    "As in A0-001, the final scalar/pair notation must be reconciled to obtain a typed execution. This does not restore the missing instance argument or change the verifier's exact invariance.",
+    "No claim is made about an unavailable implementation that may include an additional public-input check."
+  ],
+  "conclusion": "The verifier must bind each public-input encoding to the supplied instance; checking only the circuit tree is insufficient."
+}

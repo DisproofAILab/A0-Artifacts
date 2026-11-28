@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-002",
+  "title": "Incorrect VOLE indices prevent the printed honest consistency check from working",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization",
+  "affected_claim_or_component": "Protocol 5.2 step 3, its comparison with Bob's step 4, and the concrete construction claimed by Theorems 1.2 and 6.1",
+  "issue_core_idea": "Alice's check block uses an unbound mask index and then uses the diagonal challenge coefficient theta_{k,k}, whereas Bob uses theta_{i,k}. Even after fixing the immediate mask index, the two honest hash inputs generally differ.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 5.2 declares a data vector of length ell, a check vector a_hat of length rho, and a challenge matrix theta in Z_q^(ell by rho). In Alice's check-coordinate correction, the bound index is k in [rho], but the printed term is a_hat_i. The data-coordinate index i from a separate comprehension does not define this check-coordinate entry. Taken literally, the correction matrix is therefore not assigned a well-defined value.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 41-42, Protocol 5.2 parameters and step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative equation uses i in the check block despite binding that block with k; the declared vector lengths make the mismatch material."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Keep the literal undefined computation separate from subsequent analysis. To test whether correcting it is sufficient, explicitly replace only that occurrence by a_hat_k. Also grant the intended OT contract gamma_{j,*}=alpha_{j,*}^{beta_j}, an identity the paper itself writes in its proof. These are named local corrections, not an assertion that the original pseudocode already reaches Bob's check.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 6.2, L001510-L001513",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof supplies the selected-OT identity used to isolate the remaining independent challenge-index mismatch."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Alice's adjacent eta equation indicates the intended check-coordinate mask index."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Under those corrections, execute both OT-choice branches. For beta_j=0, gamma_j=alpha_j^0 and Bob's adjusted data coordinate is alpha_{j,i}^0. For beta_j=1, gamma_j=alpha_j^1 and adding the correction gives alpha_{j,i}^0+a_i. Thus dot_d_{j,i}=alpha_{j,i}^0+beta_j*a_i in either branch; similarly hat_d_{j,k}=alpha_{j,ell+k}^0+beta_j*a_hat_k.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 steps 3-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Directly substituting the corrected sender output into Bob's actual adjustment yields the stated formulas for both choices."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Bob then computes M_B[j,k]=hat_d_{j,k}+sum_i theta_{i,k}*dot_d_{j,i}-beta_j*eta_k. Substituting eta_k=a_hat_k+sum_i theta_{i,k}*a_i cancels every beta-dependent term, leaving M_B[j,k]=alpha_{j,ell+k}^0+sum_i theta_{i,k}*alpha_{j,i}^0. This is the value Alice must hash for honest acceptance.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 43, Protocol 5.2 step 4, mu-prime equation and hash comparison",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob's complete equation fixes the required challenge coefficient in the hash preimage."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The source PDF instead prints Alice's prehash as M_A[j,k]=alpha_{j,ell+k}^0+sum_i theta_{k,k}*alpha_{j,i}^0. The coefficient is diagonal and independent of i. This is not the coefficient used in either eta or Bob's check. For ell=2,rho=1, subtracting the two values gives M_A[j,1]-M_B[j,1]=(theta_{1,1}-theta_{2,1})*alpha_{j,2}^0.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 step 3, mu prehash equation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection confirms the diagonal coefficient. The OCR transcription differs at this exact index, so the PDF controls."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Take the legal ell=2,rho=1 branch with a fresh session and honest random OT messages. The challenge entries are independent uniform field elements. The two complete prehash matrices agree only if theta_{1,1}=theta_{2,1}, or every alpha_{j,2}^0 is zero. Their equality probability is 1/q+(1-1/q)*q^(-xi). Otherwise Bob's digest comparison succeeds only through a collision of the 2*lambda_c-bit random-oracle output. Therefore, even after the immediate mask correction, honest completion is unlikely rather than overwhelmingly likely for large q.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 41-43, Protocol 5.2 challenge sampling and acceptance",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The computed prehash discrepancy reaches an explicit abort, not an unspecified malformed-input behavior."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The mismatch is also present in the intended elliptic-curve parameter pattern kappa=2*lambda_c, where rho=2 and the signing application has ell=2. The two differences are (theta_11-theta_21)*alpha^0_{j,2} and (theta_22-theta_12)*alpha^0_{j,1}. Conversely, the scalar ell=rho=1 branch happens to agree, so testing only that branch would miss the defect. For ell=1,rho=2 the printed theta_22 is even outside the declared matrix domain.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Protocol 5.2 parameters, L000950; Section 8.5, L001861",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper's concrete parameter pattern yields rho=2, and Protocol 3.6 explicitly calls the length-two VOLE functionality."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Protocol 3.6 preamble, L000350",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The vector mismatch is relevant to the paper's main application rather than an unused dimension alone."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Replacing the diagonal coefficient by theta_{i,k}, together with the separately named mask-index correction, restores M_A=M_B and yields c+d=a*(g dot beta). The issue is therefore incorrect variable/index usage in the written construction. It does not show a malicious attack against the consistently corrected protocol; nor does it invalidate a signing theorem that assumes ideal VOLE independently of this particular realization.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "Section 6.2, Alice prehash equation, L001500-L001513",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof explicitly uses the corrected coefficient, confirming that it analyzes a different expression from Protocol 5.2's printed prehash."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed construction does not provide an executable honest VOLE path as written. Fixing its immediately undefined mask index is still insufficient: the actual sender and receiver check equations disagree and ordinarily cause honest rejection. Consequently the claimed concrete VOLE realization is not established for Protocol 5.2 as printed, even though the evident coefficient correction repairs this particular calculation.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42, Protocol 5.2 step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the source-confirmed erroneous coefficient in Alice's hash input."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 43, Protocol 5.2 step 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Bob uses a different coefficient, causing the demonstrated honest mismatch."
+    }
+  ],
+  "impact": "A literal implementation cannot evaluate the unbound mask entry. After that local correction alone, honest vector VOLE instances generally abort at the consistency check. The paper's concrete length-two multiplication instantiation requires further correction before its claimed functionality can be relied upon.",
+  "limitations": [
+    "The abort calculation is explicitly for the path after correcting a_hat_i to a_hat_k and using the intended selected-OT identity. The original undefined path is not treated as though it already released outputs.",
+    "Functionality 5.1 has additional local branch/output notation problems; the standard OT relation used here is expressly written later in the same paper.",
+    "The OCR renders Alice's challenge index differently from the PDF. This finding uses the visually confirmed PDF coefficient theta_{k,k}.",
+    "The natural index corrections eliminate this honest-check mismatch; no attack on the corrected VOLE is inferred from this finding."
+  ],
+  "conclusion": "Protocol 5.2's printed mask and challenge indices do not define the honest vector consistency check analyzed by its proof. The construction requires explicit index corrections."
+}

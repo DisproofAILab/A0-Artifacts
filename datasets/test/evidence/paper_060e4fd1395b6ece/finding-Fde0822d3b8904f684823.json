@@ -1,0 +1,315 @@
+{
+  "issue_id": "A0-003",
+  "title": "The key-generation simulator opens an inconsistent honest polynomial before aborting",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed key-generation simulation",
+  "affected_claim_or_component": "Simulator 7.3 step 2(c), its abort handling in step 3, and the perfect-simulation argument for Theorem 7.2",
+  "issue_core_idea": "The simulator confuses a polynomial through the functionality's mixed scalar/group inputs with the adversary's committed polynomial, and consequently programs mutually inconsistent honest public and private openings on a legal malformed-input execution.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose n=t=2, odd q, honest party 1 and statically corrupt party 2. The corrupt dealer commits public points P_2(0)=P_2(1)=0, but commits the scalar p_2(1)=delta to honest party 1, where delta is nonzero. Malicious corruption permits such inconsistent commitments; the real protocol detects them after opening, not at the commitment interface.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "Static malicious corruption and asynchronous authenticated point-to-point communication permit rushing and recipient-specific corrupt messages.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001604",
+          "start_line": 1594,
+          "end_line": 1604,
+          "explanation": "An honest dealer's public polynomial and private scalar evaluations always agree, even if another dealer later causes abort.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001617-L001625",
+          "start_line": 1617,
+          "end_line": 1625,
+          "explanation": "The real construction explicitly handles inconsistent scalar/group contributions by later complaint.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Simulator 7.3 interpolates the declared corrupt public polynomial as zero, so its retained declared values satisfy check_P(1)=check_P(2)=0. It sends check_p(1)=delta and check_P(2)=0 to Functionality 3.2. The functionality replaces its honest-index point by check_p(1)G=delta G. The two mixed points (1,delta G),(2,0) define a valid degree-one polynomial with value 2 delta G at zero, so this functionality does not abort.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000268",
+          "start_line": 262,
+          "end_line": 268,
+          "explanation": "The ideal functionality checks a polynomial formed from honest-index scalar points and corrupt-index group points, then adds a uniform honest polynomial.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001665-L001681",
+          "start_line": 1665,
+          "end_line": 1681,
+          "explanation": "The simulator interpolates the corrupt declared points, sums scalar contributions, and supplies the mixed input to the functionality.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Let hat_p be the functionality's sampled honest polynomial, with hat_P(x)=hat_p(x)G. The functionality returns P(0)=hat_P(0)+2 delta G. With only one honest dealer, all sums over other honest dealers in Simulator 7.3 step 2(c) are empty. The simulator therefore sets P_1(1)=hat_P(1), P_1(0)=hat_P(0)+2 delta G, and p_1(2)=hat_p(2).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000268",
+          "start_line": 262,
+          "end_line": 268,
+          "explanation": "The ideal functionality checks a polynomial formed from honest-index scalar points and corrupt-index group points, then adds a uniform honest polynomial.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 63 (printed page 61), Simulator 7.3 step 2(c), honest polynomial programming",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulator programs the honest polynomial's constant using the ideal public key while its other evaluations use the ideal honest contribution."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001681-L001707",
+          "start_line": 1681,
+          "end_line": 1707,
+          "explanation": "Simulator 7.3 obtains hon-poly and sends both the programmed public polynomial and the honest scalar evaluation before its later decommitment checks.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The corrupt party receives the advertised honest points at zero and one and the honest scalar evaluation at two. Interpolating the advertised line gives P_1(2)=2P_1(1)-P_1(0)=hat_P(2)-2 delta G. But its scalar opening satisfies p_1(2)G=hat_P(2). These differ for every nonzero delta in an odd-order group. The observer can check this using only public group operations.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 63 (printed page 61), Simulator 7.3 step 2(c), honest polynomial programming",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulator programs the honest polynomial's constant using the ideal public key while its other evaluations use the ideal honest contribution."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001681-L001707",
+          "start_line": 1681,
+          "end_line": 1707,
+          "explanation": "Simulator 7.3 obtains hon-poly and sends both the programmed public polynomial and the honest scalar evaluation before its later decommitment checks.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001604",
+          "start_line": 1594,
+          "end_line": 1604,
+          "explanation": "An honest dealer's public polynomial and private scalar evaluations always agree, even if another dealer later causes abort.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This discrepancy is observable before the corrupt party even decommits: the simulator sends the honest openings in step 2 after receiving corrupt commitments. Its later step 3 detects the original scalar/public mismatch and aborts, but cannot erase the prior inconsistent honest opening. In the real world, an honest dealer always generates P_1(x)=p_1(x)G, regardless of whether someone else's input later causes abort. Thus this test has probability zero in real honest openings and one in the specified simulated openings.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001681-L001707",
+          "start_line": 1681,
+          "end_line": 1707,
+          "explanation": "Simulator 7.3 obtains hon-poly and sends both the programmed public polynomial and the honest scalar evaluation before its later decommitment checks.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001715-L001717",
+          "start_line": 1715,
+          "end_line": 1717,
+          "explanation": "The comparison with the originally committed group polynomial occurs only after the inconsistent honest openings have already been sent.",
+          "pdf_page": 64,
+          "pdf_end_page": 64
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001604",
+          "start_line": 1594,
+          "end_line": 1604,
+          "explanation": "An honest dealer's public polynomial and private scalar evaluations always agree, even if another dealer later causes abort.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The proof equates the functionality's mixed-point polynomial test with agreement with the adversary's original committed polynomial. The example shows that these are different tests: at n=t any t mixed points interpolate, even if they contradict the original commitment. Consequently Simulator 7.3 does not establish Theorem 7.2's perfect-view equality.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001727-L001739",
+          "start_line": 1727,
+          "end_line": 1739,
+          "explanation": "The proof explicitly asserts the abort-test equivalence that the two-point substitution disproves.",
+          "pdf_page": 64,
+          "pdf_end_page": 64
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001631-L001637",
+          "start_line": 1631,
+          "end_line": 1637,
+          "explanation": "Theorem 7.2 asserts perfect equality of the real and simulated ideal distributions and supplies Simulator 7.3 as its proof.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "A proof-local repair is to check every honest-index aggregate scalar against the corresponding committed group evaluation before entering the successful programming path. On mismatch, the simulator can use an honestly sampled, internally consistent abort transcript and the functionality's allowed abort behavior. This supports failure of the written simulator, not impossibility of realizing the relaxed functionality. The defect survives correction of the construction's obvious receive-session and output-name slips.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001715-L001717",
+          "start_line": 1715,
+          "end_line": 1717,
+          "explanation": "The comparison with the originally committed group polynomial occurs only after the inconsistent honest openings have already been sent.",
+          "pdf_page": 64,
+          "pdf_end_page": 64
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001699-L001707",
+          "start_line": 1699,
+          "end_line": 1707,
+          "explanation": "The simulator already describes consistent polynomial sampling for a different abort branch.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000268",
+          "start_line": 262,
+          "end_line": 268,
+          "explanation": "The ideal functionality checks a polynomial formed from honest-index scalar points and corrupt-index group points, then adds a uniform honest polynomial.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The explicit simulator produces a group relation that no honest dealer produces. Since the relation is visible before the final abort, analyzing only the eventual abort distribution cannot establish perfect equality of the full views.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=16 L000262-L000268",
+      "start_line": 262,
+      "end_line": 268,
+      "explanation": "The ideal functionality checks a polynomial formed from honest-index scalar points and corrupt-index group points, then adds a uniform honest polynomial.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001604",
+      "start_line": 1594,
+      "end_line": 1604,
+      "explanation": "An honest dealer's public polynomial and private scalar evaluations always agree, even if another dealer later causes abort.",
+      "pdf_page": 61,
+      "pdf_end_page": 61
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 63 (printed page 61), Simulator 7.3 step 2(c), honest polynomial programming",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The simulator programs the honest polynomial's constant using the ideal public key while its other evaluations use the ideal honest contribution."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001681-L001707",
+      "start_line": 1681,
+      "end_line": 1707,
+      "explanation": "Simulator 7.3 obtains hon-poly and sends both the programmed public polynomial and the honest scalar evaluation before its later decommitment checks.",
+      "pdf_page": 63,
+      "pdf_end_page": 63
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=64 L001715-L001717",
+      "start_line": 1715,
+      "end_line": 1717,
+      "explanation": "The comparison with the originally committed group polynomial occurs only after the inconsistent honest openings have already been sent.",
+      "pdf_page": 64,
+      "pdf_end_page": 64
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001631-L001637",
+      "start_line": 1631,
+      "end_line": 1637,
+      "explanation": "Theorem 7.2 asserts perfect equality of the real and simulated ideal distributions and supplies Simulator 7.3 as its proof.",
+      "pdf_page": 62,
+      "pdf_end_page": 62
+    }
+  ],
+  "impact": "The presented proof of perfect relaxed-key-generation simulation fails on an admissible two-party malformed commitment. Subsequent claims of composing that concrete key-generation realization cannot rely on this simulator without repairing its abort path.",
+  "limitations": [
+    "This is a failure of Simulator 7.3, not a demonstrated attack on the key-generation protocol or a proof that no suitable simulator exists.",
+    "The witness uses odd q; characteristic two would cancel 2 delta and is not used.",
+    "PDF set-complement superscripts P^{-j} were checked directly; OCR's P^{j-1} transcription is not part of the argument.",
+    "The example uses the intended opening-session roles; unrelated local tuple mistakes are not needed for the mismatch."
+  ],
+  "conclusion": "Validate committed-polynomial consistency before programming the honest openings, and redo the full abort-transcript comparison."
+}

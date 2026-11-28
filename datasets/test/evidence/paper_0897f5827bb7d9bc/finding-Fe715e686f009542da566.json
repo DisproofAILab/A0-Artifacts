@@ -1,0 +1,149 @@
+{
+  "issue_id": "A0-003",
+  "title": "F_AdaptSig pre-signs unregistered conditions that its Adapt branch cannot open",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Adaptor-signature functionality and Theorem 2",
+  "affected_claim_or_component": "Figure 9 pre-signature generation and adaptation",
+  "issue_core_idea": "The pre-signature handler accepts every supplied statement Y without checking the global condition registry, but the Adaptation handler later requires that same Y to have a stored opening in G_Cond.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines adaptor pre-signatures for statements Y in the hard relation language and states that a valid witness adapts any valid pre-signature.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000402-L000424",
+          "start_line": 402,
+          "end_line": 424,
+          "quote": "for any statement Y in L_R",
+          "explanation": "The stated adaptor interface does not limit valid statements to prior entries in G_Cond."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a valid pair (Y,y) from GenR but do not invoke G_Cond individual-condition creation. Y is relation-valid and y is a valid witness, but L[Y] remains absent.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000396-L000402",
+          "start_line": 396,
+          "end_line": 402,
+          "quote": "(Y,y) <- GenR(1^lambda)",
+          "explanation": "The hard-relation sampler supplies the required valid pair without registering it in the separate global functionality."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 9's pre-signature generation checks the session identifier and verification key but never checks Y with G_Cond; it therefore records and outputs a pre-signature for this unregistered Y.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000537-L000543",
+          "start_line": 537,
+          "end_line": 543,
+          "quote": "verify that sid = ... and v in K[sid]",
+          "explanation": "These are the complete printed entry checks, and condition registration is absent."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Invoke the Adaptation handler with the valid y. It calls G_Cond.open-cond; because the ideal G_Cond compares y with absent L[Y], it returns false and Figure 9 aborts.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "quote": "if b = 0, then abort",
+          "explanation": "The later handler imposes a registry condition that the earlier pre-signature handler did not enforce."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000469-L000471",
+          "start_line": 469,
+          "end_line": 471,
+          "quote": "b := (L[Y*] =? y*)",
+          "explanation": "An unregistered but relation-valid witness fails this stateful opening predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The resulting pre-signature is admitted by the same functionality but is not adaptable through its advertised Adaptation interface, contradicting Figure 9's explicit claim that any valid pre-signature can be adapted with the witness.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000533-L000533",
+          "start_line": 533,
+          "end_line": 533,
+          "quote": "any valid pre-signature ... can be adapted",
+          "explanation": "The executed unregistered condition is a direct counterexample to the functionality comment."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural repairs are substantive and distinct from A0-002: either pre-signature generation must verify registration, or Adaptation must validate relation membership instead of exact registry state.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000354-L000358",
+          "start_line": 354,
+          "end_line": 358,
+          "quote": "F_AdaptSig queries G_Cond for determining whether the correct witness ... was provided",
+          "explanation": "The paper deliberately connects these components, so their accepted domains must be made consistent."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the issue as missing verification in the definition because the pre-signature handler omits the registration check required for its later state transition.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 page 9, Figure 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete normative handler confirms that no condition-registry validation is present."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The functionality admits a pre-signature as valid and then refuses adaptation with a mathematically valid witness solely because of an unstated prior-registration requirement. It therefore does not satisfy the adaptability behavior it claims to capture, and Theorem 2 must either narrow the interface or change the functionality.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000520-L000562",
+      "start_line": 520,
+      "end_line": 562,
+      "quote": "captures ... pre-signature correctness and adaptability",
+      "explanation": "This identifies the claimed property and its dependent theorem."
+    }
+  ],
+  "impact": "Applications can receive a pre-signature from the ideal functionality that its own Adaptation interface can never complete, despite possession of a valid witness.",
+  "limitations": [
+    "A framework convention requiring all conditions to be registered could repair the domain, but Figure 9 neither states nor enforces that restriction when it creates the pre-signature.",
+    "This issue is independent of locally running the public Adapt algorithm in A0-002."
+  ],
+  "conclusion": "Figure 9 uses inconsistent condition domains across pre-signing and adaptation, so its universal adaptability statement is false as written."
+}

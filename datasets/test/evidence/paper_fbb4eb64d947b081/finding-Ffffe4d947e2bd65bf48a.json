@@ -1,0 +1,280 @@
+{
+  "issue_id": "A0-001",
+  "title": "The 61-bit key input does not determine Algorithm 5's plaintext-pairing computation",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C8: Four-round differential-linear attack and Algorithm 5",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 line 3 and the preceding 61-bit initial-key guess",
+  "issue_core_idea": "The nonlinear prefix pairing depends on key bits outside the stated 61-bit guess, so Algorithm 5 cannot compute its required partner plaintext from its specified inputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the claimed computation. The attack queries one complete 61-bit plaintext structure and then calls Algorithm 5 after guessing only 61 bits of k_0. Its line 3 must compute the partner that gives the prescribed difference at the beginning of the distinguisher.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "The attack explicitly places Algorithm 5 after the initial-key guess, before the FWHT key recovery.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the prefix in Figure 5. It consists of an initial key XOR followed by the first displayed S-box layer and known linear operations. Undoing those linear operations gives S-box output difference 000100 in each of fourteen active rows. Nine corresponding plaintext rows range over mask m=011011, and five over m=111011. The structure therefore has 9*4+5*5=61 varying bits, but these fourteen S-boxes receive fourteen full six-bit keyed inputs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000094-L000094",
+          "start_line": 94,
+          "end_line": 94,
+          "explanation": "The first-round key is a full 192-bit key; the subsequent key schedule is a bit permutation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For one active row, write S for the supplied S-box and k for that row's six key bits. The required partner is T_k(p)=S^(-1)(S(p XOR k) XOR 04) XOR k, with hexadecimal 04 denoting the fixed output difference. This follows directly by solving S(p XOR k) XOR S(p' XOR k)=04 for p'. Difference-inactive input positions are common to the two S-box inputs, but their unknown key values can still affect this nonlinear inverse computation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Give an explicit ambiguity inside the queried structure. In a row with m=011011, take p=00. Keys k=00 and k=20 agree on every key position corresponding to a varying plaintext bit. For k=00, S(00)=08 and S(08)=0c, so T_00(00)=08. For k=20, S(20)=02 and S(21)=06, so T_20(00)=01. Both 08 and 01 belong to the row's queried subspace. Using partner 08 under the actual key 20 produces difference S(20) XOR S(28)=02 XOR 0a=08, not the required 04.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check that choosing some other set of 61 key bits does not resolve the underlying input insufficiency. For each mask m, enumerate the 64 row keys and the vector of partners T_k(p) for every p whose set bits lie in m, marking a partner outside that subspace as unavailable. The supplied S-box gives 36 distinct such vectors for m=011011 and 64 for m=111011. The independent row keys therefore yield 36^9*64^5=2^76.529... distinct usable pairing maps for this structure. A deterministic 61-bit key input can specify at most 2^61 maps. These counts are a finite enumeration of the displayed formula over the 64-entry table, not an assumption about an external cipher.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000094-L000094",
+          "start_line": 94,
+          "end_line": 94,
+          "explanation": "The first-round key is a full 192-bit key; the subsequent key schedule is a bit permutation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Conclude that the stated partial key does not specify the operation being executed. Unspecified key values cannot simply be zero-filled: the concrete example then selects a queried pair that misses the intended distinguisher input. To use all relevant possibilities, the algorithm must represent or determine additional key dependence, or define a different statistic that averages it out.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "The attack explicitly places Algorithm 5 after the initial-key guess, before the FWHT key recovery.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the problem as an invalid computation on an insufficiently specified keyed input. It undermines both the claim that S contains pairs reaching the prescribed distinguisher input and the subsequent resource calculation based on a 61-bit first subkey. It is separate from the running-time and pair-count errors below.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000603",
+          "start_line": 589,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "The attack explicitly places Algorithm 5 after the initial-key guess, before the FWHT key recovery.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000576",
+          "start_line": 573,
+          "end_line": 576,
+          "explanation": "Appendix F dismisses Algorithm 5's running time and gives the total time, data, memory, and pair-count model.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated differential-linear correlation applies to pairs with the specified internal input difference. Algorithm 5 cannot identify those pairs from the key information it receives, and can instead select pairs with a different internal difference. Consequently the claimed input to the FWHT and the 61-bit-subkey accounting are not established.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000571-L000573",
+      "start_line": 571,
+      "end_line": 573,
+      "explanation": "The attack explicitly places Algorithm 5 after the initial-key guess, before the FWHT key recovery.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000589-L000603",
+      "start_line": 589,
+      "end_line": 603,
+      "explanation": "Algorithm 5 takes a guessed 61-bit key, loops over the plaintext set, computes a partner through the nonlinear prefix, and reads both ciphertexts.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+      "location_type": "artifact_local",
+      "location": "Figure 5, first S-box layer, states S_2^0 and S_3^0; zero-based rows 1, 9, 10, 13-17, 19, 23, 26, 27, 30, 31",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The fourteen active rows have output difference 000100. Nine input rows have red-bit mask 011011 and five have mask 111011, totaling 9*4+5*5=61 varying plaintext bits."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 21, Appendix A, Table 3, complete 6-bit S-box",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The 64-entry bijective S-box is sufficient to reproduce the finite enumerations. In particular S(00)=08, S(08)=0c, S(20)=02, S(21)=06, and S(28)=0a, with hexadecimal arguments and values."
+    }
+  ],
+  "impact": "The four-round differential-linear key-recovery algorithm is not defined correctly for all keys with its advertised 61-bit initial-key input. Its 2^105 time/memory and success-rate claims require a revised pairing procedure and revised key-dependence accounting.",
+  "limitations": [
+    "The explicit example uses a legitimate structure with its fixed plaintext positions set to zero; one such instance suffices to disprove key independence.",
+    "The enumeration concerns the deterministic pairing operation specified in Algorithm 5. It does not rule out a redesigned attack that sums over additional key values without explicitly generating every pairing map.",
+    "This finding does not affect the separate seven-round differential or linear attack solely by analogy."
+  ],
+  "conclusion": "The initial partial key is insufficient to evaluate Algorithm 5's nonlinear partner map, so the claimed differential-linear attack is not justified as specified."
+}

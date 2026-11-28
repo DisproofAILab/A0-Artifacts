@@ -1,0 +1,103 @@
+{
+  "issue_id": "A0-006",
+  "title": "The TEE blame check requires nonce-share images the coordinator never receives",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-TEE malicious security and identifiable abort",
+  "affected_claim_or_component": "Protocols 6 and 9, Theorem 23 Game 0, and Theorem 31",
+  "issue_core_idea": "Protocol 9 assumes the coordinator holds A y_i from preprocessing, but Protocol 6 sends each g_h(i) only to signer i and sends the TEE only the constant terms g_h(0), so the coordinator cannot compute the stated per-signer check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In Protocol 6, dealer h sends g_h(i) to signer i over a secure channel and sends only g_h(0)=y_h to the coordinator's TEE.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000678-L000688",
+          "start_line": 678,
+          "end_line": 688,
+          "quote": "sends g_h(i) to party i ... and sends g_h(0)=y_h to the coordinator's TEE",
+          "explanation": "This enumerates the actual coordinator inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 9 nevertheless checks A z_i=A y_i+c A s_{1,i} and says the coordinator holds A y_i computed from the g_h(i) values.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000755-L000761",
+          "start_line": 755,
+          "end_line": 761,
+          "quote": "coordinator holds A y_i (computed from g_h(i) values during preprocessing)",
+          "explanation": "The required value is not derivable from the constants sent to the TEE."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A malicious dealer can equivocate across its point-to-point g_h(i) messages while giving the TEE a different constant. No nonce-polynomial commitments or copies of those evaluations appear in Protocol 6, so the TEE cannot perform the promised check or identify the dealer.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000682-L000689",
+          "start_line": 682,
+          "end_line": 689,
+          "quote": "Party h sends g_h(i) to party i ... Coordinator computes aggregate constant term",
+          "explanation": "The construction supplies neither evaluation delivery nor a consistency proof to the coordinator."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The malicious-security and UC proofs explicitly reduce arbitrary deviations to semi-honest behavior by assuming these consistency checks exist.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001303-L001305",
+          "start_line": 1303,
+          "end_line": 1305,
+          "quote": "malicious deviations are handled by the TEE coordinator",
+          "explanation": "This game hop depends on the missing check."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001930-L001934",
+          "start_line": 1930,
+          "end_line": 1934,
+          "quote": "incorrect Shamir evaluations are caught by Feldman VSS consistency checks",
+          "explanation": "The UC reduction assumes an enforcement path absent from Protocol 6."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The caller, Protocol 6, does not provide the state consumed by Protocol 9. The claimed reduction from malicious signers to semi-honest signers therefore does not follow, and an inconsistent nonce DKG can cause failure without the stated attribution.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "https://arxiv.org/pdf/2603.22109v2 pages 21-23",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the same missing data flow."
+    }
+  ],
+  "impact": "The TEE profile's malicious identifiable-abort claim and the malicious portions of Theorems 23 and 31 are unsupported. Honest conditional signing correctness is not affected by this issue alone.",
+  "limitations": [
+    "Appendix B adds long-term key-share commitments, but it does not add nonce-polynomial commitments or deliver all g_h(i) values to the TEE; public A-times-value commitments would also inherit A0-002."
+  ],
+  "conclusion": "A real nonce-VSS or attested delivery path is missing; otherwise the security claims must be narrowed to the semi-honest preprocessing model."
+}

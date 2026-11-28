@@ -1,0 +1,416 @@
+{
+  "issue_id": "A0-001",
+  "title": "Visible intermediate markers defeat the claimed protection from fresh shuffles",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C2: model confidentiality under secret shuffling",
+  "affected_claim_or_component": "Section 5(ii)-(iii), the final-layer confidentiality paragraph, and the claim that arbitrary-layer chosen inputs cannot reconstruct the model.",
+  "issue_core_idea": "A client can identify stable hidden-neuron labels from decrypted intermediate values and place next-round probes at their observed positions; the server's inverse shuffle then routes those probes to chosen hidden coordinates, allowing an aligned model copy without guessing the secret permutations.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the adversary actually allowed by Section 3: it honestly generates encryption keys and valid ciphertexts, but chooses arbitrary plaintext input in every layer. All sessions below use a new identifier and current round counters. This does not require replay, a malformed ciphertext, a malicious server, or a side channel.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000099-L000101",
+          "start_line": 99,
+          "end_line": 101,
+          "quote": "they may send arbitrary input to the server in every layer.",
+          "explanation": "The adversary can choose a fresh valid plaintext independently at each layer; it need not honestly return the previous activation."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000095-L000097",
+          "start_line": 95,
+          "end_line": 97,
+          "quote": "messages from stale or mismatched",
+          "explanation": "The witness must use fresh session identifiers and the current monotonically increasing round counter."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Consider a permitted two-layer model. Let A1=I2, b1=(1,4), with pointwise ReLU and requantization scale eta=1, followed by A2=((2,3),(1,2)), b2=(1,0). Use gamma=0, the ordinary encryption branch. Every weight and chosen input fits four bits; all probed accumulators fit eight bits and there is no clipping. The client is not initially given these secret matrices; the following queries recover them.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000053-L000053",
+          "start_line": 53,
+          "end_line": 53,
+          "quote": "our approach applies to any architecture that alternates linear operations with non-linear ones",
+          "explanation": "The stated scope includes the exhibited two-layer affine/ReLU network, not only the evaluated CNNs."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000194-L000194",
+          "start_line": 194,
+          "end_line": 194,
+          "quote": "fully connected and convolutional blocks can be written as",
+          "explanation": "Section 5 explicitly models server blocks as Ax+b and analyzes zero and basis-vector probes."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000093-L000093",
+          "start_line": 93,
+          "end_line": 93,
+          "quote": "4-bit precision",
+          "explanation": "Small integer weights and probes are within the stated quantized setting."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000127-L000127",
+          "start_line": 127,
+          "end_line": 127,
+          "quote": "per layer re-quantization scale",
+          "explanation": "Activation and quantization metadata are disclosed, so the client knows the function needed to clone the model."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000135-L000135",
+          "start_line": 135,
+          "end_line": 135,
+          "quote": "if $\\gamma = 0$",
+          "explanation": "The baseline branch sends an ordinary encrypted message and needs no additional automorphic inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The first input permutation is identity. In five fresh sessions send first-layer inputs 0, e1, 2e1, e2, 2e2. Conditional on correct decryption, the observed first-layer multisets are respectively {1,4}, {2,4}, {3,4}, {1,5}, {1,6}. Fresh output permutations can change positions but cannot change these multisets. The zero probe reveals the bias labels 1 and 4.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000158-L000158",
+          "start_line": 158,
+          "end_line": 158,
+          "quote": "the first unshuffle is a no-op",
+          "explanation": "The first-layer probes have known input coordinates."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000180-L000180",
+          "start_line": 180,
+          "end_line": 180,
+          "quote": "client decrypts each chunk",
+          "explanation": "The client observes the preactivation output entries before applying its own activation, quantization or softmax."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000166-L000166",
+          "start_line": 166,
+          "end_line": 166,
+          "quote": "unique for each round and client",
+          "explanation": "The attack must work despite fresh secret output permutations, rather than replaying a fixed one."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000194-L000194",
+          "start_line": 194,
+          "end_line": 194,
+          "quote": "To recover a column",
+          "explanation": "The paper's own affine-probe analysis supplies the bias/midpoint relation used in the explicit small instance."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Recover first-layer coefficients in that bias-label order. For a fixed bias label b and input coordinate i, match entries y1 from the e_i response and y2 from the 2e_i response satisfying y1=(b+y2)/2, then compute a=(y2-b)/2. For i=1, b=1 matches y1=2,y2=3 and gives a=1; b=4 matches 4,4 and gives a=0. For i=2, b=1 matches 1,1 and gives a=0; b=4 matches 5,6 and gives a=1. No other midpoint matches exist in these sets. Thus the client learns A1 and b1 in one consistent canonical hidden-unit order.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000194-L000194",
+          "start_line": 194,
+          "end_line": 194,
+          "quote": "To recover a column",
+          "explanation": "The paper's own affine-probe analysis supplies the bias/midpoint relation used in the explicit small instance."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000194-L000194",
+          "start_line": 194,
+          "end_line": 194,
+          "quote": "fully connected and convolutional blocks can be written as",
+          "explanation": "Section 5 explicitly models server blocks as Ax+b and analyzes zero and basis-vector probes."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000180-L000180",
+          "start_line": 180,
+          "end_line": 180,
+          "quote": "client decrypts each chunk",
+          "explanation": "The client observes the preactivation output entries before applying its own activation, quantization or softmax."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In each of three further fresh sessions, again send first-layer zero. Before choosing the next input, read the positions of the returned markers 1 and 4. Let P be that session's unknown first-output permutation. To deliver a desired hidden vector z, submit the valid encryption of Pz by placing z's first component at the observed marker-1 position and its second at marker 4. This is computable from the current transcript, without knowing any prior or future seed. The literal next-round unshuffle gives P^{-1}(Pz)=z.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000099-L000101",
+          "start_line": 99,
+          "end_line": 101,
+          "quote": "they may send arbitrary input to the server in every layer.",
+          "explanation": "The adversary can choose a fresh valid plaintext independently at each layer; it need not honestly return the previous activation."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000158-L000158",
+          "start_line": 158,
+          "end_line": 158,
+          "quote": "to undo the secret permutation",
+          "explanation": "The next-round server applies the inverse of the same previous-round output permutation."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000180-L000180",
+          "start_line": 180,
+          "end_line": 180,
+          "quote": "client decrypts each chunk",
+          "explanation": "The client observes the preactivation output entries before applying its own activation, quantization or softmax."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000166-L000166",
+          "start_line": 166,
+          "end_line": 166,
+          "quote": "unique for each round and client",
+          "explanation": "The attack must work despite fresh secret output permutations, rather than replaying a fixed one."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Choose z=0, e1 and e2 in the three sessions. Section 5 explicitly leaves the final outputs unshuffled. The decoded final vectors are b2=(1,0), b2+A2e1=(3,1), and b2+A2e2=(4,2). Subtract the baseline to recover columns (2,1) and (3,2), aligned to the same bias labels used for A1. The client reads logits before its own softmax, so softmax does not hide these values.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000202-L000202",
+          "start_line": 202,
+          "end_line": 202,
+          "quote": "does not shuffle the outputs from the last layer",
+          "explanation": "Final logits remain in their ordered output coordinates, as needed for classification."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000158-L000158",
+          "start_line": 158,
+          "end_line": 158,
+          "quote": "to undo the secret permutation",
+          "explanation": "The next-round server applies the inverse of the same previous-round output permutation."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000180-L000180",
+          "start_line": 180,
+          "end_line": 180,
+          "quote": "client decrypts each chunk",
+          "explanation": "The client observes the preactivation output entries before applying its own activation, quantization or softmax."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The recovered parameters define a complete functionally identical model, not just an unordered bag of weights. More generally, a canonical hidden relabelling Pi gives learned parameters Pi*A1, Pi*b1 and A2*Pi^{-1}; because the disclosed pointwise activation/quantization q commutes with Pi, A2*Pi^{-1}*q(Pi*(A1*x+b1))+b2 equals A2*q(A1*x+b1)+b2 for every input. Original physical hidden-neuron numbering is unnecessary to replicate the service.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000099-L000099",
+          "start_line": 99,
+          "end_line": 99,
+          "quote": "replicate or reverse-engineer the service",
+          "explanation": "A functionally identical copy directly violates the stated purpose of model confidentiality."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000180-L000180",
+          "start_line": 180,
+          "end_line": 180,
+          "quote": "client decrypts each chunk",
+          "explanation": "The client observes the preactivation output entries before applying its own activation, quantization or softmax."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000127-L000127",
+          "start_line": 127,
+          "end_line": 127,
+          "quote": "per layer re-quantization scale",
+          "explanation": "Activation and quantization metadata are disclosed, so the client knows the function needed to clone the model."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Eight sessions suffice as an upper bound: five first-layer probe sessions and three marker-routed final-layer sessions. All messages follow the FHE protocol and session/round checks. If rho is the probability that any needed decrypted response is incorrect, extraction succeeds with probability at least 1-rho; the paper supplies no rigorous numerical rho, so none is asserted. The attack uses only a constant number of normal inference interactions and elementary arithmetic.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000099-L000101",
+          "start_line": 99,
+          "end_line": 101,
+          "quote": "they may send arbitrary input to the server in every layer.",
+          "explanation": "The adversary can choose a fresh valid plaintext independently at each layer; it need not honestly return the previous activation."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000095-L000097",
+          "start_line": 95,
+          "end_line": 97,
+          "quote": "messages from stale or mismatched",
+          "explanation": "The witness must use fresh session identifiers and the current monotonically increasing round counter."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000481-L000483",
+          "start_line": 481,
+          "end_line": 483,
+          "quote": "we cannot formally exclude pathological cases",
+          "explanation": "Appendix D.1 supplies empirical noise observations, not an unconditional zero-error guarantee or calibrated local-DP parameters."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Substitute this transcript into Section 5's assertion that unknown input shuffling prevents targeting a fixed column across queries. The assertion fails: current plaintext marker positions make each desired next-layer coordinate reachable even when the permutation is freshly sampled. Increasing permutation freshness does not repair this example. Enforcing the honest activation relation would change the expressly allowed adversarial interface and would require a new argument. The issue is classified as an incorrect security claim because the claimed reconstruction resistance is contradicted by this in-model execution.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000194-L000194",
+          "start_line": 194,
+          "end_line": 194,
+          "quote": "cannot target a fixed column across queries",
+          "explanation": "This is the security-analysis premise contradicted by using visible previous-round values as markers."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000194-L000194",
+          "start_line": 194,
+          "end_line": 194,
+          "quote": "cannot be isolated even up to permutation",
+          "explanation": "The confidentiality argument claims more than hiding a meaningless physical neuron numbering."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000222-L000222",
+          "start_line": 222,
+          "end_line": 222,
+          "quote": "practically impossible for clients to reconstruct the server's model",
+          "explanation": "This is the headline conclusion at risk."
+        },
+        {
+          "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000166-L000166",
+          "start_line": 166,
+          "end_line": 166,
+          "quote": "unique for each round and client",
+          "explanation": "The attack must work despite fresh secret output permutations, rather than replaying a fixed one."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The model-confidentiality argument treats the unknown input permutation as preventing consistent chosen-column probes. The actual protocol exposes values under that permutation before accepting the client's next arbitrary input, and then undoes that very permutation. The worked execution recovers all parameters needed for a functionally identical supported model without factorial search. Thus the broad claim that shuffling makes model reconstruction practically impossible under the stated malicious-client interface is false.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000099-L000101",
+      "start_line": 99,
+      "end_line": 101,
+      "quote": "they may send arbitrary input to the server in every layer.",
+      "explanation": "The adversary can choose a fresh valid plaintext independently at each layer; it need not honestly return the previous activation."
+    },
+    {
+      "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000158-L000158",
+      "start_line": 158,
+      "end_line": 158,
+      "quote": "to undo the secret permutation",
+      "explanation": "The next-round server applies the inverse of the same previous-round output permutation."
+    },
+    {
+      "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000202-L000202",
+      "start_line": 202,
+      "end_line": 202,
+      "quote": "does not shuffle the outputs from the last layer",
+      "explanation": "Final logits remain in their ordered output coordinates, as needed for classification."
+    },
+    {
+      "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000194-L000194",
+      "start_line": 194,
+      "end_line": 194,
+      "quote": "cannot target a fixed column across queries",
+      "explanation": "This is the security-analysis premise contradicted by using visible previous-round values as markers."
+    },
+    {
+      "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000099-L000099",
+      "start_line": 99,
+      "end_line": 99,
+      "quote": "replicate or reverse-engineer the service",
+      "explanation": "A functionally identical copy directly violates the stated purpose of model confidentiality."
+    },
+    {
+      "file": "../../papers/paper_0318835ef3051d84/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000222-L000222",
+      "start_line": 222,
+      "end_line": 222,
+      "quote": "practically impossible for clients to reconstruct the server's model",
+      "explanation": "This is the headline conclusion at risk."
+    }
+  ],
+  "impact": "A model-serving deployment within the stated architecture and adversary scope can disclose a complete usable copy of its model in eight valid sessions, rather than merely some unlabelled weights. This directly affects the paper's protection against service replication. It does not attack RLWE or recover another party's encryption key.",
+  "limitations": [
+    "The complete extraction witness is an explicit permitted two-layer quantized model with distinctive intermediate markers. It is not a demonstrated generic extraction algorithm for every trained ResNet in the evaluation.",
+    "Recovery is up to a consistent, function-preserving hidden-neuron relabelling; irrelevant original memory ordering is not recovered.",
+    "The witness relies on the explicitly permitted arbitrary input at each layer and on the explicitly unshuffled final logits. A protocol that verifies honest intermediate activations would have a different adversarial interface.",
+    "The success statement is conditional on the needed decryptions being correct; the supplied paper gives empirical evidence but no rigorous joint failure probability."
+  ],
+  "conclusion": "Fresh secret shuffles alone do not establish the claimed model confidentiality: visible intermediate markers allow a legal adaptive client to reconstruct a functionally equivalent supported model."
+}

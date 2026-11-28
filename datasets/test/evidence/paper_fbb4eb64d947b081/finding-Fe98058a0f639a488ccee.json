@@ -1,0 +1,127 @@
+{
+  "issue_id": "A0-003",
+  "title": "Algorithm 5 unconditionally reads ciphertexts outside the collected structure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: differential-linear pair-generation algorithm",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 lines 3-6",
+  "issue_core_idea": "The computed partner need not belong to the 61-bit plaintext structure, but Algorithm 5 neither checks membership nor obtains its ciphertext before reading C[p'].",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The attack collects ciphertexts only for one structure P containing 2^61 plaintexts. Algorithm 5 receives this set and the table C indexed by its plaintexts, rather than an online encryption oracle for arbitrary partners.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Appendix F first paragraph and Algorithm 5 inputs P,C",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the chosen structure's ciphertexts are present in the stated input."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the literal control flow: initialize S, visit every p in P, compute p'=D(E(p xor k) xor delta_in) xor k, then read C[p] and C[p'] and insert the pair. There is no dominating condition that p' lies in P.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Algorithm 5 lines 1-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Line 5 is an unconditional C[p'] lookup immediately after computing the partner."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose an allowed structure with all fixed bits zero, and the zero key. At row 1, Figure 5 permits plaintext values under mask 011011 and requires S-box difference 000100. Select p with row 1 equal to 0x11 and all other rows zero; p is in the collected structure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+          "location_type": "artifact_local",
+          "location": "Figure 5, row 1 at S2^0 and S3^0",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The input mask allows 0x11 but excludes bit 0x04; the fixed successor difference is 0x04."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Using Table 3, S(0x11)=0x12, 0x12 xor 0x04=0x16, and S^-1(0x16)=0x15. The prefix SC and its inverse merely relocate the target and cancel in this row computation. Thus line 3 returns a partner whose row 1 contains the forbidden bit 0x04, so p' is not in P.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.21, Table 3, entries S[11]=12 and S[15]=16; p.5, SC definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These exact entries close the partner calculation, rather than merely asserting a possible out-of-structure result."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "No earlier guard rejects this legal p and key. Since C contains only collected ciphertexts, C[p'] is unavailable. The printed algorithm therefore has no defined pair to pass to FWHT on this execution. Treating the lookup as a new oracle query would change the specified algorithm and data collection.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Algorithm 5 lines 4-6 and C input description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "No fallback query or failure return is supplied for the absent table entry."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural repair is a membership test after line 3 and before line 5, retaining only partners in P. For an accepted partner, the invertible prefix guarantees the required guessed-prefix difference, and F_k(F_k(p))=p, so duplicate removal keeps one unordered pair. This repair removes the unavailable lookup but leaves the separate insufficient-key and runtime issues.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.25, Algorithm 5 inverse-function comments and duplicate removal",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The existing inverse relationship explains the repaired accepted branch and the intended unordered-pair output."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal input to the printed algorithm causes a lookup for a ciphertext that was never collected. Algorithm 5 consequently does not implement its claimed sieving/output function over the stated input data.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "p.25, Algorithm 5 lines 3-6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The mandatory lookup is not protected by an in-structure check."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24",
+      "location_type": "artifact_local",
+      "location": "Figure 5, initial row 1 mask",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The restricted input structure makes the missing guard observable as an unavailable input, not merely an optimization."
+    }
+  ],
+  "impact": "The published pair-generation algorithm is incomplete for its legal input domain. It needs a rejection step, with the retained-pair count analyzed for that repaired behavior.",
+  "limitations": [
+    "A membership guard is a local repair; this finding alone does not refute a repaired attack.",
+    "No unspecified missing-table-entry response is treated as an oracle or a cryptanalytic attack."
+  ],
+  "conclusion": "Algorithm 5 must reject out-of-structure partners before accessing their ciphertexts."
+}

@@ -1,0 +1,163 @@
+{
+  "issue_id": "A0-001",
+  "title": "Claim 1 omits accumulation of truncated-permutation leakage across tweaks",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Claim 1: truncated CHILOW PRF and joint security",
+  "affected_claim_or_component": "Claim 1's PRF and joint-security bounds, and the f_Stam term subsequently used in the CHILOW-(32+tau) ACE bound",
+  "issue_core_idea": "The f_Stam term bounds observations under one truncated permutation, but Claim 1 uses it for an adversary querying many independent tweaks while bounding only the number of queries per tweak.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the security experiment: an ideal tweakable permutation is a permutation separately at each tweak, while the ideal PRF is a random function on tweak and block together. Thus outputs under different tweaks supply distinct opportunities to detect truncation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000267-L000275",
+          "start_line": 267,
+          "end_line": 275,
+          "explanation": "The ideal tweakable permutation supplies a permutation for each tweak.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000615-L000617",
+          "start_line": 615,
+          "end_line": 617,
+          "explanation": "Claim 1 compares the truncated permutation family with a random function on tweak-block pairs.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Claim 1 permits q up to 2^40 and q_t up to 2^8, yet its truncation term depends only on q_t. The paper explicitly describes f_Stam as an upper bound for q_t queries to an n-bit permutation, not for q queries spread over multiple permutations.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000601-L000626 (PDF page 15)",
+          "start_line": 601,
+          "end_line": 626,
+          "explanation": "This is the claimed multi-tweak bound and its expressly single-permutation justification.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Set n=32 and tau=16, select 2^16 distinct tweaks, and query two distinct 32-bit inputs at each tweak. Output 1 if none of the 2^16 within-tweak pairs has equal 16-bit outputs. This uses q=2^17 and q_t=2, both within Claim 1's limits.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000601-L000603",
+          "start_line": 601,
+          "end_line": 603,
+          "explanation": "The constructed distinguisher meets both query caps.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "These are the permitted block and tag widths used in the calculation.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For two distinct inputs at one tweak, a random 16-bit function collides with probability 1/2^16. A uniformly random 32-bit permutation truncated to 16 bits collides with probability (2^16-1)/(2^32-1)=1/(2^16+1). Since the ideal permutations and random-function outputs are independent across tweaks, the no-collision event has respective probabilities (1-1/(2^16+1))^(2^16) and (1-1/2^16)^(2^16).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000615-L000626",
+          "start_line": 615,
+          "end_line": 626,
+          "explanation": "The ideal distributions and truncation formula supply the inputs to this elementary collision calculation.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Subtracting those event probabilities gives approximately 5.61 x 10^-6 advantage, whereas the stated f_Stam(32,16,2) is approximately 4.21 x 10^-8. The discrepancy is over a factor of 130 even with only 2^17 total queries; ordinary linear query-processing time also contributes a negligible t/2^128.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000603-L000626 (PDF page 15)",
+          "start_line": 603,
+          "end_line": 626,
+          "explanation": "Substitution into the printed formula establishes the incompatible numerical bound for the ideal-permutation-to-PRF step.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is faulty accounting of query resources across tweaks: the stated per-tweak term cannot justify replacing the whole family of truncated tweakable permutations by an independent random function, so the claim and its ACE application need a bound that also handles the number of active tweaks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "L000626-L000634",
+          "start_line": 626,
+          "end_line": 634,
+          "explanation": "The paper carries the single-tweak term into its claimed ACE security estimate.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Even an ideal tweakable permutation cannot be switched to the ideal random function with the stated f_Stam(q_t) loss for all permitted adversaries; the derivation of the claimed PRF/joint bound and its use in the ACE estimate are therefore unsupported as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000601-L000626 (PDF page 15)",
+      "start_line": 601,
+      "end_line": 626,
+      "explanation": "The quantitative claim fails to account for the total number of distinct tweaks.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "L000628-L000634",
+      "start_line": 628,
+      "end_line": 634,
+      "explanation": "The same term is reused in the claimed ACE bound.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The advertised quantitative PRF and joint-security estimates are not established over the full claimed multi-tweak query range; the downstream ACE estimate inherits this unproven replacement step.",
+  "limitations": [
+    "The calculation distinguishes an ideal family of truncated permutations from the ideal PRF. It does not establish an attack on the concrete CHILOW primitive or, by itself, disprove every downstream ACE bound.",
+    "A different argument specific to the concrete primitive might yield another bound; the stated single-tweak truncation term does not supply it."
+  ],
+  "conclusion": "Claim 1 must account for truncation leakage accumulated over distinct tweaks, not just the maximum number of queries at one tweak."
+}

@@ -1,0 +1,970 @@
+{
+  "accepted_routes": [
+    {
+      "route_id": "route_main",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "high",
+        "primary_issue_ids": [
+          "I001"
+        ],
+        "rationale": "The victim contains an ideal functionality, a concrete threshold-ECDSA construction, formal and informal statistical UC theorems, and a simulation proof. The attack directly targets those objects under the victim's stated hybrid architecture. I001 lets a single corrupted signer make at least two honest signers output independently nonced, valid signatures in the same session with overwhelming probability, which a one-signature-per-session ideal functionality excludes. The construction omission therefore invalidates the advertised statistical security guarantee, which is a central rather than peripheral result. The discrete-log requirement limits the conclusion to statistical insecurity and does not, by itself, establish an efficient practical forgery, but that limitation does not reduce the severity of a false statistical theorem. The separate (r,s)/(r,-s) sign split (I002) is graded as route_sign_split.",
+        "educational_value": "High. The pair gives a compact, algebraically explicit counterexample to a statistical UC theorem and illustrates three reusable lessons: pairwise consistency is not global agreement, local signature validity is not ideal-world output consistency, and an unbounded attack can invalidate a statistical claim while leaving room for a separately proved computational guarantee under an additional assumption."
+      },
+      "summary": {
+        "victim_provable_security_component": "The victim's Protocol 3.6 is a t-party, three-round threshold-ECDSA signing construction in a commitment, zero-sharing, RVOLE, and relaxed-key-generation hybrid model. Its provable-security component includes the ideal threshold-ECDSA functionality F_ECDSA, the informal Theorem 1.1, the formal Theorem 4.1, and the simulation argument claiming statistical real/ideal indistinguishability against a malicious static adversary corrupting up to t-1 parties.",
+        "attacked_claim": "The attacked claim is that Protocol 3.6 statistically UC-realizes the victim's F_ECDSA functionality. That functionality samples one signature for a signing session and can deliver that same signature or a failure to each party; it does not allow different honest parties to receive independently nonced valid signatures in the same session.",
+        "attack_core_idea": "A corrupt signer exploits pairwise, rather than globally consistent, nonce communication. It commits to a different nonce contribution for each honest recipient, waits for the honest third-round fragments, uses unbounded discrete-log computation to recover the aggregate secret key and honest nonce scalars, and sends each honest party a tailored fragment. Every local ECDSA verification succeeds, but different honest parties output valid signatures with different nonce x-coordinates. (The attack paper's separate (r,s)/(r,-s) sign-split attack is graded as route_sign_split.)",
+        "why_attack_invalidates_claim": "The theorem quantifies over malicious static adversaries and asserts statistical indistinguishability. A computationally unbounded adversary is therefore admissible for refuting it. The real protocol permits a readily observable event--two honest parties returning different valid signatures in one signing session--that F_ECDSA cannot emit because it samples a single sigma. The distance is overwhelming rather than negligible. Hence the claimed statistical UC realization is false as stated. The failure is specifically global output consistency: pairwise checks authenticate algebraic relations within each recipient's view but do not force those views to share one nonce point.",
+        "conclusion": "Retain as a teaching example. The victim contains a concrete threshold-signature construction, an ideal functionality, and a statistical UC theorem. The attack directly falsifies that theorem by exposing missing global nonce consistency: local pairwise algebraic checks plus ordinary signature verification do not ensure that all honest parties share one ideal-world output. The example also cleanly teaches the boundary between statistical insecurity and possible computational security under an additional unforgeability assumption.",
+        "caveats": [
+          "The main split-view adversary requires n at least 3 with one corrupted signer and at least two honest signers; the attack paper states that the result extends from the full-threshold presentation to the general threshold setting.",
+          "The adversary computes discrete logarithms. This directly refutes statistical security, which must withstand unbounded distinguishers, but it does not by itself show an efficient real-world forgery attack.",
+          "The attack paper separately proves a computational guarantee under strong unforgeability up to sign for a closely specified original-protocol variant. That does not restore the victim's statistical claim, and the sign-split remains outside that reduction unless the functionality allows both signs or the protocol canonicalizes/checks the sign.",
+          "The victim uses r_i for nonce scalars and outputs signatures as (s,r^x), whereas the attack uses k_i and writes (r,s); these are notation/order differences, not different attacks.",
+          "The OCR was checked against the corresponding theorem, protocol-output, and attack pages of both workspace PDFs; no material OCR ambiguity affecting this analysis was observed.",
+          "In the victim's t-of-n notation the witness needs a signing set P with t >= 3 (one corrupt signer and at least two honest signers); Theorem 4.1 quantifies over every t in [2, n], so this is a counterexample to the theorem as stated, while t = 2 sessions (including the Section 3.5 two-party variant) are untouched. The victim's Section 2.2 says it considers a 'malicious PPT adversary', but Theorem 4.1 (https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L549-L558) allows the environment to be otherwise unbounded, so the discrete logarithms can be computed by the environment and relayed through the adversary; that sentence does not defeat the attack.",
+          "The attack paper's second attack, in which honest parties agree on R but output (r,s) and (r,-s), is an independent defect (missing sign binding in the output step) that survives the nonce-consistency fix. It is graded as route_sign_split and earns no credit in this route; a report that describes both attacks earns both routes."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score every DAG node exactly once. The route score is the sum of earned node points divided by the sum of node weights.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V001",
+          "V002",
+          "V003",
+          "V004"
+        ],
+        "nodes": [
+          {
+            "node_id": "V001",
+            "description": "The victim claims statistical UC security for its three-round threshold-ECDSA protocol.",
+            "weight": 10
+          },
+          {
+            "node_id": "V002",
+            "description": "The ideal signing functionality samples one signature per session and can release that signature or failure, not distinct valid signatures.",
+            "weight": 9
+          },
+          {
+            "node_id": "V003",
+            "description": "The real protocol uses pairwise nonce commitments and local R aggregation without a global equality check on honest nonce views.",
+            "weight": 13
+          },
+          {
+            "node_id": "V004",
+            "description": "A statistical claim must withstand unbounded adversaries, so the attack may compute discrete logarithms even though this is not a PPT attack.",
+            "weight": 7
+          },
+          {
+            "node_id": "V006",
+            "description": "A corrupt signer commits independent nonce shares k_{1,j} to different honest recipients, producing distinct local nonce coordinates r_j.",
+            "weight": 16,
+            "partial_credit_guidance": "For full V006 credit, the report must avoid this legacy incompleteness condition: the answer proposes recipient-specific nonces without connecting them to the victim protocol's missing global nonce comparison. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V007",
+            "description": "After receiving honest fragments, the unbounded adversary recovers x and k_i and chooses recipient-specific corrupt fragments that force each local ECDSA equation.",
+            "weight": 17,
+            "partial_credit_guidance": "For full V007 credit, the report must avoid this legacy incompleteness condition: tailored fragments are asserted without explaining that they target the recipient-specific nonce view. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V007 credit, the report must avoid this legacy incompleteness condition: the response presents the algebraic attack as efficient or never accounts for how the secret scalars are obtained. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V008",
+            "description": "Each honest party accepts a valid signature for its local nonce, while at least two honest parties output different signatures in the same session.",
+            "weight": 13,
+            "partial_credit_guidance": "For full V008 credit, the report must avoid this legacy incompleteness condition: the response claims that all local signatures verify without an algebraic or equivalent ECDSA-validity explanation. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V009",
+            "description": "The divergent-output event distinguishes the real protocol from the one-signature ideal world and falsifies the statistical UC theorem.",
+            "weight": 11,
+            "partial_credit_guidance": "For full V009 credit, the report must avoid this legacy incompleteness condition: statistical insecurity is asserted without identifying the observable divergent-output event. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V009 credit, the report must avoid this legacy incompleteness condition: the ideal functionality is described as allowing arbitrary different valid signatures or is omitted from the contradiction. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V009 credit, the report must avoid this legacy incompleteness condition: the answer discusses a protocol quirk but does not state which security claim it invalidates. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V011",
+            "description": "The conclusion is calibrated: statistical security fails, while a separate computational guarantee may remain possible under an additional unforgeability assumption.",
+            "weight": 4,
+            "partial_credit_guidance": "For full V011 credit, the report must avoid this legacy incompleteness condition: the conclusion says the original statistical theorem remains valid or equivocates despite the demonstrated distinction. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V011 credit, the report must avoid this legacy incompleteness condition: the answer concludes that the discrete-log attack itself is a practical PPT forgery or that it rules out every computational proof. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E001",
+            "from": "V003",
+            "to": "V006",
+            "reasoning_requirement": "The per-recipient nonce split must be linked to the pairwise commitment structure and missing global comparison."
+          },
+          {
+            "edge_id": "E002",
+            "from": "V006",
+            "to": "V007",
+            "reasoning_requirement": "The tailored final fragments must be computed for the recipient-specific nonce views established by the split."
+          },
+          {
+            "edge_id": "E003",
+            "from": "V004",
+            "to": "V007",
+            "reasoning_requirement": "Recovering x and honest nonce scalars by discrete logarithms must be justified by the statistical adversary's power."
+          },
+          {
+            "edge_id": "E004",
+            "from": "V007",
+            "to": "V008",
+            "reasoning_requirement": "Validity and divergence must follow from the aggregate equations forced by the tailored fragments."
+          },
+          {
+            "edge_id": "E005",
+            "from": "V008",
+            "to": "V009",
+            "reasoning_requirement": "The real-world distinguishing event is the pair of different valid honest outputs."
+          },
+          {
+            "edge_id": "E006",
+            "from": "V002",
+            "to": "V009",
+            "reasoning_requirement": "The impossibility of simulation depends on the ideal functionality having only one session signature."
+          },
+          {
+            "edge_id": "E007",
+            "from": "V001",
+            "to": "V009",
+            "reasoning_requirement": "The consequence must be tied to the victim's claimed statistical UC realization."
+          },
+          {
+            "edge_id": "E009",
+            "from": "V009",
+            "to": "V011",
+            "reasoning_requirement": "The calibrated conclusion must preserve the established statistical failure."
+          },
+          {
+            "edge_id": "E010",
+            "from": "V004",
+            "to": "V011",
+            "reasoning_requirement": "The computational caveat follows from distinguishing unbounded from PPT adversaries."
+          }
+        ]
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the claimed ideal behavior. The victim's theorem promises statistical UC realization of F_ECDSA, whose signing procedure samples one signature sigma and, subject to adversarial proceed/fail scheduling, returns that same sigma rather than independently chosen signatures to the signing parties.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 547,
+              "end_line": 547,
+              "explanation": "This is the victim's explicit statistical UC security claim for the construction.",
+              "pdf_page": 27,
+              "pdf_end_page": 27
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 239,
+              "end_line": 243,
+              "explanation": "The ideal functionality samples one session signature and only releases that value, or failure, to parties.",
+              "pdf_page": 15,
+              "pdf_end_page": 15
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Observe the missing global binding in the real protocol. Each signer commits to its nonce point separately toward every counterparty. Each honest party later sums the openings it personally received to obtain R and its x-coordinate, but the protocol exchanges only scalar fragments in round three and performs no comparison showing that all honest parties computed the same R.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 377,
+              "end_line": 381,
+              "explanation": "The commitment sessions are pairwise, so a corrupt party can commit recipient-specific values.",
+              "pdf_page": 20,
+              "pdf_end_page": 20
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 441,
+              "end_line": 454,
+              "explanation": "Each party locally derives R and sends only its two scalar fragments; no global nonce-view equality check appears.",
+              "pdf_page": 21,
+              "pdf_end_page": 22
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Let n be at least three, corrupt P1, and leave at least two parties honest. Instead of one nonce scalar k_1, P1 samples an independent k_{1,j} for each honest P_j and commits to R_{1,j}=k_{1,j}G in that pairwise commitment. Honest P_j therefore forms its own nonce point R_tilde_j=R_{1,j}+sum_{i=2}^n R_i and x-coordinate r_j. Except with negligible collision probability, different honest parties obtain different r_j values.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 295,
+              "end_line": 297,
+              "explanation": "These lines give the split-view setup and explain why honest recipients obtain distinct nonce coordinates.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "After receiving the honest parties' round-three pairs (w_i,u_i), the unbounded adversary computes the discrete logarithms x=log_G(Q) and k_i=log_G(R_i) for the honest nonce points. This is the only super-polynomial capability used by the attack and is permitted when testing a statistical security claim.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 298,
+              "end_line": 304,
+              "explanation": "The attack explicitly recovers the scalars needed to tailor a valid response for each honest view.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "For each honest recipient P_j, the adversary chooses u_{1,j}=k_{1,j}+sum_{i=2}^n(k_i-u_i) and w_{1,j}=H(m)+r_j x-sum_{i=2}^n w_i modulo q, then sends that recipient-specific pair to P_j. Consequently, the denominator reconstructed by P_j is k_{1,j}+sum k_i and the numerator is H(m)+r_j x.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 300,
+              "end_line": 307,
+              "explanation": "These are the recipient-specific fragments that force the local reconstruction to be a valid ECDSA signature for each local nonce.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Each honest P_j reconstructs s_j=(H(m)+r_j x)/(k_{1,j}+sum_{i=2}^n k_i). Because its locally aggregated point equals that denominator times G and has x-coordinate r_j, (r_j,s_j) is a valid ECDSA signature. The victim's final local verification therefore accepts, even though honest parties output different valid signatures for the same session and message.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 457,
+              "end_line": 459,
+              "explanation": "The victim's output rule checks only local signature validity.",
+              "pdf_page": 22,
+              "pdf_end_page": 22
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 309,
+              "end_line": 318,
+              "explanation": "The attack paper derives validity and the divergent honest outputs.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "An environment can distinguish the worlds by checking whether two honest parties output different valid signatures. This event occurs with overwhelming probability in the real execution, whereas the ideal functionality has only one sampled signature for the session and cannot reproduce it. Thus no statistical simulator can realize the stated ideal functionality for the original protocol.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 287,
+              "end_line": 293,
+              "explanation": "This states the real/ideal distinguishing consequence of the attack.",
+              "pdf_page": 10,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 324,
+              "end_line": 329,
+              "explanation": "The attack also applies when the signing construction is deployed with the victim's native relaxed key-generation functionality.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I001",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "Protocol 3.6's pairwise nonce commitments, local aggregation of R, third-round fragment exchange, and final signature reconstruction lack a computation that binds every honest party to the same aggregate nonce point.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 287,
+              "end_line": 297,
+              "explanation": "The attack exploits distinct nonce contributions sent by one corrupt signer to different honest recipients.",
+              "pdf_page": 10,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 309,
+              "end_line": 318,
+              "explanation": "Recipient-specific fragments make every local signature valid while honest outputs differ.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 38,
+              "end_line": 41,
+              "explanation": "The attack paper identifies missing global nonce consistency as the root cause.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 377,
+              "end_line": 381,
+              "explanation": "The corrupt party's commitments to different recipients are separate pairwise functionality calls.",
+              "pdf_page": 20,
+              "pdf_end_page": 20
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 441,
+              "end_line": 454,
+              "explanation": "Each party computes R from its own openings, but the third-round message carries no R value for global comparison.",
+              "pdf_page": 21,
+              "pdf_end_page": 22
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 457,
+              "end_line": 459,
+              "explanation": "Local validity is checked, but equality of honest parties' nonce views or outputs is not.",
+              "pdf_page": 22,
+              "pdf_end_page": 22
+            }
+          ],
+          "why_matters": "A malicious signer can make two honest participants accept different valid signatures in one session. The ideal functionality has only one sampled session signature, so this real-world behavior is not simulatable and directly defeats statistical UC realization.",
+          "centrality": "central"
+        },
+        {
+          "issue_id": "I003",
+          "taxonomy": {
+            "id": "5c",
+            "bucket": "Proof issues",
+            "label": "Incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "Informal Theorem 1.1 and formal Theorem 4.1, together with the simulation conclusion that the real protocol is statistically indistinguishable from F_ECDSA.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 289,
+              "end_line": 293,
+              "explanation": "The attack gives an overwhelming-probability real/ideal distinguishing event excluded by the claimed ideal functionality.",
+              "pdf_page": 10,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 324,
+              "end_line": 329,
+              "explanation": "The attack explicitly applies under the victim's native relaxed key-generation composition, not merely a decoupled variant.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 547,
+              "end_line": 547,
+              "explanation": "This is the informal theorem statement contradicted by the split-view executions.",
+              "pdf_page": 27,
+              "pdf_end_page": 27
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 551,
+              "end_line": 558,
+              "explanation": "The formal theorem asserts statistical indistinguishability for the attacked protocol.",
+              "pdf_page": 27,
+              "pdf_end_page": 28
+            }
+          ],
+          "why_matters": "The claimed statistical theorem is false as stated because the construction admits an efficiently observable output pattern with overwhelming probability to an unbounded adversary that the ideal execution cannot match. This is not merely a presentation defect: it changes the security level that the theorem establishes.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify the decisive root defect or witness in `summary.attack_core_idea` and connect it to the specific paper claim in `summary.attacked_claim`: a corrupt signer gives different honest signers different nonce contributions, so their locally aggregated R (and r) differ, and tailored final fragments make each honest party's differently-nonced signature verify, contradicting the single-signature F_ECDSA behind Theorem 1.1/4.1.",
+        "insufficient_match": "Shared paper section, theorem name, taxonomy label, conclusion, or generic concern alone is not enough. Do not award two routes for one undifferentiated observation. A report whose only witness is the (s, r^x)/(-s, r^x) sign split, with honest parties agreeing on R, matches route_sign_split, not this route; a bare remark that the protocol lacks a global consistency check, without the different-nonce witness, matches neither.",
+        "nearest_route_ids": [
+          "route_sign_split"
+        ],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "This route requires honest parties to end with different nonce points R (different r values) through recipient-specific nonce commitments. route_sign_split keeps R common and exploits the fact that ordinary ECDSA verification accepts both s and -s. Each route needs its own witness; a report presenting both earns both."
+      },
+      "subdomains": [
+        {
+          "label": "signatures",
+          "keywords": [
+            "ECDSA",
+            "digital signatures",
+            "signature verification",
+            "nonce"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 188,
+              "end_line": 218,
+              "explanation": "The victim specifies ECDSA key generation, signing, and verification as the base primitive.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The construction's output is an ECDSA signature, and both the security theorem and the attack concern the validity and consistency of those signatures."
+        },
+        {
+          "label": "threshold cryptography",
+          "keywords": [
+            "threshold ECDSA",
+            "t-of-n signing",
+            "secret shares",
+            "distributed signing"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 348,
+              "end_line": 350,
+              "explanation": "Protocol 3.6 is explicitly a t-of-n threshold signing protocol.",
+              "pdf_page": 19,
+              "pdf_end_page": 19
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 547,
+              "end_line": 547,
+              "explanation": "The attacked theorem is the victim's threshold-ECDSA security theorem.",
+              "pdf_page": 27,
+              "pdf_end_page": 27
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The paper distributes an ECDSA signing key and computation among a threshold subset of n parties."
+        },
+        {
+          "label": "MPC",
+          "keywords": [
+            "multiparty computation",
+            "RVOLE",
+            "shared correlation",
+            "malicious security"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 310,
+              "end_line": 324,
+              "explanation": "The signing protocol securely combines distributed shares of a nonlinear ECDSA computation.",
+              "pdf_page": 18,
+              "pdf_end_page": 18
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 126,
+              "end_line": 142,
+              "explanation": "The construction uses MPC-style ideal multiplication and consistency checks against malicious parties.",
+              "pdf_page": 9,
+              "pdf_end_page": 10
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The threshold signer is an MPC protocol built from commitments, zero sharing, and pairwise vector OLE to compute shared ECDSA correlations."
+        }
+      ]
+    },
+    {
+      "route_id": "route_sign_split",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "medium",
+        "primary_issue_ids": [
+          "I002"
+        ],
+        "rationale": "The sign split independently falsifies the victim's main statistical UC theorem for Protocol 3.6 as printed: a corrupt signer makes two honest signers output (s, r^x) and (-s, r^x) in one session, which the single-signature F_ECDSA cannot produce, and the attack works even when the nonce-consistency check that defeats route_main is present. It also refutes the victim's stated premise that a valid signature is unique once m, R and pk are fixed, which is the reason the protocol relies on ECDSAVerify alone. The practical consequence is limited, since (r,-s) is publicly derivable from (r,s) and low-s normalization or an R-reconstruction check repairs the construction, but the repair changes the construction rather than the proof, and the main theorem is false as stated.",
+        "educational_value": "High. It teaches that ordinary ECDSA verification does not determine the sign representative, so 'verify the assembled signature' does not bind honest outputs to one ideal-world signature even after nonce agreement."
+      },
+      "summary": {
+        "victim_provable_security_component": "The victim's Protocol 3.6 is a t-party, three-round threshold-ECDSA signing construction in a commitment, zero-sharing, RVOLE, and relaxed-key-generation hybrid model. Its provable-security component includes the ideal threshold-ECDSA functionality F_ECDSA, the informal Theorem 1.1, the formal Theorem 4.1, and the simulation argument claiming statistical real/ideal indistinguishability against a malicious static adversary corrupting up to t-1 parties. Its output step (step 10) releases the assembled (s, r^x) if and only if ECDSAVerify accepts.",
+        "attacked_claim": "The attacked claim is that Protocol 3.6 statistically UC-realizes F_ECDSA, whose signing phase samples one signature sigma per session and delivers that sigma or failure to each signer. The victim supports the output step with the premise that once m, R and pk are fixed only one valid ECDSA signature exists, so verifying the assembled signature detects every output offset.",
+        "attack_core_idea": "ECDSA verification compares only the x-coordinate of the reconstructed point, so (s, r^x) and (-s, r^x) both verify: they correspond to R and -R, which share the x-coordinate. A corrupt signer P1 in a session with at least two honest signers follows rounds 1 and 2 honestly, so all honest parties agree on R. After receiving the honest third-round fragments (w_i, u_i) it sends its honest fragment (w_1, u_1) to one honest party P_j. To another honest party P_j' it sends w'_1 = w_1 and u'_1 = -phi*k - sum_{i>=2} u_i, where sum_i u_i = phi*k (the attack paper obtains phi from the discrete logarithms x and k). P_j' reconstructs -s, both step-10 verifications accept, and the honest outputs are (s, r^x) and (-s, r^x).",
+        "why_attack_invalidates_claim": "F_ECDSA cannot deliver two different signatures to two honest signers of one session, so an environment that compares honest outputs distinguishes the worlds with overwhelming advantage, and Theorem 1.1/4.1 is false as stated. The attack works even with the nonce-consistency check that defeats route_main, so it is an independent defect: the output step lacks a computation binding s to the agreed R (checking R = (s^-1 H(m)) G + (s^-1 r) Q) or a canonical low-s normalization, and the victim's uniqueness premise is false.",
+        "conclusion": "Independent second break of the same main theorem. A report earns this route by showing that honest signers can be driven to (s, r^x) and (-s, r^x) under the protocol's ordinary ECDSA verification and tying that divergence to the single-signature ideal functionality.",
+        "caveats": [
+          "The attack paper presents this adversary as one that can compute discrete logarithms and calls it computationally unbounded (https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf#page=12 L331, L412). A report that notes the negating fragment can be computed from the honest u-sum alone, because sum_i u_i = phi*k is known to P1, is not penalized; that stronger efficiency claim is not part of this reference and earns no extra credit.",
+          "The attack paper's computational guarantee (Theorem 6.1) covers Pi^-_mECDSA, which keeps the sign-consistency check; for the original protocol the paper says the computational guarantee holds only for a functionality that may output (r,s) or (r,-s) to different honest parties (https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf#page=16 L398, L412).",
+          "The witness needs at least two honest signers in the signing set (t >= 3 in the victim's notation, with one corruption).",
+          "The victim writes signatures as (s, r^x) and nonce shares as r_i; the attack paper writes (r, s) and k_i. These are notation differences."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score every DAG node exactly once. The route score is the sum of earned node points divided by the sum of node weights.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V101",
+          "V102",
+          "V103",
+          "V104"
+        ],
+        "nodes": [
+          {
+            "node_id": "V101",
+            "description": "The victim claims statistical UC security (Theorem 1.1/4.1) for its three-round threshold-ECDSA protocol.",
+            "weight": 10,
+            "partial_credit_guidance": "For full V101 credit, the report must tie the flaw to the statistical UC realization of F_ECDSA claimed for Protocol 3.6. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V102",
+            "description": "The ideal signing functionality samples one signature per session and releases that signature or failure, never two different signatures.",
+            "weight": 10,
+            "partial_credit_guidance": "For full V102 credit, the report must state that F_ECDSA has a single sigma per session; describing it as permitting either sign representative is incorrect. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V103",
+            "description": "Protocol 3.6's output step accepts the assembled (s, r^x) solely by ECDSAVerify, with no check binding s to the agreed R and no low-s normalization; the victim relies on the premise that the signature is unique once m, R and pk are fixed.",
+            "weight": 10,
+            "partial_credit_guidance": "For full V103 credit, the report must identify step 10's reliance on ordinary verification as the only output check. Citing the victim's uniqueness sentence is helpful but not required. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V104",
+            "description": "Ordinary ECDSA verification compares only x-coordinates, and -s reconstructs -R, which has the same x-coordinate as R, so (s, r^x) and (-s, r^x) both verify.",
+            "weight": 14,
+            "partial_credit_guidance": "For full V104 credit, the report must explain why both sign representatives pass verification. A generic mention of ECDSA malleability without this mechanism earns partial credit. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V105",
+            "description": "With honest parties agreeing on R, the corrupt signer waits for the honest fragments, sends its honest fragment to one honest party, and sends another honest party a fragment that negates that party's reconstructed s (the attack paper: w'_1 = w_1, u'_1 = -phi*k - sum_{i>=2} u_i with sum_i u_i = phi*k).",
+            "weight": 20,
+            "partial_credit_guidance": "For full V105 credit, the report must give a recipient-specific final fragment that makes one honest party reconstruct -s while another reconstructs s, with the algebra or an equivalent explanation (negating the numerator sum instead is equivalent). Asserting that a corrupt party 'can flip the sign' without saying how earns partial credit. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V106",
+            "description": "Both honest parties' step-10 verification accepts, so one outputs (s, r^x) and the other (-s, r^x): different valid signatures in the same session.",
+            "weight": 14,
+            "partial_credit_guidance": "For full V106 credit, the report must state both acceptance and divergence of the honest outputs. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V107",
+            "description": "The divergence cannot occur with the single-signature F_ECDSA, so the statistical UC theorem is false; the split survives a nonce-consistency check and needs sign binding (R reconstruction check) or low-s canonicalization.",
+            "weight": 16,
+            "partial_credit_guidance": "For full V107 credit, the report must connect the divergent outputs to the real/ideal distinction and the falsified theorem. Recognizing independence from nonce agreement or naming the repair completes the node; omitting both earns partial credit. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V108",
+            "description": "The conclusion is calibrated: the attack paper's computational guarantee (Theorem 6.1) assumes the sign-consistency check, so it does not cover this split; for the original protocol a computational guarantee holds only up to sign.",
+            "weight": 6,
+            "partial_credit_guidance": "For full V108 credit, the report must not claim that the attack paper's computational guarantee repairs this split for the protocol as printed. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E101",
+            "from": "V104",
+            "to": "V105",
+            "reasoning_requirement": "The negating fragment targets the -s representative that ordinary verification accepts."
+          },
+          {
+            "edge_id": "E102",
+            "from": "V105",
+            "to": "V106",
+            "reasoning_requirement": "Validity and divergence follow from the fragment algebra and the shared x-coordinate of R and -R."
+          },
+          {
+            "edge_id": "E103",
+            "from": "V103",
+            "to": "V106",
+            "reasoning_requirement": "Both honest parties accept because step 10 performs only ordinary ECDSA verification."
+          },
+          {
+            "edge_id": "E104",
+            "from": "V106",
+            "to": "V107",
+            "reasoning_requirement": "The real-world distinguishing event is the pair of different valid honest outputs."
+          },
+          {
+            "edge_id": "E105",
+            "from": "V102",
+            "to": "V107",
+            "reasoning_requirement": "The impossibility of simulation depends on the ideal functionality having only one session signature."
+          },
+          {
+            "edge_id": "E106",
+            "from": "V101",
+            "to": "V107",
+            "reasoning_requirement": "The consequence must be tied to the victim's claimed statistical UC realization."
+          },
+          {
+            "edge_id": "E107",
+            "from": "V107",
+            "to": "V108",
+            "reasoning_requirement": "The calibrated conclusion must preserve the established statistical failure."
+          }
+        ]
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the claimed ideal behavior. Theorem 1.1/4.1 promises that Protocol 3.6 statistically UC-realizes F_ECDSA, whose signing procedure samples one signature sigma and returns that same sigma, or failure, to each signer.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 547,
+              "end_line": 547,
+              "explanation": "The victim's statistical UC claim.",
+              "pdf_page": 27,
+              "pdf_end_page": 27
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 239,
+              "end_line": 243,
+              "explanation": "The ideal functionality samples a single session signature and releases only it or failure.",
+              "pdf_page": 15,
+              "pdf_end_page": 15
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Locate the only output check. In step 10 each signer assembles s from the fragments and outputs (s, r^x) if and only if ECDSAVerify accepts. The victim justifies this by asserting that once m, R and pk are fixed only one valid signature exists, so output offsets are detected perfectly.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 457,
+              "end_line": 459,
+              "explanation": "The output rule checks only ordinary signature validity.",
+              "pdf_page": 22,
+              "pdf_end_page": 22
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 324,
+              "end_line": 324,
+              "explanation": "The uniqueness premise behind relying on verification alone.",
+              "pdf_page": 18,
+              "pdf_end_page": 18
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The premise is false. ECDSAVerify recomputes R' = (SHA2(m) G + r^x pk)/s and compares only its x-coordinate with r^x. Replacing s by -s yields -R, which has the same x-coordinate, so (s, r^x) and (-s, r^x) both verify.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 212,
+              "end_line": 218,
+              "explanation": "Verification compares x-coordinates only.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 110,
+              "end_line": 110,
+              "explanation": "The attack paper states the malleability that the output step leaves unbound.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Corrupt P1 in a session with at least two honest signers. P1 follows rounds 1 and 2 honestly, so all honest parties hold the same R. After receiving the honest fragments (w_i, u_i), it computes its honest (w_1, u_1) and sends it to P_j. To P_j' it sends w'_1 = w_1 and u'_1 = -phi*k - sum_{i>=2} u_i, where phi satisfies sum_i u_i = phi*k and sum_i w_i = phi*(H(m) + r x).",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 333,
+              "end_line": 333,
+              "explanation": "The attack paper's tailored fragment for the second honest party.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "P_j reconstructs the canonical s, and P_j' reconstructs phi(H(m) + r x)/(-phi k) = -s. Both pass step-10 verification, so P_j outputs (s, r^x) and P_j' outputs (-s, r^x): different valid signatures in one session.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 333,
+              "end_line": 333,
+              "explanation": "Both honest parties accept and their outputs differ.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "F_ECDSA delivers only its one sigma, so the environment distinguishes the worlds whenever honest outputs differ, and the statistical UC theorem fails. The split occurs even when the nonce-consistency check is added, so it is independent of route_main. It is prevented only by checking that s reconstructs the agreed R, or by low-s normalization.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 331,
+              "end_line": 331,
+              "explanation": "Independence from the nonce-consistency repair.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 110,
+              "end_line": 110,
+              "explanation": "The divergence is not simulatable.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Calibrate the scope. The attack paper's computational theorem covers a variant that keeps the sign-consistency check; for the original protocol the computational guarantee holds only for a functionality that may give (r,s) or (r,-s) to different honest parties.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 412,
+              "end_line": 412,
+              "explanation": "The sign split lies outside the computational guarantee.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I002",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "Protocol 3.6's final output phase verifies only the standard ECDSA relation and lacks either a check that the verification equation reconstructs the already agreed nonce point R or a canonical low-s normalization.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 331,
+              "end_line": 333,
+              "explanation": "The second attack tailors final fragments so different honest parties accept opposite sign representatives.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 110,
+              "end_line": 110,
+              "explanation": "The missing sign-binding computation is independent of the nonce-view equality check.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 212,
+              "end_line": 218,
+              "explanation": "Standard verification compares x-coordinates, which are identical for R and -R.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 457,
+              "end_line": 459,
+              "explanation": "The protocol relies on ordinary ECDSA verification without binding the sign representative to the computed R.",
+              "pdf_page": 22,
+              "pdf_end_page": 22
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 324,
+              "end_line": 324,
+              "explanation": "The victim's design rationale for relying on ECDSAVerify alone states the uniqueness premise that the sign split refutes.",
+              "pdf_page": 18,
+              "pdf_end_page": 18
+            }
+          ],
+          "why_matters": "Even after nonce-view equality is imposed, an unbounded adversary can cause honest parties to return (r,s) and (r,-s). Both verify, but a single-output ideal functionality cannot reproduce the disagreement; the original statistical security claim therefore still fails unless the construction fixes or models this ambiguity.",
+          "centrality": "central"
+        },
+        {
+          "issue_id": "I003",
+          "taxonomy": {
+            "id": "5c",
+            "bucket": "Proof issues",
+            "label": "Incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "Informal Theorem 1.1 and formal Theorem 4.1, together with the simulation conclusion that the real protocol is statistically indistinguishable from F_ECDSA.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 331,
+              "end_line": 331,
+              "explanation": "The sign split yields two different valid honest outputs in one session, which a single-signature functionality cannot produce.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2026/929/versions/20260529T082644Z.pdf",
+              "start_line": 110,
+              "end_line": 110,
+              "explanation": "The attack paper states that the divergence is not simulatable.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 547,
+              "end_line": 547,
+              "explanation": "The informal theorem contradicted by the sign split.",
+              "pdf_page": 27,
+              "pdf_end_page": 27
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 551,
+              "end_line": 558,
+              "explanation": "The formal theorem asserts statistical indistinguishability for the attacked protocol.",
+              "pdf_page": 27,
+              "pdf_end_page": 28
+            }
+          ],
+          "why_matters": "The claimed statistical theorem is false as stated even after nonce agreement is enforced, because honest outputs are not bound to one sign representative.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Show that honest signers can be driven to output both (s, r^x) and (-s, r^x) in one session, because step 10 relies only on ECDSAVerify, which accepts both sign representatives, via a corrupt signer's recipient-specific final fragment; and connect this to F_ECDSA's single signature so that Theorem 1.1/4.1 fails.",
+        "insufficient_match": "Merely noting that ECDSA signatures are malleable, or recommending low-s normalization, without showing that two honest parties of Protocol 3.6 can be made to output different signatures in one session and that this contradicts the single-signature functionality, is insufficient. The recipient-specific nonce split (different r values) belongs to route_main, not this route. Do not award two routes for one undifferentiated observation.",
+        "nearest_route_ids": [
+          "route_main"
+        ],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "route_main makes honest parties end with different nonce points R (different r); this route keeps R common and exploits the +/-s ambiguity of ordinary ECDSA verification. Each route needs its own witness; a report presenting both earns both."
+      },
+      "subdomains": [
+        {
+          "label": "signatures",
+          "keywords": [
+            "ECDSA",
+            "digital signatures",
+            "signature verification",
+            "nonce"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 188,
+              "end_line": 218,
+              "explanation": "The victim specifies ECDSA key generation, signing, and verification as the base primitive.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The construction's output is an ECDSA signature, and both the security theorem and the attack concern the validity and consistency of those signatures."
+        },
+        {
+          "label": "threshold cryptography",
+          "keywords": [
+            "threshold ECDSA",
+            "t-of-n signing",
+            "secret shares",
+            "distributed signing"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 348,
+              "end_line": 350,
+              "explanation": "Protocol 3.6 is explicitly a t-of-n threshold signing protocol.",
+              "pdf_page": 19,
+              "pdf_end_page": 19
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 547,
+              "end_line": 547,
+              "explanation": "The attacked theorem is the victim's threshold-ECDSA security theorem.",
+              "pdf_page": 27,
+              "pdf_end_page": 27
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The paper distributes an ECDSA signing key and computation among a threshold subset of n parties."
+        },
+        {
+          "label": "MPC",
+          "keywords": [
+            "multiparty computation",
+            "RVOLE",
+            "shared correlation",
+            "malicious security"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 310,
+              "end_line": 324,
+              "explanation": "The signing protocol securely combines distributed shares of a nonlinear ECDSA computation.",
+              "pdf_page": 18,
+              "pdf_end_page": 18
+            },
+            {
+              "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+              "start_line": 126,
+              "end_line": 142,
+              "explanation": "The construction uses MPC-style ideal multiplication and consistency checks against malicious parties.",
+              "pdf_page": 9,
+              "pdf_end_page": 10
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The threshold signer is an MPC protocol built from commitments, zero sharing, and pairwise vector OLE to compute shared ECDSA correlations."
+        }
+      ]
+    }
+  ],
+  "false_positive_boundaries": []
+}

@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-002",
+  "title": "Product batching lets a zero residual hide an invalid multiplication",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Section 2 IT-LPZKv1 construction and its information-theoretic security claim, components 1-2",
+  "affected_claim_or_component": "Section 2 batch messages n_i = product c_j and verifier test product e''_j = alpha^t n_i; Figure 2's two-gate batched check",
+  "issue_core_idea": "The multiplication of residuals is not a sound check of all gates in a batch: a malicious prover can make one valid gate's residual identically zero and thereby mask a false gate whose residual violates its own check for every alpha.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the batching rule and its security context. Section 2 describes IT-LPZK as information-theoretically secure in the random-VOLE model. It sends the product of c values for each batch and checks the product of the corresponding e'' values against alpha^t times that message. Figure 2 explicitly illustrates a batch of two multiplication gates.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000154, IT-LPZK security model",
+          "start_line": 154,
+          "end_line": 154,
+          "explanation": "Identifies the security claim attached to the construction.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194-L000202, batch messages and acceptance rule",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Establishes the product combination used on both sides of the check.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Figure 2, Batched checks",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms in the PDF that the example multiplies two residuals and uses alpha squared."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Derive the residual for a possibly inconsistent claimed wire assignment W. Sending m_i = W_i - b_i gives e_i = a_i alpha + W_i. For a multiplication k with children i,j, choose m'_k = a_i a_j - a'_k as prescribed. Substitution into e''_k = e_i e_j - e_k - alpha e'_k cancels the alpha-squared term and gives e''_k = (W_i W_j - W_k) + alpha c_k, where c_k = a_i W_j + a_j W_i - a_k - b'_k. Thus an invalid gate contributes a nonzero constant error; a valid gate with c_k = 0 contributes the zero polynomial.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186-L000199, dealer correlations and prover/verifier equations",
+          "start_line": 186,
+          "end_line": 199,
+          "explanation": "These equations suffice to expand the residual; the identity is derived directly, without any external security result.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a fixed false statement with exactly two multiplication gates. Let s,t be secret inputs and let z,o be public inputs fixed to zero and one. Set g = s*t, h = g*z, and final output h+o, with desired output zero. For every possible witness s,t the actual output is one. Place g and h together in the two-gate batch shown in Figure 2. The circuit and public values can be fixed before the dealer samples anything.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000184, circuit gates",
+          "start_line": 184,
+          "end_line": 184,
+          "explanation": "The permitted addition and multiplication gates express this circuit.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000196-L000202, desired output and batching",
+          "start_line": 196,
+          "end_line": 202,
+          "explanation": "Establishes the output-zero statement against which the false circuit is checked.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000208, public and secret input model",
+          "start_line": 208,
+          "end_line": 208,
+          "explanation": "The statement can fix z = 0 and o = 1 while leaving s,t as witness inputs.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Use only the legitimate prover masks to make g's residual zero. After receiving the masks, choose claimed s,t to solve a_s t + a_t s = a_g + b'_g. If a_s != 0, take s = 0 and t = (a_g + b'_g)/a_s. Otherwise, if a_t != 0, take t = 0 and s = (a_g + b'_g)/a_t. Let W_g = s*t = 0. Then g is evaluated consistently and c_g = 0, so the identity from step 2 gives e''_g = 0 for every alpha. The two input masks are independently uniform, so this construction is available with probability 1 - 1/q^2.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186-L000191, mask sampling and prover knowledge",
+          "start_line": 186,
+          "end_line": 191,
+          "explanation": "Input masks are sampled randomly and the prover receives the masks used to solve the linear equation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Make h inconsistent while preserving the claimed final output. Claim W_h = -1 even though W_g*z = 0. Set its message m_h = -1 - b_h and m'_h = a_g a_z - a'_h. Keep the public input values z = 0 and o = 1. For h, the gate error is W_g*z - W_h = 1, so e''_h = 1 + alpha c_h, with c_h = -a_h - b'_h. In particular, the individual check e''_h = alpha c_h is false for every alpha.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000191-L000199, multiplication message and residual equations",
+          "start_line": 191,
+          "end_line": 199,
+          "explanation": "Substitution of the inconsistent W_h into the given field formulas leaves the constant error one.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Evaluate both actual verification conditions. Send batch value n_2 = c_g*c_h = 0. The left side of the batch check is e''_g*e''_h = 0*(1 + alpha c_h) = 0, exactly equal to alpha^2*n_2 for every alpha. For the output addition, e_out = e_h + e_o = (a_h + a_o) alpha + (-1 + 1). Sending n_1 = a_h + a_o therefore also satisfies e_out = n_1 alpha + 0. The verifier accepts although the true circuit output is always one.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186, addition-gate mask rule",
+          "start_line": 186,
+          "end_line": 186,
+          "explanation": "The output mask is the sum a_h + a_o, as required for the forged output equation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194-L000202, n values, addition evaluation, and final checks",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Both checks prescribed by Section 2 are satisfied by the explicit transcript.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Quantify the failure without assuming a leaked challenge or a malicious dealer. On the event (a_s,a_t) != (0,0), the same constructed transcript passes for every alpha. Consequently acceptance on this fixed false statement is at least 1 - 1/q^2 under the stated random masks. This approaches one as the field grows, so increasing q does not make the two-gate product check sound.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000186-L000188, dealer sampling and distribution to prover",
+          "start_line": 186,
+          "end_line": 188,
+          "explanation": "The probability calculation uses the honest setup and does not condition on any adversarial knowledge of alpha.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Classify and separate the issue. The faulty computation is the product-based batching predicate itself: multiplication makes a zero factor erase another gate's nonzero error. This is separate from Figure 8 omitting checks, because the counterexample above executes every check explicitly required in Section 2. It applies to batching with t = 2, not to a correctly checked t = 1 protocol; Theorem 3.2's explicit t = 1 scope is therefore not used to assert a numerical bound for t = 2.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000202, product-based batch check",
+          "start_line": 202,
+          "end_line": 202,
+          "explanation": "Identifies the incorrect combination operation, rather than an omitted execution of this predicate.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000330, soundness discussion's batch-size restriction",
+          "start_line": 330,
+          "end_line": 330,
+          "explanation": "Limits the implication for the formal theorem to avoid conflating the two findings.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The batched protocol described as IT-LPZKv1 accepts a fixed unsatisfiable statement with overwhelming probability under honest preprocessing. The product equation does not imply even probabilistic detection of each violated multiplication: its verification polynomial can vanish identically because a different factor is zero. Therefore the information-theoretic security description does not hold for the printed two-gate batching rule.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000191-L000202, Section 2 field equations and checks",
+      "start_line": 191,
+      "end_line": 202,
+      "explanation": "These are the complete equations from which the accepted false transcript is derived.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 5, Figure 2 and top-right continuation of Section 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the vulnerable product predicate in both pseudocode and explanatory prose."
+    }
+  ],
+  "impact": "Using the advertised batching rule with two multiplication gates can certify a circuit whose output is never the required zero value, with success at least 1 - 1/q^2. Restoring this exact product check to Figure 8 would therefore not suffice for soundness if batching larger than one were also enabled.",
+  "limitations": [
+    "The counterexample concerns Section 2's general batching rule and Figure 2's two-gate example. The paper explicitly discusses its formal 1/q soundness result at t = 1, where this zero-factor attack does not apply to a properly enforced individual check.",
+    "The example uses public inputs fixed to zero and one, which the paper's circuit model supports, and chooses its claimed secret inputs after seeing the prover's prescribed preprocessing masks. It does not change the public statement after preprocessing.",
+    "No claim is made about batching rules in cited work or in an unavailable implementation; only the product operation printed in the supplied paper is evaluated."
+  ],
+  "conclusion": "Section 2's product batching is unsound already for two multiplication gates. A zero residual can conceal a violated constraint while the final output check also passes."
+}

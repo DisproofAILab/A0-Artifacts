@@ -1,0 +1,192 @@
+{
+  "issue_id": "A0-009",
+  "title": "Figure 7 uses recovery weights for the wrong S-box difference",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Four-round differential attack probability and parameters",
+  "affected_claim_or_component": "Appendix J, Fig. 7; Section 4.1 Model Two; Section 5.3",
+  "issue_core_idea": "The first recovery extension in Fig. 7 targets difference 2, but its exceptional S-box weights match difference 16; recomputing the printed path gives weight 60.0098 instead of 59.35.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 4.1 and Section 5.3 use probability 2^-59.35 for the four-round differential path. In Fig. 7, each active output of the first recovery round's second SB is column 4, i.e. difference 000010=2, not 010000=16.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000303-L000303",
+          "start_line": 303,
+          "end_line": 303,
+          "explanation": "This is the claimed aggregate probability.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Appendix J, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The S_3^0 grid fixes the target bit in column 4."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The three non-full input masks to those second-SB cells are **0*** (55), ****00 (60) and 0***** (31). In the paper's inverse-SB calculation, the correct restricted column-2 DDT sums are 36,20,28, hence probabilities 36/64,20/64,28/64.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Appendix J, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The S_2^0 masks supply the actual inputs to the three exceptional recovery cells."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Enumerating DDT[a][2] over the three masks gives 36,20,28."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Their negative log2 weights are 0.830075,1.678072,1.192645, summing to 3.7007919816. Fig. 7 instead prints approximately 0.54,1.67,0.83, the weights associated with column 16 in the earlier full-round example. This is a wrong-difference substitution, not the factor-32 forward/inverse normalization issue in A0-008.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Appendix J, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed labels are 2^-0.54, 2^-1.67 and 2^-0.83 despite the target being difference 2."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The corrected prefix probability is (36*20*28)/64^3=315/4096."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Independently execute the middle two-round trail: all SC/MC joins match and its S-box weight is exactly 52. The terminal recovery cells have input difference 8 and masks 15 and 60 twice each; their DDT sums are 46 and 20, giving terminal weight 4.3090198981.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Appendix J, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The central fixed differences and four terminal masks are explicitly depicted."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The terminal probabilities are (46/64)^2*(20/64)^2."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Within the paper's characteristic-product calculation, the whole printed path therefore has weight 52+3.7007919816+4.3090198981=60.0098118797. Its probability is about 1/1.57988 times the advertised 2^-59.35. The discrepancy is much larger than rounding.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000426-L000426",
+          "start_line": 426,
+          "end_line": 426,
+          "explanation": "The success/data argument consumes precisely the incorrect aggregate number.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Appendix J, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All factors of the corrected path come from the depicted construction, without adding any external trail."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural repair is to use the DDT column for difference 2 in the backward FTDDT extension and recompute the attack parameters and success estimate. Merely repairing Eq. (2)'s arrows or normalization leaves these wrong column choices unchanged.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000424-L000426",
+          "start_line": 424,
+          "end_line": 426,
+          "explanation": "The claimed success rate is downstream of the incorrect path probability.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Appendix J, Fig. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Changing the three prefix labels is required even when the inverse probability orientation is otherwise correct."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated four-round path probability is inconsistent with the actual differences and S-box of the paper, so the numerical support for its chosen data and success rate must be recalculated.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000303-L000303",
+      "start_line": 303,
+      "end_line": 303,
+      "explanation": "The aggregate claim being checked.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 33, Appendix J, Fig. 7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The target difference and annotated weights refer to different S-box columns."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 21, Appendix A, Table 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Exact finite DDT sums establish the corrected weight."
+    }
+  ],
+  "impact": "The advertised probability for the four-round differential attack is overstated by about a factor 1.58 under its own table-product method, weakening the supplied parameter justification.",
+  "limitations": [
+    "This concerns the printed characteristic and its recovery extensions, not the full differential hull or every fixed-key probability.",
+    "The artifacts do not provide enough conditional ranking detail to infer a rigorous replacement for 94.17% success; no such actual-success upper bound is claimed.",
+    "The central two-round trail itself is compatible and has the stated weight 52."
+  ],
+  "conclusion": "Figure 7's recovery extension must be reweighted for difference 2, yielding total weight approximately 60.01."
+}

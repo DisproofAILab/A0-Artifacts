@@ -1,0 +1,212 @@
+{
+  "issue_id": "A0-001",
+  "title": "Concatenating randomized MACs does not provide the strong robustness required by XtM",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-2: XtM and its strong robust MAC requirement",
+  "affected_claim_or_component": "Section 3.1, 'Instantiating the MAC': the unrestricted assertion that concatenating two component MACs supplies the required strong adversarial-key MAC combiner; consequently, XtM instantiated according to that assertion with randomized component MACs.",
+  "issue_core_idea": "When one MAC key is known, a randomized component MAC can be recomputed on the same ciphertext pair to obtain a different valid component tag. Keeping the unknown-key tag unchanged gives a new valid combined tag and hence a non-challenge XtM ciphertext that decapsulates to the challenge key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the required security property. The two-key MAC must remain strongly one-time unforgeable when one key is chosen by the adversary. In particular, a new valid tag on the original message must count as a forgery. The counterexample below keeps the adversarially chosen key fixed, so it does not depend on how the omitted formal game treats changes of that key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000184-L000186, 'Security of MACs'",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "Establishes the same-message freshness requirement and adversarial control of one key.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify the claimed generic construction. For component MACs R, concatenation produces T_(s1,s2)(m) = (R_s1(m), R_s2(m)), with both component tags verified. The concatenation claim does not require deterministic tagging or a unique acceptable tag under every key; the following sentence imposes deterministic recomputation only for the separate XOR optimization.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000266, 'Instantiating the MAC'",
+          "start_line": 266,
+          "end_line": 266,
+          "explanation": "This is the unrestricted sufficiency claim being tested, not the conditional hypothesis of Theorem 1.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Construct individually secure randomized component MACs. Let H be any strongly one-time unforgeable MAC with the required verification-query security. Define R_s(m) by sampling a nonce r and returning (r, H_s(encode(m,r))), using an injective encoding; verification checks the inner H tag. R inherits strong one-time unforgeability from H: simulate its sole tagging request with one H request on encode(m,r), and translate every verification query similarly. Any new valid R message-tag pair gives a new valid H message-tag pair, including when m repeats. Thus the example does not rely on starting with an insecure ordinary MAC. If H has the required two-stage security, the same simulation preserves the stages.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000184, 'Security of MACs'",
+          "start_line": 184,
+          "end_line": 184,
+          "explanation": "Anchors the ordinary security requirement used in this audit-derived wrapper and its direct reduction. The wrapper itself is a counterexample constructed by the audit, not quoted from the paper.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Break the concatenated MAC with a fixed known second key s2. Given the tag ((r1,t1),(r2,t2)) on m, choose r2' different from r2 and compute t2' = H_s2(encode(m,r2')). Output ((r1,t1),(r2',t2')). The first component is unchanged and valid; the second component is freshly computed under the known key and valid. The combined tag is different because its second nonce differs. This is a certain-probability strong forgery on the same m, even though both component MACs satisfy ordinary strong one-time unforgeability.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000184-L000186, strong forgery and chosen-key requirements",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "Permits the fixed known key used in the forgery; the same-message strong condition makes this new tag a winning forgery.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Embed the forgery into the intended robustness setting for XtM. Let K1 be a secure KEM and let the broken K2 always encapsulate a fixed known key split as (u2,s2), with correct decapsulation of its ciphertext. This is a correct but insecure second component, exactly the situation the at-least-one-secure-component claim is meant to tolerate. XtM's challenge is C* = ((c1*,c2*),tau*), and its tag message is m* = (c1*,c2*). The attacker knows s2 without learning K1's key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000254, 'Security of the XOR-then-MAC Combiner'",
+          "start_line": 254,
+          "end_line": 254,
+          "explanation": "Anchors the intended tolerance of a broken second KEM.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 3, Encaps_XtM steps 3-7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The tag authenticates the component ciphertext pair and is included in the full hybrid ciphertext."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Retag m* as in step 4, obtaining tau' different from tau*, and query C' = ((c1*,c2*),tau'). This query is allowed because the full hybrid ciphertext differs from C*. Both component ciphertexts, their decapsulated keys, and their XOR are unchanged. Both concatenated MAC components verify, so Figure 3 returns the actual challenge session key u1 XOR u2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000145-L000147, Figure 2",
+          "start_line": 145,
+          "end_line": 147,
+          "explanation": "Only the identical full ciphertext is excluded, not the same component ciphertext pair with a new tag.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 3, Decaps_XtM steps 1-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "An accepted retagging of unchanged component ciphertexts returns the unchanged XOR key."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Complete the IND-CCA distinguisher. Compare the returned key with the challenge candidate. For an l-bit uniform session-key space, equality holds surely in the real branch and with probability 2^(-l) in the random branch. Guess real exactly on equality. The success probability is 1 - 2^(-l-1), so the paper's advantage is 1/2 - 2^(-l-1). This is a one-query classical attack and therefore also applies in the stronger adversary classes.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000138-L000143, Figure 2 challenge and winning condition",
+          "start_line": 138,
+          "end_line": 143,
+          "explanation": "The challenge candidate is either the real encapsulated key or an independent uniform key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000121, IND-CCA advantage definition",
+          "start_line": 121,
+          "end_line": 121,
+          "explanation": "The stated advantage subtracts one half from the experiment's success probability, giving the value derived here.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Separate the affected claim from the conditional theorem. The concatenated MAC in this counterexample does not meet Theorem 1's robust OT-sEUF premise, so the attack does not refute that theorem with its premise satisfied. It refutes the claimed generic way of meeting the premise and shows that following that rule can produce an IND-CCA-insecure XtM instantiation. The technical error is the incorrect construction-sufficiency claim, classified as 5c.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000256-L000266, Theorem 1 and instantiation claim",
+          "start_line": 256,
+          "end_line": 266,
+          "explanation": "The theorem explicitly requires the robust MAC security that the unrestricted concatenation claim fails to supply.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Ordinary strong unforgeability protects a MAC against someone who does not know its key. In a concatenated tag, an adversary who knows one component key can produce a new tag for that component without forging anything under the unknown key. For randomized MACs this changes the combined tag on the same message, violating precisely the strong robustness XtM needs. As a result, the unrestricted concatenation instantiation claim is false, and such an instantiation allows challenge-key recovery despite a secure other KEM.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000184-L000186, Section 3.1",
+      "start_line": 184,
+      "end_line": 186,
+      "explanation": "The required property includes the same-message retagging exposed by the attack.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000266, 'Instantiating the MAC'",
+      "start_line": 266,
+      "end_line": 266,
+      "explanation": "Identifies the incorrect generic instantiation claim.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8",
+      "location_type": "artifact_local",
+      "location": "Figure 3, ciphertext output and Decaps_XtM verification/return",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The MAC tag is part of the ciphertext, allowing a fresh ciphertext with the same encapsulated key."
+    }
+  ],
+  "impact": "A correct secure KEM combined with a correct broken KEM can yield an XtM instance with nearly maximal IND-CCA distinguishing advantage when the MAC is instantiated by the stated unrestricted concatenation rule. No quantum computation, key recovery from the secure KEM, change of adversarial MAC key, or malformed ciphertext is needed.",
+  "limitations": [
+    "This is not a counterexample to Theorem 1 when its strong robust-MAC assumption actually holds.",
+    "The attack applies to the unrestricted concatenation claim. Component verifiers that accept exactly one tag per message under every key, as with deterministic recomputation, avoid this particular same-message retagging attack.",
+    "The separate deterministic XOR and Carter-Wegman instantiations are not broken by this argument; neither are the dualPRF and nested combiners.",
+    "The full formal robust-MAC experiment is deferred to an unavailable full version. The attack keeps the chosen key fixed and directly breaks the supplied XtM IND-CCA experiment, so it does not rely on ambiguities about changing that key.",
+    "The randomized wrapper and adversary are audit-derived counterexamples; they are not algorithms claimed to appear in the paper."
+  ],
+  "conclusion": "Concatenation of arbitrary ordinary strongly unforgeable MACs is insufficient for XtM's strong robustness. The instantiation claim needs an additional condition such as unique accepted tags under every component key, or a different robust MAC construction."
+}

@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-003",
+  "title": "Alice's VOLE checksum uses a diagonal challenge coefficient instead of the column checked by Bob",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "random-vole",
+  "affected_claim_or_component": "Protocol 5.2, step 3 checksum-preimage equation on PDF page 42; step 4 verification; Lemma 6.11's claimed identical distributions",
+  "issue_core_idea": "The PDF defines Alice's checksum preimage using theta_{k,k} in every summand, while her eta and Bob's verification use theta_{i,k}. The formulas therefore disagree on honest inputs, and the proof silently analyzes the corrected formula rather than the written protocol.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the source PDF rather than relying on OCR at the decisive index. Protocol 5.2 step 3 has Alice compute M_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{k,k} alpha^0_{j,i}, then hash M. The PDF visibly uses the repeated diagonal index k,k. OCR L000973 instead transcribes k,i, so the PDF is authoritative for this finding.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, equation defining the matrix mu before hashing",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The diagonal coefficient in the PDF is the wrong variable usage being reported."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For comparison, eta_k=ahat_k+sum_i theta_{i,k} a_i. Under the intended honest OT relation and correction formula, Bob obtains dot_d_{j,i}=alpha^0_{j,i}+beta_j a_i and hat_d_{j,k}=alpha^0_{j,ell+k}+beta_j ahat_k. His computed preimage simplifies to M'_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{i,k} alpha^0_{j,i}, because all beta-dependent terms cancel. The cancellation works for either beta_j value.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 5.2, L000972 and L000985-L000993",
+          "start_line": 972,
+          "end_line": 993,
+          "explanation": "Bob's verification and Alice's eta use column k with summation index i, unlike the PDF's Alice-preimage formula.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Subtract the two preimages: M_{j,k}-M'_{j,k}=sum_i (theta_{k,k}-theta_{i,k}) alpha^0_{j,i}. Already for ell=rho=2 and k=1, this is (theta_{1,1}-theta_{2,1}) alpha^0_{j,2}. For honest uniform OT messages and a fresh random-oracle challenge this is nonzero with probability (1-1/q)^2: the correction matrix masks alpha^0 with independent alpha^1, so conditioning on it does not fix alpha^0. This is an overwhelming mismatch probability for a large field, not a negligible exceptional case.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 42-43 (printed pages 40-41), Protocol 5.2, the two checksum-preimage equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The mismatch follows by comparing Alice's diagonal-index equation with Bob's column-index equation."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 5.1, neither-corrupt branch, L000942",
+          "start_line": 942,
+          "end_line": 942,
+          "explanation": "Establishes the honest uniform-message distribution used in the probability calculation.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A concrete field calculation illustrates the failure. Take q=101, ell=rho=2, theta=((2,3),(5,7)), and one row alpha^0=(11,13,17,19). Alice's written preimage row is (65,86), whereas Bob's simplified row is (3,42), all modulo 101. For instance alpha^1=(23,29,31,37), a=(41,43), and ahat=(47,53) complete legal honest data and give those same Bob values for either choice bit. Any unequal entry makes the matrices different; absent a 2 lambda_c-bit random-oracle collision, Bob aborts.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 5.2, L000996",
+          "start_line": 996,
+          "end_line": 996,
+          "explanation": "The unequal preimages cause a correctness failure through the protocol's explicit abort rule.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check the proof against the construction. Section 6.2 attributes to honest Alice the corrected preimage alpha^0_{j,ell+k}+sum_i theta_{i,k} alpha^0_{j,i}, which matches Bob but not Protocol 5.2's PDF equation. Thus the proof of Lemma 6.11 does not validate the algorithm actually printed. This is classified as incorrect variable usage in the construction, not as a separate security attack or a stylistic typo.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2, L001498-L001501",
+          "start_line": 1498,
+          "end_line": 1501,
+          "explanation": "The proof silently uses the index that would repair the protocol's checksum equation.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed honest algorithms compute different checksum preimages with overwhelming probability for ordinary multidimensional parameters. They therefore cannot provide the claimed correct successful VOLE evaluation as written, and the proof's identical-distribution argument analyzes a different checksum computation.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Source-PDF confirmation prevents treating this as merely an OCR defect."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 57 (printed page 55), Section 6.2, paragraph beginning 'In the real experiment, Alice calculates'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF's proof uses the corrected coefficient."
+    }
+  ],
+  "impact": "A literal implementation of Alice's checksum rejects honest evaluations with high probability, including ell=rho=2, which corresponds to the paper's ell=2 signing use and kappa=2 lambda_c parameter choice. The intended single-index correction is apparent, but it is required for correctness.",
+  "limitations": [
+    "This is a source-PDF construction error, not evidence of a defect in any implementation, whose code was not provided or inspected.",
+    "The calculation grants the intended selected-message semantics of endemic OT and the intended ahat_k correction term, as restated in Section 6.2 equation (6). Separate transcription defects are not needed for this finding.",
+    "The mismatch disappears for special dimensions or coefficients, such as ell=rho=1, but the construction and theorem are stated for general vector lengths.",
+    "Correcting this checksum index does not repair the adaptive malicious-sender issue in A0-002."
+  ],
+  "conclusion": "Alice must use the same column coefficient theta_{i,k} as Bob; the diagonal coefficient printed in Protocol 5.2 breaks honest correctness independently of the security counterexamples."
+}

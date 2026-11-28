@@ -1,0 +1,226 @@
+{
+  "issue_id": "A0-001",
+  "title": "Ordinary PRF security does not justify Ext at the fixed public key 0",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF combiner and Theorem 3",
+  "affected_claim_or_component": "Theorem 3's robustness claim and its Ext hybrid step",
+  "issue_core_idea": "Theorem 3 assumes that Ext is an ordinary secure PRF but evaluates it only under the fixed public key 0, so the stated assumption gives no guarantee that Ext(0,k_1) hides or preserves the entropy of the secure KEM key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the claimed guarantee: the nested combiner is asserted to be secure at R = max{X,U} when Ext and the final PRF are R-secure PRFs, dPRF is an R-secure dual PRF, and the constituent KEMs have their stated X and U security levels.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "theorem",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 Theorem 3, L000385-L000390",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the theorem premise and conclusion whose sufficiency is being tested."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the actual use of Ext: both the prose and encapsulation algorithm evaluate Ext(0,k_1), putting the fixed public constant 0 in the first, PRF-key position and the first KEM's secret in the input position.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000328-L000330",
+          "start_line": 328,
+          "end_line": 330,
+          "explanation": "The prose explicitly names Ext as a PRF and fixes its first argument.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "Figure 6 confirms how the value enters the combiner's key derivation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Check the paper's keying convention. It describes dPRF(k,x) as a PRF when the key material k is random and elsewhere evaluates PRF(k_d,c), so the first argument of Ext(0,k_1) is the key. The key used here is fixed rather than random.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "paragraph",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 paragraph on the second dual-PRF combiner, L000284-L000288",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper itself places key material in the first function argument and ties ordinary PRF behavior to random key material."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000303-L000309",
+          "start_line": 303,
+          "end_line": 309,
+          "explanation": "Figure 4 consistently uses the first PRF argument as its derived secret key.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a function family satisfying the stated ordinary PRF premise but failing at the used key. For any secure PRF F with a lambda-bit key, define Ext(s,x)=0 when s=0^lambda and Ext(s,x)=F(s,x) otherwise. In a standard random-key PRF game, Ext differs from F only when the sampled key is 0^lambda, an event of probability 2^-lambda, so Ext retains the assumed PRF security.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "theorem",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 Theorem 3, L000385-L000393",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The counterexample is tailored exactly to the only Ext property required by the theorem; the theorem adds no condition at the distinguished key 0."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Apply that admissible Ext to Figure 6. Because the construction always chooses the exceptional key 0, k_e=Ext(0,k_1)=0 for every k_1, so the preprocessing step completely removes the first KEM's key even when that KEM provides the stronger R-level security.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Figure 6 (printed page 218)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The construction deterministically selects the exceptional PRF key from the counterexample."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Use the robustness setting that the theorem is meant to cover: let K_1 have the stronger R security and let K_2 have only the weaker U security, so an R adversary may recover the challenge value k_2. The paper explicitly models distinct security levels, states that they form a strict hierarchy, and advertises security when at least one KEM is post-quantum secure.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=3 L000054-L000056",
+          "start_line": 54,
+          "end_line": 56,
+          "explanation": "The paper's claimed hierarchy permits one constituent to satisfy a weaker adversary level than the other.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000328-L000330",
+          "start_line": 328,
+          "end_line": 330,
+          "explanation": "This is the intended one-secure-constituent robustness setting for the nested combiner.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Once the R adversary knows k_2, both inputs to dPRF are known: k_e=0 and k_2. It can therefore compute k_d=dPRF(0,k_2), then compute PRF(k_d,c) from the public challenge ciphertext c, and compare this value with the IND challenge key. This distinguishes the real key from random without attacking K_1, dPRF, or PRF under their promised random-secret conditions.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "These are exactly the two public evaluations the adversary performs after the first KEM's entropy has been erased.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The IND experiment gives the adversary the ciphertext and challenge key needed for the comparison.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The counterexample contradicts Theorem 3's claimed reduction bound: all listed primitive advantages can remain negligible at their assumed levels while the combined KEM is distinguishable. The proof step asserting that Ext pseudorandomness makes Ext(0,k_1) pseudorandom therefore needs a property not present in the stated assumptions.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000387-L000393",
+          "start_line": 387,
+          "end_line": 393,
+          "explanation": "This is the unsupported proof step and the claimed bound it is supposed to justify.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Classify the defect as a missing-assumption issue: ordinary PRF security is present, but no assumption covers pseudorandom extraction from a random second argument when the first/key argument is the fixed public value 0.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "theorem",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 Theorem 3, L000385-L000393",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The gap lies between the property assumed and the different fixed-key property used."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3 is quantified over all Ext functions satisfying ordinary PRF security, but the special-key construction above satisfies that premise while making the combined challenge key computable whenever the second KEM is breakable at the target level. Thus the theorem and its advantage bound do not follow from the stated assumptions, even if the intended decapsulation typos and failure handling are repaired.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "section",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 Section 3.3, L000328-L000330",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This juxtaposes the fixed key with the ordinary PRF assumption."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "theorem",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 Theorem 3, L000385-L000393",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the conclusion that ordinary PRF security does not support."
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Figure 6 and Theorem 3 (printed page 218)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the assumption and fixed-key call as printed."
+    }
+  ],
+  "impact": "The nested dual-PRF combiner is not a robust combiner under Theorem 3's stated assumptions. In the one-strong/one-weaker constituent setting that motivates the construction, an admissible Ext can erase the strong KEM key and expose the combined key.",
+  "limitations": [
+    "The counterexample concerns the theorem's general PRF assumption; it does not claim that every concrete HKDF-based instantiation has the special-key behavior.",
+    "The argument interprets the first argument as the PRF key, as indicated by the paper's dPRF explanation, PRF(k_d,c) notation, and Ext type/use.",
+    "Theorem 3 says 'as defined in Fig. 4', apparently a cross-reference error; the analysis uses Figure 6 because the section, theorem name, primitive list, and proof sentence all identify Figure 6 as the nested combiner."
+  ],
+  "conclusion": "The fixed-key Ext hybrid is unjustified, and a secure-at-random-keys PRF can make the nested combiner insecure; Theorem 3 therefore lacks an assumption needed for its stated robustness conclusion."
+}

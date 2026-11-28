@@ -1,0 +1,146 @@
+{
+  "issue_id": "A0-005",
+  "title": "Figure 12 does not implement the ideal ledger's account identifier and caller state",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger functionality, protocol, and Theorem 3",
+  "affected_claim_or_component": "Figures 11 and 12 account generation, authorization, lock, release, signal, and submit interfaces",
+  "issue_core_idea": "The real protocol replaces the ideal global AccountId registry and tagged account operations with owner-local key lists, but provides no AccountId-to-key/session mapping, no matching operation replies, and no state translation preserving ideal caller permissions.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 11 stores AccountId with its owners, returns the new AccountId, and takes AccountId in authorize, lock, release, and signal requests, returning explicit operation results.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000669-L000723",
+          "start_line": 669,
+          "end_line": 723,
+          "quote": "L_AccId ... AccountId ... return (create-account ... AccountId) ... auth-tx ... lock-tx ... release-tx ... signal-tx",
+          "explanation": "This defines the ideal external account API and global owner lookup."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 12 instead stores local (peer,vk), (tx,vk,Y,hat_sigma), and (tx,vk,sigma) entries. Its environment-facing operations require party names and vk rather than AccountId, and the printed create/authorize/lock/release handlers do not return their ideal tagged results.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, state declaration and Account/Authorize/Lock/Release interfaces",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "No AccountId field or mapping appears in the real state or operation signatures."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute successful two-party account creation after narrowly repairing A0-004. The ideal returns one AccountId to every owner; the real handler only stores the peer and key locally and has no corresponding output or global identifier for later ideal calls.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000671-L000675 and L000761-L000765",
+          "start_line": 671,
+          "end_line": 765,
+          "quote": "return ... AccountId ... Store (P,vk) in K",
+          "explanation": "The producer output required by Figure 11 has no Figure 12 counterpart."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The mismatch changes caller permissions, not only message formatting. Figure 11 lets a non-owner coordinator request authorization; after all owners approve, the authorization is global. Figure 12 gives that coordinator the signature in Q but not the key in its owner-local K, and Submit ignores a transaction unless every key is in the submitter's K.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000677-L000685 and L000767-L000775",
+          "start_line": 677,
+          "end_line": 775,
+          "quote": "Upon receiving auth-tx ... from P ... store ... authorization ... receive sigma ... store ... in Q",
+          "explanation": "Neither ideal authorization nor real signature delivery requires the requester to be an owner."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The local K guard removes an ideal-permitted coordinator even after it collected the authorization signature."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The paper describes a wrapper only for inherited ledger read and submit format differences; it does not supply an adapter for the new account interfaces, identifiers, results, or caller state.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000660-L000664",
+          "start_line": 660,
+          "end_line": 664,
+          "quote": "wraps the corresponding interfaces ... for reading and submitting",
+          "explanation": "The explicit wrapper statement does not cover account generation, authorization, locking, release, or signaling."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This missing translation survives the session repair in A0-004: even with working adaptor-signature calls, an environment using Figure 11's AccountId API cannot invoke Figure 12's handlers or receive matching results.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 pages 11-12, Figures 11 and 12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative figures show two incompatible external interfaces after ignoring the separate sid problem."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the root as missing computation: the construction lacks the account registry, metadata translation, response generation, and caller-state handling needed to implement the ideal account abstraction.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000574-L000576 and L000740-L000742",
+          "start_line": 574,
+          "end_line": 742,
+          "quote": "account management ... Theorem 3 ... UC-realizes",
+          "explanation": "These lines tie the missing implementation to the claimed full functionality."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A realization protocol must expose the ideal functionality's call and response behavior. Figure 12 provides neither a way to turn the ideal AccountId into its required party/key/session arguments nor the state needed to preserve an ideal-permitted coordinator's later submission, so Theorem 3 lacks a literal real execution even after session syntax is repaired.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 pages 11-12",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The adjacent normative interfaces expose the missing account-state translation."
+    }
+  ],
+  "impact": "Applications written against G_LedgerLocks cannot be connected to the supplied protocol as specified. Account creation results, later operations, and authorized non-owner callers have no faithful real counterpart.",
+  "limitations": [
+    "Network scheduling can make a pure silence-versus-response timing distinguisher subtle; the finding rests on the stronger absence of compatible call signatures, state, and caller permissions.",
+    "A complete AccountId-to-metadata adapter could repair this issue, but no such adapter is present in the supplied paper."
+  ],
+  "conclusion": "Figure 12 needs a functionality-compatible account registry and exact adapters for every account operation before it can support Theorem 3."
+}

@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-001",
+  "title": "Two truncated S-box probabilities omit the 32-element input-set normalization",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TDDT/FTDDT probability machinery and the differential attacks on full-round SPEEDY-7-192 and four-round SPEEDY-5-192",
+  "affected_claim_or_component": "Equations (2a)-(2b), Figures 3 and 7, Sections 4.1, 5.1, and 5.3",
+  "issue_core_idea": "The probabilities printed as 2^-0.54 and 2^-0.83 are uniform averages over 32 input differences, but their values omit that division; the two wrong exponents are then used in central trail and attack-resource calculations.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines each example as a uniform average over a 32-element truncated input set, so the relevant DDT-count sum must be divided by both 64 S-box inputs and 32 possible input differences.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000150-L000162",
+          "start_line": 150,
+          "end_line": 162,
+          "explanation": "The paper explicitly specifies uniform averaging and gives |Delta_in|=2^5.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Enumerating the paper's own S-box gives DDT-count sums 44 and 36. The resulting probabilities are 44/(32*64)=11/512=2^-5.540568 and 36/(32*64)=9/512=2^-5.830075, not 2^-0.54 and 2^-0.83. Table 4 independently uses the corrected 5.54 and 5.83 exponents.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf pages 7, 21, 30-31",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Page 7 gives the disputed values, page 21 supplies the S-box used for exact enumeration, and Table 4 uses 2^-5.54 and 2^-5.83."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 3 uses the two incorrect exponents in its key-recovery portion. Its printed 3.04 exponent is 0.54+1.67+0.83; replacing the two established values gives at least 13.040643, raising the full trail exponent from 185.53 to 195.530643.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=13 L000299-L000301",
+          "start_line": 299,
+          "end_line": 301,
+          "explanation": "This is the exact multiplication into which Figure 3 inserts the two erroneous factors.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=15",
+          "location_type": "artifact_local",
+          "location": "Figure 3, left and right key-recovery factors",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure shows that the claimed 3.04 recovery exponent includes both incorrect factors."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A chosen-plaintext structure supplies 2^155 candidate pairs at 2^156 queries, so the corrected trail needs about 2^(195.53-155)=2^40.53 structures and 2^196.53 queries. Only 2^36 disjoint structures fit a 192-bit codebook. The chosen-ciphertext adaptation similarly needs about 2^160.53 36-bit structures, more than the 2^156 available.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000410",
+          "start_line": 365,
+          "end_line": 410,
+          "explanation": "The paper's own structure formula exposes the extra ten-bit data cost after correcting the trail.",
+          "pdf_page": 16,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Figure 7 repeats the same two factors: all printed factors sum to 59.348, while the corrected sum is 69.348643. A 2^60-point structure has about 2^59 fixed-difference pairs, so about 2^70.35 data is needed even for one expected right pair, above the paper's 2^64 data validity limit for SPEEDY-5.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=33",
+          "location_type": "artifact_local",
+          "location": "Figure 7, four-round differential factors",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure visibly reuses the erroneous Equation (2) factors in the claimed 2^-59.35 trail."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000418-L000426",
+          "start_line": 418,
+          "end_line": 426,
+          "explanation": "The four-round attack's data and success claims directly consume the incorrect trail exponent.",
+          "pdf_page": 18,
+          "pdf_end_page": 19
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The corrected probabilities increase the critical trail exponents by about ten bits. The full-round chosen-plaintext and chosen-ciphertext attacks then exceed the 192-bit codebook, and the four-round SPEEDY-5 attack exceeds the paper's own 2^64 valid-data limit. The reported SNR and success probabilities therefore do not follow.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000150-L000173",
+      "start_line": 150,
+      "end_line": 173,
+      "explanation": "The paper's own normalization rule establishes the missing factor.",
+      "pdf_page": 7,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=13 L000301-L000303 and L000408-L000426",
+      "start_line": 301,
+      "end_line": 426,
+      "explanation": "These are the two central attack probabilities affected by the same normalization error.",
+      "pdf_page": 13,
+      "pdf_end_page": 19
+    }
+  ],
+  "impact": "The claimed full-round differential attacks and the four-round SPEEDY-5 differential attack are not valid within the paper's stated data domains. Their data, time, SNR, and success figures must be recomputed from a different trail or the claims withdrawn.",
+  "limitations": [
+    "The third 1.67 recovery factor was not needed to establish the issue and was not challenged.",
+    "The differential-linear attack uses different inverse factors, so this ten-bit correction was not propagated to that attack."
+  ],
+  "conclusion": "The omitted 32-element averaging factor is a central quantitative error, not a harmless exponent typo, because the wrong values are used in two attack trails and make the advertised attacks exceed their permitted data ranges."
+}

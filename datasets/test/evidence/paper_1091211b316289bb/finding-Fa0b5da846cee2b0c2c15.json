@@ -1,0 +1,124 @@
+{
+  "issue_id": "A0-004",
+  "title": "Definition 1 never quantifies or supplies the initial corruption set used by its hiding experiment",
+  "taxonomy": {
+    "id": "3g",
+    "bucket": "definition issue",
+    "label": "incorrect quantifiers",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Semi-adaptive hiding definition and Theorem 3.1",
+  "affected_claim_or_component": "Definition 1, Figure 1 experiment signature, and the initial/no-rotation epoch in Theorem 3.1's proof",
+  "issue_core_idea": "The probability in Definition 1 calls Hid without I, but Figure 1 requires I to initialize corrupt parties and decide which secret keys the adversary receives; no quantifier, sampler, or adversary stage binds it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 1 defines Hid with four experiment inputs after the security parameters: the last is an initial corruption set I.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 5, Figure 1 title",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The formal experiment has an explicit fourth input."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The experiment immediately validates I, assigns CorruptParties:=I, and gives the corresponding secret keys to the adversary. Thus I changes both admissibility and the adversary's initial view.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000223-L000234",
+          "start_line": 223,
+          "end_line": 234,
+          "explanation": "The missing parameter is security-critical rather than cosmetic.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Definition 1 quantifies the adversary, QDec, and PW, but its probability invokes Hid only on (1^lambda,1^m,1^t). The theorem repeats the same invocation, and no default I is stated.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000171-L000177",
+          "start_line": 171,
+          "end_line": 177,
+          "explanation": "The displayed probability is not a closed invocation of the displayed experiment.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000440-L000448",
+          "start_line": 440,
+          "end_line": 448,
+          "explanation": "The proof adopts the same incomplete call rather than binding I.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Different valid choices are materially different: I empty gives no initial keys; I=[m] gives every rate-limiter key with an honest server; I containing the server and t-1 rate-limiters gives the other maximal legal corruption shape. The definition does not say whether security is universal, averaged, or adversary-selected over these cases.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000164-L000169",
+          "start_line": 164,
+          "end_line": 169,
+          "explanation": "The prose confirms that several distinct initial capability shapes are intended.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The reduction later chooses cases based on I from the latest honest rotation. That does not cover a challenge or critical query in the initial epoch when no honest rotation occurred, and it does not retroactively quantify the experiment's missing input.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000730-L000738",
+          "start_line": 730,
+          "end_line": 738,
+          "explanation": "The cited case split is tied to a rotation query and leaves the no-rotation initial state unstated.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A security definition must produce a closed probability experiment. Here the omitted I determines the adversary's keys and legal behavior, so the paper has not stated which initial corruption configurations Theorem 3.1 quantifies over.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 pages 4-5, Definition 1 and Figure 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Side-by-side comparison shows the missing fourth input in the normative artifact."
+    }
+  ],
+  "impact": "The semi-adaptive hiding property and theorem are formally underspecified at initialization, and the proof does not establish all intended initial corruption cases as written.",
+  "limitations": [
+    "This issue does not itself prove a confidentiality attack; it is a definition and theorem-scope failure.",
+    "A natural repair is to quantify over every valid initial I or let the adversary select I before Setup under the same guard, then add an explicit setup/epoch-zero proof case.",
+    "The direct attacks in A0-001 and A0-002 survive the intended universal/adversary-selected repair and therefore do not depend on leaving I undefined."
+  ],
+  "conclusion": "Definition 1 omits a security-critical quantifier. Until the initial corruption set is bound and the initial epoch is proved, semi-adaptive hiding is not fully defined."
+}

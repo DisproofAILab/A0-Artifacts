@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-008",
+  "title": "The combined MultCheck uses local alpha shares where the protocol requires the opened global alpha",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 multiplication-check simulation",
+  "affected_claim_or_component": "MultCheck in Algorithm 3, Lemma 1 dependency, Bad3, and the binomial term in Theorem 1",
+  "issue_core_idea": "The proof's combined function passes each party's local alpha share into the second-round computation, although the BN++ protocol and displayed equation require the sum of all shares opened as global alpha.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The protocol first computes alpha_j^(i), broadcasts all shares, and opens alpha_j before computing any v^(i).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=6 L000147-L000158",
+          "start_line": 147,
+          "end_line": 158,
+          "explanation": "This establishes that the second round consumes the global opened value.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The explicit MultCheck_2 equation likewise uses unsuperscripted alpha_j in every party's v share.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=20 L000675-L000684",
+          "start_line": 675,
+          "end_line": 684,
+          "explanation": "The right-hand side requires the common alpha, not alpha_j^(i).",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The combined MultCheck instead computes one party's local alpha vector from m_i and passes that local vector directly into MultCheck_2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=20 L000684-L000690",
+          "start_line": 684,
+          "end_line": 690,
+          "explanation": "The combined function has no other parties' messages and therefore cannot form the global alpha.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A concrete honest counterexecution exists over the characteristic-two field with N=2,C=1, epsilon=1: choose x shares (1,1), a shares (1,0), y shares (1,0), z shares (0,0), and c shares (1,0). These give valid x*y=z and c=a*y.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=6 L000147-L000162",
+          "start_line": 147,
+          "end_line": 162,
+          "explanation": "The chosen shares satisfy the paper's stated honest triple and helping-value relations.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The alpha shares are (0,1), so global alpha is 1. The correct protocol gives total v=0, but the printed local-alpha combined function gives total v=1 because it omits cross-party products alpha^(i)y^(h) for i!=h.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=20 L000679-L000690",
+          "start_line": 679,
+          "end_line": 690,
+          "explanation": "Direct substitution into the two displayed equations yields the different acceptance results.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Algorithm 3 uses this combined function to populate Succ1 and derive Bad3, so Lemma 1's per-repetition soundness probability is being applied to a different computation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000620-L000624",
+          "start_line": 620,
+          "end_line": 624,
+          "explanation": "This is the exact consumer of the malformed combined function.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Lemma 1 bounds the actual protocol that uses opened global alpha. The displayed simulator uses a different function that can reject an honestly consistent tuple, so the claimed Bad3 probability and binomial soundness term do not follow from Lemma 1.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 20, MultCheck equations",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative equation confirms that local alpha is passed by the combined function."
+    }
+  ],
+  "impact": "A central probability bound in the EUF-KO reduction is unsupported, and the visible handler does not simulate the stated multiplication-check protocol.",
+  "limitations": [
+    "The natural repair computes all alpha shares, sums them, and then passes the global vector to each second-round call.",
+    "The example demonstrates failure of the written simulator; it is not a signature forgery against a repaired simulator."
+  ],
+  "conclusion": "Theorem 1 invokes Lemma 1 on a non-equivalent MultCheck computation, invalidating the displayed first-challenge analysis."
+}

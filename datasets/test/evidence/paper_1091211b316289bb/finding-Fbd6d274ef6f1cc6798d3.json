@@ -1,0 +1,110 @@
+{
+  "issue_id": "A0-003",
+  "title": "Permitted decryption queries are undefined in the hiding game",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "hiding",
+  "affected_claim_or_component": "Figure 1 DecO and DecChO handlers and Definition 1's experiment",
+  "issue_core_idea": "Both decryption handlers call a rate-limiter with an unbound extra argument n; even after that local correction, DecO can evaluate its counter against n* before any challenge has assigned n*.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The scheme's decryption syntax gives each rate-limiter only its secret key, and Figure 4 sends the nonce later from the server as a protocol message.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000130-L000134",
+          "start_line": 130,
+          "end_line": 134,
+          "explanation": "Defines the callee's actual input signature.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, rate-limiter header and first arrow",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows that n is a message, not a third entry argument."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 1's DecO and DecChO instead instantiate R_i(DEC,sk_i,n). Neither handler has assigned n: DecO receives n_0, while DecChO retains n*. The erroneous argument is evaluated before either protocol starts.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 1, DecO and DecChO rate-limiter assignment lines, PDF p. 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the same unbound extra argument in both decryption game handlers."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Deleting the extraneous argument restores the declared call, but another permitted branch remains undefined: DecO has no IsChallenged guard, n* is assigned only by ChO, and DecO's counter compares returned n_i with n* even on a query made before ChO.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 1, initialization, DecO lines 1–7 and ChO lines 1–2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Exposes an admissible prechallenge counter evaluation with uninitialized n*."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For t=m=1 and I={0}, the initial corruption guard passes. A prechallenge DecO call is not prohibited; after the argument repair, b_0 is true and the counter still must evaluate n_1=n*, although no challenge exists. Initializing a distinct sentinel or gating the counter on IsChallenged, in addition to fixing the input call, would specify this path.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+          "location_type": "artifact_local",
+          "location": "Figure 1, Hid initial guard and DecO b_0/b_1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The corrupt-server branch does not avoid the subsequent undefined n* comparison."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Definition 1 does not define the oracle transcript or DecCount on expressly permitted queries, so the theorem cannot use the unmodified experiment as a complete security game.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5",
+      "location_type": "artifact_local",
+      "location": "Figure 1, DecO and DecChO handlers",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Both handlers violate the stated decryption input contract."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "L000169-L000177",
+      "start_line": 169,
+      "end_line": 177,
+      "explanation": "The challenge is an optional later oracle action, not a prerequisite for DecO.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    }
+  ],
+  "impact": "The hiding bound lacks a fully defined decryption-oracle experiment as printed. These are game-specification defects, not by themselves an attack on a corrected scheme.",
+  "limitations": [
+    "The prechallenge n* defect is encountered after first correcting the earlier malformed rate-limiter call. Both are local repairs; their combined effect is that the published decryption game is incomplete."
+  ],
+  "conclusion": "Match the rate-limiter's declared input signature and define prechallenge counter behavior."
+}

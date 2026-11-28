@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-002",
+  "title": "Nested-combiner decapsulation uses component keys that it never receives",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF combiner N and Theorem 3",
+  "affected_claim_or_component": "Decaps_N in Figure 6 and Theorem 3",
+  "issue_core_idea": "Decaps_N stores the recovered component keys in k_1' and k_2' but then calls Ext and dPRF with unprimed k_1 and k_2, which are neither parameters nor local variables of decapsulation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Encaps_N obtains component keys k_1 and k_2, computes k_e = Ext(0, k_1), then computes k_d = dPRF(k_e, k_2) and derives the returned key from k_d and the ciphertext tuple.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "This establishes the sender-side computation that honest decapsulation must reproduce.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Decaps_N receives only the secret keys and component ciphertexts. Its first two lines assign the recovered values to k_1' and k_2'.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000374",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "These are the only component-key values produced in the decapsulation scope.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The next two lines do not consume those recovered values: they read unprimed k_1 and k_2. Neither variable is an input to Decaps_N or assigned earlier in that algorithm.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Fig. 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms that the missing primes are present in the source and are not OCR artifacts."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For an honest component ciphertext, correctness supplies k_1' = k_1 and k_2' = k_2 as mathematical values, but it does not place the encapsulator's local variable names into the separately invoked decapsulation scope. The printed algorithm therefore cannot evaluate its third line or reach its return.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The KEM interface confirms that decapsulation is a standalone algorithm and cannot read an earlier Encaps invocation's locals.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Replacing k_1 by k_1' and k_2 by k_2' is the narrow local repair: after that change, honest component correctness makes the Ext, dPRF, and outer PRF inputs identical on both sides. The repair confirms that the printed variable usage, rather than an algebraic incompatibility, is the immediate defect.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000377",
+          "start_line": 364,
+          "end_line": 377,
+          "explanation": "With the recovered primed values propagated consistently, this return matches the encapsulation computation on honest ciphertexts.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Theorem 3 claims security for N as a KEM, but the printed N does not define honest decapsulation and therefore cannot satisfy the KEM correctness interface or instantiate the claimed security experiment.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "This theorem directly consumes the non-executable construction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The issue is classified as construction issue 4c because the failed operation is caused by using the wrong variable names in the algorithm; no additional cryptographic assumption or adversarial capability is needed to expose it.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "The primed definitions followed by unprimed uses are exactly the incorrect-variable pattern.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A KEM must provide a decapsulation algorithm that returns the honest encapsulated key except with its stated correctness error. Here the literal algorithm cannot compute its intermediate values even on the honest path, so N is not a correct executable KEM as printed and Theorem 3 cannot apply to that construction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+      "start_line": 372,
+      "end_line": 377,
+      "explanation": "The definition and use sites show the exact primed/unprimed mismatch in one local scope.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF identifies this pseudocode as the actual construction claimed by the paper."
+    }
+  ],
+  "impact": "The nested construction is undefined on every execution at the point where decapsulation should derive the shared key. Its correctness and robust IND-CPA/IND-CCA claims are therefore not established for the printed algorithm.",
+  "limitations": [
+    "The defect has a clear two-symbol local repair, so the conclusion is about the construction as printed rather than the security of that repaired construction.",
+    "After the prime repair, the independent component-failure issue in A0-003 remains.",
+    "No adversarial attack is needed because an honest execution already fails to define the claimed output."
+  ],
+  "conclusion": "Figure 6 must use k_1' and k_2' in the Ext and dPRF calls before Theorem 3 can refer to a well-defined nested KEM."
+}

@@ -1,0 +1,215 @@
+{
+  "issue_id": "A0-002",
+  "title": "Any adversary can generate a replacement public key that passes PKVerify",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Public-key generation and verification",
+  "affected_claim_or_component": "The PKVerify algorithm, the claimed resistance to public-key replacement, Game I, Lemma 1, and Theorem 1",
+  "issue_core_idea": "PKVerify checks only a Schnorr-style relation under a public key selected by the claimant; because no PKG-issued value or pre-existing authenticated value enters the check, an adversary can create a fresh verifying tuple for any victim identity.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "All inputs needed to manufacture a public-key tuple are public except for beta and gamma, and those two values are chosen by the user itself. In particular, mpk and H2 are included in public parameters.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000304-L000308",
+          "start_line": 304,
+          "end_line": 308,
+          "explanation": "The adversary has the fixed base mpk and hash function used by public-key generation and verification.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000320-L000322",
+          "start_line": 320,
+          "end_line": 322,
+          "explanation": "Neither beta nor gamma is certified or contributed by the PKG.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For any target identity DU, an adversary chooses beta' and gamma' and computes pk' = mpk^beta', sigma_1' = mpk^gamma', and sigma_2' = beta' H2(DU,sigma_1',PP) + gamma' mod p, exactly as an honest user would.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000320-L000322",
+          "start_line": 320,
+          "end_line": 322,
+          "explanation": "This public algorithm can be run with adversary-chosen exponents and the victim's identity.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The forged tuple always passes PKVerify: mpk^sigma_2' = mpk^(beta' H2 + gamma') = (mpk^beta')^H2 mpk^gamma' = (pk')^H2 sigma_1'. This is the verifier's exact equality.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000324-L000330",
+          "start_line": 324,
+          "end_line": 330,
+          "explanation": "Substituting the adversary's tuple makes the two verifier sides identical by exponent laws.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The verifier never checks a partial secret key, a PKG-authenticated credential, the prior public key, or any other value that distinguishes the legitimate DU from the adversary. The identity inside H2 changes the challenge scalar but does not prevent the adversary from generating a tuple for that identity.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000326-L000330",
+          "start_line": 326,
+          "end_line": 330,
+          "explanation": "PKVerify receives only the replaceable tuple and public parameters; it has no authenticated owner-binding input.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Game I makes the consequence a direct confidentiality break: it allows a partial-secret-key query for an arbitrary ID and a public-key replacement query for an arbitrary ID. Its challenge restriction forbids only a full secret-key query and the exact challenge decryption query; it does not forbid a partial-key query for DU* or replacement of DU*.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=7 L000228-L000242",
+          "start_line": 228,
+          "end_line": 242,
+          "explanation": "The game grants both required queries and omits a challenge restriction on their combination.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The adversary queries PSK_DU*, chooses beta' and r2', and applies the public SKeyGen equations to derive the complete SK_DU* corresponding to its forged public key. This does not use the prohibited full secret-key oracle.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000312-L000322",
+          "start_line": 312,
+          "end_line": 322,
+          "explanation": "Possession of PSK plus adversary-selected user randomness is exactly what the construction requires to derive a full key.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "After replacing DU*'s key with the verifying tuple, the challenge is encrypted under the adversary's beta'. Using the derived SK_DU*, the adversary can algebraically remove the ciphertext mask with e(sk_2,c3)/e(sk_1,c2) and recover M_b, then output b with probability 1 for distinct challenge messages. This recovery uses the construction's actual key relation and is independent of the paper's reversed decryption formula identified in A0-001.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=7 L000240-L000249",
+          "start_line": 240,
+          "end_line": 249,
+          "explanation": "These lines define the challenge the derived receiver key decrypts and the resulting win.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=10 L000398-L000405",
+          "start_line": 398,
+          "end_line": 405,
+          "explanation": "The paper's own second line of Equation (8) shows the ratio that removes the mask once the adversary has the constructed full key.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The technical defect is a missing authentication check in the construction: algebraic consistency of a self-chosen key is not evidence that the key belongs to DU. Thus the verification mechanism and the Type I security claim both fail.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000326-L000330",
+          "start_line": 326,
+          "end_line": 330,
+          "explanation": "The accepting condition does not support this claimed interpretation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=11 L000412-L000414",
+          "start_line": 412,
+          "end_line": 414,
+          "explanation": "The explicit Game I adversary contradicts Lemma 1 and therefore Theorem 1.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The central anti-replacement mechanism authenticates only knowledge of an exponent for a newly selected key; it does not authenticate that key as DU's. Under the paper's own Game I access, this lets the adversary obtain all inputs needed for DU*'s full key and distinguish the challenge, directly falsifying Lemma 1 and Theorem 1.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000320-L000330",
+      "start_line": 320,
+      "end_line": 330,
+      "explanation": "Generation and verification use only adversary-reproducible values.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=7 L000228-L000242",
+      "start_line": 228,
+      "end_line": 242,
+      "explanation": "The game's allowed query combination completes the explicit challenge attack.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=12 L000469-L000471",
+      "start_line": 469,
+      "end_line": 471,
+      "explanation": "The reduction relies on the exact assertion disproved by the forged verifying tuple.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "A Type I adversary can substitute a key that senders accept as authentic and, using the oracle access expressly allowed by Game I, derive the challenge receiver's complete secret key and recover the challenge plaintext. The advertised protection from key replacement and Type I IND-CCA2 security do not hold.",
+  "limitations": [
+    "The direct IND-CCA2 attack follows the oracle permissions written in Game I; a different game that prohibited the target partial-key/replacement combination would be a different definition and would not repair the verifier's false authenticity claim.",
+    "The attack uses no external assumption about Schnorr signatures; it follows by substituting adversary-chosen values into the paper's own generation and verification equations."
+  ],
+  "conclusion": "PKVerify lacks any trusted binding between DU and the accepted tuple, so a self-generated replacement verifies and breaks the paper's stated Type I security game."
+}

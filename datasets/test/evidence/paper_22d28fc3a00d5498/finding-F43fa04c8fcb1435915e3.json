@@ -1,0 +1,136 @@
+{
+  "issue_id": "A0-010",
+  "title": "Ouroboros-R key generation does not validate the fixed unit support used by 3-RSR",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Ouroboros-R decapsulation and 3-RSR",
+  "affected_claim_or_component": "Figure 6 Ouroboros-R.KGen, its 3-RSR input in Decap, and the construction's correctness/DFR premise",
+  "issue_core_idea": "KGen samples only a two-block pair (h0,h1), but Decap treats (h0,h1,1) as a three-block LRPC parity check without checking the sampled supports against the fixed support span(1).",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 6 KGen samples (h0,h1) from the two-block error set and performs no support validation involving the field element 1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6, Ouroboros-R.KGen",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed key-generation domain contains only two support blocks."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The same figure later calls 3-RSR with the three-block tuple (h0,h1,1).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6, Ouroboros-R.Decap",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Decapsulation adds a third parity-check block that key generation did not validate."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Algorithm 2 requires its parity-check input to belong to the blockwise LRPC family, and Definition 4.1 requires all block supports in that input to be mutually disjoint.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=19 L000463-L000471",
+          "start_line": 463,
+          "end_line": 471,
+          "explanation": "This is the declared support condition for a legal blockwise LRPC parity check.",
+          "pdf_page": 19,
+          "pdf_end_page": 20
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=24 L000581-L000590",
+          "start_line": 581,
+          "end_line": 590,
+          "explanation": "The 3-RSR algorithm assumes the input already satisfies Definition 4.1.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The third block 1 has support span(1). The printed pairwise condition therefore already requires each sampled support to intersect span(1) trivially; under the necessary direct-sum correction, span(1) must be disjoint from the sum of the first two supports.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27 L000660-L000668",
+          "start_line": 660,
+          "end_line": 668,
+          "explanation": "The paper expressly claims that the completed tuple is a three-block LRPC object.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A two-block KGen sample may have 1 in the support of h0 while the support of h1 remains disjoint from it. Such a sample is legal for the printed sampler but makes the later three-block tuple fail even the paper's pairwise support condition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6 KGen-to-Decap interface",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "No intervening check or rejection step excludes that paper-permitted key."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "KGen must reject and resample until the unit support is compatible with the first two supports, and the bad-key or rejection probability must be included in correctness accounting.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=28 L000686-L000690",
+          "start_line": 686,
+          "end_line": 690,
+          "explanation": "The parameter justification relies on applying the decoder theorem to keys in its declared domain.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The construction permits public/secret keys for which the parity-check tuple passed to 3-RSR is outside Algorithm 2's declared input family. The decoder correctness and DFR theorem therefore do not cover all outputs of the printed KGen.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 27, Figure 6 and Section 5.4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both the two-block sampler and the claimed three-block decoder object."
+    }
+  ],
+  "impact": "The advertised correctness/DFR analysis omits a nonempty bad-key class for which the construction does not meet its own decoder precondition.",
+  "limitations": [
+    "For uniformly sampled small-dimensional supports, the omitted event can be small; this issue does not show that it dominates Table 6's claimed DFR.",
+    "The issue is independent of the general direct-sum definition flaw: repairing that definition still requires KGen to enforce the stronger condition against span(1).",
+    "It also remains after defining the intended partial 3-RSR operation."
+  ],
+  "conclusion": "Ouroboros-R.KGen must validate the completed support tuple, preferably by rejection-sampling until span(1) is disjoint from the sum of the sampled supports."
+}

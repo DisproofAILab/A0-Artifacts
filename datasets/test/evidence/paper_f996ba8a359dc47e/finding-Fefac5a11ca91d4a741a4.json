@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-006",
+  "title": "The 4/(I tau) scale does not establish full-vector key recovery",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 revealed-sum-nonce key-recovery lower bound",
+  "affected_claim_or_component": "Theorem 3, Appendix C's maximum-likelihood claim, and Corollary 2's attack wall",
+  "issue_core_idea": "At q_s=4/(I tau), the paper's own Fisher matrix provides only constant information per coefficient, but no dimension-dependent joint success bound or efficient decoder is given for recovering all 1024-1792 coefficients of s1.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the claimed resource scale and output: Theorem 3 says a passive efficient estimator recovers the vector s1 once q_s is approximately 4/(I tau), not merely one coefficient or an RMS estimate.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "theorem",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md Theorem 3, L000304-L000312",
+          "start_line": 304,
+          "end_line": 312,
+          "quote": "recovers s1 ... once q_s is approximately 4/(I tau)",
+          "explanation": "The theorem makes a full-key, efficient recovery claim at a concrete sample count."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute that q_s into the proof's information matrix J=I tau q_s Id. The result is 4 Id, which is only a constant information/error scale for each coordinate.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000485-L000489",
+          "start_line": 485,
+          "end_line": 489,
+          "quote": "J=I tau q_s * Id",
+          "explanation": "The paper's own formula makes the per-coordinate nature of the claimed wall explicit."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The target dimension is not constant: n_l is 1024, 1280, or 1792 coefficients. Constant per-coordinate accuracy does not by itself imply that every coordinate is recovered simultaneously with useful probability.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/figures/picture_p0004_02_ocr.md",
+          "location_type": "artifact_local",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/figures/picture_p0004_02_ocr.md Table 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are the numbers of secret coefficients that the claimed attack must recover jointly."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Appendix C asserts that a maximum-likelihood estimator reaches the Fisher wall but supplies neither its explicit polynomial-time algorithm nor a theorem converting coordinate-scale information into exact recovery of the entire vector. It also gives no public-key correction or verification loop that would close residual coefficient errors.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "paragraph",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000485-L000491",
+          "start_line": 485,
+          "end_line": 491,
+          "quote": "The maximum-likelihood estimator ... lower[s] the wall to the Fisher value",
+          "explanation": "This is an assertion of attainment rather than a joint recovery derivation."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The displayed least-squares estimator is polynomial time but has a different claimed wall near 2^31.8 and likewise lacks a full-vector success analysis. It cannot serve as evidence for the smaller 4/(I tau) wall.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000308-L000314",
+          "start_line": 308,
+          "end_line": 314,
+          "quote": "linear solve ... recovers s1 at q_s approximately 2^31.8",
+          "explanation": "The only explicit efficient algorithm is assigned a materially different cost."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A valid repair must state whether 4/(I tau) is a per-coordinate estimation scale or give an explicit efficient joint decoder with a dimension-dependent full-key success probability; the concrete attack wall and Corollary 2 must then be recomputed.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "paragraph",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000583-L000591",
+          "start_line": 583,
+          "end_line": 591,
+          "quote": "attack wall 4/(J(nu) tau)",
+          "explanation": "The unproved full-recovery scale is reused as a quantitative boundary later in the paper."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Fisher information describes local estimation scale; without a joint exact-recovery theorem and efficient decoder, it does not prove recovery of the full high-dimensional secret at the stated query count. The attack wall is therefore unsupported as a full-key resource bound.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000306-L000314 and L000483-L000491",
+      "start_line": 306,
+      "end_line": 314,
+      "quote": "Both are efficient ... reaches the Fisher value",
+      "explanation": "The paper asserts efficiency and full recovery without the dimension-dependent bridge."
+    }
+  ],
+  "impact": "Theorem 3's concrete key-recovery point, the numerical attack walls, and the exact proof-attack ratio are not established. The qualitative conclusion that repeated nonuniform-nonce observations eventually leak the key may still be true.",
+  "limitations": [
+    "The paper may be able to use public-key structure or a different decoder to correct coefficient errors, but no such procedure or bound appears in the supplied artifacts.",
+    "This finding does not show that the displayed least-squares attack fails at its separately quoted, larger sample count."
+  ],
+  "conclusion": "The paper equates a constant per-coordinate Fisher scale with efficient exact recovery of a high-dimensional secret without proving the required joint recovery step."
+}

@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-003",
+  "title": "Unrestricted scalar sampling makes Td and TokG divide by zero",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Concrete PF-AUKS algorithms and correctness claim",
+  "affected_claim_or_component": "KG_R, Td, TokG, and Definition 4 correctness",
+  "issue_core_idea": "The construction samples receiver exponents and scalar-valued hashes from all of Z_p, but Td and TokG invert expressions that can equal zero, with no rejection rule, while correctness requires acceptance with probability exactly one for equal keywords.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "KG_R samples y1, y2, and y3 uniformly from Z_p, and Setup defines H1 and H2 with outputs in Z_p rather than Z_p*.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=7 L000295-L000303",
+          "start_line": 295,
+          "end_line": 303,
+          "explanation": "All scalar values needed for the denominators may be zero.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Td computes an exponent by dividing r3 by d1=y2 H1(X^y1,w')+y3. Since y3 is uniform and independent, d1 is zero with probability 1/p for any fixed values of the other terms; field inversion is then undefined.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=7 L000315-L000319",
+          "start_line": 315,
+          "end_line": 319,
+          "explanation": "The displayed algorithm contains the unguarded inversion.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "TokG defines kappa_S=y2 H2(X^y1)+y3 and divides by mu kappa_S. UKG makes mu nonzero, but kappa_S is zero with probability 1/p for the same reason, so Delta is undefined on that event.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=7 L000327-L000332",
+          "start_line": 327,
+          "end_line": 332,
+          "explanation": "Sampling mu from Z_p* does not make the separate kappa_S factor invertible.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Neither algorithm checks its denominator, resamples a key/hash value, nor returns failure, so the paper does not define an output for these valid sampling outcomes.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=7 L000306-L000354",
+          "start_line": 306,
+          "end_line": 354,
+          "explanation": "The complete algorithm descriptions proceed directly to the divisions and specify no exceptional branch.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Definition 4 requires both tests to return 1 with probability exactly one when the keywords match. An execution in which Td or TokG is undefined cannot satisfy that perfect-completeness equation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=5 L000181-L000198",
+          "start_line": 181,
+          "end_line": 198,
+          "explanation": "The exact probability-one claim leaves no negligible failure allowance for undefined inversions.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "At best, after adding explicit rejection/resampling or weakening completeness, the existing sampling gives correctness up to an O(1/p) failure probability. The construction as written is therefore not a total algorithm and does not meet its stated correctness definition.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=7 L000365-L000375",
+          "start_line": 365,
+          "end_line": 375,
+          "explanation": "The correctness derivation assumes all displayed divisions exist and does not account for the zero-denominator events.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Correctness is claimed for the algorithms generated by the stated sampling procedures, but those procedures reach inputs on which Td and TokG are mathematically undefined. This directly contradicts perfect completeness and also leaves downstream CUpd/UTest executions unspecified.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881#page=7 L000295-L000331",
+      "start_line": 295,
+      "end_line": 331,
+      "explanation": "The allowed sampling domain and the two inverse denominators establish the failure event.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "pdf_page",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881 page 7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the denominator in the concrete token algorithm."
+    }
+  ],
+  "impact": "A valid key/hash sampling outcome causes trapdoor or token generation to have no defined result; the paper's exact correctness theorem is false as written even though the event has probability about 1/p.",
+  "limitations": [
+    "The bad-event probability is negligible for cryptographic-size p, and a rejection/resampling rule would be a compact repair.",
+    "The finding concerns exact algorithmic correctness and totality; it does not rely on exploiting the rare event as a practical attack."
+  ],
+  "conclusion": "Because the scheme inverts possibly zero field elements without a check, it is not well-defined on all sampled executions and cannot satisfy its probability-one correctness claim."
+}

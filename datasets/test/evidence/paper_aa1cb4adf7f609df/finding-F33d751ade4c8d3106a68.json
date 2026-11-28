@@ -1,0 +1,98 @@
+{
+  "issue_id": "A0-009",
+  "title": "Recursive Dory has no executable base ordering or non-power-of-two branch",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Recursive, scalar, and batched Dory arguments",
+  "affected_claim_or_component": "Figure 9a input domain and recursion, and unrestricted-size calls in Figures 2, 5, 6, and Appendix C",
+  "issue_core_idea": "Figure 9a computes half-vector setup values before testing n=1 and recursively halves every n>1 without restricting n to powers of two or specifying padding.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The algorithm declares every positive integer n as an input.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001113-L001113",
+          "start_line": 1113,
+          "end_line": 1113,
+          "explanation": "There is no printed power-of-two precondition.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "It computes left/right half expressions indexed by n/2 in SETUP before the IF n=1 test, so the literal base call already refers to fractional/empty halves and undeclared primed vectors.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001115-L001120",
+          "start_line": 1115,
+          "end_line": 1120,
+          "explanation": "The dominating control flow performs half setup before selecting the base case.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Even after the evident indentation repair that moves the half setup into ELSE, n=3 creates length-3/2 halves and calls Pi_do.ip at dimension 3/2, outside the declared positive-integer domain.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001130-L001136",
+          "start_line": 1130,
+          "end_line": 1136,
+          "explanation": "The next call is undefined for every odd n greater than one.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The callers admit arbitrary M+1, ring size n, and threshold k+1. For example M=2 or ring size 3 reaches the undefined dimension-three branch; no theorem restricts these values or defines neutral padding.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "artifact_local",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=8 L000426, L000717, L000854, and L001245",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The construction passes unrestricted paper parameters directly to the recursive algorithm."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal algorithm cannot reach even its base protocol in the printed order, and the natural local ordering repair still leaves valid advertised dimensions without a next state. Universal completeness claims therefore include undefined executions.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001113-L001136",
+      "start_line": 1113,
+      "end_line": 1136,
+      "explanation": "The admitted domain and control flow are incompatible.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    }
+  ],
+  "impact": "Completeness in Theorems 6.1, 7.2, and 8.1, plus the threshold construction, fails as a total algorithm over the stated parameter domains.",
+  "limitations": [
+    "Power-of-two dimensions can follow the recursion after moving base-case-dependent setup into the ELSE branch, but the paper does not state that restriction and several natural message sizes produce non-powers of two."
+  ],
+  "conclusion": "The algorithm needs a correctly dominating base case and either explicit power-of-two restrictions at every caller or a specified, security-preserving padding rule."
+}

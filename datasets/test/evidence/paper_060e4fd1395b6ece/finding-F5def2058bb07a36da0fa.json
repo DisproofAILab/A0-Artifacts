@@ -1,0 +1,108 @@
+{
+  "issue_id": "A0-003",
+  "title": "Key-generation opening IDs reverse sender and recipient",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed key-generation realization, Theorem 7.2",
+  "affected_claim_or_component": "Protocol 7.1 step 4 pairwise commitment opening versus Functionality 3.3",
+  "issue_core_idea": "An honest key-generation receiver waits for a commitment opening with the opposite session identifier from the one the commitment functionality delivers.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Under the natural reading that the key-generation party set P is [n], choose n=t=2 and honest parties Pi,Pj. In Protocol 7.1 step 2, Pj commits its scalar p_j(i) to Pi using SID Pj||Pi||sid and in step 3 decommits that exact SID.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Protocol 7.1 steps 1-3, L001592-L001604",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Interchanging i and j gives the actual sender-first SID for the share addressed to Pi."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Functionality 3.3 parses a SID as sender||receiver||suffix, stores it unchanged, and sends the stored SID unchanged in its opening to the receiver. Pi therefore obtains (opening,Pj||Pi||sid,p_j(i)).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 3.3 commit and decommit, L000274-L000280",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal commitment cannot reverse the stored identifier when delivering the opening."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Protocol 7.1 step 4 instead waits for (opening,Pi||Pj||sid,p_j(i)). Pi||Pj identifies Pi's own commitment addressed to Pj, whose opening is sent to Pj rather than back to Pi. Neither honest party receives its awaited tuple, so the check, ok exchange, and step-5 key-pair output cannot be reached in this minimal run.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 61, Protocol 7.1 steps 4-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the receiver's reversed identifier, independently of OCR."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Protocol 7.1 step 5, L001625",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The output occurs only after the impossible step-4 reception."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The relaxed key-generation functionality can release a key pair on an honest key-generation run, and Theorem 7.2's proof treats the protocol's shares and outputs as reachable. Reversing the awaited pairwise SID to Pj||Pi||sid fixes this particular block; the broadcast-opening tuple also lacks the SID and uses the wrong sender subscript in the PDF, and the output scalar p(i) needs its natural definition Σ_j p_j(i).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 3.2 release, L000260-L000268; Protocol 7.1 broadcast opening/output, L001606-L001625",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended output contrasts with the stalled pairwise call and identifies remaining fields to reconcile after that repair."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed honest protocol cannot consume the opening provided by its own declared ideal commitment functionality. This invalidates its intended honest key-generation path and leaves the perfect-realization argument reliant on an unstated tuple correction.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Functionality 3.3, L000278-L000280; Protocol 7.1, L001599-L001609",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The sender-first stored SID and receiver-first awaited SID cannot match."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "page 61, Protocol 7.1 pairwise opening",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Source confirmation rules out an OCR-only reversal."
+    }
+  ],
+  "impact": "Honest parties do not reach a usable key pair as the key-generation protocol is written; downstream signing cannot obtain its required key shares from this concrete implementation.",
+  "limitations": [
+    "The protocol also uses an undeclared set P in step 2; the witness gives it its natural contextual value [n] before following the printed message identifiers.",
+    "Its broadcast-opening tuple has further identifier/field inconsistencies. These are part of the same stalled-opening interface, not evidence of a separate adversarial attack.",
+    "The paper explicitly does not guarantee termination in an asynchronous network. This finding establishes a broken honest execution and a gap in the advertised construction, not by itself a distinguishing environment that defeats an ideal simulator permitted to delay output."
+  ],
+  "conclusion": "Protocol 7.1 needs sender-first opening identifiers (and consistent broadcast/output fields) before its stated key-generation operation can complete."
+}

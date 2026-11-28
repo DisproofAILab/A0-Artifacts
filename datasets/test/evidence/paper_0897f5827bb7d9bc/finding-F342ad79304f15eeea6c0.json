@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-002",
+  "title": "Alice can cancel the oracle condition without obtaining the oracle's witness",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Oracle-enabled atomic-swap authorization",
+  "affected_claim_or_component": "Section 3's oracle-agreement claim and Figure 14's check of the joint condition",
+  "issue_core_idea": "Bob verifies only an algebraic product chosen after the public oracle statement is known; he never checks that Alice knows the witness of her purported independent factor.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate the supported DLOG relation and multiplicative statement merge. Let the oracle's public condition be Y_O=g^yO, registered in G_Cond, with yO withheld. The advertised feature is that the oracle must release yO to enable the swap.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 7, technical overview, 'Using the framework'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated purpose is that the third-party oracle must agree before the swap can execute."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 8, definition of f_merge",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For the supported DLOG instantiation, merging multiplies statements and adds witnesses."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Malicious Alice selects a scalar a, computes Z=g^a, and legitimately registers (Z,a) using the individual-condition interface. She then sets the advertised Alice condition to Y=Z·Y_O^−1 and the advertised joint condition to Y*=Z. All operations are efficient public group operations; no logarithm of Y_O is computed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 7, Individual Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Any party may register a valid statement/witness pair. The notification to the party and simulator contains the statement Y, not its witness."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 8, definition of f_merge",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For the supported DLOG instantiation, merging multiplies statements and adds witnesses."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Alice sends Bob the pair (Y,Y*), skipping the honest creator's steps. Bob's sole displayed condition check accepts because f_merge(stmt,R,(Y,Y_O))=(Z·Y_O^−1)·Y_O=Z=Y*. No message proves knowledge of a witness for Y or attests that Alice followed the prescribed creation steps.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 14, creation of joint condition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob receives (Y,Y*) from Alice and checks this equality; no proof of Alice's witness for Y or authenticated creation history is shown."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Lock TX header",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the initiating party P is stated to receive this environment input containing Y."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The final locking condition Z is genuinely registered with witness a. After the two owners approve the transaction lock, Release locates the stored tuple and G_Cond checks L[Z]=a, which is true. Therefore this attack does not rely on the separate unregistered-opening discrepancy in Figures 7–8.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 7, Individual Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Any party may register a valid statement/witness pair. The notification to the party and simulator contains the statement Y, not its witness."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 7, Open Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Opening checks equality with the registered witness rather than testing the relation on arbitrary input."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Lock TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Unlike the real caller, the ideal functionality sends the condition to the account owner being asked to approve the lock."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For an owning party, the functionality locates the locked transaction, checks its witness, records authorization and invokes submit."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The remainder of the swap can execute without any oracle message. For example, with the same equal-ledger parameters and initial height 100w, h_B=114w and h_A=113w pass the printed safe check. Deposits at 101w/102w pass the setup guards; Alice can release ctx_A and Bob can use the exposed a to release ctx_B before either refund. The swap completes although neither party received yO.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 13, definition of safe",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first displayed comparison is an upper bound on the refund timelock. The second comparison likewise uses h_A < n_A + ub_{B→A}(h_B + #safe^B − n_B) + #safe^A."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 14, submission of deposit transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob checks this condition after observing Alice's A-side deposit; Alice's subsequent completion check is |state^B| < h_B − #safe^B."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For an owning party, the functionality locates the locked transaction, checks its witness, records authorization and invokes submit."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This violates oracle authorization, not necessarily asset fairness. Changing the timing checks does not bind Alice's factor: with corrected lower bounds, sufficiently later refund heights still allow the same early swap. A repair must establish knowledge of Alice's own opening, or an authenticated creation process that enforces the required independent condition, before Bob approves the lock.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 7, technical overview, 'Using the framework'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated purpose is that the third-party oracle must agree before the swap can execute."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 14, creation of joint condition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob receives (Y,Y*) from Alice and checks this equality; no proof of Alice's witness for Y or authenticated creation history is shown."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 10, section 6, paragraph explaining f_adapt",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper expressly recognizes the publicly computable connection for a party knowing y, even when the simulator does not know y."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The equality check proves a relation between two adversarially chosen statements, not knowledge of two separately controlled witnesses. The oracle's public statement can be cancelled while the final condition has a witness known entirely to Alice.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 7, technical overview, 'Using the framework'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The stated purpose is that the third-party oracle must agree before the swap can execute."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 13, Figure 14, creation of joint condition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Bob receives (Y,Y*) from Alice and checks this equality; no proof of Alice's witness for Y or authenticated creation history is shown."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 8, Figure 8, definition of f_merge",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "For the supported DLOG instantiation, merging multiplies statements and adds witnesses."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 8, Figure 7, Individual Conditions",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Any party may register a valid statement/witness pair. The notification to the party and simulator contains the statement Y, not its witness."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, Release TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "For an owning party, the functionality locates the locked transaction, checks its witness, records authorization and invokes submit."
+    }
+  ],
+  "impact": "The oracle-enabled swap can execute without oracle consent or disclosure of its witness. This undermines the stated third-party approval condition even if both swap participants ultimately receive their exchanged assets.",
+  "limitations": [
+    "The counterexample uses malicious Alice and the DLOG instantiation supplied by the paper; it does not claim that every possible merge relation admits this cancellation.",
+    "The finding is tied to the printed oracle-agreement claim and condition check, not an unavailable formal application game.",
+    "Ordinary timing repairs and registration of the final condition do not prevent the attack."
+  ],
+  "conclusion": "Figure 14 does not enforce the oracle's claimed control over execution of the swap."
+}

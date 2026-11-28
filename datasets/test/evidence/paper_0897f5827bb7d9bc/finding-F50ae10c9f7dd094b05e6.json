@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-005",
+  "title": "Pi_LedgerLocks does not implement the ideal account API or its owner arity",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 lock-enabling-ledger realization",
+  "affected_claim_or_component": "G_LedgerLocks account, authorize, lock, and release interfaces; Figure 12; Theorem 3",
+  "issue_core_idea": "The ideal ledger creates arbitrary-owner accounts with an AccountId and returns operation results, while the real protocol handles only one peer, stores a verification key internally, and omits the AccountId and result messages required by callers.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal account handler accepts an arbitrary list of owners, obtains an AccountId, records the mapping, and returns the AccountId to all owners.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000669-L000675",
+          "start_line": 669,
+          "end_line": 675,
+          "quote": "return (create-account, sid, AccountId) to all",
+          "explanation": "This is the caller-visible output and state that the realizing protocol must reproduce."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The real account handler accepts exactly one peer P', invokes two-party key generation, stores only (peer,vk), and reaches the end without defining AccountId or returning a create-account result to the environment.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000757-L000765",
+          "start_line": 757,
+          "end_line": 765,
+          "quote": "Store (P', vk) in K",
+          "explanation": "The complete printed account handler has no AccountId mapping or external reply."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The ideal Authorize and Lock handlers address accounts by AccountId and return a boolean result. The real handlers instead take explicit P0,P1,vk values and terminate after storing signatures, with no result message.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000677-L000695",
+          "start_line": 677,
+          "end_line": 695,
+          "quote": "Return (lock-tx, sid, lock-flag) to P",
+          "explanation": "The ideal result is part of the operation contract."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000767-L000785",
+          "start_line": 767,
+          "end_line": 785,
+          "quote": "store (tx, vk, Y, hat-sigma) in P",
+          "explanation": "The real handler ends at internal storage and provides no corresponding result."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A direct arity contrast uses a requester plus two listed owners. If all approve, the ideal creates and returns a three-owner account; Figure 12 has no matching input or third-owner key-generation path.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000571-L000576",
+          "start_line": 571,
+          "end_line": 576,
+          "quote": "the ideal functionality models multi-party account generation ... our protocol ... only considers two-party",
+          "explanation": "The paper explicitly confirms the two interfaces have different owner arity."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Even restricting the ideal to the smallest two-owner account does not align the paths: the ideal returns AccountId, whereas the real handler remains silent after storing vk.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 pages 11-12, Figures 11-12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The side-by-side interfaces confirm a deterministic output difference independent of the multiparty scope."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The atomic-swap setup immediately consumes the missing account identifiers and authorization/lock flags, so the discrepancy is material to the paper's own caller rather than unused metadata.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000885-L001008",
+          "start_line": 885,
+          "end_line": 1008,
+          "quote": "create-account ... aID_AB",
+          "explanation": "Figure 14 uses the returned identifiers and boolean results to build and gate later transactions."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 3 contains no restriction to two-party accounts and no adapter definition mapping vk to AccountId or supplying the missing results; classify this as missing construction computation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000740-L000742",
+          "start_line": 740,
+          "end_line": 742,
+          "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+          "explanation": "The theorem claims the full functionality without the qualification needed to reconcile the interfaces."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An environment can request a supported ideal account with more than two owners and observe no corresponding real execution, or use two owners and observe the ideal AccountId result that the real path never emits. The later operation result shapes also differ, so the real protocol does not expose the ideal API claimed by Theorem 3.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000656-L000742",
+      "start_line": 656,
+      "end_line": 742,
+      "quote": "Theorem 3",
+      "explanation": "This range contains the ideal API and the unqualified realization claim."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000757-L000791",
+      "start_line": 757,
+      "end_line": 791,
+      "quote": "Protocol Pi_LedgerLocks",
+      "explanation": "The real account and operation handlers omit the corresponding outputs and general arity."
+    }
+  ],
+  "impact": "The framework's callers cannot obtain the account identifiers and flags exposed by the ideal ledger, and the realization claim does not cover the ideal functionality's advertised multiparty accounts.",
+  "limitations": [
+    "The paper acknowledges that Figure 12 handles two-party generation, but that disclosure does not qualify Theorem 3 or change the ideal interface.",
+    "Defining AccountId=vk and adding explicit replies could repair the two-party branch, but neither mapping nor reply is printed."
+  ],
+  "conclusion": "The real protocol and ideal ledger expose observably different account and operation interfaces, so the unqualified Theorem 3 claim is false as written."
+}

@@ -1,0 +1,208 @@
+{
+  "issue_id": "A0-005",
+  "title": "The synchronous parallel routine omits processor-index progress",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: Generic PRAM execution correctness",
+  "affected_claim_or_component": "Figure 11 stepS and its claimed synchronous execution contract",
+  "issue_core_idea": "The printed stepS loop neither initializes nor advances i, so it does not implement one finite pass over the processors.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper gives stepS a concrete synchronous contract: it animates the entire set of cores, while stepP advances one chosen core. Calls to these interfaces may be arbitrarily interleaved by the scheduler.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 9, Section 4.2, paragraph before Figure 11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "stepS is intended to advance all cores; stepP may advance one selected core. The two methods may be interleaved arbitrarily."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Inspect the whole Figure 11 procedure. It enters while(i<nprocesses), calls stepP(i), rewrites the state at the same key i, and then repeats. There is no initialization of i and no assignment changing it in the loop. stepP changes processor state and its own result, not the caller's index.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete shown loop body calls stepP(i) and rewrites the same processor's state, but never initializes or advances i before aggregate and return."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid unfinished core is updated by fst(step st_i) and returns true; missing input, finished state or invalid ID returns false."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The literal uninitialized-index snippet has no complete executable contract. To isolate the additional progress error, apply only the natural initialization i=0 as an explicit counterfactual. Choose nprocesses=1 and one ready LPZK core with input but no output; Figure 13 finishes that core in one step.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete shown loop body calls stepP(i) and rewrites the same processor's state, but never initializes or advances i before aggregate and return."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 13, step",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "With inputs present, an LPZK core computes gen_z, stores an output and finishes; this supplies a one-step completed-core example."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The first iteration calls stepP(0), stores its output, and returns true. Each subsequent iteration calls stepP(0) again, now returning false because the core has output. The state rewrite changes neither this finished status nor i. Therefore i remains 0, the guard 0<1 remains true, and aggregate and return are never reached.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid unfinished core is updated by fst(step st_i) and returns true; missing input, finished state or invalid ID returns false."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete shown loop body calls stepP(i) and rewrites the same processor's state, but never initializes or advances i before aggregate and return."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 13, step",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "With inputs present, an LPZK core computes gen_z, stores an output and finishes; this supplies a one-step completed-core example."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Thus initialization alone cannot repair the advertised synchronous routine; a processor-index increment is missing. Initializing i=0 and advancing it once per iteration yields the intended finite pass. This defect is independent of the aggregation error because it occurs before aggregate is called.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 9, Section 4.2, paragraph before Figure 11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "stepS is intended to advance all cores; stepP may advance one selected core. The two methods may be interleaved arbitrarily."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete shown loop body calls stepP(i) and rewrites the same processor's state, but never initializes or advances i before aggregate and return."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold starts with processor 0's output c_0, while reorganize enumerates processor IDs starting at 0, so processor 0 is added again."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The supported consequence is a malformed/nonprogressing construction interface used by the parallel result. It is not, by itself, a distinguisher against Theorem 4.1: a simulator might also stall. The missing loop-control computation is therefore reported as a construction defect, not as a separate unproved privacy attack.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Theorem 4.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The generic equivalence theorem is conditional on correct aggregation of the original circuit's output."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Theorem 4.1 proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulation argument relies on completing the scheduled parallel computation and matching its aggregate to the sequential output."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepS",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete shown loop body calls stepP(i) and rewrites the same processor's state, but never initializes or advances i before aggregate and return."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The shown procedure does not perform the specified finite synchronous step. Even after its missing initialization is supplied, it can loop forever after finishing a single core, so the stated route from synchronous stepping to aggregation is not implemented.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 10, Figure 11, stepS",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The complete shown loop body calls stepP(i) and rewrites the same processor's state, but never initializes or advances i before aggregate and return."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 10, Figure 11, stepP",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "A valid unfinished core is updated by fst(step st_i) and returns true; missing input, finished state or invalid ID returns false."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 9, Section 4.2, paragraph before Figure 11",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "stepS is intended to advance all cores; stepP may advance one selected core. The two methods may be interleaved arbitrarily."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 13, step",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "With inputs present, an LPZK core computes gen_z, stores an output and finishes; this supplies a one-step completed-core example."
+    }
+  ],
+  "impact": "The printed synchronous path can fail to return or advance later processors. It cannot serve as the advertised terminating parallel-execution routine without explicit loop-control code.",
+  "limitations": [
+    "The literal code does not initialize i; the infinite trace above is explicitly the execution after supplying only i=0, not invented semantics for an uninitialized variable.",
+    "The finding is confined to Figure 11. The unavailable formalization or extracted implementation may contain the omitted statements.",
+    "Nontermination alone does not refute real/ideal indistinguishability, and the paper does not promise that an adversary who never schedules a core must allow termination."
+  ],
+  "conclusion": "Figure 11 stepS needs both initialization and advancement of the processor index to meet its synchronous execution contract."
+}

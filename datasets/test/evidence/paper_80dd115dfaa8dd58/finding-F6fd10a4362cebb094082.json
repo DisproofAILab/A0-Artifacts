@@ -1,0 +1,186 @@
+{
+  "issue_id": "A0-003",
+  "title": "Equation (20) underestimates forward-input occupancy for shared-prefix queries",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Section 4.4 quantitative proof of Lemma 4 and its use in Theorem 1",
+  "affected_claim_or_component": "Lemma 2 instantiated for Col_F, Equation (20), and its substitution into Equations (17) and (21)",
+  "issue_core_idea": "Inputs obtained by XORing many message blocks into one hidden parent have perfectly correlated outer parts, even when L=0, contradicting the claimed random-bin expectation bound.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The proof defines Col_F as the largest number of distinct lambda inputs sharing an outer r-bit value. It then models M-L-mu of those inputs as balls thrown randomly with replacement into 2^r bins, reserving only L inputs for adversarial placement. Equation (20) concludes E[Col_F] <= 2(M-L-mu)/2^r+3r+4+L. This requires the caller's input-bin distribution to support the balls-in-bins bound, not merely each input having a uniform marginal.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000661 and L000704-L000715, Col_F and equation (20)",
+          "start_line": 704,
+          "end_line": 715,
+          "explanation": "The claimed expectation comes from a specific sampling-law substitution into Lemma 2.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Instantiate r=c=128, b=k=256 and one user. Use the permitted 10* padding and choose 1000 one-block padded strings B_i=1^128||enc_128(i), i=1,...,1000. Each has a nonzero final block and a distinct nonempty raw inverse. Query each once for n=b bits. These queries are nonadaptive and require no public permutation access, so the counterexample does not depend on A0-001's adaptive continuation trick.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000087, padding domain; L000153, parameters",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The same explicitly instantiated reversible padding admits the entire fixed query family.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000260, RS primitive domains",
+          "start_line": 260,
+          "end_line": 260,
+          "explanation": "A single shared initialization value is used for every query of this user.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Under Section 3.2's minimum-needed resource metric, M=1001: one initialization and 1000 distinct absorption evaluations suffice for the requested first output blocks. The final line-13 evaluation is unused and unnecessary for each response. The forest has an unexposed initialization node and 1000 exposed child leaves. The root contributes zero to L because its outer part is never returned; each exposed leaf has zero children. Therefore L=0, not 1000.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000167, definition of M",
+          "start_line": 167,
+          "end_line": 167,
+          "explanation": "Unused terminal evaluations cannot be used to redefine the minimum-needed computation forest.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000177, definition of L",
+          "start_line": 177,
+          "end_line": 177,
+          "explanation": "The hidden common parent and childless exposed outputs give exactly L=0 for this query family.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Let Q=phi(1). The actual inputs in tau_lambda are X_i=Q XOR B_i. They are distinct because the B_i are distinct. Nevertheless O(X_i)=O(Q) XOR 1^128 for every i. Thus all 1000 inputs occupy the same outer bin for every possible Q and lambda, giving Col_F=1000 deterministically and E[Col_F]=1000. Their common bin is hidden and uniformly located, but its occupancy is not small.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000274-L000278, Algorithm 2 initialization and absorption",
+          "start_line": 274,
+          "end_line": 278,
+          "explanation": "The algorithm's actual caller supplies translates of one shared state, not independent uniform outer inputs.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000661, definition of Col_F",
+          "start_line": 661,
+          "end_line": 661,
+          "explanation": "The maximum counts the shared bin even though its label is unknown to the adversary.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute the same resources into Equation (20): its claimed upper bound is 2*1000/2^128+3*128+4=388+2000/2^128, which is less than 389. This contradicts the exact expectation 1000. Even doubling the charged evaluation count changes the fraction only negligibly; the substantive error is treating translated sibling inputs as independent bin placements. The false numerical inequality establishes a proof issue without needing an asymptotic heuristic.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "pdf_page",
+          "location": "page 22, equation (20)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative equation contains the upper bound contradicted by the explicit caller-generated inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Trace the dependency rather than inferring another attack. Equation (17) uses E[Col_F]*N/2^c in its bad-event bound. Equation (21) substitutes Equation (20), and this is carried into Lemma 4 and Theorem 1. The additions and simplification in Equations (21)-(22) are algebraically valid if the input expectations were correct; the missing valid premise is Equation (20). This counterexample alone does not refute the final advantage inequality, since maximum occupancy may be a loose intermediate bound and a different argument might recover a similar result.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000689-L000690 and L000718-L000737, equations (17),(21),(22)",
+          "start_line": 718,
+          "end_line": 737,
+          "explanation": "The paper explicitly consumes the false expectation in the derivation of the advertised Lemma 4 bound.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Changing output serialization, correcting Algorithm 2's local Z variable, or adding the message offset to Y_R does not change X_i=Q XOR B_i or the unexposed-root forest. Hence the occupancy counterexample survives those local repairs. A safe generic replacement Col_F<=M-mu would yield a different intermediate term, (M-mu)*N/2^c. Preserving the printed stronger bound instead requires a new argument for correlated branching or a justified change to the resource/model premises. This is an independent false quantitative claim in the proof, not a third construction attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000704-L000715, claimed role of L and equation (20)",
+          "start_line": 704,
+          "end_line": 715,
+          "explanation": "The stated treatment of L does not cover the perfectly correlated hidden-parent inputs, even when their messages are fixed nonadaptively.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof invokes a concrete expectation inequality that is false for the actual construction-query distribution under its own M and L definitions. Therefore Equation (20) cannot justify its substitution into Equation (21), leaving the presented proof of Lemma 4 and that dependency of Theorem 1 unsupported. The classification concerns the false quantitative proof claim, not just an omitted explanation.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+      "location_type": "pdf_page",
+      "location": "pages 21-22, Col_F definition and equations (17)-(21)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The precise sampling claim fails when many blocks share one hidden parent with identical message outer parts."
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "L000139-L000142, Lemma 2",
+      "start_line": 139,
+      "end_line": 142,
+      "explanation": "The construction supplies correlated bin choices, not the experiment for which the imported bound is stated.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    }
+  ],
+  "impact": "The published derivation of the forward-connection contribution to Lemma 4 is invalid. The example separates actual expectation 1000 from a claimed upper bound below 389 using only ordinary nonadaptive legal messages, independently of the two direct distinguishers.",
+  "limitations": [
+    "This finding refutes Equation (20) and its use in the proof; it does not alone demonstrate a separate real-versus-RS distinguisher or prove that the final numerical Lemma 4 bound must be larger.",
+    "The calculation uses the paper's minimum-needed M and the corresponding forest definition of L. An alternative transcript that records unused terminal evaluations would require consistent new resource accounting, not silently changing L for the existing definition.",
+    "The counterexample concerns forward inputs. Uniform initialization images and fresh permutation outputs do not share this particular hidden-parent correlation."
+  ],
+  "conclusion": "Equation (20) is false for an explicit legal sibling-query family, so the stated collision-counting proof of Lemma 4 needs a different input-distribution argument."
+}

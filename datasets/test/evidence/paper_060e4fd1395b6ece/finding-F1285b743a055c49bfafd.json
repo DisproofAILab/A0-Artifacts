@@ -1,0 +1,187 @@
+{
+  "issue_id": "A0-002",
+  "title": "Incorrect VOLE indices make the written check undefined and inconsistent",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-2: OT-based random vector OLE and its security proof",
+  "affected_claim_or_component": "Protocol 5.2 step 3, definitions of the padded input vector and Alice's hash preimage; step 4 verification; the protocol/proof correspondence in Section 6.2",
+  "issue_core_idea": "The PDF uses an unbound check-vector index a_hat_i in a k-indexed expression and uses theta_{k,k} in Alice's hash preimage where Bob and the proof use theta_{i,k}. The latter mismatch remains a correctness defect even after giving the former its natural a_hat_k interpretation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 5.2 defines a_hat as a rho-element vector and theta as an ell-by-rho matrix, with rho=ceil(kappa/lambda_c). The signing construction needs ell=2. In the paper's concrete regime kappa=2*lambda_c, rho=2 as well, so the two-dimensional case is directly relevant rather than an unused parameter corner.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 5.2 parameters and step 3, L000950 and L000969-L000971",
+          "start_line": 950,
+          "end_line": 971,
+          "explanation": "These definitions fix the index domains for the two disputed expressions.",
+          "pdf_page": 41,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 parameters, L000350",
+          "start_line": 350,
+          "end_line": 350,
+          "explanation": "The ECDSA protocol uses vectors of length two.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 8.5, L001861",
+          "start_line": 1861,
+          "end_line": 1861,
+          "explanation": "The concrete parameter regime yields rho=2.",
+          "pdf_page": 68,
+          "pdf_end_page": 68
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Alice's padded check input, the separate comprehension over k in [rho] ends in a_hat_i, not a_hat_k. The variable i is bound only in the preceding, separate input-vector comprehension. There is no i bound in the check-vector comprehension, so the printed expression does not define those entries. This error is visible in both the OCR and the PDF.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, printed page 40, Protocol 5.2 step 3, definition of a_tilde",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The check-vector component uses the wrong index for the sampled rho-vector."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Independently, the PDF defines Alice's unhashed check array as M^A_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{k,k}*alpha^0_{j,i}. Bob's check uses sum_i theta_{i,k}*d_dot_{j,i}. These coefficients are different: theta_{k,k} is reused for every i by Alice. The OCR transcribes Alice's coefficient as theta_{k,i}, so the original PDF, visually checked, is the controlling evidence for theta_{k,k}.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, printed page 40, Protocol 5.2 step 3, definition of bold mu",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed coefficient is theta_{k,k}, not the theta_{i,k} needed for the verification equation."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 5.2 step 4, L000993-L000996",
+          "start_line": 993,
+          "end_line": 996,
+          "explanation": "Bob uses the matrix column indexed by k, then aborts if the hashed arrays do not match.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "To isolate the coefficient error, grant the natural repair a_hat_i=a_hat_k in the padding expression and grant the intended OT relation gamma_{j,i}=alpha^{beta_j}_{j,i}. Honest derandomization then gives d_dot_{j,i}=alpha^0_{j,i}+beta_j*a_i and d_hat_{j,k}=alpha^0_{j,ell+k}+beta_j*a_hat_k. Substituting eta_k=a_hat_k+sum_i theta_{i,k}*a_i into Bob's check cancels all beta_j terms. Therefore Bob hashes M^B_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{i,k}*alpha^0_{j,i}, not Alice's printed M^A.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 5.2, L000970-L000972 and L000985-L000993",
+          "start_line": 970,
+          "end_line": 993,
+          "explanation": "The definitions of derandomization, eta, and Bob's arrays give the cancellation directly.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2, L001510",
+          "start_line": 1510,
+          "end_line": 1510,
+          "explanation": "The proof explicitly states the intended selected-OT-message relation used in this derivation.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For ell=rho=2, examine k=1. Alice's printed value is alpha^0_{j,3}+theta_{1,1}*(alpha^0_{j,1}+alpha^0_{j,2}), whereas Bob's is alpha^0_{j,3}+theta_{1,1}*alpha^0_{j,1}+theta_{2,1}*alpha^0_{j,2}. Their difference is (theta_{1,1}-theta_{2,1})*alpha^0_{j,2}. Whenever both factors are nonzero, the arrays differ and Bob rejects except for a random-oracle hash collision. In an honest random-OT execution, the input padding makes a_tilde independent of alpha^0, so the challenge is independent of this pad; for a fixed row this mismatch has probability (1-1/q)^2. Thus it is not a negligible exceptional event at cryptographic field sizes.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 42-43, printed pages 40-41, Protocol 5.2 definitions of bold mu and mu-prime",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Specializing the two displayed formulas to a two-by-two challenge gives the nonzero difference and the resulting honest-party abort."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Section 6.2 states that Alice computes M_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{i,k}*alpha^0_{j,i}, the expression matching Bob. It therefore analyzes a different, corrected equation from Protocol 5.2. The printed construction has both an undefined index and a concrete honest-execution mismatch; the proof's distributional equality does not justify those printed equations. Because the errors are in variable indices used by the construction, they are classified together as incorrect variable usage.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2, Alice's check array, L001498-L001501",
+          "start_line": 1498,
+          "end_line": 1501,
+          "explanation": "The following equation uses theta_{i,k}, in contrast to the algorithm's theta_{k,k}.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6.2, L001524",
+          "start_line": 1524,
+          "end_line": 1524,
+          "explanation": "The claimed equality depends on using the corrected coefficient.",
+          "pdf_page": 58,
+          "pdf_end_page": 58
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The supplied algorithm is not fully defined because of a free check-vector index. Even after resolving that index naturally, Alice's printed hash preimage and Bob's check disagree in ordinary honest executions. The security proof uses the matching expression instead, so it does not establish correctness or the asserted simulation correspondence for the construction actually printed.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42, printed page 40, Protocol 5.2 step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Visual inspection confirms that the incorrect challenge coefficient is present in the original paper, rather than being only an OCR error."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "Protocol 5.2 step 4, L000993-L000996",
+      "start_line": 993,
+      "end_line": 996,
+      "explanation": "The mismatch directly controls protocol completion.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    }
+  ],
+  "impact": "A literal implementation lacks a defined padding computation. Correcting only that free index still leaves frequent honest-party rejection in the length-two VOLE used for ECDSA, and the supplied proof describes a different computation. The written VOLE construction must be reconciled with its proof before it supports the proposed concrete signing instantiation.",
+  "limitations": [
+    "These are apparently local indexing errors. The finding does not show that the naturally corrected VOLE construction is insecure.",
+    "The explicit hash-mismatch derivation grants the intended OT semantics and the natural a_hat_k padding correction to isolate the independent challenge-coefficient error.",
+    "No implementation was supplied or inspected, so this finding does not establish that deployed software uses the printed indices.",
+    "The challenge-index discrepancy is resolved from the original PDF: the OCR's theta_{k,i} transcription is not used as the exact coefficient in the derivation."
+  ],
+  "conclusion": "Protocol 5.2 contains incorrect indices with direct computational consequences; its printed check is not the matching check analyzed in the proof."
+}

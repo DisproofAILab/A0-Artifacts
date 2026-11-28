@@ -1,0 +1,101 @@
+{
+  "issue_id": "A0-007",
+  "title": "The pipelining functionality compares raw messages while the protocol compares hashes",
+  "taxonomy": {
+    "id": "3c",
+    "bucket": "definition issue",
+    "label": "incorrect winning condition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Pipelinable threshold ECDSA functionality",
+  "affected_claim_or_component": "Functionality 3.7's inconsistent-request branch and the claim that pipelining preserves the protocol's security without a SHA2 assumption",
+  "issue_core_idea": "The real pipelined protocol depends on a message only through SHA2(m), but Functionality 3.7 fails on unequal raw messages, so distinct colliding messages succeed in the real protocol and fail in the ideal definition.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 3.6 expressly assumes no cryptographic property of SHA2, and its w_i value contains m only through SHA2(m).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=19 L000348-L000350, L000445-L000459",
+          "start_line": 348,
+          "end_line": 459,
+          "explanation": "No collision-resistance premise can equate message equality with hash equality.",
+          "pdf_page": 19,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The base signing functionality matches the construction: it fails only if submitted SHA2 images differ and explains that comparing raw messages would require collision resistance.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000246",
+          "start_line": 239,
+          "end_line": 246,
+          "explanation": "This states the paper's intended no-assumption request-equivalence rule.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Functionality 3.7 instead enters its failure branch whenever the literal values of m are inconsistent among parties.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=23 L000487-L000500",
+          "start_line": 487,
+          "end_line": 500,
+          "explanation": "The revised definition uses a strictly stronger equality test.",
+          "pdf_page": 23,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose distinct m0,m1 with SHA2(m0)=SHA2(m1), which exist because the message domain is unbounded and the hash range used in field arithmetic is finite. Honest real parties compute the common-hash signing execution and accept, while Functionality 3.7 takes its raw-message mismatch branch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000466-L000476",
+          "start_line": 466,
+          "end_line": 476,
+          "explanation": "The revised functionality is supposed to model this same construction, not a collision-resistant variant.",
+          "pdf_page": 22,
+          "pdf_end_page": 23
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The revised ideal definition rejects an execution that the real protocol treats identically to equal messages. Hence it does not model pipelining under the paper's stated treatment of SHA2.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=23 L000493-L000500",
+      "start_line": 493,
+      "end_line": 500,
+      "explanation": "This is the incompatible definition branch.",
+      "pdf_page": 23,
+      "pdf_end_page": 24
+    }
+  ],
+  "impact": "The pipelining claim has a concrete real/ideal mismatch unless Functionality 3.7 compares hash images or the paper adds and uses a collision-resistance assumption.",
+  "limitations": [
+    "The paper does not give a separate full theorem for Functionality 3.7, so this finding is limited to the revised functionality and the associated pipelining claim.",
+    "The argument uses existence of a colliding pair in the paper's unconditional/statistical model; it does not assert an efficient collision attack on a concrete SHA2 instantiation."
+  ],
+  "conclusion": "Functionality 3.7 should use the same SHA2-image comparison as Functionality 3.1."
+}

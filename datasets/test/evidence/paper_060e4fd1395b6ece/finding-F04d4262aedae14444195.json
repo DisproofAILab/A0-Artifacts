@@ -1,0 +1,164 @@
+{
+  "issue_id": "A0-004",
+  "title": "Alice and Bob use different challenge coefficients in the honest VOLE check",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization (Theorem 6.1)",
+  "affected_claim_or_component": "Protocol 5.2 Alice's mu calculation, Bob's check and the claimed honest VOLE outputs",
+  "issue_core_idea": "The source PDF has theta_{k,k} in Alice's check value but theta_{i,k} in Bob's recomputation, so normal honest messages fail the hash check for vector length two.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the paper's ECDSA caller, which requests vector length ell=2, and the ordinary parameter relation kappa=2 lambda_c, which gives rho=2. In the source PDF Alice forms each raw mu_{j,k} with coefficient theta_{k,k} for every summation index i; her eta uses theta_{i,k}. The OCR's theta_{k,i} for mu is inaccurate.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 42 (printed page 40), Protocol 5.2, Alice's eta and mu equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative displayed equation identifies the wrong repeated coefficient."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000348-L000350",
+          "start_line": 348,
+          "end_line": 350,
+          "explanation": "Identifies the concrete two-coordinate caller.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001859-L001861",
+          "start_line": 1859,
+          "end_line": 1861,
+          "explanation": "Identifies the common parameter choice that yields rho=2.",
+          "pdf_page": 68,
+          "pdf_end_page": 68
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For honest OT outputs gamma_{j,r}=alpha^{beta_j}_{j,r}, substitute Alice's tilde coordinates into Bob's dot d and hat d: dot d_{j,i}=alpha^0_{j,i}+beta_j a_i and hat d_{j,k}=alpha^0_{j,ell+k}+beta_j hat a_k. This holds for both beta_j=0 and beta_j=1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000964-L000972; L000980-L000986",
+          "start_line": 964,
+          "end_line": 986,
+          "explanation": "Gives the honest producer inputs and Bob's two derived arrays.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute eta_k=hat a_k+sum_i theta_{i,k}a_i into Bob's raw mu' formula; all beta_j terms cancel, leaving alpha^0_{j,ell+k}+sum_i theta_{i,k} alpha^0_{j,i}. For ell=rho=2 and k=1, its difference from Alice's raw value is (theta_{2,1}-theta_{1,1})alpha^0_{j,2}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000971-L000972; L000991-L000996",
+          "start_line": 971,
+          "end_line": 996,
+          "explanation": "Bob's printed equality uses the correct column-indexed coefficients.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The random-oracle challenge is independent of the honest uniform alpha^0 coordinate, since tilde uses alpha^0-alpha^1 and the independent alpha^1 masks it. Even considering only that one raw entry, equality occurs with probability (2q-1)/q^2; a collision of the compressed random-oracle outputs when raw arrays differ adds at most 2^{-2 lambda_c}. Bob therefore aborts on ordinary honest executions with overwhelming probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000968-L000975",
+          "start_line": 968,
+          "end_line": 975,
+          "explanation": "The challenge hashes the independently masked tilde input.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000991-L000996",
+          "start_line": 991,
+          "end_line": 996,
+          "explanation": "A mismatch in the raw check arrays triggers Bob's abort except for hash collision.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Functionality 3.5's honest-honest multiplication branch instead returns shares satisfying c+d=a b, and Theorem 6.1 claims VOLE realization. Replacing Alice's theta_{k,k} with theta_{i,k} makes this honest check align, but the printed protocol does not implement that repair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000302-L000308",
+          "start_line": 302,
+          "end_line": 308,
+          "explanation": "The ideal honest behavior supplies shares rather than a near-certain abort.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001024-L001034",
+          "start_line": 1024,
+          "end_line": 1034,
+          "explanation": "Connects the concrete protocol to the formal realization claim.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The concrete VOLE construction does not provide its advertised honest output under the intended two-coordinate instantiation, and the Bob-corruption simulation silently uses the corrected rather than the printed Alice coefficient.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "page 42 (printed page 40), Alice mu equation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Source-confirmed Alice coefficient."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000991-L001002",
+      "start_line": 991,
+      "end_line": 1002,
+      "explanation": "Bob uses a different coefficient and aborts on the mismatch.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    }
+  ],
+  "impact": "The recommended VOLE instantiation normally aborts even with honest participants at common parameter values; this does not refute the separate ECDSA theorem when a different correct ideal VOLE is supplied.",
+  "limitations": [
+    "The OCR transcribes Alice's coefficient as theta_{k,i}; the PDF shows theta_{k,k}, which is the basis for this finding.",
+    "To execute the honest calculation, Functionality 5.1's separately defective honest γ output must be given its natural selected-message value. The printed undefined OT return is a distinct, earlier obstacle.",
+    "The near-certain honest abort alone is not asserted to be an impossibility proof against a malicious-corruption theorem that lets an ideal adversary abort; it directly defeats honest correctness and the claimed useful VOLE construction."
+  ],
+  "conclusion": "The VOLE protocol's source-code check equation is inconsistent with its own receiver-side verification."
+}

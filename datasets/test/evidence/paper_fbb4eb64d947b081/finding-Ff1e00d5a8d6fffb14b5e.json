@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-002",
+  "title": "The printed differential key-recovery pipeline has incompatible algorithm contracts",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Algorithms 3, 4, and 6 for the differential key-recovery attacks",
+  "affected_claim_or_component": "The concrete key-recovery construction used by the full-round chosen-plaintext and chosen-ciphertext attacks, with Algorithms 3 and 4 reused by the four-round differential attack",
+  "issue_core_idea": "The helpers and their caller disagree on value types, inputs, produced tuples, and the last-round data used for key deduction, so the printed attack procedure cannot be executed without several substantive repairs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 3 declares delta_out as one output difference and tests scalar equality, but Algorithm 6 passes starred truncated-difference sets such as 0b*00*00 and 0b******. Equality between a six-bit word and a set-valued mask is undefined; the intended operation would be set membership or a masked-zero test.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 3 L000345-L000359",
+          "start_line": 345,
+          "end_line": 359,
+          "explanation": "The callee performs an equality against a single output-difference parameter.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 6 L000624-L000630",
+          "start_line": 624,
+          "end_line": 630,
+          "explanation": "The caller supplies wildcard patterns, including an all-wildcard set.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 4 declares a list of sets plus delta_out as its input, but its function signature instead takes plaintext rows and a key set. Its inner loop reads L_i a second time instead of L_(i+n-1), while the intermediate tuple values consumed by COMACTBIT are never bound by loops over the intervening sets.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 4, L000375-L000394",
+          "start_line": 375,
+          "end_line": 394,
+          "explanation": "The declared interface, function signature, and body do not define one executable Cartesian combination over the supplied lists.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Algorithm 6 receives pairs containing both plaintexts and ciphertexts, but line 6 attempts to deduce the final-round key from m_0 xor m_1 and the distinguisher output difference. A final-round DDT relation must instead evaluate absolute ciphertexts under candidate whitening keys, for example S^-1(c_0 xor k) xor S^-1(c_1 xor k)=Delta for each affected S-box.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 6, L000609-L000620",
+          "start_line": 609,
+          "end_line": 620,
+          "explanation": "The algorithm uses the plaintext difference where the last-round inverse relation needs the ciphertext pair.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The prose's alternative phrase C_0 xor C_1 is still insufficient if read literally. The XOR cancels the whitening key; DDT-compatible key values depend on c_0 and c_1 individually. Shifting both ciphertexts by t preserves their XOR while shifting every satisfying key from k to k xor t.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000369",
+          "start_line": 365,
+          "end_line": 369,
+          "explanation": "The prose does not supply the absolute ciphertext inputs needed to repair Algorithm 6's deduction.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The final Algorithm 6 sieve call is independently malformed: it has mismatched list brackets and passes L_21 where the preceding prose says the last target is delta_in^21.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000400-L000400",
+          "start_line": 400,
+          "end_line": 400,
+          "explanation": "The prose identifies the final required target difference.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 6 L000670-L000672",
+          "start_line": 670,
+          "end_line": 672,
+          "explanation": "The last call cannot be parsed as the list-plus-difference interface and passes a list where the prose requires delta_in^21.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "These failures occur on the central path that is supposed to turn each collected pair into partial keys and then a master-key candidate. They are not optional optimizations; literal execution stops before the claimed candidate counts or brute-force check can be reached. The four-round differential attack also says it obtains k_0 using the Section 5.1 method, so it inherits the Algorithm 3/4 contract defects even though it does not use Algorithm 6's last-round step.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=14 L000329-L000333",
+          "start_line": 329,
+          "end_line": 333,
+          "explanation": "The malformed functions are the paper's stated key-recovery construction between data collection and final testing.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=19 L000424-L000424",
+          "start_line": 424,
+          "end_line": 424,
+          "explanation": "The four-round differential attack explicitly reuses the malformed first- and second-S-box sieve method.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's complexity analysis assumes that Algorithms 3, 4, and 6 enumerate and filter concrete key candidates, but the printed functions do not accept the objects passed by their caller and Algorithm 6 line 6 does not define the final-round candidates. Therefore the paper does not provide an executable construction that realizes the claimed pair and key counts; the four-round differential attack additionally inherits the Algorithm 3/4 portion through its explicit Section 5.1 reuse.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithms 3-4, L000345-L000398",
+      "start_line": 345,
+      "end_line": 398,
+      "explanation": "The helper specifications contain the scalar/set and list/signature conflicts.",
+      "pdf_page": 16,
+      "pdf_end_page": 17
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 6, L000609-L000678",
+      "start_line": 609,
+      "end_line": 678,
+      "explanation": "This central caller exposes the wrong data dependency and malformed final call.",
+      "pdf_page": 26,
+      "pdf_end_page": 27
+    }
+  ],
+  "impact": "Neither the chosen-plaintext nor the reused chosen-ciphertext attack has a complete, type-consistent key-recovery procedure as printed, and the four-round differential attack inherits the malformed sieve interfaces. Their reported candidate counts and operational complexity are not reproducible from the paper's algorithms.",
+  "limitations": [
+    "The intended repairs are partly inferable: treat wildcard patterns as sets, iterate the Cartesian product of every supplied list, use the absolute ciphertext pair in the last-round inverse relation, and pass delta_in^21 to the final sieve.",
+    "This finding concerns the printed construction and does not prove that the repaired differential attack is cryptanalytically impossible."
+  ],
+  "conclusion": "Multiple incompatible object substitutions on the mandatory differential key-recovery path leave the full-round procedure, and the sieve portion reused by the four-round attack, undefined as published."
+}

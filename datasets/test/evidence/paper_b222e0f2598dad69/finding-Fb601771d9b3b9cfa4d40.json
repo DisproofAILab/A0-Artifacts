@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-002",
+  "title": "The printed verifier's elapsed-time test accepts every late response",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK protocol and verifier",
+  "affected_claim_or_component": "Figure 3 per-round timing guard and Section 6.3 CPU-exclusion argument",
+  "issue_core_idea": "The verifier records t before a round and t' after receiving its response but tests t-t'<=tau, the reverse of the elapsed-time bound its security argument requires.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the intended contract: the verifier should accept a proof response only when it arrives within round time tau, so that a CPU-only prover has at most Q_cpu*tau hash trials per round.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000539-L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "States the intended deadline.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "The probability bound depends on an actual tau-long budget.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the literal Figure 3 order: after the verifier sends r_i it sets t=time, after receiving pi_i it sets t'=time, and checks t-t'<=tau; the original PDF figure confirms the subtraction order.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273 page 11, Figure 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed computation is reversed, not an OCR transcription error."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For every forward-running clock t'>=t and nonnegative tau, t-t'<=0<=tau independently of the elapsed time. A response delayed by arbitrarily many tau intervals therefore passes the only printed round-time test.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000609-L000625",
+          "start_line": 609,
+          "end_line": 625,
+          "explanation": "Provides the guard whose inequality is evaluated.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For the printed verifier, a secret-holding enclave can fix a_i, receive r_i, compute valid Schnorr-linked B headers inside the enclave, and use an ordinary CPU for as many fresh PoW hashes as needed, submitting >y successful rounds after the deadline. Each PoKAccept and puzzle check passes on its genuine transcript/header; the broken timing check still passes, and no ASIC input exposes a witness.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000522-L000525",
+          "start_line": 522,
+          "end_line": 525,
+          "explanation": "The CPU can eventually satisfy the actual non-time acceptance conditions.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000569-L000575",
+          "start_line": 569,
+          "end_line": 575,
+          "explanation": "This is precisely the computation the time restriction was designed to exclude.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check the formal model separately: Section 4.2 quantifies only adversaries that really run within an external bound T(lambda), so a slow CPU accepted by the printed verifier need not be an in-domain counterexample to that formal definition. Replacing the guard by t'-t<=tau rejects this specific late-response execution.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=7 L000358-L000375",
+          "start_line": 358,
+          "end_line": 375,
+          "explanation": "An independently enforced T can exclude the tardy witness from the formal quantifiers.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The actual verifier predicate fails to enforce the tau premise used to bound CPU computations. It therefore cannot implement the advertised timed protocol or justify applying its tau-based CPU tail bound to all proofs that the printed verifier accepts.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273 page 11, Figure 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original figure confirms the defective comparison."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000585-L000587",
+      "start_line": 585,
+      "end_line": 587,
+      "explanation": "The CPU exclusion analysis assumes a bounded amount of hashing per round.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "As written, the verifier accepts genuine but arbitrarily late CPU-produced PoW proofs, including ones with no witness-revealing ASIC interaction.",
+  "limitations": [
+    "The prose states the intended direction and a separate formal T-timed adversary restriction may still exclude late CPU provers; this finding concerns the explicit Figure 3 verifier and the transfer of its claimed timing guarantee.",
+    "The local correction t'-t<=tau closes this particular printed-path defect but does not by itself repair the other independent issues."
+  ],
+  "conclusion": "Figure 3's time subtraction must be reversed before its verification procedure enforces the assumed per-round computational limit."
+}

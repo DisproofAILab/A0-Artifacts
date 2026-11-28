@@ -1,0 +1,224 @@
+{
+  "issue_id": "A0-001",
+  "title": "The GK simulator tests opening buffers before computing the verifier's opening",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Goldreich-Kahan simulator",
+  "affected_claim_or_component": "Section 13.2 definition of Pi_com, Sim Steps 3-6, and Lemma 13.5",
+  "issue_core_idea": "The opening-validity projector omits the verifier-unitary conjugation, allowing a valid future opening to be classified as invalid and leaving a response for the wrong challenge.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The simulator initializes |Sim_0>, replaces it only when EDT returns b=1, and applies the verifier's response unitary U_V in Step 6. Yet Pi_com checks the current raw opening registers. The adjacent challenge projectors, in contrast, explicitly use U_V† |r><r| U_V.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003024-L003032",
+          "start_line": 3024,
+          "end_line": 3032,
+          "explanation": "Pi_com tests raw opening registers, unlike the explicitly conjugated challenge projector immediately above it.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003035-L003047",
+          "start_line": 3035,
+          "end_line": 3047,
+          "explanation": "Only the successful branch replaces Sim_0; the verifier response unitary is applied in Step 6.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a polynomial-time verifier that commits to a fixed nonzero challenge r*=1 with known coins omega, stores these internally, and leaves outgoing R,W equal to zero. Its next-message unitary writes (1,omega), independently of a. Except with negligible probability, com differs from Commit(ck,0;0): equality would provide two efficiently known openings to different messages, forbidden by Lemma 4.2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003024-L003032",
+          "start_line": 3024,
+          "end_line": 3032,
+          "explanation": "Pi_com tests raw opening registers, unlike the explicitly conjugated challenge projector immediately above it.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001167-L001181",
+          "start_line": 1167,
+          "end_line": 1181,
+          "explanation": "The unique-message game rejects equal messages; Lemma 4.2 excludes two different known valid openings.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the literal EDT guards. M_Sim accepts the initialized |0>|Sim_0> state. Raw M_com rejects zero R,W, so EDT returns (0,perp) before VarEstimate or challenge measurement. Measuring deterministic b=0 causes no disturbance, Step 4 is skipped, and Step 5 uncomputes the coherent call. The retained response still comes from SHVZK.Sim(0).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002984-L002998",
+          "start_line": 2984,
+          "end_line": 2998,
+          "explanation": "EDT exits before estimation and challenge measurement when either conditioning measurement rejects.",
+          "pdf_page": 96,
+          "pdf_end_page": 96
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003035-L003047",
+          "start_line": 3035,
+          "end_line": 3047,
+          "explanation": "Only the successful branch replaces Sim_0; the verifier response unitary is applied in Step 6.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Step 6 then applies U_V, obtains the valid opening (1,omega), passes its commitment check and sends the retained challenge-zero response. This path exits before the separately defective estimator is called; no repair of that routine is needed to obtain the output.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003035-L003047",
+          "start_line": 3035,
+          "end_line": 3047,
+          "explanation": "Only the successful branch replaces Sim_0; the verifier response unitary is applied in Step 6.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L002984-L002998",
+          "start_line": 2984,
+          "end_line": 2998,
+          "explanation": "EDT exits before estimation and challenge measurement when either conditioning measurement rejects.",
+          "pdf_page": 96,
+          "pdf_end_page": 96
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For an explicit public distinction, append challenge r as a checked tag to the response of any paper-permitted Sigma protocol. Its honest prover and SHVZK simulator both append r; dropping the tag recovers the original protocol. Completeness, soundness, special soundness and SHVZK are preserved. A verifier outputting this tag sees 1 in a real execution but 0 from the printed simulator, giving gap 1-negl(lambda) with polynomial work.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L000786-L000814",
+          "start_line": 786,
+          "end_line": 814,
+          "explanation": "GK uses an SHVZK Sigma protocol whose simulated response is tied to its supplied challenge.",
+          "pdf_page": 31,
+          "pdf_end_page": 32
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L001141-L001147",
+          "start_line": 1141,
+          "end_line": 1147,
+          "explanation": "Appending the same deterministic challenge tag preserves SHVZK.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same early-exit branch invalidates the proof's hybrid comparison: the early hybrids retain the old response, whereas H_3 computes the honest response for the actual opening. The natural repair is Pi_com=U_V† Pi_valid U_V, matching the overview's semantic description. The chosen verifier then passes opening validity, removing this wrong-challenge witness.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L003075-L003105",
+          "start_line": 3075,
+          "end_line": 3105,
+          "explanation": "The hybrid proof claims recovery of the real execution.",
+          "pdf_page": 98,
+          "pdf_end_page": 98
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "L000826-L000834",
+          "start_line": 826,
+          "end_line": 834,
+          "explanation": "The overview states the intended semantic test, suggesting the missing unitary conjugation.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal efficient verifier distinguishes the printed simulator from a real execution. Lemma 13.5 is therefore false for this specification, and the formal simulation does not establish Theorem 1.4 without the missing computation.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L003024-L003032",
+      "start_line": 3024,
+      "end_line": 3032,
+      "explanation": "Pi_com tests raw opening registers, unlike the explicitly conjugated challenge projector immediately above it.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L002984-L002998",
+      "start_line": 2984,
+      "end_line": 2998,
+      "explanation": "EDT exits before estimation and challenge measurement when either conditioning measurement rejects.",
+      "pdf_page": 96,
+      "pdf_end_page": 96
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L003035-L003047",
+      "start_line": 3035,
+      "end_line": 3047,
+      "explanation": "Only the successful branch replaces Sim_0; the verifier response unitary is applied in Step 6.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "L003049-L003049",
+      "start_line": 3049,
+      "end_line": 3049,
+      "explanation": "Lemma 13.5 claims the specified simulator reproduces a real verifier view.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    }
+  ],
+  "impact": "The full formal simulator can return an observably wrong response with probability 1-negl(lambda).",
+  "limitations": [
+    "This is not an insecurity result for the GK protocol or an impossibility result for another simulator.",
+    "The overview suggests the intended conjugated measurement; the defect is in the inconsistent full specification.",
+    "The response-tag modification preserves the stated building-block hypotheses and adds no primitive assumption."
+  ],
+  "conclusion": "The opening-validity projector must include the verifier's response computation."
+}

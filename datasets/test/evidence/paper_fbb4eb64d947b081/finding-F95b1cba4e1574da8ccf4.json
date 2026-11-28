@@ -1,0 +1,238 @@
+{
+  "issue_id": "A0-001",
+  "title": "Algorithm 5's key-by-plaintext scan is omitted from the 2^105 attack time",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: Four-round differential-linear key recovery and Algorithm 5",
+  "affected_claim_or_component": "Section 5.4 and Appendix F, especially the claim that Algorithm 5 is negligible and the total time is 2^61 + 2^104 + 2^104 approximately 2^105.",
+  "issue_core_idea": "The attack invokes a full 2^61-plaintext scan for a guessed 61-bit key, but does not charge the resulting 2^122 key/plaintext iterations when accounting for all key guesses.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the data volume before considering any filtering: Appendix F collects one 61-bit structure. Thus Algorithm 5's plaintext input has size 2^61, not the smaller number of pairs surviving the prefix constraint.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000571",
+          "start_line": 571,
+          "end_line": 571,
+          "explanation": "The attack collects one structure containing 2^61 plaintexts and their ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The pair set depends on the guessed first-round key. Appendix F guesses 61 key bits before applying Algorithm 5, and Algorithm 5 takes that guessed key as an input. Covering this subkey space requires 2^61 guesses; the paper gives no restriction selecting a smaller set at this stage.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000571",
+          "start_line": 571,
+          "end_line": 571,
+          "explanation": "Pair construction is performed for a guessed 61-bit first-round subkey before the FWHT stage.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000589-L000593",
+          "start_line": 589,
+          "end_line": 593,
+          "explanation": "The algorithm is for one guessed subkey, rather than a simultaneous transform over all subkeys.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For each such guess, Algorithm 5 loops over every p in the plaintext structure. Each iteration computes p' using the encryption and decryption prefix, then accesses ciphertexts and adds a pair. Duplicate removal occurs only after this loop. Consequently the specified procedure performs 2^61 times 2^61 = 2^122 iterations before the FWHT-based recovery.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000591-L000603",
+          "start_line": 591,
+          "end_line": 603,
+          "explanation": "Algorithm 5 takes one guessed key and scans the entire plaintext set, computing a partner and looking up both ciphertexts.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000596-L000598",
+          "start_line": 596,
+          "end_line": 598,
+          "explanation": "The partner is defined by translating the prefix output by the desired difference, not by restricting the result to the collected structure.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A small surviving pair count does not remove this scan cost: computing a mate and deciding whether it is usable occur after a plaintext has been visited. Adding the membership check identified in A0-002 still leaves all 2^122 key/plaintext iterations unless a different pair-generation algorithm is supplied.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000594-L000603",
+          "start_line": 594,
+          "end_line": 603,
+          "explanation": "The algorithm enumerates plaintexts first and removes duplicate outputs afterward; it contains no earlier smaller enumeration.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The discrepancy is not explained by measuring time in encryptions rather than elementary operations. In the paper's own SubBox normalization, even charging only one SubBox per iteration and dividing by the larger seven-round count of 448 gives 2^122/448 = approximately 2^113.19 encryption equivalents, about 293 times the entire claimed 2^105 budget. This deliberately favorable count omits the rest of the prefix computation and data handling; a four-round encryption has fewer SubBox operations.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000408-L000408",
+          "start_line": 408,
+          "end_line": 408,
+          "explanation": "The paper supplies an explicit conversion between individual SubBox operations and seven-round encryptions.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 2-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms a nontrivial prefix evaluation and ciphertext accesses inside the loop, not just a loop over already generated surviving pairs."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare this omitted work with the actual total: Appendix F declares Algorithm 5 negligible and counts only 2^61 + 2^104 + 2^104. No cross-key batching or alternative algorithm is described that realizes the specified pair construction within that bound. The demonstrated attack therefore does not establish the advertised time.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000573",
+          "start_line": 573,
+          "end_line": 573,
+          "explanation": "The cost argument explicitly omits pair generation and reports a total of approximately 2^105.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000430-L000430",
+          "start_line": 430,
+          "end_line": 430,
+          "explanation": "The same time bound is advertised in the main attack statement.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the problem as faulty computational-resource accounting: the pair-generation procedure itself exceeds the proof's assigned budget when all required key guesses are included. This finding concerns the stated algorithm and cost argument, not a lower bound for every possible differential-linear attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000571",
+          "start_line": 571,
+          "end_line": 571,
+          "explanation": "Pair construction is performed for a guessed 61-bit first-round subkey before the FWHT stage.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000573",
+          "start_line": 573,
+          "end_line": 573,
+          "explanation": "The cost argument explicitly omits pair generation and reports a total of approximately 2^105.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The 2^105 time claim excludes an explicitly required stage that is larger than that total under the paper's operation-count model. The given FWHT cost cannot serve as the cost of the whole key-recovery attack without an efficient replacement for the preceding per-key pair generation.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000571-L000571",
+      "start_line": 571,
+      "end_line": 571,
+      "explanation": "The attack collects one structure containing 2^61 plaintexts and their ciphertexts.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000571-L000571",
+      "start_line": 571,
+      "end_line": 571,
+      "explanation": "Pair construction is performed for a guessed 61-bit first-round subkey before the FWHT stage.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000591-L000603",
+      "start_line": 591,
+      "end_line": 603,
+      "explanation": "Algorithm 5 takes one guessed key and scans the entire plaintext set, computing a partner and looking up both ciphertexts.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000573-L000573",
+      "start_line": 573,
+      "end_line": 573,
+      "explanation": "The cost argument explicitly omits pair generation and reports a total of approximately 2^105.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000408-L000408",
+      "start_line": 408,
+      "end_line": 408,
+      "explanation": "The paper supplies an explicit conversion between individual SubBox operations and seven-round encryptions.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "The claimed faster four-round differential-linear attack is not justified at the advertised time. Its comparison with the four-round differential attack must be revisited after the actual pair-generation cost is included.",
+  "limitations": [
+    "This is an accounting failure for the algorithm as written, not an impossibility result for all batched or precomputed pair-generation methods.",
+    "The conservative 2^113.19 comparison uses the paper's SubBox-to-encryption accounting; it is not a complete corrected attack cost.",
+    "A corrected attack may still fit the stated 2^128 time limit for the reduced-round target. The finding does not establish a failure of the separate seven-round attacks."
+  ],
+  "conclusion": "Appendix F must charge Algorithm 5 across the entire guessed-key space or provide a different algorithm with a demonstrated cost before the 2^105 total is supported."
+}

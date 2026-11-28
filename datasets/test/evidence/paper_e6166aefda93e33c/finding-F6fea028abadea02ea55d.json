@@ -1,0 +1,209 @@
+{
+  "issue_id": "A0-007",
+  "title": "Detecting a poisoned first copy does not provide the promised later recovery",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Subsequent-uploader recovery guarantee and poison-handling construction",
+  "affected_claim_or_component": "§2.3(2) recovery requirement; §4.2.2 inter-deduplication; §5.2 correctness assertion; §5.4.2 poison handling",
+  "issue_core_idea": "The protocol suppresses an honest subsequent ciphertext based only on a matching tag, even when the sole existing copy is poisoned, and provides no repair path that restores the honest plaintext.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the paper's explicit poisoning model, not a malicious-cloud model excluded by §2.2. A malicious first uploader knows m, produces its correct tag, but uploads a ciphertext of m'≠m. Section 5.4.2 states that CSPs cannot detect this initial mismatch.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 7, §5.4.2, Poison Attack",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper expressly allows an adversarial initial uploader to provide a valid tag for m but a ciphertext of m'≠m."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 3, §2.2, outside adversary",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper considers malicious users, and §5.4.2 specifies the initial-uploader attack directly."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose the poisoned tuple with a correct auxiliary key for h=H(m): K=g^{h⊕s}, k=K⊕g^h, C2=e(K,P)R, but C1=SE_f(R)(m'). This is exactly the correct-auxiliary-key poison case discussed in §5.4.2. It lets an owner of m recover the encryption key yet decrypt to m' with H(m')≠h.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 7, §5.4.2, correct auxiliary-key case",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper itself describes this poisoned but decryptable stored copy."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 5, §4.2.2(2), equations (1)–(3) and following paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stored tuple includes the auxiliary key k=K⊕g^h, C1=SE_f(R)(m), and C2=e(K,g^α)·R."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Now let an honest later user outsource m through the working prose flow. Its honest tag matches the stored tag. The inter-deduplication rule therefore suppresses its freshly generated C(m), adds its ID to L, and returns only a link to the poisoned copy. At this point no honest encryption of m has been stored.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 5, §4.2.2(4), inter-deduplication match branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a matching tag, the later user's ciphertext is suppressed and its ID is added to the existing copy's ownership list."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 5, §4.2.2(1), tag generation and matching",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete public tag contains both the base g^r and its h-th power; the same paragraph defines the public pairing-based matching predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The system description explicitly contemplates users no longer keeping their data locally. On a later access after that local removal, the honest user has its hash/keys and the poisoned cloud tuple, but no remaining plaintext or stored honest ciphertext of m. The malicious first uploader need not cooperate.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 3, §2.1, paragraph after user roles",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Later recovery without the original local plaintext is part of the paper's storage setting."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 6, §4.2.3, equation (4) and decryption",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "An authorized owner with h_j=h cancels the auxiliary mask, recovers R, and decrypts C1."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Grant repairs to authentication, Algorithm 1 and the wrong integrity equation. The corrected tag-based verifier still decrypts the sole stored ciphertext to m' and correctly rejects it because H(m')≠h. Rejection detects poisoning, but it does not output the required m. No validation-before-suppression, replacement, or reupload/recovery transition is specified to preserve an honest copy.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, §5.4.2, continuation of poisoning analysis",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The security analysis uses a different, tag-based check, which compares the recovered plaintext hash with the original tag hash."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 5, §4.2.2(4), inter-deduplication match branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a matching tag, the later user's ciphertext is suppressed and its ID is added to the existing copy's ownership list."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, §5.4.2, concluding sentences",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The described response establishes detection, not restoration of the missing honest data."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare this execution with the stronger stated requirement that any honest user, including a subsequent uploader, efficiently recovers correct data. That requirement fails in the paper's own allowed poison scenario even when the narrower detection claim is satisfied. A repair must keep or validate an honest copy before reporting deduplicated storage, or supply an explicit recovery/replacement protocol.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 3, §2.3(2), Data Integrity",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated requirement includes recovery by honest later uploaders, not just detection of corrupted plaintext."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "PDF page 7, §5.2, Data Integrity",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The integrity argument relies on recovery rather than stating a detection-only guarantee."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The protocol equates detecting a bad stored copy with protecting the honest subsequent user's recoverability. Once it has suppressed the only honest upload and the local data is gone, correct verification can return only an error, not the promised data. Fixing the incorrect verifier does not supply the missing ciphertext.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "PDF page 3, §2.3(2), Data Integrity",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The stated requirement includes recovery by honest later uploaders, not just detection of corrupted plaintext."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "PDF page 7, §5.4.2, Poison Attack",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The paper expressly allows an adversarial initial uploader to provide a valid tag for m but a ciphertext of m'≠m."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "PDF page 5, §4.2.2(4), inter-deduplication match branch",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "For a matching tag, the later user's ciphertext is suppressed and its ID is added to the existing copy's ownership list."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "PDF page 8, §5.4.2, continuation of poisoning analysis",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The security analysis uses a different, tag-based check, which compares the recovered plaintext hash with the original tag hash."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "PDF page 3, §2.1, storage setting",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The guarantee cannot be justified by silently retaining the original plaintext forever."
+    }
+  ],
+  "impact": "An allowed malicious first upload can leave a later honest user's completed deduplicated backup unrecoverable. The recovery/integrity guarantee is stronger than the detection-only protection actually provided.",
+  "limitations": [
+    "This is not a claim that a correct tag-based verifier accepts corruption; it rejects the poison as intended.",
+    "The full scenario uses the coherent prose flow or explicitly repaired authentication/Algorithm 1. Those independent defects otherwise block normal storage first.",
+    "The loss requires the later honest user to have ceased retaining a local honest copy, as contemplated by the system description.",
+    "A construction promising only poison detection, or requiring validation while the honest plaintext is still available and retaining/reuploading it on failure, would avoid this particular guarantee mismatch; that protocol is not specified here."
+  ],
+  "conclusion": "Poison detection alone does not fulfill the stated recovery guarantee after deduplication has discarded the honest upload."
+}

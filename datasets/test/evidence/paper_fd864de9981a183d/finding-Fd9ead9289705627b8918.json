@@ -1,0 +1,264 @@
+{
+  "issue_id": "A0-002",
+  "title": "One exposed full private key reveals recorded and future session keys",
+  "taxonomy": {
+    "id": "4z",
+    "bucket": "construction issue",
+    "label": "outlier construction issue",
+    "outlier": true,
+    "outlier_scope": "bucket",
+    "outlier_label": "Algebraic disclosure of session exponents after permitted key exposure",
+    "outlier_rationale": "The computations are well typed and complete; the defect is their algebraic disclosure of a protected session exponent under an explicitly allowed key exposure, not a missing step, redundant computation, wrong variable, or malformed call."
+  },
+  "provable_security_component": "Perfect forward and backward security",
+  "affected_claim_or_component": "Section VI.D, using the authentication response and H4 key derivation in Section V.B",
+  "issue_core_idea": "The public scalar authenticator becomes a linear equation for a*x_A once SK_A=(x_A,D_A) is exposed, so the attacker can compute the session-key input without recovering either ephemeral scalar.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Record an ordinary completed exchange, including xi_A,T_A,xi_B,T_B and both public keys. Later expose only Alice's full private key (x_A,D_A). Section VI.D permits exposure of both full private keys, so this weaker exposure is within its claimed guarantee.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000148-L000150",
+          "start_line": 148,
+          "end_line": 150,
+          "explanation": "Registration sets P_i=x_i P, y_i=(r_i+sQ_i)^-1, R_i=y_i^-1 P, and D_i=x_i y_i; KGC computes y_i.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Authentication uses T_A=aP_A and xi_A=D_A(h_A/x_A+a), with public H3 inputs and a transmitted scalar xi_A.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000260-L000265",
+          "start_line": 260,
+          "end_line": 265,
+          "explanation": "Bob checks xi_A R_A-h_A P=T_A, sends his corresponding response, and derives the complete H4 key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000324-L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "Section VI.D explicitly claims previous and subsequent session keys remain secret after both full private keys are compromised.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Recompute the public hashes h_A=H3(ID_A,ID_B,T_A,P_A,R_A,P_pub) and h_B=H3(ID_B,ID_A,T_B,P_B,R_B,P_pub). For a valid registration, y_A=D_A/x_A is nonzero and can be computed from the exposed key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000148-L000150",
+          "start_line": 148,
+          "end_line": 150,
+          "explanation": "Registration sets P_i=x_i P, y_i=(r_i+sQ_i)^-1, R_i=y_i^-1 P, and D_i=x_i y_i; KGC computes y_i.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Authentication uses T_A=aP_A and xi_A=D_A(h_A/x_A+a), with public H3 inputs and a transmitted scalar xi_A.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000260-L000265",
+          "start_line": 260,
+          "end_line": 265,
+          "explanation": "Bob checks xi_A R_A-h_A P=T_A, sends his corresponding response, and derives the complete H4 key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Expand the transmitted authenticator: xi_A=D_A(h_A/x_A+a)=y_A(h_A+a*x_A). Hence z=xi_A/y_A-h_A=xi_A*x_A/D_A-h_A=a*x_A as a scalar, not just as a group point.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Authentication uses T_A=aP_A and xi_A=D_A(h_A/x_A+a), with public H3 inputs and a transmitted scalar xi_A.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Use the public peer point T_B=b*x_B P to compute Z=z*T_B=a*b*x_A*x_B P. Then query H4(Z,h_A,h_B). On the accepted honest exchange these are exactly both parties' ordered H4 inputs, so the recovered key equals their session key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000260-L000265",
+          "start_line": 260,
+          "end_line": 265,
+          "explanation": "Bob checks xi_A R_A-h_A P=T_A, sends his corresponding response, and derives the complete H4 key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000267-L000270",
+          "start_line": 267,
+          "end_line": 270,
+          "explanation": "Alice's response hash depends on Bob's identities, T_B and public key, but not on her current request; acceptance precedes H4 derivation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This recovery succeeds for every valid registration and completed honest transcript. It uses scalar arithmetic, one point multiplication and public hash evaluations; it solves neither a discrete logarithm nor a Diffie-Hellman instance. Section VI.D's claim that missing a and b prevents computing Z overlooks xi_A.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000324-L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "Section VI.D explicitly claims previous and subsequent session keys remain secret after both full private keys are compromised.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Authentication uses T_A=aP_A and xi_A=D_A(h_A/x_A+a), with public H3 inputs and a transmitted scalar xi_A.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same exposed key also decodes z from any later honest authenticator under the unchanged long-term key, so the paper's backward-security claim fails as well. Erasing stored ephemeral randomness or adding session identifiers does not remove the equation. The authenticator/key-exchange design must prevent this exposure from revealing the session exponent.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000324-L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "Section VI.D explicitly claims previous and subsequent session keys remain secret after both full private keys are compromised.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000148-L000150",
+          "start_line": 148,
+          "end_line": 150,
+          "explanation": "Registration sets P_i=x_i P, y_i=(r_i+sQ_i)^-1, R_i=y_i^-1 P, and D_i=x_i y_i; KGC computes y_i.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Authentication uses T_A=aP_A and xi_A=D_A(h_A/x_A+a), with public H3 inputs and a transmitted scalar xi_A.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed hard-to-compute Diffie-Hellman point is explicitly computable from the full private key and recorded public authenticator. The attack therefore directly contradicts perfect forward security and the stated security of subsequent honest sessions.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000148-L000150",
+      "start_line": 148,
+      "end_line": 150,
+      "explanation": "Registration sets P_i=x_i P, y_i=(r_i+sQ_i)^-1, R_i=y_i^-1 P, and D_i=x_i y_i; KGC computes y_i.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000246-L000256",
+      "start_line": 246,
+      "end_line": 256,
+      "explanation": "Authentication uses T_A=aP_A and xi_A=D_A(h_A/x_A+a), with public H3 inputs and a transmitted scalar xi_A.",
+      "pdf_page": 6,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000260-L000265",
+      "start_line": 260,
+      "end_line": 265,
+      "explanation": "Bob checks xi_A R_A-h_A P=T_A, sends his corresponding response, and derives the complete H4 key.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000267-L000270",
+      "start_line": 267,
+      "end_line": 270,
+      "explanation": "Alice's response hash depends on Bob's identities, T_B and public key, but not on her current request; acceptance precedes H4 derivation.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000324-L000324",
+      "start_line": 324,
+      "end_line": 324,
+      "explanation": "Section VI.D explicitly claims previous and subsequent session keys remain secret after both full private keys are compromised.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Compromise of one participant's full private key reveals the symmetric keys of recorded completed exchanges and future honestly executed exchanges using that key. Neither the peer's private key nor session-randomness leakage is necessary.",
+  "limitations": [
+    "The attack requires exposure of the full key (x_A,D_A), as defined by the paper; exposure of x_A alone is not claimed sufficient.",
+    "The future-session conclusion assumes the unchanged long-term key used by the printed protocol; an added rekeying mechanism is outside the supplied construction.",
+    "Recovery is asserted for valid registrations where the paper's inverses exist. It does not rely on the exceptional zero-denominator setup case."
+  ],
+  "conclusion": "The public authenticator defeats the paper's forward- and backward-security guarantees after just one full-key compromise."
+}

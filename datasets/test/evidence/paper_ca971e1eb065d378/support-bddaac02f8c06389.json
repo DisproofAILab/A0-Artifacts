@@ -1,0 +1,914 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "The displayed LPZK verifier omits the multiplication checks and accepts false statements with probability one",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Reference LPZK soundness theorem and verifier construction",
+      "affected_claim_or_component": "Figures 5-8 and Theorem 3.2, with downstream inheritance by the optimized, parallel, and array variants",
+      "issue_core_idea": "Section 2 requires batched multiplication-consistency equations, but the displayed commitment producer does not emit their summary and the verifier accepts using only the root equation, so a malicious prover can cancel the root mask and pass on any false statement.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Extract the required acceptance contract from the protocol: besides the root equation, the verifier must compare products of the multiplication residuals e-double-prime against alpha-to-the-t times the prover's batch summaries.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+              "start_line": 194,
+              "end_line": 202,
+              "explanation": "These lines define both acceptance obligations that the formalized verifier must implement.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Compare the producer's actual output with that contract. Figure 5 declares a tree plus one field element, and Figure 6 returns only the proof tree and get_a, so the batch-summary component described in Section 2 is absent from the displayed producer.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000246-L000276",
+              "start_line": 246,
+              "end_line": 276,
+              "explanation": "The declared and produced second component is a scalar rather than the root value plus batch products required by the protocol.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the consumer interface. Figure 8 inconsistently destructures the scalar second component as (n,n'), but its final predicate uses only n and get_e; n', every computed e-double-prime, and every batch equation are unused.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000296-L000315",
+              "start_line": 296,
+              "end_line": 315,
+              "explanation": "This is the complete displayed acceptance predicate; it contains no multiplication or batch check and is also ill-typed under Figure 5.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Use the narrowest type completion without silently adding the missing checks. For any false statement, the malicious prover receives the pre-sampled prover randomness, builds a correctly shaped tree, sets the final root field m to -b, and sets n to the corresponding a. The validity predicate guarantees that this final a, and hence n, is nonzero.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000223-L000241",
+              "start_line": 223,
+              "end_line": 241,
+              "explanation": "The nonzero root coefficient makes the malicious n pass the only explicit scalar guard.",
+              "pdf_page": 5,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000334",
+              "start_line": 330,
+              "end_line": 334,
+              "explanation": "The soundness setting supplies the malicious prover with the fixed randomness needed to know a and b before the dealer generates correlated verifier randomness.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Substitute the malicious root into gen_f. Correlation gives v=a*alpha+b, so get_e=v+m=(a*alpha+b)-b=a*alpha=n*alpha. The final predicate is therefore true for every alpha, while all lower multiplication relations are irrelevant because the verifier never checks them.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000237-L000241",
+              "start_line": 237,
+              "end_line": 241,
+              "explanation": "This correlation is the algebraic term canceled by choosing m=-b.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000304-L000315",
+              "start_line": 304,
+              "end_line": 315,
+              "explanation": "These are the exact producer-to-acceptor equations used by the substitution.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Compare the resulting success probability with the theorem. The false statement is accepted for every verifier challenge, so the displayed construction has success probability one rather than at most 1/q.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000332-L000338",
+              "start_line": 332,
+              "end_line": 338,
+              "explanation": "The universal false-statement bound is directly contradicted by the accepting execution.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Test the natural repair and classify the defect. Merely making the tuple well typed leaves the attack intact because the extra component remains unused. Restoring Section 2's batch summaries and e-double-prime product checks makes the shifted final multiplication leave a nonzero residual and blocks this witness. The central defect is therefore missing verifier computation, taxonomy 4a; the tuple mismatch is part of the same broken interface.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+              "start_line": 194,
+              "end_line": 202,
+              "explanation": "This paper-defined check is the smallest complete repair and identifies the missing computation.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000505-L000518",
+              "start_line": 505,
+              "end_line": 518,
+              "explanation": "The later wrapper confirms the intended additional summary field, supporting grouping the type mismatch with the omitted-check path.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 3.2 bounds every malicious prover's acceptance probability on a false statement by 1/q, but the displayed verifier accepts the explicit commitment for every challenge. The subsequent verifier, parallel, and array optimizations only claim observable equivalence to this reference decision, so they cannot recover the advertised soundness.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "This is the required multiplication-consistency check omitted from the displayed verifier.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000296-L000315",
+          "start_line": 296,
+          "end_line": 315,
+          "explanation": "This is the insufficient acceptance condition that the malicious root satisfies identically.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000338",
+          "start_line": 330,
+          "end_line": 338,
+          "explanation": "This is the quantitative security claim contradicted by probability-one acceptance.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ],
+      "impact": "As printed, the reference verifier does not enforce circuit multiplication consistency. Under the evident type completion, a malicious prover can make any false statement pass with probability one, and every optimization that inherits the same decision inherits this soundness failure.",
+      "limitations": [
+        "The literal Figure 8 path is ill-typed; the probability-one execution is stated under the narrow local type completion that the later wrapper and array section indicate, without adding the omitted checks.",
+        "The supplied paper does not contain the complete EasyCrypt repository. This finding establishes a defect in the displayed formalization and theorem support, not that unavailable development files necessarily contain the same code."
+      ],
+      "conclusion": "The displayed reference LPZK verifier is missing the protocol's decisive multiplication checks, so its claimed 1/q soundness bound is false for the printed construction."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Allowing alpha=0 contradicts the claimed exact zero-knowledge equality",
+      "taxonomy": {
+        "id": "3d",
+        "bucket": "definition issue",
+        "label": "missing information / computation / verification in the definition",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Verifier-randomness definition and Theorem 3.3 zero-knowledge claim",
+      "affected_claim_or_component": "Figure 4 valid_rand_verifier, the LPZK input commitment, Theorem 3.3, and variants that reuse the reference simulator",
+      "issue_core_idea": "The verifier-randomness predicate admits alpha=0; on that branch the verifier knows b=v and can recover w from the sent m=w-b, while the stated zero-witness simulation always gives v+m=0.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Determine the admitted verifier-randomness domain. The dealer samples alpha as a field value, and valid_rand_verifier checks only vector length and the correlations v=a*alpha+b and v-prime=a-prime*alpha+b-prime; it contains no alpha-nonzero condition.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000184-L000186",
+              "start_line": 184,
+              "end_line": 186,
+              "explanation": "The setup draws alpha from the field without stating a nonzero restriction.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000230-L000241",
+              "start_line": 230,
+              "end_line": 241,
+              "explanation": "The formal validity predicate admits alpha=0 while requiring only the correlation equations.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Choose a legal valid statement with a nonzero secret input, for example a circuit that multiplies secret input w=1 by the public constant zero. The circuit syntax includes secret inputs, constants, and multiplication, and the resulting output is the required zero.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000208-L000218",
+              "start_line": 208,
+              "end_line": 218,
+              "explanation": "These constructors make the stated zero-output witness instance part of the paper's circuit domain.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+              "start_line": 194,
+              "end_line": 202,
+              "explanation": "The chosen circuit satisfies the paper's zero-output normal form.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the real input-wire transcript on alpha=0. Correlation becomes v=b, while the prover sends m=w-b. Therefore the designated verifier, which knows v and receives m, computes v+m=w=1.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000186-L000199",
+              "start_line": 186,
+              "end_line": 199,
+              "explanation": "Substituting alpha=0 into these paper-defined equations reveals the witness coordinate.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Execute the stated simulator on the same branch. It uses zero witness values, so its input commitment is m_s=-b_s; valid correlation at alpha=0 gives v_s=b_s, hence v_s+m_s=0 on every simulator tape.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+              "start_line": 340,
+              "end_line": 348,
+              "explanation": "This fixes the ideal input-wire value used in the real/ideal comparison.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000261-L000265",
+              "start_line": 261,
+              "end_line": 265,
+              "explanation": "Applying the same commitment computation with w=0 gives the simulator equation m_s=-b_s.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Define a distinguisher that tests alpha=0 and v+m=0. For the selected w=1 instance the event never occurs in the real game on alpha=0 and always occurs in the ideal game on that branch. With honest uniform full-field sampling the probability gap is 1/q, contradicting the theorem's exact equality.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000342-L000346",
+              "start_line": 342,
+              "end_line": 346,
+              "explanation": "The theorem claims equality, so any positive admitted probability gap refutes it.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Test the natural repair. Restricting alpha to the nonzero field elements removes this witness: for alpha nonzero, shifting simulator coins by b_s=b-w and a_s=a+w/alpha preserves both v and m at the input coordinate. This repair requires changing the formal randomness definition and redoing the soundness challenge-space accounting.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000230-L000241",
+              "start_line": 230,
+              "end_line": 241,
+              "explanation": "The missing nonzero-domain restriction belongs in this definition.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000338",
+              "start_line": 330,
+              "end_line": 338,
+              "explanation": "The paper itself distinguishes q and q-1 challenge-space accounting, which must be revisited after the domain repair.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Classify and propagate the issue. The formal verifier-randomness definition is missing a security-critical domain restriction, so taxonomy 3d applies. The later variants explicitly inherit the reference real-game behavior or simulator and therefore inherit this real/ideal separation.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000350-L000352",
+              "start_line": 350,
+              "end_line": 352,
+              "explanation": "The first optimized verifier directly reuses the affected reference simulator.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=12 L000593-L000595",
+              "start_line": 593,
+              "end_line": 595,
+              "explanation": "The array variant transfers the same defective reference zero-knowledge claim.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 3.3 claims exact equality for every distinguisher, witness, and statement. The admitted alpha=0 branch produces a deterministic public relation containing the real witness coordinate but zero in the stated simulation, so the two joint views are not equal.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000230-L000241",
+          "start_line": 230,
+          "end_line": 241,
+          "explanation": "This definition admits the decisive zero point.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+          "start_line": 340,
+          "end_line": 348,
+          "explanation": "This is the simulator behavior and exact theorem contradicted by the input-coordinate test.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ],
+      "impact": "The designated verifier can distinguish a real proof from the stated simulation on an admitted setup branch. Under uniform full-field alpha this gives a 1/q probability gap; exact zero knowledge is therefore false even when that gap is small, and all variants that reuse the reference simulator inherit the defect.",
+      "limitations": [
+        "The paper does not print the complete zero-knowledge game or state who chooses every correlated-randomness value. The established conclusion uses the paper's honest full-field sampling branch; if a malicious verifier can force any valid alpha, the gap can be one, but that stronger game-ownership conclusion is not required here.",
+        "Excluding alpha=0 blocks this particular witness but does not repair the independent zero-witness simulator failure in A0-003."
+      ],
+      "conclusion": "Because valid verifier randomness includes alpha=0, the real and ideal transcript distributions in Theorem 3.3 are not exactly equal."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "The stated all-zero-witness simulator is rejected for general valid statements",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 3.3 and its named zero-witness simulator argument",
+      "affected_claim_or_component": "Theorem 3.3, its proof intuition, and optimization claims that reuse the same simulator",
+      "issue_core_idea": "Running the prover's exact computation on an all-zero witness does not preserve statement validity: for a circuit with a different valid witness, the simulator's final root contains the nonzero circuit output and fails the public verifier equation on every random tape.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Choose an in-domain valid instance using only paper-defined circuit constructors: C(w)=w+(-1), with secret witness w=1 and target output zero. The paper supports secret inputs, field constants, and addition, and add_final_mul multiplies the root by one without changing its value.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000208-L000218",
+              "start_line": 208,
+              "end_line": 218,
+              "explanation": "These constructors admit C(w)=w+(-1) over every finite field.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000281",
+              "start_line": 274,
+              "end_line": 281,
+              "explanation": "The preprocessing preserves C(1)=0 and C(0)=-1 by adding the stated multiplication-by-one gate.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Identify the claimed simulator precisely. The paper says it follows the exact same steps as the prover but, because it lacks the witness, assumes every witness value is zero; Theorem 3.3 names this Simulator in an exact real/ideal equality.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000346",
+              "start_line": 340,
+              "end_line": 346,
+              "explanation": "This affirmative simulator description, not merely an omitted proof, fixes the computation tested below.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the real proof at the added final root. Because C(1)=0, the root commitment has m=-b; correlated verifier state has v=a*alpha+b and the sent root coefficient is n=a. Thus e=v+m=a*alpha=n*alpha and the public root test accepts for every alpha.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000261-L000276",
+              "start_line": 261,
+              "end_line": 276,
+              "explanation": "The producer computes the actual circuit value and subtracts b at the multiplication root.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000304-L000315",
+              "start_line": 304,
+              "end_line": 315,
+              "explanation": "This is the accepting equation satisfied by the valid real witness.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Execute the printed simulator's same prover path with witness zero. The circuit now evaluates C(0)=-1, so the simulator's root has m_s=-1-b_s, v_s=a_s*alpha+b_s, and n_s=a_s. Consequently e_s=n_s*alpha-1, which never equals n_s*alpha in a field.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000262-L000276",
+              "start_line": 262,
+              "end_line": 276,
+              "explanation": "Following the exact prover computation with xs=0 forces the nonzero simulated root residual; random-tape changes cannot remove it.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+              "start_line": 340,
+              "end_line": 348,
+              "explanation": "This connects the zero-input execution to the simulator named by the theorem.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Use a malicious designated verifier that runs the paper's public root equality and returns its result. The real game returns acceptance and the described ideal game returns rejection with probability one, contradicting the exact equality for the valid pair (x,w).",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000342-L000346",
+              "start_line": 342,
+              "end_line": 346,
+              "explanation": "The equality test is an admitted malicious-verifier strategy under the theorem's universal quantifiers.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Check independence from the other LPZK repairs. Restoring every multiplication batch check does not fix the final output: the simulator's zero-input computation can satisfy its own multiplication relations while its root remains -1. Restricting alpha to nonzero also leaves e_s-n_s*alpha=-1 for every alpha.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000196-L000202",
+              "start_line": 196,
+              "end_line": 202,
+              "explanation": "The simulator may satisfy the multiplication equations for its zero input, but it still violates the separate required output equation by -1.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Apply the scope and repair gate. The detailed simulator code is deferred, so this execution does not prove that no alternative simulator can establish LPZK zero knowledge. It does prove that the named same-steps, zero-witness simulator and Theorem 3.3's stated equality are incorrect as presented, taxonomy 5c. A repair needs a different simulator that programs a valid, batch-consistent transcript for the public statement and a new joint-distribution proof.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000204-L000206",
+              "start_line": 204,
+              "end_line": 206,
+              "explanation": "This explicit deferral limits the conclusion to the theorem and simulator argument printed in the supplied paper.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+              "start_line": 340,
+              "end_line": 348,
+              "explanation": "The surviving defect is an affirmative incorrect proof/theorem claim, not merely the absence of the deferred details.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The claimed simulator does not produce an accepting transcript for every valid theorem instance. A verifier can distinguish the real and described ideal executions with probability one solely by applying the paper's own final equality, so the exact equality and its proof intuition are false as stated.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000281",
+          "start_line": 274,
+          "end_line": 281,
+          "explanation": "The same-steps simulator necessarily evaluates the chosen circuit on its substituted zero witness.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+          "start_line": 340,
+          "end_line": 348,
+          "explanation": "This exact equality is contradicted by deterministic acceptance versus rejection.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ],
+      "impact": "Theorem 3.3 is not proved by the simulator described in the paper, and that named simulator is distinguishable with probability one on a simple valid circuit. Optimized and array variants that explicitly reuse the same simulator inherit the proof gap.",
+      "limitations": [
+        "The complete simulator and game code are deferred. The finding does not establish that the underlying LPZK construction lacks every possible zero-knowledge simulator; it establishes that the theorem and simulator argument printed in the supplied paper are false as presented.",
+        "This issue is independent of alpha=0: it remains for every nonzero alpha and after the full multiplication-check repair."
+      ],
+      "conclusion": "Replacing an arbitrary valid witness by zero while otherwise running the prover does not simulate general valid statements, so Theorem 3.3's stated simulator equality fails."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "The synchronous PRAM step never advances its processor index",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Generic PRAM construction and Theorem 4.1 secure parallel execution",
+      "affected_claim_or_component": "Figure 11 stepS, Theorem 4.1's synchronous simulation case, and the parallel LPZK instantiation",
+      "issue_core_idea": "The displayed stepS loop has neither an initialization nor an increment for i, so it cannot traverse all cores and return the synchronous observation assumed by the security theorem.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the synchronous contract. The model says stepS advances the entire processor set, and the adversary may interleave stepS with individual stepP calls in arbitrary order.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000405-L000415",
+              "start_line": 405,
+              "end_line": 415,
+              "explanation": "This is the externally visible transition that Figure 11 must realize.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Read the literal control flow. Figure 11 loops while i<nprocesses, calls stepP(i), and rewrites processor i's entry, but no statement initializes i or changes it in the loop body.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000443-L000459",
+              "start_line": 443,
+              "end_line": 459,
+              "explanation": "The printed body contains no `i <- i+1` and no ellipsis hiding such an update.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the smallest positive-core branch with the intended initial i=0 and nprocesses=1. The first iteration may finish core 0; i remains zero, later stepP(0) calls return false because the core has output, and the loop still repeats forever. The aggregate and return are unreachable.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000446-L000459",
+              "start_line": 446,
+              "end_line": 459,
+              "explanation": "The stepP guard explains why repeated calls stop changing the core but do not make the outer loop terminate.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Check the alternative state interpretation. If an external or stale i is already at least nprocesses, stepS skips every processor and immediately aggregates without performing the promised synchronous step. Thus neither possible entry condition implements the stated contract.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000452-L000459",
+              "start_line": 452,
+              "end_line": 459,
+              "explanation": "The guard makes the skipped-transition alternative explicit when i is out of range.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Carry the literal result to Theorem 4.1. Its proof says that when ParallelGame invokes stepS, the simulator executes the entire set of cores before the sequential machine. The real game has no such terminating whole-set transition, so the claimed coupling does not cover an adversary that invokes stepS.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000493",
+              "start_line": 480,
+              "end_line": 493,
+              "explanation": "This proof branch requires exactly the transition that the displayed construction cannot perform.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Test the local repair and classify the issue. Initializing i to zero and incrementing it once after each processor makes one- and multi-core calls reach aggregation and matches the intended branch basis. The missing loop update is therefore a missing computation, taxonomy 4a; the repaired loop still requires the theorem proof and does not repair the separate aggregate defect.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000437-L000439",
+              "start_line": 437,
+              "end_line": 439,
+              "explanation": "Incrementing through each core is the narrow repair that realizes this stated behavior.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 quantifies over all adversaries, including one that calls the public stepS interface. The displayed real-world procedure either does not terminate or skips the work, so its observable behavior cannot be coupled to the simulator branch described by the proof.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000443-L000459",
+          "start_line": 443,
+          "end_line": 459,
+          "explanation": "This is the non-progressing construction path.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000493",
+          "start_line": 480,
+          "end_line": 493,
+          "explanation": "The universal theorem includes the adversarial scheduling path that exposes the defect.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ],
+      "impact": "The printed PRAM construction does not provide its advertised synchronous transition, so the stepS case of the generic secure-parallel proof and every instantiation that relies on that case are unsupported.",
+      "limitations": [
+        "The omission is locally repairable and may be a pseudocode transcription error; the finding is scoped to the displayed formalization.",
+        "The supplied artifacts do not establish a direct LPZK soundness or zero-knowledge attack from nontermination alone."
+      ],
+      "conclusion": "Without initialization and an increment of i, stepS cannot implement the synchronous all-core operation required by Theorem 4.1."
+    },
+    {
+      "issue_id": "A0-005",
+      "title": "The concrete LPZK aggregate includes core 0 twice",
+      "taxonomy": {
+        "id": "4c",
+        "bucket": "construction issue",
+        "label": "incorrect variable usage",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Parallel LPZK aggregate and its use of Theorem 4.1",
+      "affected_claim_or_component": "Figure 14 aggregate, the correctly-aggregates premise, and the claim that parallel LPZK retains sequential observable behavior",
+      "issue_core_idea": "Figure 14 initializes the fold accumulator with core 0's output and then folds the full processor list beginning at core 0, so the resulting commitment tree contains core 0 twice and does not equal the sequential output required by Theorem 4.1.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Extract the callee requirement. The generic theorem applies to an instantiation only when aggregate, on states produced by split_circuit, returns the same output as the original sequential RAM evaluation.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000466-L000480",
+              "start_line": 466,
+              "end_line": 480,
+              "explanation": "This is the exact premise the concrete LPZK aggregate must satisfy.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Trace the concrete caller. Figure 14 loads c_0 from processor 0, uses it as the fold's initial accumulator, and separately constructs reorganize from processor IDs starting at 0 through nprocesses.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000525-L000537",
+              "start_line": 525,
+              "end_line": 537,
+              "explanation": "Core 0 appears once as the seed and once in the enumerated fold input.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the one-core boundary. The enumerated list contains (0,c_0), so folding it over seed c_0 returns AdditionZ(c_0,c_0) rather than c_0. This is a structural difference even when both trees happen to evaluate to the same field value in a special case.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000529-L000537",
+              "start_line": 529,
+              "end_line": 537,
+              "explanation": "Substituting the one listed core makes both children of the new addition node equal c_0.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Execute the next nontrivial boundary. With two cores, the fold returns AdditionZ(AdditionZ(c_0,c_0),c_1), whereas using each processor once gives AdditionZ(c_0,c_1). The extra first component is not removed by later code in the displayed aggregate.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000525-L000540",
+              "start_line": 525,
+              "end_line": 540,
+              "explanation": "The final return exposes the doubly included tree directly.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Substitute the concrete result into the generic premise. The paper says outputs of the parallel cores are compiled once each by addition to reproduce the sequential result, but the Figure 14 tree contains an extra c_0. Therefore this aggregate is not an instance of the theorem's correctly-aggregates requirement, and the security transfer to parallel LPZK does not follow.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000523-L000540",
+              "start_line": 523,
+              "end_line": 540,
+              "explanation": "The prose requires one contribution per core, unlike the actual fold.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000478-L000493",
+              "start_line": 478,
+              "end_line": 493,
+              "explanation": "The generic theorem is conditional on the premise that the concrete construction fails.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Test the local repair and classify the defect. If the accumulator is seeded with c_0, the fold must start at processor 1; alternatively it can use a genuine neutral seed and enumerate every processor once. Both repairs give c_0 for one core and AdditionZ(c_0,c_1) for two. The original error is an extra use of the core-0 variable, taxonomy 4c.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000529-L000537",
+              "start_line": 529,
+              "end_line": 537,
+              "explanation": "These three code fragments identify the duplicate variable use and its narrow repair.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 does not assert security for arbitrary aggregation; it requires the concrete aggregate to equal sequential evaluation. Figure 14 fails that caller-to-callee premise on the smallest processor counts, so the paper cannot use the theorem to establish equivalent observable behavior for the displayed parallel LPZK construction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000466-L000480",
+          "start_line": 466,
+          "end_line": 480,
+          "explanation": "This is the failed theorem premise.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000525-L000537",
+          "start_line": 525,
+          "end_line": 537,
+          "explanation": "This code produces the duplicate-core output.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ],
+      "impact": "The concrete parallel LPZK construction is not shown to meet the generic theorem's essential premise. Its returned commitment tree is structurally different from the sequential tree, so the claimed high-assurance transfer to this instantiation is unsupported.",
+      "limitations": [
+        "The paper does not define iota_ locally; the execution uses its evident role in this code as the enumeration of processor IDs beginning at the supplied start value 0.",
+        "The parallel verifier and complete finalizer are not printed, so the supplied artifacts do not close a separate LPZK soundness or zero-knowledge attack from this aggregation error.",
+        "The generic conditional theorem is not refuted by this issue; the defect is in the concrete LPZK caller that fails its premise."
+      ],
+      "conclusion": "Because core 0 is both the fold seed and the first folded element, the displayed LPZK aggregate does not correctly instantiate Theorem 4.1."
+    }
+  ],
+  "summary": "The audit found five independent technical issues in the paper's displayed formalization and provable-security claims. The reference LPZK verifier omits the multiplication-consistency checks required by the protocol, permitting a false statement to be accepted with probability one instead of at most 1/q. The verifier-randomness definition admits alpha=0, which separates the real transcript from the claimed zero-witness simulation, and the simulator's use of an all-zero witness independently makes its root output invalid for general statements with a different valid witness. In the parallel framework, the synchronous step never advances its loop index, and the concrete LPZK aggregate includes core 0 twice. These defects invalidate the displayed soundness and zero-knowledge arguments and prevent the printed parallel LPZK instantiation from satisfying the generic equivalence theorem's interface. The supplied paper contains excerpts rather than the complete EasyCrypt development, so the conclusions are scoped to the formalization and claims printed in the paper.",
+  "limitations": [
+    "The supplied paper prints selected EasyCrypt snippets and defers some games, simulator code, split routines, and proofs. Findings are therefore scoped to affirmative definitions, algorithms, and claims visible in the supplied artifacts.",
+    "The audit did not use external papers, repositories, or implementation code.",
+    "The array-specific equivalence claims could be checked only at their printed interface and transfer level; no independent array defect was established."
+  ]
+}

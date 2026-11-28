@@ -1,0 +1,189 @@
+{
+  "issue_id": "A0-002",
+  "title": "The 7-round key-sieving pseudocode cannot process its stated multi-set inputs",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round 7-round differential key-recovery attack",
+  "affected_claim_or_component": "Algorithm 4 (SecondSboxSieve) and its uses in Algorithm 6, including the final sieve before the 12-bit brute force",
+  "issue_core_idea": "Algorithm 4 declares a list of candidate sets as input but has a different function signature, iterates its second endpoint from the wrong set, never binds intermediate-set values used by its combination step, and is finally called with a malformed list and a candidate set where an output difference is required.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract Algorithm 4's declared interface: it says the input is the list [L_i, ..., L_{i+n-1}] plus delta_out.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000379",
+          "start_line": 375,
+          "end_line": 379,
+          "explanation": "These are the objects the second S-box sieve is supposed to combine and test.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare the function declaration with that interface: the function instead takes m_0^i, m_1^i, Delta_k, and delta_out, none of which supplies the declared list of L sets.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000377-L000382",
+          "start_line": 377,
+          "end_line": 382,
+          "explanation": "The formal parameters do not match the algorithm's immediately preceding input declaration or its later calls.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect the iteration: both the first tuple and the alleged last tuple are drawn from L_i. The second loop therefore does not iterate over L_{i+n-1} as its tuple labels indicate.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000382-L000385",
+          "start_line": 382,
+          "end_line": 385,
+          "explanation": "The loop's source set is inconsistent with the indexed value it purports to select.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For n greater than two, the next ComActBit calls use x values from every index i through i+n-1, but the pseudocode binds only values for i and i+n-1. Values for the intermediate sets are undefined.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000382-L000393",
+          "start_line": 382,
+          "end_line": 393,
+          "explanation": "The ellipsis consumes intermediate values for which no iteration or assignment is present.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This is not limited to a two-set special case: Algorithm 6's first SecondSboxSieve call passes six sets, so the missing intermediate iterations are required by the actual attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000634",
+          "start_line": 624,
+          "end_line": 634,
+          "explanation": "A six-set call requires a Cartesian combination across more than the two values bound by Algorithm 4.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The final sieve is independently malformed: it lacks a valid opening list delimiter and passes L_21 in the argument position used elsewhere for delta_in^{21}. L_21 is a candidate set produced by FirstSboxSieve, not the required output difference.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=27 L000670-L000675",
+          "start_line": 670,
+          "end_line": 675,
+          "explanation": "The source call does not conform to Algorithm 4's declared list-plus-difference interface and uses the wrong type of final argument.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000400-L000402",
+          "start_line": 400,
+          "end_line": 402,
+          "explanation": "The prose identifies delta_in^{21}, not L_21, as the last difference that should be validated.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Derive the construction consequence: the published algorithm does not define the candidate list supplied to the final 12-bit exhaustive search, so the claimed candidate count and executable key-recovery path do not follow from the pseudocode as written.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=27 L000672-L000678",
+          "start_line": 672,
+          "end_line": 678,
+          "explanation": "The brute-force phase consumes L immediately after the malformed final sieve, making the undefined output security-relevant.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Classify the issue as an invalid or malformed construction computation because the problem is in the algorithm's parameter types, iteration domain, and undefined operands, rather than in prose style.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf pages 17 and 27, Algorithms 4 and 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the incompatible interface and calls are present in the source artifact and are not created by OCR."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The 7-round attack's key-recovery phase depends on repeatedly combining partial-key lists and checking second-S-box differences. The only supplied algorithm does not define that computation for the multi-list calls actually made, and the final call cannot supply the list on which brute force depends. Consequently, the paper has not specified an executable procedure that yields the claimed 2^141.96 candidates or the stated success and time figures.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf page 17, Algorithm 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the declared multi-set interface whose implementation is malformed."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf page 27, Algorithm 6 line 54",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF directly confirms the malformed final call."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000400-L000408",
+      "start_line": 400,
+      "end_line": 408,
+      "explanation": "These candidate and complexity claims depend on the undefined list-combination computation.",
+      "pdf_page": 17,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "A reader cannot implement or independently validate the main 7-round chosen-plaintext key-recovery algorithm from the paper. The candidate count, filtering path, and downstream brute-force cost lack a well-defined construction in the supplied artifact.",
+  "limitations": [
+    "The prose and call sites make likely repairs inferable, such as iterating over every list, changing the second loop's source, and replacing L_21 with delta_in^{21}; the audit does not show that a corrected implementation would fail.",
+    "The paper mentions external search code but does not provide an in-paper implementation of these key-recovery sieves; external material was not used under the clean-session evidence boundary."
+  ],
+  "conclusion": "Algorithms 4 and 6 do not define the multi-set sieve required by the 7-round attack, so the published key-recovery construction is incomplete and malformed."
+}

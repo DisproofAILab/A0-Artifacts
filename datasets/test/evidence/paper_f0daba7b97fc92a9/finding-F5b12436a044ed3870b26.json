@@ -1,0 +1,119 @@
+{
+  "issue_id": "A0-005",
+  "title": "FO decryption uses a public key absent from its declared inputs and secret key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "FO",
+  "affected_claim_or_component": "FO Gen and Dec_FO algorithm signatures and the PKE interface in Appendix F.1",
+  "issue_core_idea": "Dec_FO is defined with only sk and (c,d), yet its mandatory re-encryption test refers to pk, which the base PKE requirements do not make recoverable from sk.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The eligible base key generator returns two distinct outputs (sk,pk), and base decryption is specified with inputs (sk,c). Neither the base interface nor Theorem 6 requires sk to contain or determine pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001528-L001532",
+          "start_line": 1528,
+          "end_line": 1532,
+          "explanation": "The declaration separates the public key from the secret input to decryption.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The FO generator is unchanged from Gen_P, and the printed FO decryption input is (sk,(c,d)). After base decryption, the re-encryption comparison calls Enc_P(pk,delta';G(delta',d)), but no step produces pk, passes it as an argument, or declares that it is held in sk. This problem occurs even for a valid honestly produced c and a non-bottom delta'.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001591-L001611",
+          "start_line": 1591,
+          "end_line": 1611,
+          "explanation": "The decryption signature lacks the pk used by its next re-encryption call.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "This is not implied by the eligible PKE premises: from any eligible base scheme, let Gen add an independent public nonce t to pk while leaving sk unchanged; let Enc prefix t to its base ciphertext, and let Dec discard the prefix and decrypt the base ciphertext. Honest correctness, fixed-message ciphertext spread and random-message one-wayness remain those of the base scheme, but t, hence the complete pk required by Enc, is not a function of sk. Merely taking t from an attacker-supplied c would change the key used in the printed equality rather than reconstruct the generated public key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001540-L001560",
+          "start_line": 1540,
+          "end_line": 1560,
+          "explanation": "The stated spread and one-way premises impose no sk-to-pk recovery requirement.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The CCA challenger happens to know the public key from setup, but the algorithm claimed in the theorem has the narrower printed signature. Supplying pk explicitly to Dec_FO or including it in the generated secret key repairs this typing defect; it does not by itself resolve the independent entropy or malformed-ciphertext problems.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001574-L001577",
+          "start_line": 1574,
+          "end_line": 1577,
+          "explanation": "The CCA experiment has a public key but does not change the stated decryption algorithm signature.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The test consumes pk even when the only declared secret input is sk.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The constructed decryption algorithm cannot execute its required validity check using only its declared inputs for every base PKE covered by the theorem; the missing key variable prevents a general correctness/security statement for the printed interface.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "page 53, FO generator and decryption",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative decryption signature does not supply pk."
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "L001605-L001611",
+      "start_line": 1605,
+      "end_line": 1611,
+      "explanation": "The mandatory validity check needs the missing public key.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "The FO transformation as specified is not a fully defined decryption algorithm for the theorem's unrestricted base-key interfaces, including the honest-ciphertext path.",
+  "limitations": [
+    "Some implementations store the public key in the secret key or make it available as ambient public context, which repairs this particular omission; the paper does not require either for its universally quantified base schemes.",
+    "No chosen-ciphertext attack is inferred from this missing algorithm argument alone."
+  ],
+  "conclusion": "Bind the generated public key to the FO decryption interface before evaluating its re-encryption check."
+}

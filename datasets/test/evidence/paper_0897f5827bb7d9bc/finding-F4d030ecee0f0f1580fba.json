@@ -1,0 +1,139 @@
+{
+  "issue_id": "A0-004",
+  "title": "The lock-enabling ledger protocol does not carry valid adaptor-signature session identifiers",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger functionality, protocol, and Theorem 3",
+  "affected_claim_or_component": "Figure 12 account generation, signing, validation, signaling, and Theorem 3",
+  "issue_core_idea": "Figure 12 constructs adaptor-signature sessions in an order rejected by Figure 9, later parses one shared session in incompatible role-dependent orders, omits the session from extraction, and uses an unbound session in validation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the callee requirement: Figure 9 accepts key generation and signing only when the session identifier has the actual two callers P0 and P1 as its first two components, and it indexes K, P, and Q by that exact identifier.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000529-L000537",
+          "start_line": 529,
+          "end_line": 537,
+          "quote": "sid = (P_0,P_1,sid') ... K[sid] ... P[sid] ... Q[sid]",
+          "explanation": "This is the literal caller/callee session contract."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 12 account generation instead sets t=(outer sid,P,P') and invokes keygen(t) from callers P and P'.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000761-L000765",
+          "start_line": 761,
+          "end_line": 765,
+          "quote": "Compute sid' := (sid,P,P') ... invoke ... (keygen,sid')",
+          "explanation": "The outer protocol identifier occupies the position where Figure 9 requires caller P."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose distinct P and P' and an ordinary outer sid different from P. Then t cannot equal (P,P',u), so Figure 9 ignores both keygen calls and Figure 12 waits for a verification key that cannot be emitted.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 pages 9 and 12, Figures 9 and 12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The full substitution stalls honest account generation before any downstream operation."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A local reorder does not complete the repair: authorize and lock send one tuple (sid,P0,P1), but each party P_b is instructed to parse it as (sid,P_b,P_{1-b}); a single ordered tuple cannot satisfy both parses for distinct parties.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000771-L000783",
+          "start_line": 771,
+          "end_line": 783,
+          "quote": "sid' := (sid,P_0,P_1) ... Parse sid' := (sid,P_b,P_{1-b})",
+          "explanation": "One signer necessarily sees the party order reversed and aborts."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Signal Witness omits the session argument from Extract entirely, even though Figure 9's extraction handler requires it to select P[sid].",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000535-L000535 and L000793-L000801",
+          "start_line": 535,
+          "end_line": 801,
+          "quote": "(extract,sid,sigma,hat_sigma,v) ... (extract,sigma_i,hat_sigma,vk)",
+          "explanation": "The real call cannot dispatch to the declared extraction handler."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "CheckAdapt is defined only on (tx,state) but calls Verify with a free sid. For a transaction with several keys, the needed per-key adaptor-signature sessions can differ and are not carried in tx or the protocol's key records.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The validation predicate consumes an identifier that none of its inputs binds."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Theorem 3 claims realization without excluding these ordinary account, signing, extraction, or validation paths; the malformed session computation therefore defeats the printed protocol before its proof can apply.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000740-L000742",
+          "start_line": 740,
+          "end_line": 742,
+          "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+          "explanation": "The theorem contains no alternate session convention or repaired protocol."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The first honest key-generation call is ignored by the declared subfunctionality, so the real protocol cannot even create the verification key needed for an ideal account. Downstream signing, extraction, and validation remain malformed after a one-line reorder, showing that the required session invariant is not implemented.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000529-L000553 and L000759-L000815",
+      "start_line": 529,
+      "end_line": 815,
+      "quote": "sid = (P_0,P_1,sid') ... Compute sid' := (sid,P,P') ... extract ... verify",
+      "explanation": "These lines expose the session requirement and all material caller mismatches."
+    }
+  ],
+  "impact": "As printed, honest account generation stalls and later authorization, locking, release, signaling, and validation cannot consistently address the adaptor-signature state. Theorem 3 is therefore unsupported by the specified construction.",
+  "limitations": [
+    "A corrected protocol could choose a canonical ordered session and store it with every key; this report evaluates the printed calls only.",
+    "Downstream rows were executed under an explicit narrow repair of the first key-generation stall and are evidence that the issue is not fixed by tuple reordering alone."
+  ],
+  "conclusion": "Figure 12 needs a canonical per-key adaptor-signature session carried through every generation, adaptation, extraction, and verification call."
+}

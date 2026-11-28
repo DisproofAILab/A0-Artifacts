@@ -1,0 +1,212 @@
+{
+  "issue_id": "A0-003",
+  "title": "The printed scalar Dory protocol is undefined and its final mask has the wrong sign",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Scalar Dory completeness and its use in ring-referral signature checks",
+  "affected_claim_or_component": "Figure 9b, Theorem B.1, and scalar-Dory calls in Figures 3 and 6",
+  "issue_core_idea": "Figure 9b uses pairings outside the stated pairing domain and an undefined mask; even after correcting these transcription errors, its final verification equation doubles rather than cancels the masking exponent.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In Figure 9b, Gamma,Omega,Omega' are in G1 and Lambda,Theta,Theta' are in G2. But P1 is defined using e(Omega',Gamma), an input in G1×G1, and P2 uses e(Lambda,Theta'), an input in G2×G2. Neither is an operation provided by Definition 3.1. The literal protocol therefore already fails before a valid transcript is formed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=3 L000132-L000132",
+          "start_line": 132,
+          "end_line": 132,
+          "explanation": "The paper provides only an ordered source-group pairing.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001140-L001154",
+          "start_line": 1140,
+          "end_line": 1154,
+          "explanation": "The scalar protocol has invalid pairing arguments and its final check includes a positive extra mask factor.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "A later response also uses r_Q, although the sampled cross-term mask is r_S and no r_Q is defined. Consequently one cannot execute the printed algorithm by silently assuming a response. To inspect the remaining algebra, explicitly apply the natural repairs P1=e(Omega',Lambda)Q^rP1, P2=e(Gamma,Theta')Q^rP2 and r_Q=r_S, and grant delivery of the required response masks.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001143-L001152",
+          "start_line": 1143,
+          "end_line": 1152,
+          "explanation": "The response refers to an unsampled r_Q, and the final equation multiplies by Q^r.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Under that counterfactual repair, write u=rP1+epsilon*r1, v=rP2+epsilon*r2 and w=rR+epsilon*rS+epsilon^2*r0. The printed combined response is r=w+theta*v+theta^(-1)*u. Expanding e(E1 Gamma^theta,E2 Lambda^(theta^(-1))) yields the unmasked product of X,R,S^epsilon,D0^(epsilon^2),P2^theta,D2^(theta*epsilon),P1^(theta^(-1)),D1^(theta^(-1)*epsilon).",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001145-L001152",
+          "start_line": 1145,
+          "end_line": 1152,
+          "explanation": "The responses and final equation determine the full expansion and mask coefficients.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The commitments on that product's right side already contribute Q^r. The printed final factor is another Q^r, so the repaired-path equality is A=A Q^(2r), where A is the actual left pairing. For odd prime order p and nonidentity Q this holds only when r=0.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001150-L001152",
+          "start_line": 1150,
+          "end_line": 1152,
+          "explanation": "The final mask is multiplied on the right with a positive exponent, rather than canceled.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For every fixed nonzero challenge pair, r contains the independently sampled uniform nonzero r_R with coefficient 1. Hence Pr[r=0] is at most 1/(p-1). The counterfactually type-corrected honest protocol therefore rejects with probability at least 1-1/(p-1), instead of being complete. Changing the final factor to Q^(-r), or moving Q^r to the left, restores this mask cancellation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001143-L001149",
+          "start_line": 1143,
+          "end_line": 1149,
+          "explanation": "The independent mask sampling justifies the probability bound; it is not an attack probability.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001143-L001152",
+          "start_line": 1143,
+          "end_line": 1152,
+          "explanation": "The response refers to an unsampled r_Q, and the final equation multiplies by Q^r.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Both single-message and multi-message referral signature checks call this scalar protocol, and the recursive Dory routine calls it at n=1. Thus the printed algorithm does not realize the complete subroutine assumed by the security statements. These are defects in the specified scalar computation; no adversarial leakage or forgery is inferred from an undefined execution.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=9 L000567-L000569",
+          "start_line": 567,
+          "end_line": 569,
+          "explanation": "Figure 3 directly invokes the affected scalar subroutine twice.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=12 L000854-L000858",
+          "start_line": 854,
+          "end_line": 858,
+          "explanation": "Figure 6 invokes the same scalar subroutine.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001119-L001120",
+          "start_line": 1119,
+          "end_line": 1120,
+          "explanation": "The recursive protocol bottoms out in this scalar protocol.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001158-L001160",
+          "start_line": 1158,
+          "end_line": 1160,
+          "explanation": "Theorem B.1 and the following text treat the printed scalar protocol as the base of the claimed complete Dory argument.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal scalar algorithm has no defined execution in the stated group interface. Even its natural type/identifier repair fails honest verification almost always because the final mask sign is wrong.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001140-L001154",
+      "start_line": 1140,
+      "end_line": 1154,
+      "explanation": "The scalar protocol has invalid pairing arguments and its final check includes a positive extra mask factor.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001143-L001152",
+      "start_line": 1143,
+      "end_line": 1152,
+      "explanation": "The response refers to an unsampled r_Q, and the final equation multiplies by Q^r.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=16 L001158-L001160",
+      "start_line": 1158,
+      "end_line": 1160,
+      "explanation": "Theorem B.1 and the following text treat the printed scalar protocol as the base of the claimed complete Dory argument.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "page 16, Figure 9b",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative PDF confirms both wrong-source pairings, the r_Q symbol, and the positive final Q^r factor."
+    }
+  ],
+  "impact": "The supplied scalar Dory specification cannot serve as the complete verifier assumed in Theorems 7.2 and 8.1 or as the recursive base case.",
+  "limitations": [
+    "The rejection calculation is explicitly for a natural repair of the earlier undefined operations; it is not attributed to a literal execution that cannot reach the check.",
+    "The finding concerns the printed algorithms, not an inspected implementation or the external Dory protocol.",
+    "Correcting this subroutine does not remove A0-001's independent free-coordinate attack."
+  ],
+  "conclusion": "The scalar subroutine needs corrected pairing arguments, a defined cross-term response, and cancellation of the final mask."
+}

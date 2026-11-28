@@ -1,0 +1,122 @@
+{
+  "issue_id": "A0-008",
+  "title": "Ideal functionality rejects threshold signing with corrupted but compliant participants",
+  "taxonomy": {
+    "id": "3g",
+    "bucket": "definition issue",
+    "label": "incorrect quantifiers",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C4/C5: UC realization of threshold signing",
+  "affected_claim_or_component": "Functionality 28 Sign rule, Theorems 31 and 33",
+  "issue_core_idea": "The ideal functionality requires T honest signers, while the real threshold protocol accepts T participating signers even if T-1 are corrupted and follow the protocol.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The TEE and MPC claims allow up to T-1 static corrupted signers. Real TEE signing reconstructs from any selected set of at least T signers; a corrupted semi-honest party can send its prescribed response.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000659-L000663",
+          "start_line": 659,
+          "end_line": 663,
+          "quote": "up to $T-1$ corrupted signers (static corruption, semi-honest or malicious) and a semi-honest",
+          "explanation": "Specifies the admissible real adversary."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000678-L000725",
+          "start_line": 678,
+          "end_line": 725,
+          "quote": "**Input:** Signing set $S \\subseteq [N]$ with $|S| \\ge T$; Lagrange coefficients $\\{\\lambda_i\\}_{i \\in",
+          "explanation": "Real preprocessing and signing do not require T honest participants."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Set T=N=2, corrupt party 1 semi-honestly and have both parties participate. A BCC-passing TEE nonce and passing z/h guards give a signature accepted under Theorem 8; preprocessing retries make such an execution ordinarily reachable.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000687-L000729",
+          "start_line": 687,
+          "end_line": 729,
+          "quote": "discard this nonce and goto step 1",
+          "explanation": "The real signer can retry BCC and then produce a verified threshold signature."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000729-L000749",
+          "start_line": 729,
+          "end_line": 749,
+          "quote": "\\mu, \\sigma) = 1$.",
+          "explanation": "Ties the real output to the asserted accepting execution."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The ideal Sign rule instead tests whether fewer than T honest parties participate and immediately outputs bottom. This execution has only one honest signer, so the simulator is not even offered an opportunity to supply a candidate signature.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001853-L001856",
+          "start_line": 1853,
+          "end_line": 1856,
+          "quote": "if fewer than $T$ honest parties participate",
+          "explanation": "The ideal abort follows before the simulator's signature branch."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "An environment compares the honest party's valid signature in the real TEE execution with bottom in the ideal execution. Changing the ideal guard to count T participating parties is a material specification change; the independent MPC key-generation defect is irrelevant to this TEE counterexample.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001930-L001940",
+          "start_line": 1930,
+          "end_line": 1940,
+          "quote": "TALUS-TEE UC-realizes $\\mathcal{F}_{\\text{Sig}}$ in the $(\\mathcal{F}_{\\text{TEE}},",
+          "explanation": "The affected UC theorem explicitly covers the witness corruption schedule."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The ideal and real systems disagree on whether a permitted signing session produces a signature; thus the stated UC realization cannot have zero statistical distance under its own corruption range.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "page 56, Functionality 28 Sign",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the decisive honest-party quantifier."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000695-L000725",
+      "start_line": 695,
+      "end_line": 725,
+      "quote": "= \\mathbf{y}_i + c \\cdot \\mathbf{s}_{1,i}",
+      "explanation": "A compliant corrupted participant can send the prescribed share."
+    }
+  ],
+  "impact": "Theorem 31's TEE UC claim has a direct, observable ideal/real counterexecution; the same erroneous ideal guard also affects Theorem 33's intended MPC claim.",
+  "limitations": [
+    "This does not itself demonstrate an EUF-CMA forgery.",
+    "The TEE execution is the complete counterexample; MPC additionally has the independent printed key-generation mismatch."
+  ],
+  "conclusion": "The ideal Sign rule quantifies over honest signers where the real threshold interface quantifies over participating signers."
+}

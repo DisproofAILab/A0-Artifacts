@@ -1,0 +1,165 @@
+{
+  "issue_id": "A0-007",
+  "title": "Refresh derives different pairwise seeds at the two honest endpoints",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-refresh",
+  "affected_claim_or_component": "Algorithm 1 line 10; Lemma 16; Theorem 35",
+  "issue_core_idea": "Both parties hash their own local index first, so the supposedly shared refreshed seed is computed from two different ordered inputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The base protocol requires s_ij=s_ji and uses equal pairwise PRF outputs with opposite signs to cancel high masks. This is an equality requirement, not merely pseudorandom marginals.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000794–L000796",
+          "start_line": 794,
+          "end_line": 796,
+          "quote": "shared PRF seed",
+          "explanation": "Both endpoints know each pairwise seed."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000903–L000909",
+          "start_line": 903,
+          "end_line": 909,
+          "quote": "antisymmetric pairwise mask",
+          "explanation": "The high mask is computed only from active-set pairwise session keys."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute Algorithm 1 at party i for peer j: it sets s'_ij=H(tag||i||j||f_i(j)||f_j(i)). At party j the identical local loop sets s'_ji=H(tag||j||i||f_j(i)||f_i(j)). For i!=j these are distinct inputs, even if the two polynomial evaluations happen to coincide.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002043–L002061",
+          "start_line": 2043,
+          "end_line": 2061,
+          "quote": "talus-refresh",
+          "explanation": "Each party hashes its own ordered indices and the corresponding ordered evaluations."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In the random-oracle model the outputs agree only by a hash-output collision, not by construction. Erasing the old state therefore replaces a valid shared pair key with unequal endpoint keys even in an all-honest recovery window.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002043–L002061",
+          "start_line": 2043,
+          "end_line": 2061,
+          "quote": "talus-refresh",
+          "explanation": "Each party hashes its own ordered indices and the corresponding ordered evaluations."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002067–L002074",
+          "start_line": 2067,
+          "end_line": 2074,
+          "quote": "no party is under adversarial control",
+          "explanation": "The refresh is required to work even with all parties honest during recovery."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Feed those endpoint keys into the next session's PRF masks: r_ij derived by one endpoint need not equal r_ji derived by the other, so the +r_ij and -r_ji terms need not cancel. The fresh state consequently fails the static protocol premise used by the epoch induction.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000903–L000909",
+          "start_line": 903,
+          "end_line": 909,
+          "quote": "antisymmetric pairwise mask",
+          "explanation": "The high mask is computed only from active-set pairwise session keys."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002109–L002128",
+          "start_line": 2109,
+          "end_line": 2128,
+          "quote": "Proactive EUF-CMA",
+          "explanation": "Theorem 35 assumes the refresh reestablishes the static protocol's shared-seed state."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The Shamir update itself preserves the constant because every f_h(0)=0. Canonicalizing both party order and evaluation order fixes the seed mismatch, but does not repair the other commitment or triple defects.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002043–L002061",
+          "start_line": 2043,
+          "end_line": 2061,
+          "quote": "talus-refresh",
+          "explanation": "Each party hashes its own ordered indices and the corresponding ordered evaluations."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002109–L002128",
+          "start_line": 2109,
+          "end_line": 2128,
+          "quote": "Proactive EUF-CMA",
+          "explanation": "Theorem 35 assumes the refresh reestablishes the static protocol's shared-seed state."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The induction assumes refresh reestablishes the original shared-seed invariant, but the printed refresh violates that invariant under honest execution.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L002043–L002061",
+      "start_line": 2043,
+      "end_line": 2061,
+      "quote": "talus-refresh",
+      "explanation": "Each party hashes its own ordered indices and the corresponding ordered evaluations."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000794–L000796",
+      "start_line": 794,
+      "end_line": 796,
+      "quote": "shared PRF seed",
+      "explanation": "Both endpoints know each pairwise seed."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000903–L000909",
+      "start_line": 903,
+      "end_line": 909,
+      "quote": "antisymmetric pairwise mask",
+      "explanation": "The high mask is computed only from active-set pairwise session keys."
+    }
+  ],
+  "impact": "Subsequent carry preprocessing can fail after an honest refresh, and Theorem 35 cannot invoke the static protocol on the resulting state as written.",
+  "limitations": [
+    "This is a local ordering defect; it does not by itself establish a new mobile-adversary forgery.",
+    "No global convention canonically orders this hash input; Protocol 13 explicitly supplies such ordering for its masks, whereas Algorithm 1 does not."
+  ],
+  "conclusion": "Both endpoints must derive a pairwise seed from the same canonical transcript."
+}

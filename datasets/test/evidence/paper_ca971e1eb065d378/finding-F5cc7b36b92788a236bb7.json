@@ -1,0 +1,199 @@
+{
+  "issue_id": "A0-001",
+  "title": "The displayed LPZK verifier omits the multiplication checks and accepts false statements with probability one",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Reference LPZK soundness theorem and verifier construction",
+  "affected_claim_or_component": "Figures 5-8 and Theorem 3.2, with downstream inheritance by the optimized, parallel, and array variants",
+  "issue_core_idea": "Section 2 requires batched multiplication-consistency equations, but the displayed commitment producer does not emit their summary and the verifier accepts using only the root equation, so a malicious prover can cancel the root mask and pass on any false statement.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the required acceptance contract from the protocol: besides the root equation, the verifier must compare products of the multiplication residuals e-double-prime against alpha-to-the-t times the prover's batch summaries.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "These lines define both acceptance obligations that the formalized verifier must implement.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare the producer's actual output with that contract. Figure 5 declares a tree plus one field element, and Figure 6 returns only the proof tree and get_a, so the batch-summary component described in Section 2 is absent from the displayed producer.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000246-L000276",
+          "start_line": 246,
+          "end_line": 276,
+          "explanation": "The declared and produced second component is a scalar rather than the root value plus batch products required by the protocol.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the consumer interface. Figure 8 inconsistently destructures the scalar second component as (n,n'), but its final predicate uses only n and get_e; n', every computed e-double-prime, and every batch equation are unused.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000296-L000315",
+          "start_line": 296,
+          "end_line": 315,
+          "explanation": "This is the complete displayed acceptance predicate; it contains no multiplication or batch check and is also ill-typed under Figure 5.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Use the narrowest type completion without silently adding the missing checks. For any false statement, the malicious prover receives the pre-sampled prover randomness, builds a correctly shaped tree, sets the final root field m to -b, and sets n to the corresponding a. The validity predicate guarantees that this final a, and hence n, is nonzero.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000223-L000241",
+          "start_line": 223,
+          "end_line": 241,
+          "explanation": "The nonzero root coefficient makes the malicious n pass the only explicit scalar guard.",
+          "pdf_page": 5,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000334",
+          "start_line": 330,
+          "end_line": 334,
+          "explanation": "The soundness setting supplies the malicious prover with the fixed randomness needed to know a and b before the dealer generates correlated verifier randomness.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute the malicious root into gen_f. Correlation gives v=a*alpha+b, so get_e=v+m=(a*alpha+b)-b=a*alpha=n*alpha. The final predicate is therefore true for every alpha, while all lower multiplication relations are irrelevant because the verifier never checks them.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000237-L000241",
+          "start_line": 237,
+          "end_line": 241,
+          "explanation": "This correlation is the algebraic term canceled by choosing m=-b.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000304-L000315",
+          "start_line": 304,
+          "end_line": 315,
+          "explanation": "These are the exact producer-to-acceptor equations used by the substitution.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare the resulting success probability with the theorem. The false statement is accepted for every verifier challenge, so the displayed construction has success probability one rather than at most 1/q.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000332-L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The universal false-statement bound is directly contradicted by the accepting execution.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Test the natural repair and classify the defect. Merely making the tuple well typed leaves the attack intact because the extra component remains unused. Restoring Section 2's batch summaries and e-double-prime product checks makes the shifted final multiplication leave a nonzero residual and blocks this witness. The central defect is therefore missing verifier computation, taxonomy 4a; the tuple mismatch is part of the same broken interface.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "This paper-defined check is the smallest complete repair and identifies the missing computation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=11 L000505-L000518",
+          "start_line": 505,
+          "end_line": 518,
+          "explanation": "The later wrapper confirms the intended additional summary field, supporting grouping the type mismatch with the omitted-check path.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3.2 bounds every malicious prover's acceptance probability on a false statement by 1/q, but the displayed verifier accepts the explicit commitment for every challenge. The subsequent verifier, parallel, and array optimizations only claim observable equivalence to this reference decision, so they cannot recover the advertised soundness.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000194-L000202",
+      "start_line": 194,
+      "end_line": 202,
+      "explanation": "This is the required multiplication-consistency check omitted from the displayed verifier.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000296-L000315",
+      "start_line": 296,
+      "end_line": 315,
+      "explanation": "This is the insufficient acceptance condition that the malicious root satisfies identically.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000330-L000338",
+      "start_line": 330,
+      "end_line": 338,
+      "explanation": "This is the quantitative security claim contradicted by probability-one acceptance.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "As printed, the reference verifier does not enforce circuit multiplication consistency. Under the evident type completion, a malicious prover can make any false statement pass with probability one, and every optimization that inherits the same decision inherits this soundness failure.",
+  "limitations": [
+    "The literal Figure 8 path is ill-typed; the probability-one execution is stated under the narrow local type completion that the later wrapper and array section indicate, without adding the omitted checks.",
+    "The supplied paper does not contain the complete EasyCrypt repository. This finding establishes a defect in the displayed formalization and theorem support, not that unavailable development files necessarily contain the same code."
+  ],
+  "conclusion": "The displayed reference LPZK verifier is missing the protocol's decisive multiplication checks, so its claimed 1/q soundness bound is false for the printed construction."
+}

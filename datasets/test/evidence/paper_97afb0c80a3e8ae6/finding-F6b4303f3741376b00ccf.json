@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-001",
+  "title": "The GK simulator checks a verifier opening before that opening is computed",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1.4 and Lemma 13.5",
+  "affected_claim_or_component": "Section 13 simulator, its EDT commitment projector, and the GK verifier's delayed opening",
+  "issue_core_idea": "The printed commitment projector tests raw response registers before running the malicious verifier that fills them; a valid eventual opening can take the early-abort branch and receive a response for another challenge.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The GK verifier first commits to a challenge, receives the prover's first message, and only then opens the commitment; the security definition ranges over malicious quantum verifiers.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32",
+          "location_type": "artifact_local",
+          "location": "Figure 7, commitment and opening exchange",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The challenge is committed before the prover's first message."
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=80 L002496-L002502",
+          "start_line": 2496,
+          "end_line": 2502,
+          "explanation": "Allows the fixed-opening verifier used below.",
+          "pdf_page": 80,
+          "pdf_end_page": 80
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In the printed EDT, the first measurement is B and then A; failure of either stops with b=0. Section 13 sets B=M_Sim but sets A=M_com to a projector on the raw (r,ω) registers, while M_R alone is conjugated by U_V*.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=96 L002984-L002998",
+          "start_line": 2984,
+          "end_line": 2998,
+          "explanation": "Identifies the dominating early return.",
+          "pdf_page": 96,
+          "pdf_end_page": 96
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003033",
+          "start_line": 3026,
+          "end_line": 3033,
+          "explanation": "The valid-opening projection acts directly on opening registers rather than their post-U image.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose an efficient verifier that commits to r*=1 using an opening ω*, retains (1,ω*) privately, but leaves its designated output registers R,W equal to (0,0) until its continuation U_V* receives a. Choose the ordinary binding-commitment instance so com=Commit(ck,1;ω*) differs from Commit(ck,0;0); the verifier later writes its stored valid opening to R,W.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003037-L003047",
+          "start_line": 3037,
+          "end_line": 3047,
+          "explanation": "The simulator invokes the continuation only after the EDT branch.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32 L000804-L000808",
+          "start_line": 804,
+          "end_line": 808,
+          "explanation": "The intended opening is produced after receiving a.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The initial state |0>_{R'}|Sim_0> passes M_Sim; raw R,W=(0,0) fails M_com, so EDT stops before M_R or Transform and returns b=0. Steps 4–5 restore the initial Sim_0 state; Step 6 obtains the valid (1,ω*) but sends the old response z_0 associated with challenge 0.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003026-L003047",
+          "start_line": 3026,
+          "end_line": 3047,
+          "explanation": "The response replacement occurs only on b=1.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003043-L003047",
+          "start_line": 3043,
+          "end_line": 3047,
+          "explanation": "A valid opening on the b=0 path still causes the stale response to be sent.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For a paper-permitted SHVZK sigma protocol, append the challenge r to each response and have its verifier check this echo before its original test; honest completeness and SHVZK are unchanged. The fixed verifier tests that echo: real interaction yields 1, whereas Sim_0 yields 0, giving distinguishing advantage 1 for the printed simulator. The source-derived local correction is to conjugate the valid-opening projector by U_V*, as the overview describes.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=31 L000786-L000792",
+          "start_line": 786,
+          "end_line": 792,
+          "explanation": "Identifies the allowed underlying sigma-protocol family.",
+          "pdf_page": 31,
+          "pdf_end_page": 32
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=33 L000826-L000834",
+          "start_line": 826,
+          "end_line": 834,
+          "explanation": "The overview confirms the post-continuation check that the raw projector fails to implement.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        },
+        {
+          "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003049-L003049",
+          "start_line": 3049,
+          "end_line": 3049,
+          "explanation": "The executed distinguishing view contradicts the asserted simulator lemma.",
+          "pdf_page": 97,
+          "pdf_end_page": 97
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal fixed-opening verifier is distinguished from the specified simulator with constant advantage, so Lemma 13.5's simulation argument, and hence the presented proof of Theorem 1.4, fail.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003028-L003033",
+      "start_line": 3028,
+      "end_line": 3033,
+      "explanation": "Contrasts the conjugated challenge measurement against the raw commitment projector.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=97 L003041-L003049",
+      "start_line": 3041,
+      "end_line": 3049,
+      "explanation": "Connects the missed replacement to the simulation claim.",
+      "pdf_page": 97,
+      "pdf_end_page": 97
+    },
+    {
+      "file": "https://opencryptology.org/2021/1543/versions/20240114T061328Z.pdf#page=32",
+      "location_type": "artifact_local",
+      "location": "Figure 7, final verifier condition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The verifier decides on the opened challenge and response."
+    }
+  ],
+  "impact": "The paper's actual GK simulator is not zero knowledge for the described legal verifier; the result may admit a different or repaired simulator.",
+  "limitations": [
+    "This is a counterexample to the printed simulator and its proof, not a proof that no GK simulator can exist.",
+    "The challenge-echo response wrapper is a legal SHVZK instantiation; the same failure also applies to any instantiation that rejects a challenge-0 response under challenge 1.",
+    "The distinct-opening condition uses the conventional intended binding property, not the malformed game independently reported below."
+  ],
+  "conclusion": "The commitment projection must test the verifier's opening after its continuation, not raw registers before it."
+}

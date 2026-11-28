@@ -1,0 +1,262 @@
+{
+  "issue_id": "A0-002",
+  "title": "The printed VOLE prehash uses the wrong challenge coefficient and rejects honest transcripts",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE and its realization proof",
+  "affected_claim_or_component": "Protocol 5.2 step 3 versus step 4, and the construction analyzed by Theorem 6.1",
+  "issue_core_idea": "Alice's prehash in the PDF uses theta_{k,k} inside a sum over i, while Bob uses theta_{i,k}. These arrays are generally different even in honest executions.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the decisive equation from the PDF. Alice samples theta in F_q^{ell x rho}, but forms A_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{k,k} alpha^0_{j,i}. The OCR's theta_{k,i} is not the normative coefficient. Bob instead checks the hash of hat_d_{j,k}+sum_i theta_{i,k} dot_d_{j,i}-beta_j eta_k.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, definition of the prehash array mu",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF uses the diagonal challenge entry inside the sum over i; the OCR instead transcribes theta_{k,i}."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob forms mu' with theta_{i,k}, hashes the complete array, and aborts on a mismatch.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The literal path already encounters the separate undefined EOTE outputs reported in A0-005 and an unbound hat_a_i in the k-indexed padding expression. To isolate this independent coefficient error, explicitly apply the natural EOTE selected-message completion and replace that padding hat_a_i by hat_a_k. The following is an execution under those prerequisite repairs, not an assertion that the completely literal algorithm reaches Bob's check.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000937-L000944",
+          "start_line": 937,
+          "end_line": 944,
+          "explanation": "The printed OT functionality returns gamma without assigning it in its honest branch and repeats the Alice-corrupt guard.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, padding term",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The padding row is indexed by k but uses an unbound i; its intended k-indexed version is also printed later in equation (6)."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001478-L001484",
+          "start_line": 1478,
+          "end_line": 1484,
+          "explanation": "Equation (6) gives the intended k-indexed padding.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "With gamma_{j,i}=alpha^{beta_j}_{j,i} and tilde_a_{j,i}=alpha^0_{j,i}-alpha^1_{j,i}+a_i, both beta=0 and beta=1 give dot_d_{j,i}=alpha^0_{j,i}+beta_j a_i. The padding analogue is hat_d_{j,k}=alpha^0_{j,ell+k}+beta_j hat_a_k. Substituting eta_k=hat_a_k+sum_i theta_{i,k}a_i cancels every beta term, so Bob's prehash is B_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{i,k}alpha^0_{j,i}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001508-L001510",
+          "start_line": 1508,
+          "end_line": 1510,
+          "explanation": "The later proof assumes the selected-message relation absent from the printed honest output assignment.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob forms mu' with theta_{i,k}, hashes the complete array, and aborts on a mismatch.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000968-L000974",
+          "start_line": 968,
+          "end_line": 974,
+          "explanation": "These displayed producer equations specify tilde_a, theta, and eta.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Take ell=rho=2, which includes the paper's kappa=2 lambda_c profile. For k=1, A_{j,1}-B_{j,1}=(theta_{1,1}-theta_{2,1})alpha^0_{j,2}. A legal example is theta_{1,1}=0, theta_{2,1}=1 and alpha^0_{j,2}=1: Alice's array entry and Bob's differ by -1, independently of the chosen input and beta. No malicious behavior is required.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "The construction sets the number of consistency coordinates as a function of the field bit length.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, definition of the prehash array mu",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF uses the diagonal challenge entry inside the sum over i; the OCR instead transcribes theta_{k,i}."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob forms mu' with theta_{i,k}, hashes the complete array, and aborts on a mismatch.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Under honest uniform OT masks, theta is independent of alpha^0: the difference of two independent masks hides alpha^0 in tilde_a. Hence theta_{1,1} differs from theta_{2,1} with probability 1-1/q, and some alpha^0_{j,2} is nonzero with probability 1-q^{-xi}. Whenever both events hold the complete prehash arrays differ. Apart from a 2^{-2 lambda_c} random-oracle collision, Bob aborts. Thus the honest-abort probability is at least (1-1/q)(1-q^{-xi})(1-2^{-2 lambda_c}), close to one for the intended large fields.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, definition of the prehash array mu",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF uses the diagonal challenge entry inside the sum over i; the OCR instead transcribes theta_{k,i}."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob forms mu' with theta_{i,k}, hashes the complete array, and aborts on a mismatch.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "The construction sets the number of consistency coordinates as a function of the field bit length.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Section 6.2's proof already uses theta_{i,k} for Alice's array, so it analyzes a corrected expression rather than the printed producer. Changing theta_{k,k} to theta_{i,k}, together with the prerequisite local repairs, restores A=B and the honest relation c+d=a*b. For ell<rho the printed diagonal also accesses nonexistent rows when k>ell. These are wrong-index computations, not evidence that the corrected VOLE design is insecure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001498-L001502",
+          "start_line": 1498,
+          "end_line": 1502,
+          "explanation": "The proof uses the corrected theta_{i,k} expression for Alice's prehash, unlike Protocol 5.2 in the PDF.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, definition of the prehash array mu",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF uses the diagonal challenge entry inside the sum over i; the OCR instead transcribes theta_{k,i}."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "The construction sets the number of consistency coordinates as a function of the field bit length.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The producer and verifier do not implement the same consistency equation. Even after the separate OT and padding defects are repaired, the printed VOLE can abort on almost all honest executions, and the equality used in its security proof is not the equation in Protocol 5.2.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42 (printed page 40), Protocol 5.2 step 3, definition of the prehash array mu",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative PDF uses the diagonal challenge entry inside the sum over i; the OCR instead transcribes theta_{k,i}."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+      "start_line": 980,
+      "end_line": 996,
+      "explanation": "Bob forms mu' with theta_{i,k}, hashes the complete array, and aborts on a mismatch.",
+      "pdf_page": 42,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001498-L001502",
+      "start_line": 1498,
+      "end_line": 1502,
+      "explanation": "The proof uses the corrected theta_{i,k} expression for Alice's prehash, unlike Protocol 5.2 in the PDF.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+      "start_line": 948,
+      "end_line": 950,
+      "explanation": "The construction sets the number of consistency coordinates as a function of the field bit length.",
+      "pdf_page": 41,
+      "pdf_end_page": 41
+    }
+  ],
+  "impact": "The printed multiplication subroutine does not have the intended honest-output behavior. As written, the VOLE theorem's proof does not analyze the specified algorithm; using this subroutine would also prevent ordinary successful threshold signing.",
+  "limitations": [
+    "The honest-abort calculation is explicitly conditional on correcting the upstream EOTE and padding-index defects; the completely literal path is undefined earlier.",
+    "The PDF coefficient is theta_{k,k}; the OCR coefficient theta_{k,i} must not be substituted as if it were authoritative.",
+    "This is a source-level algorithm error with an evident local correction, not a demonstrated attack on that corrected construction."
+  ],
+  "conclusion": "Replace the diagonal challenge entry by theta_{i,k} and reconcile the printed producer, verifier, and proof."
+}

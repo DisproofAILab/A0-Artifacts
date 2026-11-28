@@ -1,0 +1,172 @@
+{
+  "issue_id": "A0-001",
+  "title": "Peer share computation prevents honest threshold decryption",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold decryption correctness",
+  "affected_claim_or_component": "Figure 4 rate-limiter peer verification and the correctness claim for t >= 2",
+  "issue_core_idea": "A rate-limiter calculates a peer's verification key with an extra leading G, instead of the public share committed at setup, so the required honest peer proof cannot be verified as specified.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the smallest branch that actually verifies a different limiter: choose t=m=2, let both rate-limiters participate, and encrypt an arbitrary valid message using the correct password. The claimed correctness condition requires the resulting ciphertext to decrypt.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000114-L000148",
+          "start_line": 114,
+          "end_line": 148,
+          "explanation": "This parameter choice and honest decryption are in the stated domain.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Setup picks scalars s_i from the sharing polynomial and publishes group elements bar S_l=G^{bar s_l}. Hence the committed peer value for j is S_j=product_l bar S_l^{j^l}=G^{s_j}. The server computes exactly this product when it verifies the first-stage peer proof.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000476-L000482",
+          "start_line": 476,
+          "end_line": 482,
+          "explanation": "These are the types and the Shamir key relation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000584-L000588",
+          "start_line": 584,
+          "end_line": 588,
+          "explanation": "The server's statement uses the committed group product without a leading G.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The honest limiter j constructs its first-stage proof using S_j=G^{s_j}. But a different limiter i is instructed to compute the peer S_j with an additional G before the product, and then verifies j's proof using that value. In the PDF's superscript layout, this even asks for G raised to a group-valued product; if the extra G is read as multiplication, its value is G times the correct S_j instead.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 4, rate-limiter column, peer S_j assignment and first ensure",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original PDF confirms the extra G and the immediately following peer verification; the OCR rendering of the superscript is ambiguous."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "The honest proof uses the actual peer public share, whereas its recipient checks the altered statement.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For i=1, j=2, the peer-check set P minus {1} is nonempty. The ill-typed reading has no executable verification statement; the multiplicative reading checks G S_2 in place of S_2. Since G is a nonidentity generator in the prime-order group, these statements differ, so the honest proof for S_2 is not a proof for the peer's altered statement. The run stops before the joint decryption result M.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000195-L000205",
+          "start_line": 195,
+          "end_line": 205,
+          "explanation": "The nonidentity group generator and sharing relation establish the mismatch.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 4, first-stage peer ensure and later joint decryption",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Peer verification dominates all later output-producing stages."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Removing the extra G from the peer's S_j assignment restores the same committed product used by setup, the server and the honest prover. The defect is therefore specific to the printed decryption computation, independently of the password and symmetric-encryption assumptions.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000512-L000520",
+          "start_line": 512,
+          "end_line": 520,
+          "explanation": "Encryption also binds limiter proofs to the unmodified committed product.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000432-L000434",
+          "start_line": 432,
+          "end_line": 434,
+          "explanation": "Completeness only covers a proof checked against its own true statement, not the altered peer statement.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For the admitted threshold t=m=2, a valid encryption and correct password do not produce the promised decryption output because the honest limiter cannot pass the other honest limiter's required proof check. Thus the printed construction fails the stated universal correctness condition; proofs of security for this printed protocol cannot use that correctness as established.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "page 8, Figure 4, peer S_j and verification",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Shows the extra G in the normative decryption algorithm."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000476-L000482",
+      "start_line": 476,
+      "end_line": 482,
+      "explanation": "Shows the product being operated on consists of group elements.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000148",
+      "start_line": 148,
+      "end_line": 148,
+      "explanation": "States the correctness obligation reached by the counterexecution.",
+      "pdf_page": 3,
+      "pdf_end_page": 3
+    }
+  ],
+  "impact": "Honest decryption is unavailable as printed for thresholds needing peer verification, including t=m=2; the paper's threshold correctness claim and uses of that exact protocol require a corrected peer statement.",
+  "limitations": [
+    "The peer-check set is empty at t=1, so this particular defect does not establish a t=1 failure.",
+    "The PDF confirms the extra G; its superscript layout and the OCR disagree on the precise operation. Both readings fail to yield the required committed peer share.",
+    "Removing the extra G is a narrow local repair; the finding does not establish an attack on the repaired scheme."
+  ],
+  "conclusion": "Figure 4 must use the committed group product for each peer's S_j before the claimed honest threshold decryption is valid."
+}

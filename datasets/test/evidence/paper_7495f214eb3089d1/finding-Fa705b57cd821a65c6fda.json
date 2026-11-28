@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-001",
+  "title": "Nested decapsulation uses keys that exist only in encapsulation",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF hybrid KEM and Theorem 3",
+  "affected_claim_or_component": "Figure 6, Decaps_N lines 3-4; Theorem 3",
+  "issue_core_idea": "Decaps_N derives its key from unprimed k_1 and k_2, which are defined only in Encaps_N, rather than from the decapsulated k'_1 and k'_2 available to the recipient.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the encapsulation-side computation: it obtains k_1 and k_2 from Encaps_1 and Encaps_2, then computes Ext(0,k_1), dPRF(Ext(0,k_1),k_2), and the final PRF key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000364-L000371 (Fig. 6, Encaps_N)",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "These k_1 and k_2 values are local outputs of encapsulation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the recipient-side inputs and locally obtained secrets: Decaps_N receives sk_1, sk_2, c_1, c_2 and defines k'_1 and k'_2 by decapsulating the two ciphertexts; it does not receive or define unprimed k_1 or k_2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000374 (Fig. 6, Decaps_N lines 1-2)",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "The recipient has primed local outputs, not the encapsulator's unprimed local variables.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the next two decapsulation steps to those available variables: they invoke Ext on k_1 and dPRF on k_2 even though only k'_1 and k'_2 were assigned in this algorithm.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000377 (Fig. 6, Decaps_N)",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "Both references to unprimed component keys are present in the PDF figure as well as the OCR.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For an honestly generated ciphertext, correctness of the component KEMs can yield k'_1=k_1 and k'_2=k_2 as mathematical values, but this does not place the encapsulator's local variable names or values in the scope of Decaps_N. As printed, its computations on lines 3-5 therefore cannot be evaluated from its inputs and previous assignments.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104 (KEM interface)",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The KEM interface gives the recipient recovered outputs, not access to encapsulation's local variables.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3 claims security of N, and its proof description presumes that the derived Ext output is obtained from k_1. That reasoning cannot establish a claim about the printed decapsulation algorithm, which has no defined output even on a valid ciphertext.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385-L000393 (Theorem 3 and proof description)",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "The claimed proof concerns a combiner whose decapsulation must compute a corresponding key.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A KEM must decapsulate honestly generated ciphertexts to the encapsulated key, but the displayed Decaps_N cannot compute its derived key from the stated inputs. Thus Theorem 3 cannot describe the algorithm literally defined in Figure 6 without correcting its key variables.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 13, Fig. 6, Decaps_N lines 1-5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The rendered original confirms that the unprimed variables are not OCR errors."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000385-L000393 (Theorem 3)",
+      "start_line": 385,
+      "end_line": 393,
+      "explanation": "This is the security statement put at risk by the construction's undefined decapsulation.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "As specified, the nested combiner has no computable decapsulation key even for valid ciphertexts, so neither KEM correctness nor its claimed robustness follows for the displayed construction.",
+  "limitations": [
+    "If k_1 and k_2 in Decaps_N were intended to mean the already computed k'_1 and k'_2, the variable correction would remove this particular gap; the issue concerns the printed algorithm.",
+    "The independent failure-propagation issue below still applies after that correction."
+  ],
+  "conclusion": "Figure 6 uses the wrong component-key variables in two recipient-side computations; Theorem 3 requires a decapsulation algorithm using values available to the recipient."
+}

@@ -1,0 +1,112 @@
+{
+  "issue_id": "A0-001",
+  "title": "The encrypting rate-limiter hashes a nonce it has not received under that variable",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "threshold-correctness",
+  "affected_claim_or_component": "Figure 3 rate-limiter encryption branch; threshold encryption correctness and the hiding challenge",
+  "issue_core_idea": "The rate-limiter receives indexed nonces n'_j but hashes n_j for every participant without assigning its peers' n_j from the received fields.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In the smallest legal instance t=m=1, the server samples n_0 and the rate-limiter independently samples n_1; the server sends an indexed pair containing both values.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+          "location_type": "artifact_local",
+          "location": "Figure 3, encryption columns, PDF p. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows the producer and the message carrying the server's nonce."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The receiver binds the received entries as n'_j and checks only its own n_1=n'_1. Its next hash is written over n_j, including n_0; its local input, coins and received variables contain n'_0, not a locally assigned n_0.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+          "location_type": "artifact_local",
+          "location": "Figure 3, rate-limiter receive/check/hash, PDF p. 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Exhibits the mismatched received and consumed names."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000108-L000112",
+          "start_line": 108,
+          "end_line": 112,
+          "explanation": "Defines what is available in a party's local view.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "With no local binding for the peer nonce, the printed rate-limiter cannot evaluate n, then H_0(n), H_1(n), its Y-values or its proof. The server waits for those values before returning an honest ciphertext, so even the t=m=1 encryption path is incomplete.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+          "location_type": "artifact_local",
+          "location": "Figure 3, rate-limiter hash and server receive of (Y_i,0,Y_i,1,π_i)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows the downstream server operation blocked by the rate-limiter's undefined hash."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Hashing the received n'_j instead (while retaining the equality check on the rate-limiter's own nonce) supplies the missing inputs and agrees with the server's hash on an honest exchange; this is a local repair, not an operation performed by the printed branch.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000201-L000203",
+          "start_line": 201,
+          "end_line": 203,
+          "explanation": "Confirms that both parties are intended to use the exchanged randomness.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As literally specified, honest encryption need not produce the ciphertext required by threshold correctness or by the hiding challenge oracle.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+      "location_type": "artifact_local",
+      "location": "Figure 3, rate-limiter receive and nonce-hash lines",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The receiving party's peer nonce has a different name from the consumed variable."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "L000143-L000148",
+      "start_line": 143,
+      "end_line": 148,
+      "explanation": "The failed encryption lies on the claimed correctness path.",
+      "pdf_page": 3,
+      "pdf_end_page": 3
+    }
+  ],
+  "impact": "The literal honest encryption protocol is not executable for a threshold containing another party, including t=m=1.",
+  "limitations": [
+    "The transmitted packet does contain the needed nonce value; interpreting n_j as an implicit alias for the received n'_j or explicitly assigning that alias repairs this local defect. Later conditional executions in this report state this repair rather than silently assuming the printed program ran."
+  ],
+  "conclusion": "Use the received indexed nonce values in the rate-limiter's hash."
+}

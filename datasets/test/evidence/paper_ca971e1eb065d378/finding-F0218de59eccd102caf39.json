@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-005",
+  "title": "The parallel prover wrapper cannot construct the reference commitment type",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Parallel LPZK and optimization transfers",
+  "affected_claim_or_component": "Figure 13 RAMProver.step/get_output versus Figures 5–6 reference commitment",
+  "issue_core_idea": "The wrapper stores a z_t tree as its core output, then destructures that tree as a pair and emits a nested-pair commitment incompatible with the reference's z_t × t interface.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the reference contract: gen_z returns the commitment tree z_t; the reference commit pairs that tree with the single field value get_a, so commitment_t=z_t × t.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figures 5 and 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Identifies both output positions and their types."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Figure 13, step assigns zc=gen_z(...), stores zo=Some zc, and returns Some zc. The stated execution_info_t is the z structure, so after a successful step, oget zo has type z_t, not a pair.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 13 and Section 4.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Traces the produced tree into the stored core output."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The reachable has-output branch of get_output then executes let (z,c)=oget zo. A z_t is a tagged tree, so this pair destructuring is ill-typed. Even assuming such a c existed, Some(z,(get_a(...),c)) has a pair-valued second field, not the reference's single field.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 13, get_output",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows the mismatched input destructure and output shape."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 6, Figure 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Rules out a nested-pair second commitment field in the displayed reference contract."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Using z=oget zo and returning (z,get_a(...)) repairs this local type inconsistency, but is a different procedure from the printed one. The paper's security transfer and same-message claims require that well-typed caller/callee correspondence before any parallel aggregation proof can be applied.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Section 4.3, first two paragraphs",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Links the wrapper's output to the reference LPZK commitment obligation."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed parallel wrapper does not have the reference prover's output type and cannot return its printed value after a completed step; the claimed commitment equivalence cannot be established for this literal procedure.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The same tree is written and subsequently read as an incompatible pair."
+    }
+  ],
+  "impact": "The printed RAM prover cannot serve as a well-typed LPZK commitment producer, blocking this displayed route to the parallel security-transfer claim even before considering the independent aggregation defect.",
+  "limitations": [
+    "This is a defect in the paper's printed wrapper contract; the complete EasyCrypt files and extracted implementation are not supplied, so it does not establish that an unseen implementation has the same type error.",
+    "The local output-shape repair does not itself resolve Figure 14's independent duplicate-core aggregation."
+  ],
+  "conclusion": "The parallel prover's printed output path is ill-typed and incompatible with the reference commitment interface."
+}

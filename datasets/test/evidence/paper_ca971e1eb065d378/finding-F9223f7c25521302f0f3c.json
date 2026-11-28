@@ -1,0 +1,108 @@
+{
+  "issue_id": "A0-004",
+  "title": "The LPZK parallel aggregator includes processor zero twice",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Parallel LPZK and optimization transfers",
+  "affected_claim_or_component": "Figure 14 LPZK aggregate operator and the correct-aggregation premise for the parallel instantiation",
+  "issue_core_idea": "Figure 14 seeds its accumulator with core zero and then folds over an index range starting at zero, including core zero a second time.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The concrete LPZK split assigns output-wire subcircuits to processors; rejoining by addition must include each subcircuit's output once to reproduce the original circuit and message. The generic theorem explicitly requires a correctly aggregating operator.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Section 4.3, paragraph preceding Figure 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Defines the actual per-core rejoin requirement."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Theorem 4.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Identifies the theorem premise the instantiation must meet."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 14 initializes c_0 from processor zero and then sets reorganize to the full range iota_ 0 nprocesses. Its fold initializes the accumulator to c_0 and adds every element of reorganize, including processor zero.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Exhibits the duplicated index and accumulator seed."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For two completed processors, which can be reached by individual stepP calls without using the broken stepS branch, substitute output trees Z0,Z1. The fold emits Add(Add(Z0,Z0),Z1), whereas the stated rejoin emits Add(Z0,Z1). Taking output values 1 and −1 gives original zero but aggregate one.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Completed individual cores can populate the state used by aggregate."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold adds its selected core to the already seeded accumulator."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A concrete output that counts one subcircuit twice does not meet the generic correctly-aggregates requirement. Starting the fold after core zero, or using an empty accumulator with all cores, is the local repair; neither changes the generic theorem's conditional premise.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, paragraph following Figure 12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "States the comparison that the double-counted output fails."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proposed LPZK aggregator fails the paper's own prerequisite for transferring sequential behavior to the concrete parallel version: it changes the complete commitment tree and can change the underlying circuit's output.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 14",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Seeded core zero is included again by the fold."
+    }
+  ],
+  "impact": "The displayed parallel LPZK aggregation cannot be justified by Theorem 4.1's correct-aggregation premise, and its claimed same-message behavior fails on a two-core substitution.",
+  "limitations": [
+    "Theorem 4.1 itself is conditional on a correct aggregator and is not disproved by this invalid concrete instantiation.",
+    "The printed Figure 13 wrapper also has a type mismatch, so the two-core substitution assesses the explicitly specified aggregate on completed z_t outputs; it is not a claim that the full unmodified wrapper produces a well-typed accepted proof.",
+    "The paper does not print the complete aggregate_circuit definition or the actual EasyCrypt implementation; no end-to-end honest verifier rejection is asserted."
+  ],
+  "conclusion": "The supplied LPZK aggregation operator double-counts one core and does not meet the parallel theorem's necessary premise."
+}

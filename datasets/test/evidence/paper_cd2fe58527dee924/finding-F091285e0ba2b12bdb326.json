@@ -1,0 +1,132 @@
+{
+  "issue_id": "A0-004",
+  "title": "Lemma 6's extractor outputs seeds instead of the committed messages required by the ESB game",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lemma 6 extractor and its use in Theorem 1",
+  "affected_claim_or_component": "Lemma 6 steps 1-5, its |S| argument, and the Ext calls in Algorithms 3 and 4",
+  "issue_core_idea": "IC-VSC commits to seed-plus-tape messages, but Lemma 6 builds and returns only lambda-bit seed tuples, so its extractor cannot cover Verify's accepted outputs or feed the proof's MultCheck calls.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 3 defines each committed message as one seed concatenated with 2C+1 tape blocks.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000405",
+          "start_line": 384,
+          "end_line": 405,
+          "explanation": "The committed-message type is (2C+2) lambda-bit blocks, not one seed.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Recon and Verify execute Commit step 3 and return those full m_i values.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000413-L000427",
+          "start_line": 413,
+          "end_line": 427,
+          "explanation": "This fixes the type of the accepted output that Ext must cover.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Lemma 6 instead defines each leaf set S_{d,i} as lambda-bit keys s satisfying only the commitment-counter equation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=14 L000447-L000453",
+          "start_line": 447,
+          "end_line": 453,
+          "explanation": "Elements of this set are seeds/ideal-cipher keys, not the full committed messages.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Its set S requires Recon's full output to equal the tuple of those seeds and finally returns elements of S. For nonempty I this equality is ill-typed; the surrounding prose even calls S the set of punctured seeds.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=14 L000469-L000477",
+          "start_line": 469,
+          "end_line": 477,
+          "explanation": "The extractor's defining equality compares full seed-plus-tape values with lambda-bit seeds.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Even if the type is repaired, saying Ext outputs arbitrary u or fewer elements does not support the later assertion that every set of size at most u is covered; it must output all of S when |S|<=u.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=14 L000475-L000500",
+          "start_line": 475,
+          "end_line": 500,
+          "explanation": "An arbitrary smaller subset can omit a valid accepted opening even when |S| is below u.",
+          "pdf_page": 14,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Theorem 1 confirms the type mismatch by XORing an offset into each extracted m_i and parsing its tape coordinates in MultCheck.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000615-L000622",
+          "start_line": 615,
+          "end_line": 622,
+          "explanation": "These consumers require the full structured message that Lemma 6's Ext does not return.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Under the printed extractor, an honestly verified full message is not an extracted seed tuple. Therefore the proof does not establish that all valid openings are among at most u extracted committed-message vectors, and Theorem 1 cannot run its stated extractor output through MultCheck.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 13-14, Fig. 3 and Lemma 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the type mismatch between the construction's full message and the extractor's seed set."
+    }
+  ],
+  "impact": "Lemma 6's ESB bound and the EUF-KO proof's extraction interface are unproved as written.",
+  "limitations": [
+    "A natural repair expands every candidate seed into its deterministic tape and returns the full message, then returns all candidates when their count is at most u.",
+    "That repair still needs a timing argument showing the extractor can derive every required tape block from the query transcript available at the extraction point.",
+    "The issue does not establish insecurity of a correctly repaired IC-VSC."
+  ],
+  "conclusion": "Lemma 6 constructs the wrong output object, so its cardinality argument does not prove the ESB claim that Definition 3 and Theorem 1 require."
+}

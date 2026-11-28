@@ -1,0 +1,198 @@
+{
+  "issue_id": "A0-002",
+  "title": "The security games omit the update tokens held by the insider server",
+  "taxonomy": {
+    "id": "3b",
+    "bucket": "definition issue",
+    "label": "missing oracle access",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Honest-but-curious cloud server holding update tokens; updated-trapdoor privacy in Game 2",
+  "affected_claim_or_component": "The oracle interface inherited by Games 1-3, especially Definition 6 and the claim that the models cover insider security after ciphertext update",
+  "issue_core_idea": "The modeled adversary receives updated ciphertexts only through a restricted oracle, while the real server receives reusable update tokens and can produce those ciphertexts itself.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the adversary's actual protocol inputs. The receiver sends a token Delta_(S,R) to the cloud server for each authorized non-colluding sender, and the server performs CUpd. The insider adversary is that honest-but-curious server, so its view includes the tokens even though the receiver retains the update key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Token delivery, L000160",
+          "start_line": 160,
+          "end_line": 160,
+          "explanation": "This explicitly places tokens in the server's possession.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Threat model, L000202",
+          "start_line": 202,
+          "end_line": 202,
+          "explanation": "The intended attacker is not an outsider lacking these protocol inputs.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare that view with the game interface. Game 1 gives public parameters and public keys, then lists secret-key, original-ciphertext, ordinary-trapdoor, updated-ciphertext, and constant-trapdoor queries. There is no token query and no initial token delivery. Games 2 and 3 inherit this setup and query interface. Returning an updated ciphertext is not equivalent to exposing the token used to compute it.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 1 full setup and oracle list, L000218-L000224",
+          "start_line": 218,
+          "end_line": 224,
+          "explanation": "The enumerated interface contains no update-token output.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 2 inheritance, L000241-L000243",
+          "start_line": 241,
+          "end_line": 243,
+          "explanation": "Game 2 does not add the missing token access.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Make the gap concrete using Game 2. It challenges a constant trapdoor for w_b and receiver R. It forbids updating challenge-keyword ciphertexts through Q_barC, but permits obtaining their original ciphertexts through Q_C. Even interpreting the malformed constant-trapdoor restriction as the intended ban on both candidate keywords, an original-ciphertext query Q_C(w0,S,R) remains allowed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Game 2 challenge and restrictions, L000244-L000258",
+          "start_line": 244,
+          "end_line": 258,
+          "explanation": "The restriction itself contemplates obtaining the candidate original ciphertext and prohibits its oracle update, not its original encryption query.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In a version of Game 2 that exposes the server's authorized token, obtain C0 through the allowed original-ciphertext query and compute barC0=CUpd(P,C0,Delta_(S,R),pk_S) locally. This makes no forbidden Q_barC query and needs no sender or receiver secret key. A token-holding server can do exactly this computation while following the published update algorithm.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "CUpd definition, L000334-L000347",
+          "start_line": 334,
+          "end_line": 347,
+          "explanation": "All required update inputs are available to the server, and the fifth component is computed by a public exponentiation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Run UTest(barC0,barT*) and guess b'=0 if it accepts, otherwise b'=1. By Definition 4, this accepts for b=0 and rejects for b=1 except with negligible error. Thus exposing the missing protocol input changes the attacker's distinguishing advantage to 1/2 minus negligible error, with only one original-ciphertext query and local computation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Correctness, L000183-L000198",
+          "start_line": 183,
+          "end_line": 198,
+          "explanation": "The claimed correctness guarantees turn a locally updated labeled ciphertext into a challenge-keyword test.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check the same conclusion directly for the concrete scheme. Write C03=g^(kappa s), C04=H(w0)^s, Delta=(kappa-nu)/(mu kappa), and barT*=(H(w_b)^t,H(w_b)^(mu t),g^(nu t)). The UTest equation reduces to e(g,H(w_b))^(nu st)=e(g,H(w0))^(nu st). For nonzero nu,s,t it holds exactly when the two keyword hashes agree. The receiver's secret update key never needs to be recovered.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "TokG formula, L000328-L000331",
+          "start_line": 328,
+          "end_line": 331,
+          "explanation": "This is the token used to eliminate the sender-specific exponent in the local test.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "CnstTd and UTest, L000351-L000360",
+          "start_line": 351,
+          "end_line": 360,
+          "explanation": "Substituting the displayed token and trapdoor formulas gives the stated equality.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The omitted input therefore affects security, rather than merely simplifying the game interface. The current definition does not cover the advertised insider view, and adding token access without changing the permitted original-ciphertext queries defeats its privacy goal. Classify this as missing oracle access, 3b, not as an attack within the literal token-free Game 2.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "Claim of model coverage, L000212",
+          "start_line": 212,
+          "end_line": 212,
+          "explanation": "The concrete missing-input attack limits this claimed coverage of the actual server.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The formal games give the insider less information than the published protocol gives the cloud server. Game 2's update-oracle restriction cannot enforce its intended protection once the server receives the very token that implements that oracle locally. Consequently, security in the token-free game would not establish the claimed security for the deployed server view.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Token transmission, L000160",
+      "start_line": 160,
+      "end_line": 160,
+      "explanation": "This establishes the protocol input missing from the games.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "Full oracle list, L000218-L000224",
+      "start_line": 218,
+      "end_line": 224,
+      "explanation": "The model exposes update results but not the update token.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "pdf_page",
+      "location": "PDF page 6 (printed page 241), Game 2, restriction 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The displayed restriction permits candidate original-ciphertext queries but bars passing those ciphertexts to the updated-ciphertext oracle."
+    }
+  ],
+  "impact": "The updated-trapdoor security claim does not cover a token-holding server with an otherwise allowed labeled original ciphertext. Such a server can identify the challenge keyword without corruption, sender collusion, or recovery of the receiver's update key.",
+  "limitations": [
+    "This finding is a gap between the formal adversary and the real server; the token-enabled attack is not claimed to be legal inside the literal token-free Game 2.",
+    "The concrete distinguisher needs an authorized token for the sender-receiver pair and a labeled original ciphertext for one candidate keyword. It does not show recovery from every isolated constant trapdoor.",
+    "The argument does not rely on the apparent ciphertext-versus-keyword typo in Game 2's constant-trapdoor restriction; it remains valid under the intended stronger restriction."
+  ],
+  "conclusion": "Update-token access must be included when evaluating the insider server, and the current Game 2 restrictions do not survive that necessary exposure."
+}

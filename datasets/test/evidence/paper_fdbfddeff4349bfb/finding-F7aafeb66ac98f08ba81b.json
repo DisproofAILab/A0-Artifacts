@@ -1,0 +1,81 @@
+{
+  "issue_id": "A0-015",
+  "title": "The claimed at-most-2% carry-failure rate for N up to 15 contradicts the paper's own bound",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-MPC carry correctness and retry accounting",
+  "affected_claim_or_component": "Lemma 4, the Section 5 correctness claim, and Theorem 14's stated per-nonce failure rate",
+  "issue_core_idea": "Substituting N=15 into the paper's own approximation (N-1)*1536/523776 gives about 4.11%, not at most 2%.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Lemma 4 states a per-coefficient failure bound of (N-1)/alpha and a per-nonce approximation (N-1)*n*k/alpha.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000643-L000645",
+          "start_line": 643,
+          "end_line": 645,
+          "quote": "per-nonce failure probability ... approximately (N-1) * nk/alpha",
+          "explanation": "This is the paper's own quantitative rule for the carry failure."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For the stated ML-DSA-65 values n*k=1536 and alpha=523776, setting N=15 yields 14*1536/523776, approximately 0.0411 or 4.11%.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000643-L000645",
+          "start_line": 643,
+          "end_line": 645,
+          "quote": "nk = 1536, alpha = 523,776",
+          "explanation": "The numerical substitution uses only parameters printed in the lemma."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The construction nevertheless claims per-nonce failure at most 2% for every N <= 15; the same lemma already reports approximately 2.6% at N=10.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000645-L000655",
+          "start_line": 645,
+          "end_line": 655,
+          "quote": "at N=10, approximately 2.6% ... For N <= 15 ... per-nonce failure <= 2%",
+          "explanation": "The two adjacent statements directly contradict each other."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed failure and retry guarantee does not follow from the paper's own bound and is false even at N=10 according to the paper's own numerical example.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000655-L000657",
+      "start_line": 655,
+      "end_line": 657,
+      "quote": "For N <= 15 ... per-nonce failure <= 2%",
+      "explanation": "This is the quantitative correctness claim contradicted by the preceding lemma."
+    }
+  ],
+  "impact": "The protocol's stated correctness and retry-rate accounting understates carry failures for part of its advertised party range, although final Verify is intended to detect those failures.",
+  "limitations": [
+    "The paper does not state the complete joint distribution needed to prove the per-coefficient probability bound itself; this finding uses the paper's own bound and arithmetic rather than assuming that bound is tight.",
+    "This numerical contradiction does not imply that an invalid signature is released because Protocol 16 performs a final Verify check."
+  ],
+  "conclusion": "The N range or failure percentage must be corrected, and the retry analysis should be recomputed from a stated input distribution."
+}

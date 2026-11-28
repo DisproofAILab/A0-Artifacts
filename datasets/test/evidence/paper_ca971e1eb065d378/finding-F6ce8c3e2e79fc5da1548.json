@@ -1,0 +1,290 @@
+{
+  "issue_id": "A0-002",
+  "title": "The verifier ignores public-instance values",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Reference LPZK dealer, prover, and verifier; LPZK soundness",
+  "affected_claim_or_component": "Figure 8 prove/gen_f public-input handling and Theorem 3.2",
+  "issue_core_idea": "commit evaluates the separate public instance, but prove never uses it, so a proof for one public assignment verifies against another assignment of the same circuit.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The circuit tree's public-input constructor contains only a wire identifier. The public values are supplied separately as inst: commit unpacks (c,inst) and calls gen_z with inst and the witness. Thus fixing the tree does not fix the public assignment.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000208–L000218",
+          "start_line": 208,
+          "end_line": 218,
+          "explanation": "Circuit syntax separates indexed public/secret inputs from constant values.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000262–L000276",
+          "start_line": 262,
+          "end_line": 276,
+          "explanation": "The honest prover passes the public instance and secret witness into the circuit evaluation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In contrast, prove uses x only through fst x in valid_z(z,add_final_mul(fst x)). gen_f receives only the verifier randomness and z, and a public leaf computes e=v+m without consulting inst. Consequently, for fixed r,c,com, the displayed decision is identical on (c,inst0) and (c,inst1).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000299–L000302",
+          "start_line": 299,
+          "end_line": 302,
+          "explanation": "The verifier's public-input branch has no public-instance argument.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "This is not repaired by statement-dependent randomness in the displayed model: preprocessing is explicitly input-independent, valid_rand_prover uses the circuit topology, and valid_rand_verifier checks only correlations and lengths without using its x argument. The same masks are therefore valid for different public values of the same circuit.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000082–L000082",
+          "start_line": 82,
+          "end_line": 82,
+          "explanation": "The DVNIZK setup is described as independent of inputs.",
+          "pdf_page": 2,
+          "pdf_end_page": 2
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000230–L000241",
+          "start_line": 230,
+          "end_line": 241,
+          "explanation": "The prover knows a,b,a',b'; only final prover a is required nonzero. Verifier correlations use unrestricted field alpha.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Use the zero-output circuit c(p,s)=p+0*s with one public input and a dummy secret. For inst0=[0], every witness is satisfying; for target inst1=[1], no witness is satisfying. The tree, identifiers, and topology are unchanged, so both are well-formed inputs with the same randomness requirements.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000208–L000218",
+          "start_line": 208,
+          "end_line": 218,
+          "explanation": "Circuit syntax separates indexed public/secret inputs from constant values.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000196–L000202",
+          "start_line": 196,
+          "end_line": 202,
+          "explanation": "Defines the zero-output relation and final acceptance target.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Given the target's allowed prover randomness, the malicious prover locally runs honest commit on inst0 and any shape-correct witness. After the independent commitment-shape correction in A0-005, this is an honest zero-output transcript: the final e=a*alpha, n=a!=0, and every multiplication residual equals alpha*c. No oracle or prior transcript is required.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000262–L000276",
+          "start_line": 262,
+          "end_line": 276,
+          "explanation": "The honest prover passes the public instance and secret witness into the circuit evaluation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000230–L000241",
+          "start_line": 230,
+          "end_line": 241,
+          "explanation": "The prover knows a,b,a',b'; only final prover a is required nonzero. Verifier correlations use unrestricted field alpha.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194–L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Section 2 sends n1=a_n and batch products, and requires both the output and multiplication-batch equations.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Submit that transcript for inst1. The structural check sees the same c, and all later computations are identical to those for inst0, so acceptance occurs with probability one although the target statement is false. This remains true if every omitted multiplication check is restored: those checks verify the arithmetic for inst0, not the actual public instance.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000299–L000310",
+          "start_line": 299,
+          "end_line": 310,
+          "explanation": "No verifier computation receives the public assignment.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000330–L000338",
+          "start_line": 330,
+          "end_line": 338,
+          "explanation": "Theorem 3.2 claims acceptance probability at most 1/q for false statements, with t=1 and nonzero final prover coefficient.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "A repair must bind the actual public values, for example through appropriate public-leaf verification or compiling those values into the checked circuit. Merely adding multiplication equations, correcting the soundness constant, or changing list storage does not introduce the missing dependency on inst. This is therefore separate from A0-001 and A0-003.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000208–L000218",
+          "start_line": 208,
+          "end_line": 218,
+          "explanation": "Circuit syntax separates indexed public/secret inputs from constant values.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000591–L000595",
+          "start_line": 591,
+          "end_line": 595,
+          "explanation": "Array/list equivalence is claimed to preserve messages, decisions, and security games.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier's decision is constant across public assignments of a fixed circuit, while membership in the claimed zero-evaluation language is not. An honest transcript for public zero supplies a probability-one forgery for public one.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000208–L000218",
+      "start_line": 208,
+      "end_line": 218,
+      "explanation": "Circuit syntax separates indexed public/secret inputs from constant values.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000262–L000276",
+      "start_line": 262,
+      "end_line": 276,
+      "explanation": "The honest prover passes the public instance and secret witness into the circuit evaluation.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000311–L000315",
+      "start_line": 311,
+      "end_line": 315,
+      "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000230–L000241",
+      "start_line": 230,
+      "end_line": 241,
+      "explanation": "The prover knows a,b,a',b'; only final prover a is required nonzero. Verifier correlations use unrestricted field alpha.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000330–L000338",
+      "start_line": 330,
+      "end_line": 338,
+      "explanation": "Theorem 3.2 claims acceptance probability at most 1/q for false statements, with t=1 and nonzero final prover coefficient.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "The printed verifier cannot establish satisfiability for the claimed public instance. All stated optimizations preserving its decisions inherit the same public-input substitution problem.",
+  "limitations": [
+    "The successful execution is after the independent scalar/pair repair; the literal malformed interface is not treated as executable.",
+    "This finding uses the paper's explicit indexed public-input syntax and separate inst parameter. A different protocol that hardwires all public values into constants would need a different interface and would avoid this witness.",
+    "Full game definitions and development source are not supplied; no claim is made about uninspected code."
+  ],
+  "conclusion": "The actual public instance must enter verification; checking only the circuit tree and prover-supplied masked values is insufficient."
+}

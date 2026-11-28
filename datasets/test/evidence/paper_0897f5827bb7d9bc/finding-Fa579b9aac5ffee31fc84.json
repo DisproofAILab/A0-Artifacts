@@ -1,0 +1,241 @@
+{
+  "issue_id": "A0-007",
+  "title": "Releasing a multi-account transaction omits the other accounts' signatures",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Multi-account transaction release correctness",
+  "affected_claim_or_component": "Figure 12 Release TX versus Submit TX and CheckAdapt; Figure 11 Release TX and CheckCond",
+  "issue_core_idea": "Release submits only the signature it has just adapted, bypassing the separate wrapper that collects the complete per-account signature vector.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The functionality expressly permits multiple accounts per transaction, even though each constructed account has only two owners. Figure 12's validation therefore expects tx*=(((vk_1,...,vk_n),tx'),(σ_1,...,σ_n)) and checks one signature for every listed key.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 10, section 7, Lock-enabling ledger functionality",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Multiple accounts per transaction are expressly supported, separately from the restriction to two-party account creation in the printed protocol."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Validate Predicate CheckAdapt",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validation uses the outer sid, while generation used a derived sid'. Its expected transaction includes a signature vector, one coordinate per account."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The separate submission wrapper retrieves each account's full signature from Q and constructs the complete signature vector."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use two distinct keys v_1 and v_2, each for the same two honest owners, and a base-valid transaction controlled by both. To isolate this defect, use coherent repaired sessions and a registered condition already known to both owners. Fully authorize v_2, placing (tx,v_2,σ_2) in the requester's Q; lock v_1 with a valid pre-signature.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 10, section 7, Lock-enabling ledger functionality",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Multiple accounts per transaction are expressly supported, separately from the restriction to two-party account creation in the printed protocol."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Authorize TX, final bullet",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The requester receives the jointly produced signature and stores it. No requester-ownership test or insertion into K is specified."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Pre-signing creates a pending row with no full signature or witness. It does not add a full-signature entry to Q."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, Adaptation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal adaptation call completes the pending row and adds the corresponding full signature to Q after a successful condition opening."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Release for v_1 performs a correct internal adaptation, obtains σ_1 and stores it in Q. The printed next step directly invokes the base ledger on (submit,sid,(tx,σ_1)). It neither retrieves σ_2 nor calls the protocol's own Submit TX wrapper.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After adapting one selected pre-signature and storing that signature in Q, Release directly calls the base ledger with only that signature."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, Adaptation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal adaptation call completes the pending row and adds the corresponding full signature to Q after a successful condition opening."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The callee requires a two-coordinate signature vector for this transaction, but the caller supplies only the selected account's signature. By contrast, the separate Submit TX code explicitly retrieves all Q entries and submits (tx,(σ_1,σ_2)). The release output therefore does not meet the validator's declared input contract.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After adapting one selected pre-signature and storing that signature in Q, Release directly calls the base ledger with only that signature."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The separate submission wrapper retrieves each account's full signature from Q and constructs the complete signature vector."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Validate Predicate CheckAdapt",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Validation uses the outer sid, while generation used a derived sid'. Its expected transaction includes a signature vector, one coordinate per account."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the ideal functionality, v_2 is already authorized, and releasing v_1 with the correct witness adds its authorization too. CheckCond now has both required entries and CheckBase=true, so the transaction is valid for submission. The real release path has not supplied the corresponding authorization material.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For an owning party, the functionality locates the locked transaction, checks its witness, records authorization and invokes submit."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Validate Predicate CheckCond",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Routing release through the existing submission wrapper after storing σ_1 would collect both available signatures in this example. This required aggregation is independent of the session repair and of the externally adapted-pair issue, since the witness uses successful internal adaptation and all-honest signers.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After adapting one selected pre-signature and storing that signature in Q, Release directly calls the base ledger with only that signature."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The separate submission wrapper retrieves each account's full signature from Q and constructs the complete signature vector."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 9, Figure 9, Adaptation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal adaptation call completes the pending row and adds the corresponding full signature to Q after a successful condition opening."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The caller's released object lacks the vector required by the next consumer on an expressly supported two-account transaction, even though the ideal functionality authorizes that transaction and all necessary signatures are already available.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 10, section 7, Lock-enabling ledger functionality",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Multiple accounts per transaction are expressly supported, separately from the restriction to two-party account creation in the printed protocol."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Release TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "After adapting one selected pre-signature and storing that signature in Q, Release directly calls the base ledger with only that signature."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Submit TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The separate submission wrapper retrieves each account's full signature from Q and constructs the complete signature vector."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Validate Predicate CheckAdapt",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Validation uses the outer sid, while generation used a derived sid'. Its expected transaction includes a signature vector, one coordinate per account."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 11, Validate Predicate CheckCond",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Ideal validity conjoins recorded authorization for every account and the ledger-specific CheckBase predicate."
+    }
+  ],
+  "impact": "General multi-account release is not correctly implemented by Figure 12. The defect remains after session identifiers are made coherent and affects Theorem 3's claimed transaction generality.",
+  "limitations": [
+    "The example uses two accounts, not an excluded account with more than two owners.",
+    "The literal construction first needs the separate session repair; the chosen condition is already known to both co-signers to avoid the separate missing-condition communication issue.",
+    "Malformed-input parsing behavior is not specified, so the finding is missing authorization material and a failed call contract, not an asserted accepting forgery or definite parser response.",
+    "Single-account scalar-versus-singleton notation is not used as evidence."
+  ],
+  "conclusion": "Release TX must assemble the full authorization vector for a transaction with several accounts."
+}

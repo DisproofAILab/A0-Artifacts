@@ -1,0 +1,154 @@
+{
+  "issue_id": "A0-004",
+  "title": "The synchronous parallel step cannot complete because its loop never advances",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 4.1: conditional secure parallel execution",
+  "affected_claim_or_component": "Figure 11 MapReduce.stepS and Theorem 4.1's concrete ParallelGame",
+  "issue_core_idea": "The synchronous loop tests i<nprocesses but never initializes or increments i in the printed routine.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The PRAM model exposes both individual stepP and synchronous stepS, and the adversary may request them in any order; stepS is a security-facing reachable mode.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000405-L000415",
+          "start_line": 405,
+          "end_line": 415,
+          "explanation": "States the interface and adversarial scheduling.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000435-L000437",
+          "start_line": 435,
+          "end_line": 437,
+          "explanation": "Confirms the synchronous call is allowed.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In Figure 11, stepS loops while i<nprocesses; the body calls stepP(i) and rewrites pst at index i but contains no change to i. It then purports to aggregate and return only after the loop.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "page 10, Figure 11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the literal guard."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000452-L000459",
+          "start_line": 452,
+          "end_line": 459,
+          "explanation": "Confirms the complete body and its post-loop return.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Give one processor its input, consider i=0 and nprocesses=1, and call stepS. The first stepP(0) may mark the core complete; on the next iteration stepP(0) returns false because has_output is now true, but i remains 0 and 0<1 remains true. No return from stepS or post-loop aggregation is reached.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000446-L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "Explains why the second core step cannot change progress.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000452-L000459",
+          "start_line": 452,
+          "end_line": 459,
+          "explanation": "The unchanged guard proves nontermination.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Theorem 4.1 explicitly equates games whose parallel side uses MapReduce, and its proof says stepS executes the entire set of cores before advancing the sequential machine. The printed path cannot implement that transition; initialization i=0 and an increment after each iteration would be separate repairs.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000478-L000491",
+          "start_line": 478,
+          "end_line": 491,
+          "explanation": "States the proof's synchronous-step obligation.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000452-L000459",
+          "start_line": 452,
+          "end_line": 459,
+          "explanation": "Shows the unreachable claimed output.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed parallel execution does not provide the terminating synchronous transition assumed in the parallel/sequential game comparison whenever the loop guard initially holds.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 9, PRAM scheduling description",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The adversary may call the synchronous interface."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 10, Figure 11",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The loop repeats the same processor with no increment."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "page 10, Theorem 4.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The theorem names this MapReduce execution as its parallel side."
+    }
+  ],
+  "impact": "A legal synchronous request can hang before the advertised output is produced, invalidating the claimed behavior of the printed PRAM specification in that mode.",
+  "limitations": [
+    "The printed snippet does not initialize i either; the nonprogress witness assumes the natural legal starting index 0. If i is entirely undefined, the routine is malformed even before the loop.",
+    "The finding does not attribute the unreachable post-loop aggregate to a literal execution and does not independently refute a corrected parallel framework.",
+    "The source PDF confirms the missing update; this is not an OCR omission."
+  ],
+  "conclusion": "The synchronous branch requires an initialized, advancing loop index; the shown branch cannot fulfill its claimed transition."
+}

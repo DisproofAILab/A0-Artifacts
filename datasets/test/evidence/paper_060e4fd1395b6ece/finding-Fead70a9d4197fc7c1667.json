@@ -1,0 +1,82 @@
+{
+  "issue_id": "A0-003",
+  "title": "Simulator 4.2 emits a malformed relaxed-key-generation transcript",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-1 Threshold ECDSA realization",
+  "affected_claim_or_component": "Simulator 4.2 step 5 and its emulation of Functionality 3.2 in the proof of Theorem 4.1",
+  "issue_core_idea": "The simulator omits the required P(0) field and sends an undefined scalar hat p(j) instead of a defined aggregate of its sampled per-honest values.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Functionality 3.2's honest-polynomial output contains P(0), honest group points, and corrupt-point scalar values hat p(j).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.2 step 3, lines L000264-L000268",
+          "start_line": 264,
+          "end_line": 268,
+          "explanation": "This is the exact caller-visible tuple the simulator must reproduce.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Simulator 4.2 samples only hat p_i(j), defines P(0)=pk, but then sends a tuple without P(0) and with unindexed hat p(j), which has not been defined.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 step 5, lines L000584-L000595",
+          "start_line": 584,
+          "end_line": 595,
+          "explanation": "The emitted message has the wrong arity and an unbound component despite P(0) having just been set.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Defining hat p(j)=sum_i hat p_i(j) would make hat p(j)G=P(j)-check P(j), and including P(0) would restore the functionality's tuple. Those computations are absent from the written simulator.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 polynomial equation, lines L000589-L000595",
+          "start_line": 589,
+          "end_line": 595,
+          "explanation": "The equation identifies the natural missing aggregate but does not define the sent symbol.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed simulator cannot produce the interface or transcript that the adversary sees in a real Functionality 3.2 execution, leaving the corresponding simulation step in Theorem 4.1 undefined.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed page 27",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both the locally defined P(0) and its omission from the sent tuple."
+    }
+  ],
+  "impact": "Theorem 4.1 is not proved by Simulator 4.2 as written because its emulated relaxed-key-generation message is malformed.",
+  "limitations": [
+    "This is a proof-simulator interface defect, not evidence that Protocol 3.6 remains insecure after the evident local tuple repair."
+  ],
+  "conclusion": "Simulator 4.2 must define the aggregate scalar and include P(0) before its relaxed-key-generation transcript is well formed."
+}

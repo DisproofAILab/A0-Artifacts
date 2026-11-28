@@ -1,0 +1,308 @@
+{
+  "issue_id": "A0-001",
+  "title": "The reference verifier omits multiplication-consistency checks",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Reference LPZK dealer, prover, and verifier; LPZK soundness",
+  "affected_claim_or_component": "Figure 8 prove and Theorem 3.2; inherited decision-equivalence claims in Sections 3 and 5",
+  "issue_core_idea": "The printed verifier computes multiplication residuals but never verifies them, so its remaining output test can be forced to hold for a false statement without knowing alpha.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Separate the literal type error from the acceptance defect. Figures 5–6 emit a scalar second commitment field, but Figure 8 destructures it into (n,n'). For this finding's executable counterexample only, correct that mismatch by taking n to be the scalar, or by restoring a paired payload while leaving the printed decision unchanged. The literal type failure is reported separately in A0-005.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figures 5, 6 and 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The declared commitment and honest commit contain a scalar second field, while prove destructures it as a pair."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The intended protocol requires two kinds of checks: e_n=n1*alpha for desired output zero, and product(e_j'')=alpha^t*n_i for each multiplication batch. At t=1 the latter is e_k''=alpha*c_k for every multiplication gate. Figure 8's complete prove body performs only structural valid_z, n!=0, and get_e(f)=n*alpha; it never tests e'' or c.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194–L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Section 2 sends n1=a_n and batch products, and requires both the output and multiplication-batch equations.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a well-formed zero-output statement whose actual circuit evaluates to one for every witness, such as public input fixed to one plus zero times a dummy secret. The added final multiplication by one preserves this false statement. The malicious prover receives the masks, including final a,b, with a!=0, and can evaluate gen_z on a shape-correct witness even though it does not satisfy the relation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000208–L000218",
+          "start_line": 208,
+          "end_line": 218,
+          "explanation": "Circuit syntax separates indexed public/secret inputs from constant values.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000262–L000276",
+          "start_line": 262,
+          "end_line": 276,
+          "explanation": "The honest prover passes the public instance and secret witness into the circuit evaluation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000230–L000241",
+          "start_line": 230,
+          "end_line": 241,
+          "explanation": "The prover knows a,b,a',b'; only final prover a is required nonzero. Verifier correlations use unrestricted field alpha.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000281–L000281",
+          "start_line": 281,
+          "end_line": 281,
+          "explanation": "The preprocessing introduces the final root without changing its value; page 7 specifies multiplication by one.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000336–L000338",
+          "start_line": 336,
+          "end_line": 338,
+          "explanation": "The soundness proof relies on the same final multiplication by one.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Keep the commitment tree, all gate identifiers, and all other fields of that evaluation. Replace only the final multiplication's m by -b, and submit n=a. This preserves the described circuit-structure test; n!=0 follows from the prover-randomness predicate. The attack uses only known prover randomness, not the hidden challenge.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000230–L000241",
+          "start_line": 230,
+          "end_line": 241,
+          "explanation": "The prover knows a,b,a',b'; only final prover a is required nonzero. Verifier correlations use unrestricted field alpha.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000296–L000296",
+          "start_line": 296,
+          "end_line": 296,
+          "explanation": "valid_z is described as checking that the received commitment corresponds to the actual circuit.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "At the final multiplication, gen_f sets e=v+m, independently of the children. Substitution gives e=(a*alpha+b)-b=a*alpha=n*alpha for every challenge. The altered children/residual relationship cannot cause rejection because its computed e'' is discarded by prove. The corrected-shape printed verifier therefore accepts the false statement with probability one, in polynomial time, contradicting 1/q.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000304–L000310",
+          "start_line": 304,
+          "end_line": 310,
+          "explanation": "Multiplication produces e=v+m independently of children; their contribution appears only in e''.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000330–L000338",
+          "start_line": 330,
+          "end_line": 338,
+          "explanation": "Theorem 3.2 claims acceptance probability at most 1/q for false statements, with t=1 and nonzero final prover coefficient.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test the missing-check repair on this exact witness. If the remaining m' and c are kept honest for a true arithmetic value one at the final gate, changing m from 1-b to -b shifts e'' from alpha*c to alpha*c+1. Restoring the Section 2 t=1 equality rejects it for every alpha. This shows the omitted verification, rather than challenge guessing, causes this all-challenge attack. A different attack surviving those checks is A0-003.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000188–L000191",
+          "start_line": 188,
+          "end_line": 191,
+          "explanation": "An input commitment subtracts the prover's mask from the actual input value.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000188–L000202",
+          "start_line": 188,
+          "end_line": 202,
+          "explanation": "The honest multiplication formulas yield e''=alpha*c before the root m is changed.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194–L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Section 2 sends n1=a_n and batch products, and requires both the output and multiplication-batch equations.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Identical verifier decisions and unchanged messages cannot remove this defect. If the optimized sequential or array implementations really preserve the reference decision on every input, they inherit the same counterexample. This does not establish a flaw in unavailable extracted code.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000350–L000352",
+          "start_line": 350,
+          "end_line": 352,
+          "explanation": "Sequential optimization is claimed to preserve every reference-verifier decision and all security games.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000591–L000595",
+          "start_line": 591,
+          "end_line": 595,
+          "explanation": "Array/list equivalence is claimed to preserve messages, decisions, and security games.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "After the explicitly stated shape correction, an allowed malicious prover wins the claimed false-statement soundness test with probability 1 rather than at most 1/q. The soundness proof's final-root argument treats an equation as constraining a witness even though the unchecked malicious m makes it an identity.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000311–L000315",
+      "start_line": 311,
+      "end_line": 315,
+      "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000304–L000310",
+      "start_line": 304,
+      "end_line": 310,
+      "explanation": "Multiplication produces e=v+m independently of children; their contribution appears only in e''.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000194–L000202",
+      "start_line": 194,
+      "end_line": 202,
+      "explanation": "Section 2 sends n1=a_n and batch products, and requires both the output and multiplication-batch equations.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000330–L000338",
+      "start_line": 330,
+      "end_line": 338,
+      "explanation": "Theorem 3.2 claims acceptance probability at most 1/q for false statements, with t=1 and nonzero final prover coefficient.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "The printed reference acceptance predicate does not certify circuit evaluation. Security-preserving decision equivalence would preserve this failure rather than repair it.",
+  "limitations": [
+    "The literal Figure 8 call first has the independent type inconsistency in A0-005; the probability-one execution is explicitly for its natural shape correction.",
+    "The available artifacts contain no development source or complete security-game code. The finding concerns the displayed verifier and its claimed soundness, not a tested implementation.",
+    "Adding the missing checks removes this particular witness but does not address A0-002 or A0-003."
+  ],
+  "conclusion": "The reference verifier needs the multiplication-consistency checks already specified in Section 2; its output equality alone is unsound."
+}

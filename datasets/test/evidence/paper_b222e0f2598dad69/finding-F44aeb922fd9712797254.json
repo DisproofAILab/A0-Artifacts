@@ -1,0 +1,377 @@
+{
+  "issue_id": "A0-001",
+  "title": "The ASIC soundness conditions do not cover CPU-first mining with a single-header ASIC fallback",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC CK-soundness parameter analysis",
+  "affected_claim_or_component": "Section 6.3, the claim that strategies (1) and (2) suffice and the concluding inequalities for y and beta",
+  "issue_core_idea": "Bounding private CPU mining and one-challenge ASIC mining separately does not bound a legal strategy that tries both without ever exposing two transcripts for one commitment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The claimed security property is forced revelation: acceptance must be accompanied, up to negligible error, by the eavesdropper recovering a witness. The ASIC proof aims to ensure recovery by exposing two distinct-challenge transcripts with the same commitment, not simply by requiring that an ASIC be used.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000375-L000378",
+          "start_line": 375,
+          "end_line": 378,
+          "explanation": "CK-soundness compares verifier acceptance with recovery of a witness by the resource eavesdropper.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000573-L000575",
+          "start_line": 573,
+          "end_line": 575,
+          "explanation": "The proof expressly requires multiple exposed challenges for extraction.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Normalize a round's checks. The prover sends a_i before receiving r_i, then supplies pi=(B,v) with c=H(B[1]||r_i) and s=B[2]. It must pass PoKAccept(x,(a_i,c,s)); puzzle success additionally requires v<beta and H(B,v)<2^ell/d. A Sigma-valid response with no successful puzzle can still be supplied in a failed puzzle round: only more than y of the n puzzles must succeed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, round message order and verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each commitment precedes r, Sigma validity is checked each round, and the final puzzle threshold is checked separately."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520-L000525",
+          "start_line": 520,
+          "end_line": 525,
+          "explanation": "Acceptance combines Sigma validity with a nonce-bounded puzzle test and a threshold on successful rounds.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The proof separately uses p_CPU=1-(1-1/d)^(tau Q_adv) and p_onechal=1-(1-1/d)^beta, then requires both probabilities to be below rho=y/n. These bounds do not exclude a prover that retains its witness in an enclave and uses both private CPU trials and one exposed ASIC header in the same round.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "Lemma 6.2 uses independent hash trials to derive the success probability for a timed mining budget.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000579-L000587",
+          "start_line": 579,
+          "end_line": 587,
+          "explanation": "Lemma 6.3 bounds one header by beta trials, and the subsequent proof separately bounds CPU-only mining.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000575-L000587",
+          "start_line": 575,
+          "end_line": 587,
+          "explanation": "The proof treats single-challenge mining and CPU-only mining as sufficient cases and concludes with separate inequalities for their probabilities.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000569-L000577",
+          "start_line": 569,
+          "end_line": 577,
+          "explanation": "The model permits private enclave computation as well as plaintext ASIC computation; it does not forbid their sequential use in one round.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct that prover. For each fresh a_i and r_i, privately generate a valid header B_C and try q different allowed nonces on the CPU. If one succeeds, return that solution without making any ASIC query. Otherwise privately generate a different valid header B_A for the same a_i, submit only B_A to the ASIC, and try its beta nonces. Return its solution if one exists; otherwise return a legal nonce on B_A, retaining Sigma validity but losing this puzzle round. Distinct B_C and B_A make the two PoW input sets disjoint.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520-L000525",
+          "start_line": 520,
+          "end_line": 525,
+          "explanation": "Acceptance combines Sigma validity with a nonce-bounded puzzle test and a threshold on successful rounds.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000569-L000577",
+          "start_line": 569,
+          "end_line": 577,
+          "explanation": "The model permits private enclave computation as well as plaintext ASIC computation; it does not forbid their sequential use in one round.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Each branch reveals at most one transcript for a_i, even if the eavesdropper is also given the final verifier transcript: a CPU-success round makes no ASIC query, while an ASIC-fallback round publishes the same transcript already exposed to the ASIC. Use a fresh commitment in each round, as Figure 3 permits, so observations from different rounds do not supply the common-commitment pair required for special soundness.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000264-L000274",
+          "start_line": 264,
+          "end_line": 274,
+          "explanation": "The stated special-soundness interface requires two complete transcripts with the same commitment and distinct challenges; quasi-soundness restricts different responses at one challenge.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, round message order and verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each commitment precedes r, Sigma validity is checked each round, and the final puzzle threshold is checked separately."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Choose paper-permitted parameters d=2^30, beta=2^29, tau=5 seconds, Q_adv=Q_cpu=2^26 H/s with m=1, Q_asic=2^43 H/s, rho=1/2, and q=4*2^26. Private mining takes four seconds; the entire ASIC fallback takes beta/Q_asic=2^-14 seconds. Thus mining takes less than five seconds and leaves nearly one second for preparation under the paper's hash-budget abstraction. This execution also meets the natural corrected local timeout and total T=n*tau budget.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000650-L000652",
+          "start_line": 650,
+          "end_line": 652,
+          "explanation": "The paper supplies Q_asic approximately 2^43 H/s and Q_cpu approximately 2^26 H/s; the counterexample uses these rate scales, not an external benchmark.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "Lemma 6.2 uses independent hash trials to derive the success probability for a timed mining budget.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000565-L000567",
+          "start_line": 565,
+          "end_line": 567,
+          "explanation": "The asymptotic analysis fixes constant per-round probabilities and threshold ratio, with n and y linear in the security parameter.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000358-L000375",
+          "start_line": 358,
+          "end_line": 375,
+          "explanation": "The formal security claim independently restricts total adversary running time; a faulty local timer does not authorize unbounded computation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Let h=1-1/d. The CPU-first branch succeeds with probability 1-h^q; conditional on its failure, the independent ASIC inputs succeed with probability 1-h^beta. Consequently p_hybrid=(1-h^q)+h^q(1-h^beta)=1-h^(q+beta). Numerically p_CPU(full five seconds)=0.2683843712 and p_onechal=0.3934693404, but p_hybrid=0.5276334474. Honest ASIC failure is h^(5*2^43), approximately exp(-40960). Hence every printed inequality holds at rho=1/2, yet the combined adversarial probability exceeds rho.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "Lemma 6.2 uses independent hash trials to derive the success probability for a timed mining budget.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000579-L000587",
+          "start_line": 579,
+          "end_line": 587,
+          "explanation": "Lemma 6.3 bounds one header by beta trials, and the subsequent proof separately bounds CPU-only mining.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000575-L000587",
+          "start_line": 575,
+          "end_line": 587,
+          "explanation": "The proof treats single-challenge mining and CPU-only mining as sufficient cases and concludes with separate inequalities for their probabilities.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Use independent fresh round inputs and even n=Theta(lambda), y=n/2. The number of successful puzzles has the binomial law with parameter p_hybrid>1/2, so acceptance tends to one with error exp(-Omega(n)), rather than being negligible. No two same-commitment transcripts are exposed in this execution. This contradicts the proof's claimed sufficiency of the two separate strategy bounds; it is not an arithmetic error in either local lemma.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000565-L000567",
+          "start_line": 565,
+          "end_line": 567,
+          "explanation": "The asymptotic analysis fixes constant per-round probabilities and threshold ratio, with n and y linear in the security parameter.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000575-L000587",
+          "start_line": 575,
+          "end_line": 587,
+          "explanation": "The proof treats single-challenge mining and CPU-only mining as sufficient cases and concludes with separate inequalities for their probabilities.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000264-L000274",
+          "start_line": 264,
+          "end_line": 274,
+          "explanation": "The stated special-soundness interface requires two complete transcripts with the same commitment and distinct challenges; quasi-soundness restricts different responses at one challenge.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Correcting the timestamp subtraction or supplying the eavesdropper with public r_i and a_i leaves this strategy unchanged. A repair must bound the combined no-pair success probability, with an appropriate threshold gap, and justify why the resulting strategy set is exhaustive. The false security-sufficiency statement is the proof issue; it is separate from the construction-interface issues below.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000575-L000587",
+          "start_line": 575,
+          "end_line": 587,
+          "explanation": "The proof treats single-challenge mining and CPU-only mining as sufficient cases and concludes with separate inequalities for their probabilities.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, timestamp assignments and response-time check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure records t before the reply and t' upon receipt, but subtracts them in reverse chronological order."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "The header contains the response separately, while reconstructing its challenge requires the verifier's r.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated inequalities are satisfied by an explicit permitted parameter instance for which a combined strategy wins the puzzle threshold with overwhelming asymptotic probability while avoiding the transcript pair on which extraction relies. Therefore the displayed parameter conditions and two-case argument do not establish the advertised CK-soundness.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000575-L000587",
+      "start_line": 575,
+      "end_line": 587,
+      "explanation": "The proof treats single-challenge mining and CPU-only mining as sufficient cases and concludes with separate inequalities for their probabilities.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000579-L000587",
+      "start_line": 579,
+      "end_line": 587,
+      "explanation": "Lemma 6.3 bounds one header by beta trials, and the subsequent proof separately bounds CPU-only mining.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000520-L000525",
+      "start_line": 520,
+      "end_line": 525,
+      "explanation": "Acceptance combines Sigma validity with a nonce-bounded puzzle test and a threshold on successful rounds.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000565-L000567",
+      "start_line": 565,
+      "end_line": 567,
+      "explanation": "The asymptotic analysis fixes constant per-round probabilities and threshold ratio, with n and y linear in the security parameter.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The generic ASIC-ZKPoCK security criterion can certify parameters that do not separate honest mining from an encumbered prover's combined CPU/ASIC strategy. A complete soundness analysis must account for combined resource use rather than each strategy in isolation.",
+  "limitations": [
+    "The witness uses the paper's idealized hash-rate/trial accounting. It is not an empirical benchmark of enclave preparation or communication overhead.",
+    "The concrete example leaves nearly one second of round slack; the probability contradiction is the asymptotic constant-gap instance with n=Theta(lambda), not a claim that n=8 or n=12 already gives overwhelming adversarial success.",
+    "The supplied text does not give all concrete beta settings used by the Ethereum deployment. This finding does not establish an attack on those contracts or on every parameter choice.",
+    "The demonstrated failure is the claimed strategy exhaustion and extraction-based sufficiency argument; it does not assert an unconditional impossibility theorem for every conceivable extractor."
+  ],
+  "conclusion": "Separate CPU-only and one-header ASIC bounds are insufficient: their legal sequential combination exceeds the accepted-round threshold without exposing an extractable transcript pair."
+}

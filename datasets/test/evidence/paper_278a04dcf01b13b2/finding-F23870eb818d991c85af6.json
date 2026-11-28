@@ -1,0 +1,198 @@
+{
+  "issue_id": "A0-001",
+  "title": "Claim 1's truncation loss does not account for accumulation across tweaks",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Claim 1: PRF and joint security of the truncated D'_32 tweakable block cipher",
+  "affected_claim_or_component": "The second and third inequalities of Claim 1 and their use in the derived ChiLow-(32+tau) cae-a bound",
+  "issue_core_idea": "The paper uses f_Stam(32,tau,q_t), a bound for one truncated permutation queried q_t times, as the entire truncation loss in a multi-tweak PRF game; collision evidence from many tweaks accumulates and yields an allowed adversary whose advantage exceeds the stated bound.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the paper's permitted tau=16 setting and select r=2^15 distinct tweaks. At each tweak, query the truncated D'_32 on two independently sampled, distinct 32-bit inputs. This uses q=2r=2^16 total queries and q_t=2 queries per tweak, both well inside Claim 1's q<=2^40 and q_t<=2^8 limits.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000599-L000613",
+          "start_line": 599,
+          "end_line": 613,
+          "explanation": "Claim 1 explicitly permits the resource choice used by the distinguisher and includes tau-bit truncation in the PRF inequality.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "This identifies the queried object as the truncation of a per-tweak permutation and records that tau can be 16.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For any fixed key and tweak, D'_32(T,.) is a permutation. A uniformly sampled ordered pair of distinct inputs therefore maps to a uniformly sampled ordered pair of distinct 32-bit outputs. The probability that their first 16 bits agree is p_perm=(2^(32-16)-1)/(2^32-1)=1/65537.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000267-L000270",
+          "start_line": 267,
+          "end_line": 270,
+          "explanation": "The paper's own tweakable-permutation definition supplies the bijectivity property used in the counting argument.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=11 L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "This connects the generic permutation counting argument to the exact object in Claim 1.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In Claim 1's ideal PRF world, the two outputs at a tweak are independent uniform 16-bit strings, so their equality probability is p_func=1/2^16=1/65536. Thus a truncated permutation and the claimed random-function ideal have a fixed, key-independent collision-probability difference at every tweak.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000615-L000617",
+          "start_line": 615,
+          "end_line": 617,
+          "explanation": "The joint ideal experiment samples a random function on the full tweak-and-input domain, which makes values at distinct queried points independent and uniform.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Have the distinguisher output 1 exactly when none of the r pairs has an equal 16-bit prefix. The input-pair choices are independent across tweaks. Conditional on any fixed key, every real-world pair has collision probability 1/65537, so the real probability is (1-1/65537)^r. In the random-function world it is (1-1/65536)^r.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000603-L000617",
+          "start_line": 603,
+          "end_line": 617,
+          "explanation": "Claim 1 quantifies over adversaries in precisely this multi-tweak real-versus-random-function experiment.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For r=32768, the resulting advantage is (1-1/65537)^32768-(1-1/65536)^32768, approximately 4.62746e-6 (about 2^-17.72). This is an information-theoretic consequence of the paper's permutation and random-function interfaces; it does not assume a cryptanalytic weakness in ChiLow.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=9 L000267-L000275",
+          "start_line": 267,
+          "end_line": 275,
+          "explanation": "These are the two mathematical interfaces whose exact collision probabilities are compared.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "By the paper's formula, f_Stam(32,16,2) is approximately 4.21465e-8. The distinguisher's advantage is about 110 times larger. The t/2^128 term cannot close the gap for this O(2^16)-query collision test; it would require t greater than approximately 2^110.26 rather than the small amount of local comparison work used here.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000603-L000626",
+          "start_line": 603,
+          "end_line": 626,
+          "explanation": "This is the claimed upper bound and the exact f_Stam formula evaluated in the comparison.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "pdf_page",
+          "location": "PDF page 15 (printed page 226), Claim 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the single-permutation quantity is used without a factor or parameter for the number of queried tweaks."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "An adversary in the joint game can ignore D_32 and run the same test against the F oracle, so the joint inequality fails as well. Because the paper derives the ChiLow-(32+tau) ACE formula by invoking Claim 1, that derivation needs a multi-tweak truncation term that depends on the total distribution of queries, not only q_t.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000607-L000617",
+          "start_line": 607,
+          "end_line": 617,
+          "explanation": "The third inequality and the displayed joint experiment expose the same F oracle, so the distinguisher transfers directly.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000628-L000634",
+          "start_line": 628,
+          "end_line": 634,
+          "explanation": "This explicitly records that the mode-level formula relies on the invalid Claim 1 bound.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Claim 1 asserts a uniform upper bound for every adversary satisfying q<=2^40 and q_t<=2^8. The explicit q=2^16, q_t=2 adversary satisfies those limits but has advantage approximately 4.63e-6, exceeding the claimed right-hand side of approximately 4.21e-8 for its small running time. The truncated-PRF and joint-security inequalities are therefore false as stated, and the cited single-tweak switching term cannot justify the subsequent mode-level derivation.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000603-L000626",
+      "start_line": 603,
+      "end_line": 626,
+      "explanation": "This gives both the allowed resource region and the claimed resource-dependent upper bound contradicted by the collision test.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8#page=15 L000615-L000617",
+      "start_line": 615,
+      "end_line": 617,
+      "explanation": "The ideal object is a random function over all tweaks, making the multi-tweak comparison part of the stated game rather than an external model.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The advertised PRF and joint-security advantages for ChiLow-(32+tau) understate generic distinguishing advantage and cannot support the claimed quantitative reduction as written. Any corrected analysis must account for accumulation over the number of queried tweaks or the full per-tweak query profile.",
+  "limitations": [
+    "The distinguisher is generic to truncating per-tweak permutations; it is not a key-recovery attack or a direct code-forgery attack on ChiLow.",
+    "This calculation directly contradicts Claim 1. It does not by itself show that the complete displayed cae-a bound is numerically exceeded in the same experiment, because that bound contains additional mode-level terms that may dominate.",
+    "The calculation uses tau=16, one of the two parameter values explicitly defined by the paper."
+  ],
+  "conclusion": "Claim 1 incorrectly treats a single-tweak truncation bound as a multi-tweak bound; total-query accumulation produces an allowed distinguisher with substantially larger advantage."
+}

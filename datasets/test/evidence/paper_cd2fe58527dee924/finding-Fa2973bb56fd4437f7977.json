@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-002",
+  "title": "The advertised N=256 IC-VSC parameter cannot be encoded by its one-byte party counter",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC algorithms",
+  "affected_claim_or_component": "IC-VSC counter construction and Table 1's N=256 rBN++ parameter set",
+  "issue_core_idea": "IC-VSC indexes parties from 1 through N using an 8-bit encoding defined only through 255, yet the paper explicitly instantiates N=256.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The notation section defines [N] as the one-based set {1,...,N} and defines the 8-bit encoding only for integers from 0 through 255.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000084-L000090",
+          "start_line": 84,
+          "end_line": 90,
+          "explanation": "These definitions fix the party-index domain and the counter encoder's maximum input.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "IC-VSC loops over every i in [N] and inserts <i>_B into the commitment and tape counters.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000400",
+          "start_line": 384,
+          "end_line": 400,
+          "explanation": "The construction applies the bounded encoder directly to the one-based party index.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Table 1 explicitly selects N=256 for one rBN++ parameter set.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=26 L000904-L000923",
+          "start_line": 904,
+          "end_line": 923,
+          "explanation": "This supplies a concrete paper-selected boundary value, not a hypothetical out-of-scope parameter.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "At the required iteration i=256, both com_256 and every tape_256,j require <256>_B, which the paper has not defined; the Nth committed message therefore cannot be computed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000386-L000403",
+          "start_line": 386,
+          "end_line": 403,
+          "explanation": "Both security-relevant outputs depend on the undefined counter.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Lemma 5 instead ranges the corresponding byte over zero-based positions through 255, which supports an intended i-1 convention but does not supply that mapping to Figure 3.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=12 L000339-L000350",
+          "start_line": 339,
+          "end_line": 350,
+          "explanation": "The proof uses a different zero-based counter convention.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The construction is not total on a parameter set the paper advertises and analyzes. Without a defined Nth message, neither correctness nor the IC-VSC security lemmas instantiate for that row.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 page 13, Figure 3; page 26, Table 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both the one-based counter use and the concrete parameter."
+    }
+  ],
+  "impact": "The N=256 rBN++ configuration cannot be generated by the printed IC-VSC algorithm.",
+  "limitations": [
+    "Encoding i-1, or widening the counter and rechecking domain separation, can repair this boundary.",
+    "The same 8-bit field also requires a bound on 2C+1, but the N=256 witness alone establishes the issue."
+  ],
+  "conclusion": "The paper's concrete N=256 parameter lies outside the domain of its party-index encoding."
+}

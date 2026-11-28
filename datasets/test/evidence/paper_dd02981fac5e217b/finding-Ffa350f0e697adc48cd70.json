@@ -1,0 +1,282 @@
+{
+  "issue_id": "A0-001",
+  "title": "Fog can commit an incorrect file key and receive payment",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Pairing-based key delivery and key-hash escrow settlement",
+  "affected_claim_or_component": "Procedure 1 ReEncrypt_AesKey; Procedure 3 Decrypt_AesKey; Procedure 4 Verify_KeyHash; Section VI Case I and the fairness theorem.",
+  "issue_core_idea": "The payment check establishes only agreement with fog's own ciphertext commitment, not that the delivered ciphertext contains the key used to encrypt the file.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Keep cloud and client honest and corrupt only fog. Fog may alter its own ciphertext and blockchain transaction without attacking another party's messages or breaking a primitive. The promised service is delivery of the shared key required to decrypt the designated encrypted file.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000173-L000177",
+          "start_line": 173,
+          "end_line": 177,
+          "explanation": "A corrupt party may depart from its local algorithm; the rational adversary can coordinate parties, but cannot interfere with honest-honest traffic or break primitives.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000166-L000171",
+          "start_line": 166,
+          "end_line": 171,
+          "explanation": "Privacy protects both file content and policies from cloud, while fairness requires delivery of the intended services or compensation.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use the normative honest equations to identify the required invariant. Write x=skF, y=skC and E=e(g,g). Encryption produces Z=E^r KF; re-encryption produces A=g^(y/(xt)) and B=g^(xrt). Hence e(A,B)^(1/y)=E^r and Z/e(A,B)^(1/y)=KF. The PDF has B=c1^t; the different OCR transcription is not used.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "PDF page 6, Procedure 1, Encrypt_AesKey and ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative equations are c1=g^(xr), c2=E^r KF, A=g^(y/(xt)), B=c1^t=g^(xrt), with E=e(g,g). The PDF, not the OCR's extra prime, determines B."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a distinct valid file key Kbad. Fog knows KF and Z, so it can retain A and B but replace the last component by Z*=Z·Kbad/KF=E^r Kbad. It leaves the encrypted file f', original ciphertext c', and their earlier hashes unchanged. It then commits H(A,B,Z*) as its new key-ciphertext hash and sends exactly (A,B,Z*) to the client. These operations use the same key representation and group multiplication as the honest encryption equation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "PDF page 6, Procedure 1, Encrypt_AesKey and ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative equations are c1=g^(xr), c2=E^r KF, A=g^(y/(xt)), B=c1^t=g^(xrt), with E=e(g,g). The PDF, not the OCR's extra prime, determines B."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "Fog chooses the ciphertext and its committed hash, locks P4, and sends the ciphertext to the client.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute that delivered tuple into the controller check: the client's computed H(A,B,Z*) equals fog's committed H(A,B,Z*) exactly. No collision or forged commitment is needed. Verify_KeyHash never relates the delivered tuple to c', its earlier hash h2, or the key used for f'. Its true result therefore releases P3+P4 to fog.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Now execute the decoder: Z*/e(A,B)^(1/y)=(E^r Kbad)/E^r=Kbad, not KF. Fog has been paid while the client lacks the designated file key. A later failed file decryption does not reverse the already executed successful key-hash settlement in the printed protocol.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000422-L000425",
+          "start_line": 422,
+          "end_line": 425,
+          "explanation": "A recipient who knows the recovered key can run file decryption locally using the public nonce.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The deviation also permits a cheaper execution with a direct incentive: fog can set (A,B,Z*)=(pkC,g,E·Kbad), commit its hash, and avoid rekey generation and the t-dependent exponentiations. Since e(pkC,g)^(1/y)=E, the client again returns Kbad and pays fog. The attack takes constant-size group operations and succeeds deterministically in the printed abstract algorithms, given Kbad≠KF.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "PDF page 6, Procedure 1, Encrypt_AesKey and ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative equations are c1=g^(xr), c2=E^r KF, A=g^(y/(xt)), B=c1^t=g^(xrt), with E=e(g,g). The PDF, not the OCR's extra prime, determines B."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "Fog chooses the ciphertext and its committed hash, locks P4, and sends the ciphertext to the client.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Case I's detection argument assumes the committed ciphertext was correctly computed before a different ciphertext was delivered. Here the delivered object equals its commitment, so its asserted mismatch never occurs. The missing computation is a verification tying the delivered key to the original ciphertext/file before settlement; another digest comparison or complete-tuple hashing does not supply it.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000340-L000342",
+          "start_line": 340,
+          "end_line": 342,
+          "explanation": "Case I assumes the malicious fog first commits the correct ciphertext and only then sends a different object.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000234-L000240",
+          "start_line": 234,
+          "end_line": 240,
+          "explanation": "The construction replaces validity checks with blockchain support; commitment consistency must therefore not be mistaken for semantic key consistency.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An accepted and paid key exchange need not deliver the intended file-encryption key. Thus the theorem's malicious-fog fairness/accountability argument fails even with collision-resistant hashing and an immutable blockchain.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000166-L000171",
+      "start_line": 166,
+      "end_line": 171,
+      "explanation": "Privacy protects both file content and policies from cloud, while fairness requires delivery of the intended services or compensation.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "PDF page 6, Procedure 1, Encrypt_AesKey and ReEncrypt_AesKey",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative equations are c1=g^(xr), c2=E^r KF, A=g^(y/(xt)), B=c1^t=g^(xrt), with E=e(g,g). The PDF, not the OCR's extra prime, determines B."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000328-L000334",
+      "start_line": 328,
+      "end_line": 334,
+      "explanation": "Fog chooses the ciphertext and its committed hash, locks P4, and sends the ciphertext to the client.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000410-L000420",
+      "start_line": 410,
+      "end_line": 420,
+      "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000469-L000474",
+      "start_line": 469,
+      "end_line": 474,
+      "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000340-L000342",
+      "start_line": 340,
+      "end_line": 342,
+      "explanation": "Case I assumes the malicious fog first commits the correct ciphertext and only then sends a different object.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    }
+  ],
+  "impact": "An honest client can pay for a correct encrypted file and pay fog for an unusable key without triggering the printed fog penalty. The independent Judge exchange can deliver the correct encrypted file and still cannot correct this key-binding failure.",
+  "limitations": [
+    "This concerns the printed protocol, not an unprovided implementation. The ciphertext/key representation is used exactly as in the paper's encryption interface; no independent claim about that encoding is made.",
+    "The report grants the natural complete-transmitted-tuple interpretation of H(c''). The attack survives that interpretation.",
+    "This does not break confidentiality of the underlying encryption or PRE primitive. It exploits a malicious sender's unverified choice of the delivered plaintext key."
+  ],
+  "conclusion": "Hash agreement with a sender-controlled commitment is insufficient evidence that the promised file key was delivered."
+}

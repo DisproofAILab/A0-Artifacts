@@ -1,0 +1,256 @@
+{
+  "issue_id": "A0-005",
+  "title": "Commitment and RAM-output consumers expect incompatible tuple shapes",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Reference LPZK dealer, prover, and verifier; Concrete parallel LPZK",
+  "affected_claim_or_component": "Figures 5, 6, 8, 13 and 14 commitment and execution_info_t interfaces",
+  "issue_core_idea": "The printed producers return a scalar or a commitment tree where the next consumer requires a pair, so honest calls cannot be composed under the declared types.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 5 declares commitment_t=z_t*t, with t a finite-field element. Figure 6 returns (gen_z(...),get_a(...)), and the accompanying text says get_a outputs the output gate's random a. Thus the second field supplied by honest commit is a scalar a:t, not a pair.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figures 5, 6 and 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The declared commitment and honest commit contain a scalar second field, while prove destructures it as a pair."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000246–L000254",
+          "start_line": 246,
+          "end_line": 254,
+          "explanation": "The prose and explicit declaration agree on a scalar second component.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000259–L000276",
+          "start_line": 259,
+          "end_line": 276,
+          "explanation": "The honest producer returns the random a as its second component.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 8 first unpacks c as (z,z'), so z'=a:t for an honest commitment. It then executes let (n,n')=z'. A field element does not have the product type needed for that pattern. The call is ill-typed before its output equality can be evaluated; this is a specification failure, not an accepting attack on the literal code.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figures 5, 6 and 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The declared commitment and honest commit contain a scalar second field, while prove destructures it as a pair."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The parallel wrapper has the same disagreement at another boundary. gen_z is explicitly typed to return z_t. In Figure 13, an input-ready step stores zo=Some zc with zc=gen_z(...), so the stored value is a commitment-tree constructor.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000262–L000273",
+          "start_line": 262,
+          "end_line": 273,
+          "explanation": "The producer's return type is the inductive commitment tree.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000508–L000513",
+          "start_line": 508,
+          "end_line": 513,
+          "explanation": "The actual poststate stores that tree directly.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Feed this poststate into get_output. Its zo!=None guard succeeds, but it then unpacks the tree as (z,c) and constructs (z,(get_a(...),c)). This requires both a pair-shaped stored value and a nested second commitment field, contradicting the preceding producer and scalar reference commitment.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000508–L000518",
+          "start_line": 508,
+          "end_line": 518,
+          "explanation": "step stores gen_z's tree, but get_output treats the stored object as a pair and builds a nested second field.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figures 5, 6 and 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The declared commitment and honest commit contain a scalar second field, while prove destructures it as a pair."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This cannot be explained by an implicit pair convention for zo: Figure 14 passes the same RAMProver.zo directly into AdditionZ as a child, which requires z_t. Section 5 later names a more general z'_t but gives no change reconciling these printed producers and consumers.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000595–L000595",
+          "start_line": 595,
+          "end_line": 595,
+          "explanation": "A later type name does not redefine the earlier displayed operators or supply a compatible tuple-producing gen_z.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A coherent repair must choose one transcript schema and update all producers and consumers consistently, including batch data if retained. For the scalar-only schema the immediate fixes are n=z' in prove and no pair unpacking of zo in get_output; restoring the intended batch payload instead requires matching producer changes. Such repairs do not themselves add multiplication checks, bind public inputs, or fix the aggregation fold, so this issue is independent of those findings.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000194–L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Section 2 sends n1=a_n and batch products, and requires both the output and multiplication-batch equations.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000262–L000276",
+          "start_line": 262,
+          "end_line": 276,
+          "explanation": "The honest prover passes the public instance and secret witness into the circuit evaluation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311–L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000508–L000518",
+          "start_line": 508,
+          "end_line": 518,
+          "explanation": "step stores gen_z's tree, but get_output treats the stored object as a pair and builds a nested second field.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed typed interfaces do not admit the honest producer-to-verifier or RAM-step-to-output calls on which completeness and behavior-preserving parallelization rely. The resulting fragments cannot be a single well-typed executable specification as printed.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 6, Figures 5, 6 and 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The declared commitment and honest commit contain a scalar second field, while prove destructures it as a pair."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000262–L000276",
+      "start_line": 262,
+      "end_line": 276,
+      "explanation": "The honest prover passes the public instance and secret witness into the circuit evaluation.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000311–L000315",
+      "start_line": 311,
+      "end_line": 315,
+      "explanation": "The displayed decision tests structural validity and the output equation, but no multiplication residual.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000508–L000518",
+      "start_line": 508,
+      "end_line": 518,
+      "explanation": "step stores gen_z's tree, but get_output treats the stored object as a pair and builds a nested second field.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000528–L000536",
+      "start_line": 528,
+      "end_line": 536,
+      "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The paper's displayed algorithms need correction before their completeness and equivalence assertions can be interpreted as claims about one executable protocol. Attack executions in the other findings explicitly state their shape correction rather than silently bypassing this failure.",
+  "limitations": [
+    "The issue is confined to the supplied specification excerpts. It does not establish that the unprovided machine-checked files or extracted binaries contain these type errors.",
+    "Some operators are abridged, but the conflicting return declaration, commit tuple, prove unpacking, RAM poststate, and get_output unpacking are explicitly printed and were confirmed in the PDF.",
+    "The scalar/pair and tree/pair mismatches are grouped as one transcript-schema disagreement, not counted as independent attacks."
+  ],
+  "conclusion": "The commitment and intermediate-output schemas must be made consistent across the reference and parallel interfaces."
+}

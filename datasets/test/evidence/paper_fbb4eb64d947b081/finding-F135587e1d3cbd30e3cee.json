@@ -1,0 +1,191 @@
+{
+  "issue_id": "A0-003",
+  "title": "The differential-linear attack omits its per-key pair-generation cost",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-differential-linear-4",
+  "affected_claim_or_component": "Appendix F complexity paragraph and Algorithm 5; Section 5.4's 2^105 time claim",
+  "issue_core_idea": "The workflow scans 2^61 plaintexts for each of 2^61 initial-key guesses, yet treats this 2^122-iteration stage as negligible.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the operation order. Appendix F first guesses the 61-bit initial key, constructs its pair set with Algorithm 5, and then applies FWHT. Algorithm 5 takes one guessed key as input; it does not process all guesses in one transform.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Count one invocation. P contains 2^61 plaintexts and Algorithm 5 iterates over every one. Each iteration computes a key-dependent forward/inverse prefix map before obtaining the ciphertext pair.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Count the stated search. Performing this invocation for 2^61 key guesses requires 2^61 times 2^61=2^122 loop-body executions. Duplicate removal occurs after the loop and does not avoid these computations.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, opening paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Separate this cost from the construction defects. Grant sufficient key information and insert a membership guard. The guard still follows partner computation, so even the original 61-bit search entails at least 2^122 iterations. Enlarging a direct key guess increases, rather than removes, this count.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Figure 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial grid has 61 varying positions across 14 S-box rows. Row 1 has mask 011011 and prescribed S-box output difference 000100. The final purple support comprises 12 complete rows."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare the paper's work units. A four-round path has eight layers of 32 scalar S-boxes, or 256 evaluations. Even charging only one scalar S-box per loop body gives 2^122/256=2^114 encryption equivalents under the paper's S-box normalization. This conservative count exceeds the claimed 2^105 total before FWHT and final testing.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Figure 1 and Section 2.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A four-round path has eight S-box layers and thus 256 scalar S-box evaluations."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 18, Section 5.1, complexity paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper converts scalar S-box work into encryption units using the number of S-box evaluations per encryption."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, complexity paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paragraph excludes Algorithm 5 from the dominant work and claims approximately 2^105 total time."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check for a supplied optimization. Appendix F calls Algorithm 5 negligible but gives no shared preprocessing or batched computation replacing its per-key scan. Such an algorithm and its cost could repair the claim; the later FWHT assertion does not itself account for the preceding pair-set construction.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Appendix F, complexity paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paragraph excludes Algorithm 5 from the dominant work and claims approximately 2^105 total time."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 25, Algorithm 5, lines 1–8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed sum 2^61+2^104+2^104 omits a larger stage of the specified procedure. The written workflow does not establish 2^105 time even if the two construction defects are repaired.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Appendix F, opening paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The attack collects one 61-bit plaintext structure, guesses the initial-key bits, constructs its pair set, and then applies FWHT."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Algorithm 5, lines 1–8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The loop computes a partner, reads its indexed ciphertext, adds the pair and removes duplicates; it has no membership guard."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Appendix F, complexity paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The paragraph excludes Algorithm 5 from the dominant work and claims approximately 2^105 total time."
+    }
+  ],
+  "impact": "The differential-linear work factor must be rederived using an explicit pair-generation algorithm, including justified sharing across guesses.",
+  "limitations": [
+    "This is a contradiction for the printed sequential workflow, not a lower bound against every optimized differential-linear attack.",
+    "The encryption-equivalent comparison uses the paper's own S-box-count convention; the 2^122 iteration count is independent of that conversion."
+  ],
+  "conclusion": "The time calculation omits the specified per-key pair-generation stage."
+}

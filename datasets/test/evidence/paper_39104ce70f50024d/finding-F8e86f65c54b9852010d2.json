@@ -1,0 +1,180 @@
+{
+  "issue_id": "A0-002",
+  "title": "Generic PA1-insecurity claims omit an encryption-security hypothesis",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic PA1 insecurity of default Encrypt-and-MAC and Encrypt-then-MAC",
+  "affected_claim_or_component": "Proposition 1, Corollary 1, and Proposition 4; particularly the ideal-world probability calculation in Proposition 1",
+  "issue_core_idea": "The only formal requirements on enc and dec are length preservation and correctness, but the proofs assume that re-encrypting an extractor's output hits a chosen ciphertext with probability 2^(-alpha). Identity encryption satisfies the stated requirements and has a perfect keyless plaintext extractor, contradicting the unconditional claims.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the actual primitive hypotheses. Section 2.3 defines enc and dec by their interfaces, length preservation, and dec_K^N(enc_K^N(M))=M. It does not require confidentiality or pseudorandom ciphertexts. The separately defined confidentiality advantage in Section 2.2.1 is not made a premise of Propositions 1 or 4.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=7 L000158-L000171, encryption primitive requirements",
+          "start_line": 158,
+          "end_line": 171,
+          "explanation": "The formal primitive conditions permit correct but nonconfidential encryption.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://eprint.iacr.org/2025/1183.pdf",
+          "location_type": "pdf_page",
+          "location": "page 6, Definition 1, and page 7, Section 2.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF contains a separate confidentiality definition, omitted from this portion of the OCR, but does not impose it on all encryption primitives."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare these hypotheses with the conclusions. Proposition 1 claims advantage at least 1-2^(-alpha) against every extractor for the default Encrypt-and-MAC configuration, and Proposition 4 claims the same for default Encrypt-then-MAC. Neither statement adds a confidentiality hypothesis. Corollary 1 asserts that every valid generic Encrypt-and-MAC configuration is insecure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=14 L000427-L000430, Proposition 1",
+          "start_line": 427,
+          "end_line": 430,
+          "explanation": "The proposition quantifies over extractors without conditioning on encryption security.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=17 L000569-L000572, Proposition 4",
+          "start_line": 569,
+          "end_line": 572,
+          "explanation": "The analogous Encrypt-then-MAC proposition has the same missing hypothesis.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Instantiate enc_K^N(M)=M and dec_K^N(C)=C for every key and nonce. This is a total, efficient, length-preserving pair and satisfies the stated correctness equation exactly. Keep any correct MAC with an independent key; even requiring that MAC to be unforgeable would not exclude this encryption pair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=7 L000168-L000171, length preservation and correctness",
+          "start_line": 168,
+          "end_line": 171,
+          "explanation": "Substituting identity maps satisfies every encryption requirement listed here.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Under this instantiation, both default RUP plaintext oracles return C regardless of T, by (4b) and (8b). Define the keyless extractor E(N,A,C,T)=C. It is efficient and exactly matches the real oracle on every input and after every history. The default configuration is valid: dec returns the message directly rather than hiding it as an intermediate computation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=14 L000418-L000422, equations (4b)-(4c)",
+          "start_line": 418,
+          "end_line": 422,
+          "explanation": "For identity decryption, the Encrypt-and-MAC plaintext oracle is exactly the public map C to C.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=17 L000560-L000564, equations (8b)-(8c)",
+          "start_line": 560,
+          "end_line": 564,
+          "explanation": "Default Encrypt-then-MAC has the same perfectly simulatable plaintext oracle.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Couple the keys, encryption oracle, and adversary coins in the two PA1 worlds. Since E and D return the same answer on every query, the entire transcripts coincide, and refPA1^E(A)=0 for every A. Taking alpha=1 already contradicts the claimed lower bound 1-2^(-alpha)=1/2. This also gives a valid PA1-secure configuration contradicting Corollary 1 as stated.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=13 L000385-L000391, Definition 8",
+          "start_line": 385,
+          "end_line": 391,
+          "explanation": "Identical oracle pairs have zero distinguishing advantage under the paper's definition.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=15 L000452-L000454, Corollary 1 and scope caveat",
+          "start_line": 452,
+          "end_line": 454,
+          "explanation": "The counterexample remains inside the stated generic-building-block scope.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Locate the missing premise in the proof. Proposition 1 declares that, in the ideal world, re-encrypting the extractor's answer hits the chosen C with probability exactly 2^(-alpha). In the counterexample E returns C and encryption returns C, so that probability is one. Correctness and invertibility establish the real-world check but do not establish this ideal-world probability. A confidentiality-type assumption and an appropriate security error term are needed to justify such a conclusion; this is classified as missing assumption, 1d.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=14 L000435-L000440, Proposition 1 attack and ideal probability",
+          "start_line": 435,
+          "end_line": 440,
+          "explanation": "This probability assertion is the unsupported inference and is explicitly false for the admissible identity instantiation.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claims range over primitives that include a correct, length-preserving pair with a perfect keyless extractor. They are consequently false under their written hypotheses, and Corollary 1 cannot be unconditional. The flaw is not that the counterexample offers confidentiality; it is that confidentiality, or another condition excluding it, was not assumed in the negative results.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/1183/versions/20260428T172000Z.pdf#page=7 L000168-L000171, primitive assumptions",
+      "start_line": 168,
+      "end_line": 171,
+      "explanation": "The stated primitive requirements do not supply the probabilistic secrecy property used later.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://eprint.iacr.org/2025/1183.pdf",
+      "location_type": "pdf_page",
+      "location": "page 14, Proposition 1, and page 17, Proposition 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms the unconditional extractor quantification in both propositions."
+    }
+  ],
+  "impact": "The paper's generic negative results are overbroad. Under its formal primitive requirements, default Encrypt-and-MAC and default Encrypt-then-MAC need not be PA1 insecure, so these propositions do not establish the advertised universal separation between configurations.",
+  "limitations": [
+    "The identity instantiation deliberately lacks confidentiality. It refutes the written unconditional propositions, not a suitably qualified claim restricted to confidential encryption.",
+    "The argument does not show that the intended attacks fail for secure stream-encryption instances; those require their own assumption-dependent analysis.",
+    "The same absence of a hypothesis affects multiple negative statements, so they are reported as one issue."
+  ],
+  "conclusion": "The universal negative results need an explicit encryption-security premise and a bound reflecting that premise; length preservation and correctness alone are insufficient."
+}

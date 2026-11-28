@@ -1,0 +1,104 @@
+{
+  "issue_id": "A0-005",
+  "title": "Ledger reads lose intermediate blocks",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3: realization of the lock-enabling ledger",
+  "affected_claim_or_component": "Figure 12 Ledger Read versus the inherited Figure 11 read interface",
+  "issue_core_idea": "The real read wrapper appends the reconstructed block only after completing its loop over blocks, so an earlier noninitial block is not included in the returned ledger view.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal ledger inherits its read interface from G_Ledger. The real implementation says it wraps read to remove extra signature fields while hiding the underlying transaction-format difference.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000664-L000664",
+          "start_line": 664,
+          "end_line": 664,
+          "quote": "wraps the corresponding interfaces ... for reading and submitting",
+          "explanation": "This is the real-to-ideal read contract."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000669-L000669",
+          "start_line": 669,
+          "end_line": 669,
+          "quote": "inherit the read and submit interfaces",
+          "explanation": "The ideal still exposes the full ledger view."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Feed the wrapper a permitted three-block ledger view st1||st2||st3, with distinct transaction contents tx2 in st2 and tx3 in st3. Figure 12 initializes state'=st1, then iterates over st2 and st3 extracting transaction contents.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000803-L000808",
+          "start_line": 803,
+          "end_line": 808,
+          "quote": "state' := st1. Then, for st2, ..., stn: Extract",
+          "explanation": "The printed initialization and loop identify which block data reach the last assignment."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The append and return form the next, separate bullet after the loop. At that point x' denotes the last extracted block, tx3, so the output is st1||Blockify(tx3); no assignment appended tx2 during the preceding loop.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12 Ledger Read",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure places the sole append after the extraction loop."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The ideal read view contains both st2 and st3, stripped of no block; the printed wrapper loses an entire intermediate block and any transaction in it. Moving the append into the loop and returning after the loop is the local repair. This failure is separate from the earlier account/session and release mismatches.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000803-L000809",
+          "start_line": 803,
+          "end_line": 809,
+          "quote": "state' := state' || Blockify(x') and return",
+          "explanation": "Only one rebuilt block is added to state' as written."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed wrapper does not preserve ledger history for views of at least three blocks; users can receive a different chain history than Figure 11's read interface requires. This undermines both the functional realization claim and any protocol condition that reads transaction inclusion from that view.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000740-L000742",
+      "start_line": 740,
+      "end_line": 742,
+      "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+      "explanation": "This read behavior is part of the theorem's claimed ideal interface."
+    }
+  ],
+  "impact": "A transaction present only in a middle block disappears from the constructed read output, changing confirmation and witness-signaling decisions.",
+  "limitations": [
+    "The three-block trace evaluates the stated read handler on an admitted ledger view; constructing specific signed transaction blocks through the unchanged Figure 12 account-generation path is blocked by A0-002. The defect persists after that path is repaired.",
+    "The security proof and the underlying ledger implementation are deferred or imported; no independent external-ledger claim is made."
+  ],
+  "conclusion": "Figure 12 must rebuild and append each noninitial block, rather than only the last extracted block."
+}

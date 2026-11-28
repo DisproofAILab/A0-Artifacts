@@ -1,0 +1,255 @@
+{
+  "issue_id": "A0-004",
+  "title": "The unbatched soundness equation permits two challenge roots, not one",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-soundness",
+  "affected_claim_or_component": "Theorem 3.2 and its final-multiplication proof intuition, compared with the complete t=1 Section 2 acceptor",
+  "issue_core_idea": "Even after restoring individual multiplication checks, a malicious prover can choose the last gate's quadratic and linear coefficients so that a false statement is accepted at two distinct hidden challenges. The claimed 1/q bound is therefore too small for the written unbatched equations.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 3.2's stated bound is 1/q with t=1, and the proof relies on forcing a final multiplication and excluding a_final=0. To isolate this quantitative defect from A0-001, use the complete Section 2 t=1 check e''=alpha*c at every multiplication gate.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem bounds false-statement acceptance by 1/q; the preceding paragraph explicitly sets t=1."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2, proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The forced final multiplication permits isolating a false output at the last multiplication gate."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, final prover message and verifier checks",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover sends products of c values and the verifier checks products of e'' values against alpha^t times those products."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose the false circuit C(s)=s^2+2 over F5 and honestly generate all lower commitments using s=0. The mandatory final multiplication by one has true child values 2 and 1. By the honest affine equations its child verifier values are e_L=A_L*alpha+2 and e_R=A_R*alpha+1, where A_L,A_R are known to the prover.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2, proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The forced final multiplication permits isolating a false output at the last multiplication gate."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, dealer and prover descriptions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover knows all mask coefficients used in the attacks, but not alpha."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "At the last gate set m=-b and n=a!=0, so the output equation is an identity. Let its remaining tape coefficients be a',b'. Set m'=A_L*A_R-a'-1 and c=A_L+2*A_R-a-b'-2. Every chosen value uses only the prover's tape and its own lower evaluation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier tape satisfies v=a*alpha+b and v'=a'*alpha+b'; valid prover randomness requires the last a to be nonzero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, dealer and prover descriptions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover knows all mask coefficients used in the attacks, but not alpha."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Expand the full final check. Since e'=v'+alpha*m'=(A_L*A_R-1)*alpha+b', one obtains e''=alpha^2+(A_L+2*A_R-a-b')*alpha+2. Subtracting alpha*c gives alpha^2+2*alpha+2=(alpha-1)*(alpha-2) in F5. The coefficient choices are legal field elements; nonzero a does not prevent this quadratic.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier tape satisfies v=a*alpha+b and v'=a'*alpha+b'; valid prover randomness requires the last a to be nonzero."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Every lower multiplication check is honest and passes for every alpha. The output check always passes. The final multiplication check passes exactly at alpha=1 and alpha=2. An honest uniform alpha therefore yields acceptance 2/5, exceeding the theorem's 1/5. For example, with A_L=A_R=0 and final (a,b,a',b')=(1,0,0,0), choose (m,m',c,n)=(0,4,2,1).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, dealer and prover descriptions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover knows all mask coefficients used in the attacks, but not alpha."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, final prover message and verifier checks",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover sends products of c values and the verifier checks products of e'' values against alpha^t times those products."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem bounds false-statement acceptance by 1/q; the preceding paragraph explicitly sets t=1."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is not a special weak-tape event. In any field with q>2, let Y!=0 be the true final child value, choose distinct nonzero r,s, and put lambda=Y/(r*s). Taking m'=A_L*A_R-a'-lambda and c=A_L+A_R*Y-a-b'+lambda*(r+s) makes the residual lambda*(alpha-r)*(alpha-s). These choices work for every valid prover tape and give two accepting challenges.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier tape satisfies v=a*alpha+b and v'=a'*alpha+b'; valid prover randomness requires the last a to be nonzero."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The failed proof step is the inference from nonzero final a to a one-solution soundness equation. The message leaves a freely adjustable quadratic term. Re-establishing a bound that accounts for this degree, or changing the protocol to rule it out, is necessary. This remains after multiplication checks and public-instance binding are repaired, so it is a separate theorem-bound issue.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2, proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The forced final multiplication permits isolating a false output at the last multiplication gate."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem bounds false-statement acceptance by 1/q; the preceding paragraph explicitly sets t=1."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal unbatched transcript for a false statement is accepted with probability 2/q under the complete printed equations. Thus 1/q is not a valid universal upper bound, and the stated final-gate proof intuition does not establish it.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 7, Theorem 3.2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The theorem bounds false-statement acceptance by 1/q; the preceding paragraph explicitly sets t=1."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 5, Section 2, final prover message and verifier checks",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The prover sends products of c values and the verifier checks products of e'' values against alpha^t times those products."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 7, Theorem 3.2, proof intuition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The forced final multiplication permits isolating a false output at the last multiplication gate."
+    }
+  ],
+  "impact": "The advertised unbatched soundness error undercounts the demonstrated false-proof probability by a factor of two. Adding the missing checks from A0-001 alone does not recover Theorem 3.2 as stated.",
+  "limitations": [
+    "Figure 8 itself omits the multiplication checks and has the stronger failure in A0-001. The exact 2/q calculation concerns the actual full Section 2 t=1 acceptor, or the reference verifier after those checks are restored.",
+    "Two distinct nonzero challenge roots require q>2; the F5 instance is within the paper's finite-field syntax.",
+    "The witness establishes a lower bound of 2/q; it is not a proof that 2/q is a sufficient global replacement upper bound for every variant.",
+    "No external formalization was fetched or inspected."
+  ],
+  "conclusion": "The written t=1 equations do not support the claimed 1/q soundness bound."
+}

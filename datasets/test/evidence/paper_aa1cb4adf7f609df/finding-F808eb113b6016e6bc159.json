@@ -1,0 +1,159 @@
+{
+  "issue_id": "A0-002",
+  "title": "The ring proof does not bind the hidden hash to the selected ring key",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Proof of knowledge that the BBS verification key belongs to the ring",
+  "affected_claim_or_component": "Section 7.2, Figure 4 protocol Pi_RR.bbs, its claimed CWE/ring-membership property, Theorem 7.2, and the reused multi-message proof in Theorem 8.1",
+  "issue_core_idea": "The protocol proves knowledge of an arbitrary scalar placed in cm_2 but never proves that this scalar equals Hash(pk_j) for the index j selected by the unit vector, allowing a valid signature key outside the ring to be algebraically matched to a controlled ring key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "State the intended relation. The signature verification key used in the BBS proof must equal one of the public keys in the public ring.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000584-L000590",
+          "start_line": 584,
+          "end_line": 590,
+          "explanation": "Membership of the exact BBS public key is part of the witness relation.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the public-key transformation used by the construction: for each ring key pk_i, the verifier computes h_i = Hash(pk_i) and K_i = pk_i times G_2 raised to h_i.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=9 L000527-L000535",
+          "start_line": 527,
+          "end_line": 535,
+          "explanation": "This defines the transformed keys used in the membership equation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect what is actually proved about the hidden scalar. Pi_chkcm on cm_2 proves only knowledge of some h, while the final equality checks selected K_j = pk* times G_2^h. There is no proof that h equals the public h_j selected by b.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000651-L000668",
+          "start_line": 651,
+          "end_line": 668,
+          "explanation": "The checks demonstrate knowledge and algebraic consistency, but do not link h_i* to the hash table at the secret selected index.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a false statement. Let a controlled ring entry be pk_j = G_2^y, with known y, and let pk* = G_2^x be a distinct key outside the ring under which the prover has a valid BBS signature. Set b to the unit vector at j and choose the hidden scalar h-hat = y + Hash(pk_j) - x modulo p.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=9 L000529-L000543",
+          "start_line": 529,
+          "end_line": 543,
+          "explanation": "These definitions permit the explicit algebraic choice of h-hat when the exponent y is known.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Verify the counterexample algebra. The selected transformed key is K_j = G_2^{y+Hash(pk_j)}, while pk* times G_2^{h-hat} = G_2^{x+y+Hash(pk_j)-x} = K_j. The prover knows h-hat, all commitment masks, the outside signing key, and the valid outside-key signature, so every displayed subproof and final equality can be generated even though pk* is not in the ring.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000659-L000668",
+          "start_line": 659,
+          "end_line": 668,
+          "explanation": "Substituting the constructed b and h-hat makes the exact verifier equality true for an outside pk*.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare acceptance with the relation. The extractor can recover pk*, b, and h-hat, but these values do not witness pk* in the ring; hence the claimed argument of knowledge for R_RR.bbs is not sound for such a ring.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=11 L000732-L000739",
+          "start_line": 732,
+          "end_line": 739,
+          "explanation": "Together with the relation stated at L000584-L000590, this is the CWE claim that the accepted counterexample contradicts.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Check propagation and classification. Section 8 explicitly reuses the same ring proof for multi-message BBS, so the missing hash-selection linkage is a construction step absent from both protocols.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=11 L000787-L000809",
+          "start_line": 787,
+          "end_line": 809,
+          "explanation": "The flaw is inherited by the multi-message theorem rather than confined to one presentation.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier's equality establishes membership only after allowing a free hidden exponent offset. Without tying that offset to the hash of the selected index, acceptance does not imply that the BBS public key is literally in the ring, so the displayed protocol is not an argument of knowledge for its stated relation in rings containing a key whose exponent is known to the prover.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=9 L000527-L000543",
+      "start_line": 527,
+      "end_line": 543,
+      "explanation": "This pairs the intended membership claim with the insufficient equality.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338#page=10 L000651-L000668",
+      "start_line": 651,
+      "end_line": 668,
+      "explanation": "The exact protocol contains no selection proof for the hash scalar.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "A prover can use a signature made under a key outside the advertised issuer ring and nevertheless satisfy the ring-referral verifier if the ring contains a controlled or corrupted public key. This defeats the literal ring-membership claim and propagates to the multi-message construction that reuses the proof.",
+  "limitations": [
+    "The explicit counterexample requires knowledge of the discrete logarithm of at least one ring public key, as occurs for a prover-controlled, maliciously registered, or corrupted issuer key.",
+    "The paper's final unforgeability winning condition restricts the output sub-ring to uncorrupted keys, so this counterexample does not by itself win that narrower game; it refutes the separately claimed argument of knowledge for the stated relation and exposes a gap for ad hoc rings with controlled keys."
+  ],
+  "conclusion": "Because the hidden scalar is not proven to be the selected public hash, the ring-membership equation accepts witnesses whose BBS key is outside the ring."
+}

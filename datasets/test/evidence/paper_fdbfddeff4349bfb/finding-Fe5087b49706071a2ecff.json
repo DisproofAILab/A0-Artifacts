@@ -1,0 +1,123 @@
+{
+  "issue_id": "A0-014",
+  "title": "TEE simulator's response shares do not reconstruct its released signature",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C4: TEE UC simulation and threshold response relation",
+  "affected_claim_or_component": "Simulator 30 online step 5, Protocol 7 reconstruction and Theorem 31",
+  "issue_core_idea": "Simulator 30 sets its first honest response without dividing by that signer's Lagrange weight or subtracting the corrupted response, making visible shares inconsistent with the issued signature.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose formal parameters T=2,N=3, signing set S={1,2,3} and one corrupted signer C={3}. Protocol 6 allows |S|>=T; Functionality 28's sign guard also passes because parties 1 and 2 are honest. Degree-one interpolation at zero gives weights (lambda1,lambda2,lambda3)=(3,-3,1).",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000678-L000682",
+          "start_line": 678,
+          "end_line": 682,
+          "quote": "$|S| \\ge T$",
+          "explanation": "The three-party signing set is admitted by the TEE producer."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001853-L001856",
+          "start_line": 1853,
+          "end_line": 1856,
+          "quote": "if fewer than $T$ honest parties participate, output $\\perp$",
+          "explanation": "With two honest signers, this witness avoids the separate ideal-guard defect."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For every real execution with these signers, Protocol 7 produces z_i=y_i+c s1,i and assembles z=3z1-3z2+z3. The corrupt party sees the honest responses and its own response, while the final signature reveals z, so it can test this exact equality.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000699-L000713",
+          "start_line": 699,
+          "end_line": 713,
+          "quote": "\\mathbf{z}_i = \\mathbf{y}_i + c \\cdot \\mathbf{s}_{1,i}",
+          "explanation": "Gives the real producer and its interpolation rule."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001363-L001367",
+          "start_line": 1363,
+          "end_line": 1367,
+          "quote": "the honest parties' responses $\\mathbf{z}_i$",
+          "explanation": "Confirms that the tested response tuple is adversary-visible."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Simulator 30 instead prints z1=z-sum_{i>1,i notin C} lambda_i z_i=z+3z2. Substitution into the actual reconstruction yields 3z1-3z2+z3=3z+6z2+z3, not the signature's z except on a special accidental equality. Its trailing instruction to sample other shares uniformly subject to the reconstruction constraint cannot make this explicit assignment correct in general.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001886-L001889",
+          "start_line": 1886,
+          "end_line": 1889,
+          "quote": "assign $\\mathbf{z}_1 = \\mathbf{z} - \\sum_{i>1, i \\notin C} \\lambda_i \\mathbf{z}_i$",
+          "explanation": "Shows both the missing factor and the omitted corrupted contribution in the printed simulator."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A corrupted signer distinguishes by testing whether the visible responses reconstruct the released z: this holds identically in the real execution but fails generically for the simulator even with the ideal functionality's honest-participant guard satisfied. Correct simulation would have to solve the weighted constraint including every response and preserve the nonce-share relations.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001930-L001944",
+          "start_line": 1930,
+          "end_line": 1944,
+          "quote": "statistically indistinguishable from its view in the ideal execution",
+          "explanation": "Identifies the real/ideal equivalence contradicted by the response equation."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The actual simulator's publicly testable response tuple violates a deterministic identity satisfied by real signing transcripts, so its claimed exact statistical coupling does not hold.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "page 57, Simulator 30 online signing step 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the simulator's incorrect assignment."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001889-L001889",
+      "start_line": 1889,
+      "end_line": 1889,
+      "quote": "Send $\\mathbf{z}_i$ to the coordinator and to $\\mathcal{A}$",
+      "explanation": "The inconsistent values are transmitted to the adversary."
+    }
+  ],
+  "impact": "The printed TEE UC simulator cannot establish Theorem 31's exact real/ideal transcript equivalence for an admitted signing set.",
+  "limitations": [
+    "This witnesses failure of the specified simulator, not a forgery against honest TEE signing.",
+    "The example relies on the formal |S|>=T interface; the same algebraic assignment is wrong for S=T, but the chosen three-party case gives a corrupted observer while meeting the ideal's honest threshold.",
+    "A corrected simulator might satisfy the relation; that is a new proof obligation rather than evidence for the printed one."
+  ],
+  "conclusion": "Simulator 30 must account for the first party's Lagrange coefficient and all other responses when constructing its visible transcript."
+}

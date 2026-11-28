@@ -1,0 +1,357 @@
+{
+  "issue_id": "A0-002",
+  "title": "Figure 3 reverses the elapsed-time subtraction",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK",
+  "affected_claim_or_component": "Figure 3 response-time check and the Section 6.3 use of a per-round CPU hash budget",
+  "issue_core_idea": "The verifier checks t-t'<=tau even though t is the earlier timestamp, so a late response automatically passes the printed check.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The timing rule is security-critical: the prover must respond within tau in every round, and Lemma 6.2 uses that interval to limit an adversarial CPU to tau*Q_adv PoW trials.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000539–L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "The protocol explicitly requires a per-round response deadline.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561–L000565",
+          "start_line": 561,
+          "end_line": 565,
+          "explanation": "The analysis measures available work as hash-rate times time and treats the relevant work parameters as constants in lambda.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000585–L000587",
+          "start_line": 585,
+          "end_line": 587,
+          "explanation": "The soundness claim uses the resulting bounded per-round CPU success probability.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute Figure 3 in order. The verifier receives a, samples and sends r, records t, later receives pi, records t', checks the Sigma transcript, and checks t-t'<=tau. The source PDF confirms this operand order.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 3, timestamp assignments and response-time check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF sets t before the response, sets t′ after it, and prints the subtraction in this order; this is not an OCR-only discrepancy."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000604–L000625",
+          "start_line": 604,
+          "end_line": 625,
+          "explanation": "The complete printed round first receives the commitment, samples r, timestamps the challenge and response, checks the transcript, then checks this inequality.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Write the actual elapsed time as Delta=t'-t>=0. The printed test becomes -Delta<=tau, which holds for every Delta when tau is nonnegative. For example, t=100, tau=5 and t'=106 produce -6<=5, so a response taking six time units passes a five-unit bound. The valid-transcript and PoW checks do not inspect these timestamps.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 3, timestamp assignments and response-time check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF sets t before the response, sets t′ after it, and prints the subtraction in this order; this is not an OCR-only discrepancy."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000522–L000525",
+          "start_line": 522,
+          "end_line": 525,
+          "explanation": "Every submitted transcript is checked, nonces must satisfy v<beta, and more than y puzzle solutions must be valid.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Do not infer an admissible attack merely by allowing unlimited runtime: Section 4.2 independently restricts adversarial runtime to T. The defect already establishes failure of the printed per-round contract. It can also matter while respecting a total-time budget, because a prover can redistribute time between rounds.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000375–L000378",
+          "start_line": 375,
+          "end_line": 378,
+          "explanation": "Forced revelation quantifies over practical resources and time-bounded adversarial provers.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000539–L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "The protocol explicitly requires a per-round response deadline.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For that stronger execution, take T=n*tau, tau*Q_adv/d=0.5, beta=d/4, and y/n=0.45, with constant d dividing 2^ell. Keep the witness in an enclave. Mine an early round privately until its first PoW success, submit the valid proof, then start the next round with a fresh commitment. Continue until y+1 successes or a total cap M=floor(0.475*n*d) hidden hash trials. Supply valid Sigma transcripts with legal nonces for any remaining rounds. Only one final transcript per fresh commitment is released.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000375–L000378",
+          "start_line": 375,
+          "end_line": 378,
+          "explanation": "Forced revelation quantifies over practical resources and time-bounded adversarial provers.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520–L000535",
+          "start_line": 520,
+          "end_line": 535,
+          "explanation": "The mapping fixes c from B[1] and the verifier challenge, and places the corresponding response in B[2].",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000522–L000525",
+          "start_line": 522,
+          "end_line": 525,
+          "explanation": "Every submitted transcript is checked, nonces must satisfy v<beta, and more than y puzzle solutions must be valid.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000495–L000497",
+          "start_line": 495,
+          "end_line": 497,
+          "explanation": "Distinct PoW evaluations are modeled as independent Bernoulli trials; d dividing 2^ell gives the exact stated probability.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The hidden hashes use at most M/Q_adv<=0.95*n*tau, leaving five percent of the total budget for protocol overhead. Each successful hash finishes a new round, so the probability of finishing y+1 successful rounds before the cap is Pr[Binomial(M,1/d)>y]. Its mean is approximately 0.475*n, above 0.45*n; with n=Theta(lambda), this success probability is overwhelming. By contrast, the intended per-round CPU probability is 1-(1-1/d)^(d/2), approximately 0.3935, below 0.45.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000495–L000497",
+          "start_line": 495,
+          "end_line": 497,
+          "explanation": "Distinct PoW evaluations are modeled as independent Bernoulli trials; d dividing 2^ell gives the exact stated probability.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561–L000565",
+          "start_line": 561,
+          "end_line": 565,
+          "explanation": "The analysis measures available work as hash-rate times time and treats the relevant work parameters as constants in lambda.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000565–L000567",
+          "start_line": 565,
+          "end_line": 567,
+          "explanation": "A constant per-round gap is amplified over linearly many rounds.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000585–L000587",
+          "start_line": 585,
+          "end_line": 587,
+          "explanation": "The claimed sufficient inequalities compare the threshold separately with the CPU probability and one-challenge probability.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Every delayed round still passes -Delta<=tau, all submitted Sigma transcripts are valid, and more than y puzzles pass on the success event. The total budget can remain T even though some individual delays exceed tau. No ASIC query exposes the failed private trials, so the intended forced-revelation argument cannot replace the missing deadline enforcement.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 3, timestamp assignments and response-time check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF sets t before the response, sets t′ after it, and prints the subtraction in this order; this is not an OCR-only discrepancy."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000522–L000525",
+          "start_line": 522,
+          "end_line": 525,
+          "explanation": "Every submitted transcript is checked, nonces must satisfy v<beta, and more than y puzzle solutions must be valid.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000332–L000338",
+          "start_line": 332,
+          "end_line": 338,
+          "explanation": "The physical extractor obtains resource queries, not private enclave state.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Replace the check with t'-t<=tau, or supply an independent actual per-round timeout. This rejects the delayed rounds and blocks time redistribution. The repair does not fix A0-001, whose combined strategy was explicitly budgeted to finish within tau. The defect is an invalid elapsed-time computation in the printed verifier, not an established bug in unavailable deployed code.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 3, timestamp assignments and response-time check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF sets t before the response, sets t′ after it, and prints the subtraction in this order; this is not an OCR-only discrepancy."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000539–L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "The protocol explicitly requires a per-round response deadline.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000585–L000587",
+          "start_line": 585,
+          "end_line": 587,
+          "explanation": "The claimed sufficient inequalities compare the threshold separately with the CPU probability and one-challenge probability.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed verifier does not implement the deadline needed to justify its adversarial per-round hash budget. This is a source-confirmed specification error. Under a total T=n*tau instantiation, concentrating CPU work in successful rounds additionally defeats the claimed binomial per-round reasoning without requiring an unlimited-time adversary.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 3, timestamp assignments and response-time check",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF sets t before the response, sets t′ after it, and prints the subtraction in this order; this is not an OCR-only discrepancy."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000604–L000625",
+      "start_line": 604,
+      "end_line": 625,
+      "explanation": "The complete printed round first receives the commitment, samples r, timestamps the challenge and response, checks the transcript, then checks this inequality.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000539–L000539",
+      "start_line": 539,
+      "end_line": 539,
+      "explanation": "The protocol explicitly requires a per-round response deadline.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000561–L000565",
+      "start_line": 561,
+      "end_line": 565,
+      "explanation": "The analysis measures available work as hash-rate times time and treats the relevant work parameters as constants in lambda.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000375–L000378",
+      "start_line": 375,
+      "end_line": 378,
+      "explanation": "Forced revelation quantifies over practical resources and time-bounded adversarial provers.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000585–L000587",
+      "start_line": 585,
+      "end_line": 587,
+      "explanation": "The claimed sufficient inequalities compare the threshold separately with the CPU probability and one-challenge probability.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "An implementation following Figure 3 literally accepts arbitrarily late rounds. Security arguments that bound each round by tau CPU work do not apply to that verifier.",
+  "limitations": [
+    "The surrounding prose consistently states the intended deadline; the timestamp reversal may be a local figure error. An independently enforced per-round timeout removes this issue.",
+    "The total-time counterexecution instantiates T=n*tau and the paper's hash-rate abstraction, reserving five percent for overhead. The paper does not explicitly equate the generic T parameter with n*tau or supply full concrete timing costs.",
+    "An adversary that simply exceeds the governing global T is not a valid counterexample to Section 4.2; the report does not rely on that argument.",
+    "The supplied artifacts do not include deployed contract code, so no claim is made that the deployed verifier contains the same subtraction."
+  ],
+  "conclusion": "Figure 3 must reverse the subtraction or enforce a separate round timeout; as printed, it cannot support the timing-dependent CPU bound."
+}

@@ -1,0 +1,246 @@
+{
+  "issue_id": "A0-001",
+  "title": "A corrupt signer can make honest parties accept different signatures in one session",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-1: Statistical threshold ECDSA realization; component-7: Honest-majority signing",
+  "affected_claim_or_component": "Protocol 3.6 step 10, Theorem 4.1, Simulator 4.2 step 17, and the final verification argument of Section 9",
+  "issue_core_idea": "Final verification checks only the nonce x-coordinate, so it accepts both s and -s. A rushing corrupt signer can exploit this unbound sign to equivocate between honest recipients, although the ideal functionality delivers only one sampled signature.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate n=t=3 with party 3 statically corrupt and parties 1 and 2 honest. Complete setup and request the same message in one fresh signing session. This uses only one corruption, within the t-1 bound. Authenticated asynchronous point-to-point channels allow party 3 to wait for honest final fragments and send different messages to the two recipients; no broadcast rule forbids this.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000186-L000186",
+          "start_line": 186,
+          "end_line": 186,
+          "explanation": "The communication model authenticates senders but does not enforce identical messages to different recipients.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000551-L000558",
+          "start_line": 551,
+          "end_line": 558,
+          "explanation": "The chosen corruption count and parameter instance are within the main theorem.",
+          "pdf_page": 27,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Have party 3 follow the protocol honestly through all commitments, VOLE inputs, and consistency checks. Write h=SHA2(m), b=r^x, Phi=sum_i phi_i, U=sum_i u_i, and W=sum_i w_i. Substituting c_{i,j}+d_{j,i}=r_i*chi_{j,i} and psi_{j,i}=phi_j-chi_{j,i} into the printed reconstruction cancels the directed chi terms, yielding U=r*Phi, sum_i v_i=sk*Phi, and W=(h+b*sk)*Phi. Thus, on a nondegenerate execution, the honest ratio is s=W/U.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=18 L000300-L000308",
+          "start_line": 300,
+          "end_line": 308,
+          "explanation": "The ideal VOLE enforces each directed product-sharing equation.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000397-L000448",
+          "start_line": 397,
+          "end_line": 448,
+          "explanation": "The actual key rerandomization, adjustment, and fragment formulas give the stated aggregate identities.",
+          "pdf_page": 20,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Each honest signer sends its pair (w_i,u_i) to every other signer. Consequently party 3 learns w_1,u_1,w_2,u_2 before choosing its own final messages. It also knows its own honestly computed w_3,u_3. Define W_H=w_1+w_2 and U=u_1+u_2+u_3; all quantities used below are available to the corrupt party.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000454-L000458",
+          "start_line": 454,
+          "end_line": 458,
+          "explanation": "The honest final-fragment fan-out exposes both honest fragments to the corrupt signer.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Send the original fragment (w_3,u_3) to party 1, but send (w'_3,u_3) with w'_3=-w_3-2W_H modulo q to party 2. Neither message changes any already verified round-2 value. Party 1 reconstructs s=(W_H+w_3)/U; party 2 reconstructs (W_H+w'_3)/U=-(W_H+w_3)/U=-s. No later fragment-authentication check is specified.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=21 L000426-L000459",
+          "start_line": 426,
+          "end_line": 459,
+          "explanation": "Earlier checks authenticate the round-2 inputs; the final acceptance condition is solely ECDSAVerify of the reconstructed ratio.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Expand the actual verifier. For the ordinary ratio, R'=(hG+b*pk)/s=R. For the reflected ratio, R''=(hG+b*pk)/(-s)=-R. An elliptic-curve point and its inverse have the same x-coordinate, so both verification calls return 1 with the unchanged b. For odd q and s nonzero, s and -s are different field elements. This is an accepted adversarial contrast, not merely an omitted-check observation.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 14, Algorithm 2.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier compares only x-coordinates; it does not compare the recovered point to the already committed full R."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Use an environment that recognizes two successful, unequal signatures from honest parties under the same sid and sigid. In the real execution this event occurs whenever the ordinary signing arithmetic is nondegenerate. In Functionality 3.1, one sigma is sampled for that sigid and each honest recipient can receive only that same sigma or failure. Therefore the unequal-successful-output event has ideal probability zero for every simulator, including one that delays or suppresses outputs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "There is one sampled ideal signature, and the delivery rules do not let the simulator replace it for individual honest recipients.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The adversary uses only a constant number of signing invocations and field operations. With h nonzero modulo q and the uniformly generated secret key, s=0 has probability at most 1/q; r=0 and Phi=0 each have probability 1/q. Thus a standard nondegenerate instance gives the distinguishing event with probability at least 1-3/q, while it remains impossible ideally. More generally, the attack succeeds on every valid ordinary signing execution with U and s nonzero and requires no uniform-x-coordinate assumption.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000198-L000210",
+          "start_line": 198,
+          "end_line": 210,
+          "explanation": "The key and nonce samplers are uniform; the argument bounds exceptional scalar events rather than assuming a distribution for curve x-coordinates.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000368-L000368",
+          "start_line": 368,
+          "end_line": 368,
+          "explanation": "Fresh uniform masks make their sum uniform.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Substitute the reflected fragment into Simulator 4.2 step 17. Its predicate requires the reconstructed ratio to equal the particular sampled s, so it sends failure for -s even though real verification accepts it. This is the same root cause as the construction attack: the proof's signature-uniqueness premise and the claimed matching failure behavior are false for the printed verifier.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=33 L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The simulator tests exact equality, unlike the construction.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=18 L000324-L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "This is the uniqueness premise contradicted by the full verifier substitution.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=38 L000883-L000895",
+          "start_line": 883,
+          "end_line": 895,
+          "explanation": "The final hybrid relies on the acceptance conditions agreeing.",
+          "pdf_page": 38,
+          "pdf_end_page": 39
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "The same sign freedom survives ordinary pipelining. It also survives the separately claimed honest-majority protocol: take t=3 with one corrupt party, which is fewer than t/2. Its final u,w sharings have degree 2; with reconstruction weights L_i, changing the corrupt w-share to w_C-2W/L_C negates the reconstructed numerator. A degree-2 polynomial through three submitted points supplies no additional check that rejects this change. The initial degree-1 R checks still pass because those shares were honest.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=69 L001885-L001897",
+          "start_line": 1885,
+          "end_line": 1897,
+          "explanation": "The honest-majority claim reuses the same final-offset detection premise, and t=3 gives the stated product degree and legal corruption count.",
+          "pdf_page": 69,
+          "pdf_end_page": 70
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 claims realization of an ideal signing functionality that cannot produce two different successful honest outputs in one session. The legal real execution above does produce them, so this is a direct counterexample to the written realization, not only a flaw in the supplied simulator. The same final-verification premise also fails in the stated honest-majority extension.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 14, Algorithm 2.3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The verifier discards the sign of the recovered nonce point."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 22, Protocol 3.6 step 10",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The construction uses that verifier as its complete final check."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000244",
+      "start_line": 239,
+      "end_line": 244,
+      "explanation": "The ideal functionality cannot deliver a different signature to another honest recipient.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "A single corrupt signer can cause inconsistent successful honest outputs, or choose the sign of the output, without failing the earlier consistency checks. This invalidates the claimed exact threshold-signing interface and its statistical UC realization. It does not establish an unauthorized-message forgery.",
+  "limitations": [
+    "The explicit conflicting-output witness uses n=t=3 and an odd-order group, with nonzero signing denominators and s. It avoids the algorithms' separate negligible zero-value cases.",
+    "The ordinary t=2 basic protocol also exposes the honest fragment and permits sign selection, but the specialized Section 3.5 variant withholds Alice's fragment; no direct attack on that variant is claimed.",
+    "Checking sR=hG+b*pk against the already committed full R blocks this reflection. Consistent sign normalization in both construction and ideal signer is another possible specification change; modifying only one side does not preserve the printed output law."
+  ],
+  "conclusion": "The missing full-nonce binding at final acceptance admits a concrete equivocation attack on the written signing realization."
+}

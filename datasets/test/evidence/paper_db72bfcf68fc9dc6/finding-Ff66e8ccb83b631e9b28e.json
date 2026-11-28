@@ -1,0 +1,112 @@
+{
+  "issue_id": "A0-001",
+  "title": "A zero denominator makes the hinted verification equations accept any output",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Hinted scalar-multiplication verification in Sections 3.1–3.4",
+  "affected_claim_or_component": "The four Section 3 equivalences between a claimed output and its short-scalar point check",
+  "issue_core_idea": "The specified scalar congruence and point equality do not establish a fraction when the decomposition denominator is zero, but no denominator-nonzero verification is stated.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the paper's order-97 example: P=(38,94), k=11, and choose the incorrect hinted output Q=P. The paper gives [11]P=(95,27), so Q differs from the required result.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 3.1, Example 2, L000348",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The example supplies a concrete point and a different correct output."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The printed short-scalar verification requires k·z=x modulo r and tests [x]P−[z]Q=0. Neither stated test rejects a zero denominator.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "section",
+          "location": "Section 3.1, L000336–L000345",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The text specifies the additional decomposition check; the adjacent displayed equation is the point check."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Supply x=z=0. Then k·0=0 modulo 97 and [0]P−[0]Q=0_E for the wrong Q=P, independently of k and Q. Zero also meets the paper's upper bounds on short coefficients.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "equation",
+          "location": "Section 3.1 displayed equivalence, L000338–L000344",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substituting zero in both scalar roles makes this check unconditional."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The same independent zero choice sets both numerators and the common denominator to zero in Section 3.2; setting every coefficient to zero also satisfies the four-term and six-term point equalities in Sections 3.3 and 3.4. Their scalar congruences reduce to 0=0.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "section",
+          "location": "Sections 3.2–3.4, L000350–L000396",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The shared-denominator check is one instance; the GLV displayed equations also consist solely of coefficient-weighted point terms."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The asserted reverse implications require canceling z modulo r (or z+λt modulo r for GLV). Cancellation is unavailable when that value is zero. Requiring a nonzero denominator removes this witness but does not itself enforce that hinted points belong to the subgroup, which is the separate issue A0-002.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "location_type": "equation",
+          "location": "Section 3.3, L000364–L000373",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A fraction presupposes an invertible denominator, while the separately printed point equality does not enforce one."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written checks can hold when the claimed scalar-multiplication equality is false; hence the displayed equivalences do not specify a sound verification relation without an enforced nonzero-denominator condition.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2025/933.pdf",
+      "location_type": "pdf_page",
+      "location": "pages 11–13, Sections 3.1–3.4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative PDF confirms the stated in-circuit condition and the four displayed equivalences."
+    },
+    {
+      "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+      "location_type": "paragraph",
+      "location": "Section 3.1, Example 2, L000348",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The explicit example makes Q=P a demonstrably false claimed result."
+    }
+  ],
+  "impact": "An arithmetic-circuit relation implementing only the printed checks would admit proofs for an incorrect scalar-multiplication output, including for points in the stated prime-order subgroup.",
+  "limitations": [
+    "The paper supplies no circuit source; an unstated implementation-level nonzero test or different treatment of zero-scalar point operations could reject this witness. The finding establishes the defect in the printed verification specification, not an exploit of a supplied implementation."
+  ],
+  "conclusion": "The verifier must establish z≠0 modulo r, or z+λt≠0 modulo r in GLV variants, before claiming these equivalences."
+}

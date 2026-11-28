@@ -1,0 +1,150 @@
+{
+  "issue_id": "A0-002",
+  "title": "KeyGen omits the Lagrange coefficients when deriving the public key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-MPC KeyGen and the verification identity used by Protocol 16",
+  "affected_claim_or_component": "Protocol 11 Step 2 and Theorem 17 correctness",
+  "issue_core_idea": "Protocol 11 treats an unweighted sum of Shamir evaluations as the shared constant term, so the public key generally corresponds to a different value than the s_1 reconstructed with Lagrange coefficients during signing.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 11 creates degree-(T-1) polynomials with contribution v_j as each constant term and defines party i's assembled s_{1,i} as the evaluation sum at i; hence the shares are evaluations F(i) of a polynomial F whose constant term is s_1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000802-L000805",
+          "start_line": 802,
+          "end_line": 805,
+          "quote": "s_{1,i} = sum_j f_{v_j}(i) ... aggregate secret s_1 = sum_i v_i",
+          "explanation": "This establishes that s_{1,i}=F(i) while s_1=F(0)."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The paper's Shamir preliminaries state the required reconstruction rule F(0) = sum lambda_i F(i), not the unweighted sum of the evaluations.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000192-L000208",
+          "start_line": 192,
+          "end_line": 208,
+          "quote": "s = sum_{i in S} lambda_i s_i mod q",
+          "explanation": "This is the paper's own correct reconstruction formula for the Shamir constant term."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "KeyGen nevertheless computes t from sum_i A s_{1,i} with no Lagrange coefficient and asserts that the result equals A s_1+s_2.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000804-L000806",
+          "start_line": 804,
+          "end_line": 806,
+          "quote": "t = sum_i A s_{1,i} + sum_i s_{2,i} = A s_1 + s_2",
+          "explanation": "The first equality is the defined computation; the second incorrectly replaces the unweighted evaluation sum by F(0)."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a nonconstant Shamir polynomial the replacement is false in general. For example, with F(X)=s+aX and parties 1 and 2, F(1)+F(2)=2s+3a rather than F(0)=s; Lagrange weights are necessary.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000194-L000198",
+          "start_line": 194,
+          "end_line": 198,
+          "quote": "Choose random f(X) = s + r_1 X + ...; reconstruction ... lambda_i",
+          "explanation": "The random higher coefficients make the unweighted sum generally differ from the constant term."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Online signing does use Lagrange coefficients, so its aggregate z contains c F(0)=c s_1, not c times the unweighted key value used in KeyGen.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001090-L001114",
+          "start_line": 1090,
+          "end_line": 1114,
+          "quote": "Aggregate: z = sum_{i in S} lambda_i z_i mod q",
+          "explanation": "This reconstruction returns the constant-term signing key, exposing the mismatch with the public-key computation."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "ML-DSA verification relies on t_1 being derived from t=A s_1+s_2. A t_1 derived instead from A sum_i F(i)+s_2 does not satisfy the identity used to turn A z into w-c s_2+c t_0, so the correctness proof does not apply.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000170-L000182",
+          "start_line": 170,
+          "end_line": 182,
+          "quote": "t = A s_1 + s_2 ... A z - c t_1 2^d = w - c s_2 + c t_0",
+          "explanation": "This identity requires the public key and signing response to use the same s_1."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the error as incorrect variable usage because the missing lambda_i factors are the specific variables required to reconstruct a Shamir constant term.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000196-L000208",
+          "start_line": 196,
+          "end_line": 208,
+          "quote": "lambda_i ... aggregate nonce is sum_i lambda_i y_i = F(0)",
+          "explanation": "The paper uses the required coefficients correctly for nonce reconstruction but omits them in KeyGen."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The public key and the online response are generally tied to different secrets. Therefore the algebra in Theorem 17 and the standard verification equation do not follow from Protocol 11, even before considering any adversarial behavior.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000804-L000805",
+      "start_line": 804,
+      "end_line": 805,
+      "quote": "sum_i A s_{1,i} ... = A s_1",
+      "explanation": "The invalid unweighted reconstruction occurs here."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001113-L001134",
+      "start_line": 1113,
+      "end_line": 1134,
+      "quote": "Shamir reconstruction gives z = y-hat + c s_1",
+      "explanation": "The signing and correctness proof use the actual constant term instead."
+    }
+  ],
+  "impact": "Keys generated by the stated TALUS-MPC KeyGen need not verify signatures produced by the stated signing protocol, so the core correctness claim and any security theorem assuming a valid ML-DSA key relation fail for the construction as written.",
+  "limitations": [
+    "The mismatch disappears only in special accidental cases where the unweighted evaluation sum equals the constant term, which the protocol neither enforces nor proves.",
+    "If the intended computation was a Lagrange-weighted sum over a specified reconstruction set, that computation is absent from the supplied protocol and would require a revised KeyGen and proof."
+  ],
+  "conclusion": "Protocol 11 omits the Lagrange coefficients needed to bind the public key to the threshold secret used online, invalidating TALUS-MPC correctness as specified."
+}

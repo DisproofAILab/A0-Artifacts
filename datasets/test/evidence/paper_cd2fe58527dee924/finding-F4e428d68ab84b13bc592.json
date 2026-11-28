@@ -1,0 +1,189 @@
+{
+  "issue_id": "A0-002",
+  "title": "The EUF-CMA proof randomizes secret-key-fixed roots without a supporting game hop",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 2 EUF-CMA game hop G1 to G2",
+  "affected_claim_or_component": "Theorem 2 proof sketch, transition G1→G2 and its PRF term",
+  "issue_core_idea": "G2 independently randomizes tree roots that the scheme fixes to the secret key, even though the cited H3 pseudorandomness only supports replacing H3-derived salt values.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify what the real scheme fixes: each correlated tree root is sk (or its leading λ bits), while H3(sk,μ,ρ) generates the salt, not a fresh root.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000543-L000552, section 4.1",
+          "start_line": 543,
+          "end_line": 552,
+          "explanation": "The construction separates the secret-key root from H3's salt output.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Determine why a root change matters: Definition 2 fixes the XOR of the leading λ-bit message blocks to root, and section 4.1 uses this to avoid a secret-key share correction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000213-L000221, Definition 2",
+          "start_line": 213,
+          "end_line": 221,
+          "explanation": "Changing root changes the committed parties' aggregate seed share.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000063-L000064, contribution",
+          "start_line": 63,
+          "end_line": 64,
+          "explanation": "The scheme explicitly omits the correction that could otherwise reconcile a different root with sk.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Read the stated G2 change: in addition to replacing H3's salt, the signing oracle replaces all τ root seeds with randomly sampled values, and the proof attributes the whole change to the PRF security of H3.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000856-L000860, Theorem 2 proof sketch, G2",
+          "start_line": 856,
+          "end_line": 860,
+          "explanation": "The game hop and its stated justification appear together.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare the two distributions: in G1 every repetition's root is sk, whereas in G2 independently sampled λ-bit roots equal sk only with probability 2^-λ each; their committed seed shares consequently no longer have the required sk XOR relation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000543-L000545, section 4.1",
+          "start_line": 543,
+          "end_line": 545,
+          "explanation": "Anchors the G1 root distribution.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000860, G2",
+          "start_line": 860,
+          "end_line": 860,
+          "explanation": "Anchors the distinct G2 root distribution.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Replacing a keyed H3 output by uniform can justify changing its salt output, but it does not by itself change a separate fixed value sk into independent random values. The quoted PRF reduction therefore leaves the root randomization and its effect on the witness-sharing relation unaccounted for.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000551-L000552, section 4.1",
+          "start_line": 551,
+          "end_line": 552,
+          "explanation": "Identifies precisely the H3-derived value covered by the PRF argument.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000860, G2",
+          "start_line": 860,
+          "end_line": 860,
+          "explanation": "The proof claims that a salt PRF switch covers the additional root change.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Theorem 2 charges the G2 transition to an H3 PRF-advantage term and later relies on the simulated signing oracle being independent of sk. Without a separate argument for the root change, these steps do not establish the asserted EUF-CMA bound for the scheme as described.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000848-L000854, Theorem 2 bound",
+          "start_line": 848,
+          "end_line": 854,
+          "explanation": "The theorem's bound includes a PRF term but no separate cost for changing secret-key-fixed roots.",
+          "pdf_page": 24,
+          "pdf_end_page": 24
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000873-L000878, G7",
+          "start_line": 873,
+          "end_line": 878,
+          "explanation": "The final reduction depends on removing secret-key dependence through earlier game changes.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The asserted G1-to-G2 indistinguishability is not a consequence of H3 being a PRF: H3 is specified to produce the salt, whereas the changed root is the signing witness's seed-sharing value. Since this is an unaccounted-for change in the distribution of signing-oracle transcripts, the proof sketch does not establish the stated EUF-CMA inequality as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "page 16, section 4.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the roots are secret-key-fixed in the real scheme."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "L000551-L000552, section 4.1",
+      "start_line": 551,
+      "end_line": 552,
+      "explanation": "H3 is specified as the salt source.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "page 24, Theorem 2 proof sketch, G2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both values are changed in the game hop."
+    }
+  ],
+  "impact": "The claimed EUF-CMA reduction cannot charge its first major change in witness sharing solely to the PRF term. A separate, valid game transition would be needed before invoking the final EUF-KO reduction.",
+  "limitations": [
+    "This establishes a gap in the supplied proof sketch, not a standalone practical signature forgery.",
+    "The paper points to a full version for signing algorithms and a complete proof; no unsupplied version was used to resolve this discrepancy."
+  ],
+  "conclusion": "Theorem 2's G2 justification does not cover replacing fixed secret-key tree roots by random roots."
+}

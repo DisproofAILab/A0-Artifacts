@@ -1,0 +1,207 @@
+{
+  "issue_id": "A0-006",
+  "title": "The public-hint safety proof fails for ML-DSA-44",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-bcc; component-tee",
+  "affected_claim_or_component": "Theorem 2(iii), Theorem 8's hint premise and the all-parameter extension in Appendix E",
+  "issue_core_idea": "The sign-based one-bit hint reconstruction needs a ct0 shift bound used for ML-DSA-65 but violated by ML-DSA-44.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The proof uses |ct0|<=tau*2^(d-1)=200704<gamma2=261888 to justify sign-based reconstruction. Appendix E states that the theorem and its proof hold for all parameter sets, but its ML-DSA-44 row has tau=39,gamma2=95232,beta=78. Then 39*4096=159744>95232, so the decisive bound does not carry over.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000398–L000403",
+          "start_line": 398,
+          "end_line": 403,
+          "quote": "so UseHint adds 1",
+          "explanation": "UseHint adjusts the high part according to the sign of the low part; a bit is not a signed correction."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002172–L002178",
+          "start_line": 2172,
+          "end_line": 2178,
+          "quote": "hold for all parameter sets",
+          "explanation": "Appendix E expressly extends the safety theorem and its proof to ML-DSA-44."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/figures/picture_p0064_07_ocr.md",
+          "location_type": "artifact_local",
+          "location": "Table 17, ML-DSA-44 row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 44 row gives gamma2=95,232, tau=39, eta=2, beta=78 and k=ell=4."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Give a complete algebraic key/nonce instance in the theorem's domain. Set p(X)=4095*sum_{j=0}^{38}X^j; choose the first column of a 4x4 A as (p,0,0,0), and the remaining columns as the unit columns in rows 2–4. Let s1=(1,0,0,0), s2=0. Then As1=(p,0,0,0), Power2Round gives t1=0 and t0=(p,0,0,0), satisfying the stated coefficient bounds.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/figures/picture_p0064_07_ocr.md",
+          "location_type": "artifact_local",
+          "location": "Table 17, ML-DSA-44 row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 44 row gives gamma2=95,232, tau=39, eta=2, beta=78 and k=ell=4."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000170–L000182",
+          "start_line": 170,
+          "end_line": 182,
+          "quote": "decompose",
+          "explanation": "The key relation and public verification input define the coupled key material."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000350–L000358",
+          "start_line": 350,
+          "end_line": 358,
+          "quote": "Hint computable without",
+          "explanation": "Theorem 2 asserts that the mismatch-bit hint reconstructs w1."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose y=(12,0,0,0) and legal challenge c=sum_{j=0}^{38}X^j of weight 39. Then w=(12p,0,0,0), whose nonzero residual coefficients are 49140<gamma2-beta=95154, so BCC holds. The response z=y+c*s1 has maximum coefficient 13.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000350–L000358",
+          "start_line": 350,
+          "end_line": 358,
+          "quote": "Hint computable without",
+          "explanation": "Theorem 2 asserts that the mismatch-bit hint reconstructs w1."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000342–L000348",
+          "start_line": 342,
+          "end_line": 348,
+          "quote": "Equivalently",
+          "explanation": "BCC is the strict residual bound."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/figures/picture_p0064_07_ocr.md",
+          "location_type": "artifact_local",
+          "location": "Table 17, ML-DSA-44 row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 44 row gives gamma2=95,232, tau=39, eta=2, beta=78 and k=ell=4."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "At coefficient 38 of the first output polynomial, ct0=39*4095=159705 and r=49140+159705=208845=190464+18381. Therefore HighBits(r)=1 and LowBits(r)=18381>0. The printed mismatch hint is 1 and UseHint adds 1, returning 2 instead of the required w1=0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000398–L000403",
+          "start_line": 398,
+          "end_line": 403,
+          "quote": "so UseHint adds 1",
+          "explanation": "UseHint adjusts the high part according to the sign of the low part; a bit is not a signed correction."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000350–L000358",
+          "start_line": 350,
+          "end_line": 358,
+          "quote": "Hint computable without",
+          "explanation": "Theorem 2 asserts that the mismatch-bit hint reconstructs w1."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Executing every coefficient gives 43 nonzero hint bits and incorrect reconstructed high bits at positions 34–38. This is below even the paper's stated weight-55 budget; an excessive-hint rejection does not explain the failure. The extended assertion UseHint(h,r)=w1 is false under its algebraic hypotheses.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000717–L000727",
+          "start_line": 717,
+          "end_line": 727,
+          "quote": "Hint-weight check",
+          "explanation": "The TEE output path checks only the norm and hint weight, not final Verify."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002172–L002178",
+          "start_line": 2172,
+          "end_line": 2178,
+          "quote": "hold for all parameter sets",
+          "explanation": "Appendix E expressly extends the safety theorem and its proof to ML-DSA-44."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A mismatch bit does not encode which direction to correct after a shift larger than gamma2. BCC bounds cs2, not ct0; it does not establish the missing ML-DSA-44 hint-recoverability premise.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000350–L000358",
+      "start_line": 350,
+      "end_line": 358,
+      "quote": "Hint computable without",
+      "explanation": "Theorem 2 asserts that the mismatch-bit hint reconstructs w1."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000398–L000403",
+      "start_line": 398,
+      "end_line": 403,
+      "quote": "so UseHint adds 1",
+      "explanation": "UseHint adjusts the high part according to the sign of the low part; a bit is not a signed correction."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/figures/picture_p0064_07_ocr.md",
+      "location_type": "artifact_local",
+      "location": "Table 17, ML-DSA-44 row",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The 44 row gives gamma2=95,232, tau=39, eta=2, beta=78 and k=ell=4."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L002172–L002178",
+      "start_line": 2172,
+      "end_line": 2178,
+      "quote": "hold for all parameter sets",
+      "explanation": "Appendix E expressly extends the safety theorem and its proof to ML-DSA-44."
+    }
+  ],
+  "impact": "The claimed all-parameter safety theorem is false. TEE's omitted final Verify is consequently not justified by that theorem for this parameter mode; MPC's final Verify can catch the failure but cannot make the theorem true.",
+  "limitations": [
+    "This is an exact algebraic counterexample to the quantified safety assertion. No particular public seed producing this A under ExpandA, nor a practical sampled-key failure frequency, is established.",
+    "The challenge is an allowed SampleInBall output; the universal theorem quantifies over such challenges, so no efficient search for a chosen hash output is assumed.",
+    "The ML-DSA-65 and -87 local shift bound is not refuted by this counterexample."
+  ],
+  "conclusion": "The 44 parameter mode needs a new hint-safety condition or acceptance analysis, not substitution of beta alone."
+}

@@ -1,0 +1,218 @@
+{
+  "issue_id": "A0-003",
+  "title": "Allowed small prime fields falsify Claim 6.7 and the stated malicious-Alice simulation",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization: Lemma 6.2 and Theorem 6.1",
+  "affected_claim_or_component": "Claim 6.7, the H5-to-H6 transition, and Simulator 6.3 under the prime-field domain of Theorem 6.1",
+  "issue_core_idea": "The proof treats q^(-rho) as at most 2^(-lambda_c), although rho=ceil(kappa/lambda_c) and the theorem permits constant primes. At q=3 this failure yields a constant observable gap for the proposed simulator, even after correcting the local notation defects.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 6.1 quantifies over every prime q up to 2^(nu(lambda)); it gives no lower bound excluding q=3. Set ell=1 and lambda_c=lambda_s=lambda>2. Then kappa=|3|=2, rho=ceil(2/lambda)=1, and xi=2+2lambda. The parameter convention kappa=2lambda_c is stated for non-pairing-friendly signing curves and for concrete cost calculations, not as a restriction on this generic every-prime VOLE theorem.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 44, Theorem 6.1 parameter domain",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem's domain contains constant primes; its displayed bound on q is only an upper bound."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 41, Protocol 5.2 parameter definitions; PDF page 13, footnote 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This resolves the potentially relevant inherited scope: the curve example does not remove q=3 from the generic VOLE theorem."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Claim 6.7 states that a nonzero data-correlation deviation is detected in Delta with probability at least 1-Q*2^(-lambda_c). Its proof uses the explicit inequality q^(-rho)<=2^(-lambda_c). For the allowed choice above, the left side equals 1/3 for every growing lambda, so that inequality is false. To demonstrate a real failed proof obligation rather than only a loose estimate, execute a malicious-Alice transcript below.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 52, Claim 6.7 and its proof",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The negligible bound is explicitly asserted and is necessary for the subsequent hybrid argument."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For this proof test, grant the intended OT relation and correct the local mask/challenge index errors in Protocol 5.2 and Simulator 6.3. These repairs make the intended equations executable and do not change rho. Corrupt Alice legally supplies alpha^0=alpha^1=0 to the endemic OT functionality. Honest Bob samples beta and outputs b=sum_j g_j*beta_j. The environment records b but does not reveal it to Alice or to the simulator.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Functionality 5.1, corrupt-Alice message choice, L000937-L000939",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The corrupt sender may choose both OT branch vectors to be zero; no honest-message distribution restriction applies to those choices."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Protocol 5.2 sampling, L000954-L000958",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the actual hidden-bit relation defining Bob's real output."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Alice sets the data correction in row 1 to zero and every data correction in rows j>=2 to one. All check-coordinate corrections are zero. She queries the one-dimensional challenge theta=RO(sid,tilde_a), sets eta=0, and sends the digest RO(sid,0^(xi by 1)). This uses a constant number of oracle queries. When theta=0, which occurs with probability 1/3, Bob computes hat_d_j=0 and every prehash coordinate mu'_j=0. Hence his explicit hash test passes for every beta, and he outputs d=sum_{j>=2}g_j*beta_j=b-g_1*beta_1.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 42-43, Protocol 5.2 step 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substituting the chosen zero check terms and theta=0 executes the complete acceptance equation before deriving Bob's output."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the proof's corrected offset equations, delta_mu is zero and delta_eta_j=theta*tilde_a_{j,1}. Row 1 therefore always has delta_eta_1=0; the mandatory smallest extraction index is j*=1 and the extracted a is zero. For every j>=2, delta_a_j=1, but j belongs to Delta exactly when theta!=0. Its actual membership probability is 2/3, not at least 1-Q*2^(-lambda_c) for constant Q and growing lambda. This directly falsifies Claim 6.7 on an admissible correlation deviation.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 46, Simulator 6.3 steps 3-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The specified extraction rule forces a=0 in this transcript rather than allowing an alternative consistent input choice."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "Definitions of delta^a and Delta, L001293-L001299",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These definitions turn the chosen transcript into the exact counterexample to the claim's probability statement."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "On theta=0, Simulator 6.3 also passes its offset checks. It samples its own beta*, computes c=0 and c*=-sum_{j>=2}g_j*beta*_j, then supplies a=0,c* to the ideal functionality. The ideal Bob output is therefore d*=sum_{j>=2}g_j*beta*_j. Unlike real d=b-g_1*beta_1, this simulated value is independent of the ideal functionality's uniform hidden b, because the environment has kept b private.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 46-47, Simulator 6.3 step 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proposed simulator's actual output correction yields the displayed d*, not a hypothetical alternative simulation."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Functionality 3.5, L000300-L000308",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The honest ideal functionality samples b independently and returns d=a*b-c*."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Let the environment test the event T: theta=0, g_1!=0, and d-b belongs to {0,-g_1}. In the real execution, the last condition always holds on the first two conditions, so Pr[T]=(1/3)*(2/3)=2/9. In the proposed ideal simulation, conditional on theta=0 and nonzero g_1, b is uniform and independent of d*. The set has two distinct elements in F_3, giving Pr[T]=(1/3)*(2/3)*(2/3)=4/27. The distinguishing gap is 2/27, independent of lambda and xi. All computations and the single signing-independent VOLE invocation are polynomially bounded.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Hybrid H6, L001282-L001286",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The failed hybrid replaces the relation tested by the environment with independence while retaining the offset-dependent output."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Simulator 6.3 parameters, L001055-L001057",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Uniform g makes the nonzero first-coordinate event have probability 2/3 in this field."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Thus the claimed H5-to-H6 indistinguishability and the stated Simulator 6.3 do not establish Lemma 6.2 over its full parameter range; Theorem 6.1 explicitly invokes that lemma for malicious Alice. This failure remains after the local construction-index corrections in A0-002. It is classified as an incorrect proof claim, not as an attack defeating every possible simulator: a different extraction or simulation could require a separate analysis.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Theorem 6.1 proof, L001034",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The failed claim and simulation are on a direct material dependency of the formal theorem."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "H5-to-H6 conclusion, L001370-L001382",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The constant gap contradicts the actual negligible-distance conclusion of this argument."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "A local parameter repair for this bound is to require rho*log2(q)>=lambda_c, for example rho=ceil(lambda_c/log2(q)), or to narrow the theorem to sufficiently large q. Either change removes the constant-probability zero-challenge condition used here. The rest of the proof must then be checked with the revised parameter contract; merely fixing the written indices does not supply this missing bound.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 52, Claim 6.7 proof",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Solving the paper's own required inequality gives the stated necessary parameter relation for its argument."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An explicit allowed small-field instance falsifies the proof's correlation-detection claim and yields a constant distinguishing event against the very simulator supplied for Lemma 6.2. Therefore the presented proof does not justify Theorem 6.1 over its stated every-prime domain. The conclusion is stronger than a missing algebraic justification but narrower than proving the corrected VOLE construction inherently insecure.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 44, Theorem 6.1; PDF page 52, Claim 6.7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The theorem includes a field choice for which the proof's explicit negligible-bound premise is false."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 46, Simulator 6.3 steps 4-5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The specified extractor and offset correction determine the simulated output used in the constant-gap comparison."
+    }
+  ],
+  "impact": "The generic VOLE proof and stated malicious-Alice simulator fail for permitted small prime fields. The concrete elliptic-curve choice kappa=2*lambda_c is not refuted by this particular parameter witness, and an alternative simulator is not ruled out.",
+  "limitations": [
+    "This is a proof and proposed-simulator counterexample, not an impossibility proof for all simulators and not a signing-key recovery attack.",
+    "The complete execution explicitly grants the intended selected-OT identity and corrects the paper's local mask/challenge indices, including Simulator 6.3's theta_{j,i} occurrence. The small-field failure survives those corrections.",
+    "The finding concerns the formal theorem's broad prime-field domain, not its separately discussed large signing-curve instantiations."
+  ],
+  "conclusion": "The small-field cases expressly admitted by Theorem 6.1 invalidate Claim 6.7 and the proposed hybrid simulation. A field-size restriction or revised check dimension is needed before this proof can support its stated scope."
+}

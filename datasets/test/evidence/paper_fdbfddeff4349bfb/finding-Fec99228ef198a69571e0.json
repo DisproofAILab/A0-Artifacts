@@ -1,0 +1,193 @@
+{
+  "issue_id": "A0-002",
+  "title": "Blame opens a nonce after secret-dependent responses have been sent",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-mpc",
+  "affected_claim_or_component": "Protocol 19 trigger and Reveal step; Lemma 8; Theorems 25–26",
+  "issue_core_idea": "The failure path publishes the entire nonce polynomial after the adversary has received z_i=y_i+c*s1_i, exposing the long-term share rather than merely disposable randomness.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Follow the printed control flow: all signers send z_i, the per-party linear check runs, and norm and hint-weight checks precede mandatory Verify. Protocol 19 is triggered when this final verification fails despite finding no bad response.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001090–L001114",
+          "start_line": 1090,
+          "end_line": 1114,
+          "quote": "public key share broadcast at KeyGen",
+          "explanation": "The online check explicitly consumes the publicly broadcast key-share products."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001113–L001126",
+          "start_line": 1113,
+          "end_line": 1126,
+          "quote": "Mandatory pre-output verification.",
+          "explanation": "Norm and hint-weight checks precede the final Verify call; earlier aborts do not reach its failure branch."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001223–L001233",
+          "start_line": 1223,
+          "end_line": 1233,
+          "quote": "found no culprit, yet the aggregated signature fails",
+          "explanation": "Blame is triggered after online responses and the response checks, not before the nonce is used."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The first blame step broadcasts each nonce constant and all higher polynomial coefficients before identifying the faulty masked broadcast or comparison gate. These openings determine g_h(i), hence every nonce share y_i=sum_h g_h(i) used in the already-sent responses.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001227–L001230",
+          "start_line": 1227,
+          "end_line": 1230,
+          "quote": "broadcasts an opening",
+          "explanation": "The opening includes the nonce constant, all higher polynomial coefficients, masks and session keys."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Subtract the reconstructed y_i from the stored response to obtain c*s1_i. If c is a unit of Rq, compute s1_i=c^(-1)*(z_i-y_i). Interpolating T such shares recovers s1. The paper explicitly uses overwhelmingly likely challenge invertibility in its own recovery argument.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001090–L001114",
+          "start_line": 1090,
+          "end_line": 1114,
+          "quote": "public key share broadcast at KeyGen",
+          "explanation": "The online check explicitly consumes the publicly broadcast key-share products."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002268–L002274",
+          "start_line": 2268,
+          "end_line": 2274,
+          "quote": "has full column rank",
+          "explanation": "The paper's own recovery argument relies on full-column-rank A and invertible challenge c."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A forcing execution can be demonstrated separately after the natural correction of A0-004, using the T=N=2 DCF profile so the faulty CSCP triple generator is not needed: a corrupt contributor shifts one masked high coordinate by 8 while keeping its nonce polynomial and online response honest. Formula (4) shifts the target w1 coordinate by 8, but the per-response check is unchanged. On a z-passing branch with original hint weight at most 54, at most one additional hint passes the weight-55 guard; UseHint can adjust a high part by only one and cannot reach the shifted target. Final Verify fails except a random-oracle collision, so the nonce openings occur.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000955–L000970",
+          "start_line": 955,
+          "end_line": 970,
+          "quote": "broadcasts its additive contribution masked",
+          "explanation": "There is no pre-response binding check between the masked high value and its nonce polynomial."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001002–L001008",
+          "start_line": 1002,
+          "end_line": 1008,
+          "quote": "All parties compute",
+          "explanation": "Formula (4) carries a changed high broadcast into w1."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001113–L001126",
+          "start_line": 1113,
+          "end_line": 1126,
+          "quote": "Mandatory pre-output verification.",
+          "explanation": "Norm and hint-weight checks precede the final Verify call; earlier aborts do not reach its failure branch."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000398–L000403",
+          "start_line": 398,
+          "end_line": 403,
+          "quote": "so UseHint adds 1",
+          "explanation": "UseHint adjusts the high part according to the sign of the low part; a bit is not a signed correction."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The proof's marginal observation that a fresh nonce is independent of s1 does not establish independence of the joint pair (z_i,y_i). Discarding the failed nonce cannot remove an equation already received by the adversary; Lemma 8 must simulate this joint relation, not independently resample its opening.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001244–L001254",
+          "start_line": 1244,
+          "end_line": 1254,
+          "quote": "the nonce is discarded after the failed session",
+          "explanation": "The proof treats nonce disposal as sufficient to justify its disclosure."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001385–L001394",
+          "start_line": 1385,
+          "end_line": 1394,
+          "quote": "Blame Session Privacy",
+          "explanation": "Lemma 8 claims that nonce openings can be simulated without signing-key shares."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "On every execution reaching the printed reveal, the public transcript determines c*s1_i and, for a unit challenge, the share itself. The privacy argument ignores the response with which the newly disclosed nonce is combined.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001223–L001233",
+      "start_line": 1223,
+      "end_line": 1233,
+      "quote": "found no culprit, yet the aggregated signature fails",
+      "explanation": "Blame is triggered after online responses and the response checks, not before the nonce is used."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001227–L001230",
+      "start_line": 1227,
+      "end_line": 1230,
+      "quote": "broadcasts an opening",
+      "explanation": "The opening includes the nonce constant, all higher polynomial coefficients, masks and session keys."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001385–L001394",
+      "start_line": 1385,
+      "end_line": 1394,
+      "quote": "Blame Session Privacy",
+      "explanation": "Lemma 8 claims that nonce openings can be simulated without signing-key shares."
+    }
+  ],
+  "impact": "The identifiable-abort mechanism can expose long-term signing material. This is independent of A0-001: making the earlier commitments hiding does not make a consumed nonce safe to open.",
+  "limitations": [
+    "The unconditional literal conclusion is the leakage whenever the specified trigger occurs. The explicit malicious forcing path is counterfactual under correctly weighted MPC key generation; the earlier KeyGen defect can otherwise block online guards.",
+    "Norm or hint-weight failures before the final Verify do not by themselves reach this trigger.",
+    "No precise unconditional attack probability is claimed; the forcing path is restricted to the stated passing branches and unit challenges."
+  ],
+  "conclusion": "A nonce cannot safely be disclosed merely because its signing attempt ultimately aborts."
+}

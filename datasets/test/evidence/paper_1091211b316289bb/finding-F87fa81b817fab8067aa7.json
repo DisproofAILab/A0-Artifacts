@@ -1,0 +1,155 @@
+{
+  "issue_id": "A0-004",
+  "title": "The Soundness EncO handler has no defined transition for an aborted encryption session",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Definition 2, Figure 2, and Theorem 3.2 soundness",
+  "affected_claim_or_component": "Figure 2 EncO session recording and Theorem 3.2's no-abort inference",
+  "issue_core_idea": "A legal malicious rate-limiter program can make Enc return the single error symbol, but Figure 2 immediately unpacks that output as (n,C), records the adversary's input M, and provides no abort branch; the proof later mistakes that input M for evidence that encryption completed.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines ensure to output the single error symbol bottom prematurely whenever its condition fails.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000106-L000112",
+          "start_line": 106,
+          "end_line": 112,
+          "explanation": "This fixes the construction's abort shape as one error symbol rather than a pair of components.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 2 lets the soundness adversary supply every rate-limiter program. They can all withhold a nonce or return bottom, so Figure 3 obtains fewer than t responding rate-limiters and the honest server fails ensure |P| >= t.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000381-L000388 and L000492-L000500",
+          "start_line": 381,
+          "end_line": 388,
+          "explanation": "The handler grants malicious rate-limiter code, and the construction has a reachable threshold ensure that this code can make fail.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "On that legal query the server returns bottom, but EncO assigns its result to the pair (n,C) and unconditionally appends (sk_0,n,C,pw,M). The definition never says how to obtain n and C from the single error output or whether an aborted query should be recorded.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000381-L000388",
+          "start_line": 381,
+          "end_line": 388,
+          "explanation": "There is no guard between tuple unpacking and recording.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The recorded M is the adversary's input to EncO, not the honest server's completion status or output. Consequently Figure 2's later check M != bottom cannot certify that an encryption session produced a ciphertext.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000366-L000378",
+          "start_line": 366,
+          "end_line": 378,
+          "explanation": "For EncO records, this predicate checks attacker-chosen inputs rather than successful protocol completion.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3.2's proof explicitly infers from b_0 and b_1 that the server did not abort, regardless of whether the record came from EncO or DecO. That inference is false for the reachable EncO abort because its M field remains the non-bottom input.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000896-L000904",
+          "start_line": 896,
+          "end_line": 904,
+          "explanation": "The proof consumes exactly the completion fact that Figure 2 fails to record.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because the game is undefined on a legal adversarial query, Definition 2 is not a total experiment and the proof cannot move from its winning predicate to equations (1)-(5) for every allowed transcript.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000182-L000188",
+          "start_line": 182,
+          "end_line": 188,
+          "explanation": "The universal adversary quantifier includes the aborting malicious rate-limiter program.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The definition needs an explicit abort transition: either do not append aborted sessions, or record an actual completion bit or bottom message and make the winning predicate exclude them. The soundness proof must then condition extraction on that recorded success event.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 6, Figure 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative figure confirms the unconditional recording that requires repair."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3.2 proves soundness by extracting algebraic equations from non-aborting sessions, but its experiment permits a legal aborting encryption query without defining the resulting record. The proof's first bridge from b_1 to successful completion is therefore unsupported, so the printed experiment and theorem do not form a complete security argument.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 6, Figure 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The handler attempts to destructure every protocol result without an abort case."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000896-L000902",
+      "start_line": 896,
+      "end_line": 902,
+      "explanation": "This proof conclusion does not follow for an EncO record whose M field is merely its input.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The formal soundness game is undefined for a reachable class of malicious rate-limiter behaviors, and the stated proof does not establish Theorem 3.2 for all adversaries quantified by Definition 2.",
+  "limitations": [
+    "This finding does not assign n = C = bottom componentwise or claim the rejected two-abort forgery; the paper never defines such an unpacking.",
+    "After explicitly excluding aborted encryption sessions, the audit found no direct completed-session soundness forgery in the supplied artifacts."
+  ],
+  "conclusion": "Figure 2 lacks the abort information and transition needed to define its EncO handler and justify Theorem 3.2's extraction proof."
+}

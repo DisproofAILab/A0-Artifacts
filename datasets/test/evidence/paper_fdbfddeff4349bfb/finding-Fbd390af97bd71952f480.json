@@ -1,0 +1,104 @@
+{
+  "issue_id": "A0-014",
+  "title": "TEE refresh has no executable malicious-dealer consistency check",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-TEE refresh under malicious signers and the claimed proactive extension",
+  "affected_claim_or_component": "Protocol 10, Remark 37, Theorem 8 after refresh, Appendix B blame state, and the TEE proactive-security claim",
+  "issue_core_idea": "Protocol 10 blindly adds peer-sent refresh evaluations and supplies no commitments or data to the TEE, although Remark 37 later claims the TEE verifies Feldman consistency.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 10 only asks each dealer to sample a zero-constant polynomial, send delta_h(i), and has each recipient add received values; it contains no commitment, degree or zero-constant check, TEE input, complaint, or abort branch.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000767-L000775",
+          "start_line": 767,
+          "end_line": 775,
+          "quote": "Party h sends delta_h(i) to party i ... Party i updates",
+          "explanation": "This is the entire printed TEE refresh path."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Section 6 says up to T-1 signers may be malicious. A malicious dealer can send an inconsistent unit offset to one recipient and zero to the others, so the refreshed points no longer lie on one degree-(T-1) zero-constant polynomial.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000659-L000663",
+          "start_line": 659,
+          "end_line": 663,
+          "quote": "up to T-1 corrupted signers (static corruption, semi-honest or malicious)",
+          "explanation": "This makes the inconsistent dealer legal under the surrounding TEE threat model."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For a later signing set S, reconstruction becomes s_1+E_S with E_S=sum_i lambda_i*delta_h(i) not equal to zero, while the public key remains tied to s_1. Protocol 7 then reconstructs z=y+c*(s_1+E_S), so Theorem 8's identity gains an unaccounted c*A*E_S term.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000731-L000737",
+          "start_line": 731,
+          "end_line": 737,
+          "quote": "z = y + c s_1 ... r = w - c s_2 + c t_0",
+          "explanation": "The correctness proof requires the refreshed shares to reconstruct exactly the old s_1."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Remark 37 asserts that the TEE verifies Feldman consistency, but Protocol 10 sends no Feldman commitments or evaluations to the TEE. Appendix B's V_i values are also never updated, so its blame check becomes stale even after an honest refresh.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002082-L002086",
+          "start_line": 2082,
+          "end_line": 2086,
+          "quote": "The TEE coordinator verifies Feldman consistency",
+          "explanation": "The claimed verification has no executable support in Protocol 10."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001976-L001984",
+          "start_line": 1976,
+          "end_line": 1984,
+          "quote": "coordinator also stores V_i = A s_{1,i}",
+          "explanation": "Protocol 10 does not update this blame state after changing s_{1,i}."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated malicious-signer construction has no way to enforce the algebra needed to preserve the shared secret or attribute a corrupt refresh dealer. The later prose assertion cannot substitute for absent messages and control flow.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "https://arxiv.org/pdf/2603.22109v2 page 23, Protocol 10; pages 61-62, Remark 37",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative PDF juxtaposes the unchecked protocol with the unsupported consistency claim."
+    }
+  ],
+  "impact": "A malicious signer can corrupt the refreshed sharing, causing later honest signing to reject or produce an invalid candidate with no refresh-time blame; the claimed TEE malicious and proactive refresh guarantees are not implemented.",
+  "limitations": [
+    "The later HJKY95 recovery-window model says no party is corrupted during refresh. The inconsistent-dealer witness therefore targets the paper's Section 6 malicious-signer and Remark 37 verification claims, not a model that explicitly assumes every refresh participant honest.",
+    "Reusing Algorithm 1's public A*a commitments would create the key/update exposure reported in A0-001."
+  ],
+  "conclusion": "TEE refresh needs a privacy-preserving VSS or private TEE verification path, zero-constant and degree checks, updated blame state, and an explicit complaint/abort rule."
+}

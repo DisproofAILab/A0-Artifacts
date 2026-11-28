@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-008",
+  "title": "FO decryption does not reject when base public-key decryption returns bottom",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Quantum CCA security of the Fujisaki-Okamoto transform",
+  "affected_claim_or_component": "Dec_FO, the quantum CCA oracle, and the Hybrid 3/Hybrid 4 equivalence used by Theorem 6",
+  "issue_core_idea": "The base decryption interface may return bottom, but Dec_FO omits the immediate rejection check and instead passes bottom into random-oracle and encryption calls whose domains contain only ordinary messages, making decryption and the quantum CCA oracle partial on permitted ciphertexts.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The permitted base PKE decryption algorithm explicitly returns either a message or the rejection symbol bottom.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001533",
+          "start_line": 1528,
+          "end_line": 1533,
+          "explanation": "This establishes a reachable output branch that FO.Dec must handle.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "FO.Dec assigns delta'=Dec_P(sk,c) and immediately evaluates G(delta',d) inside Enc_P, without checking whether delta' is bottom.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The required rejection guard is absent between the potentially rejecting call and its consumers.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "If the re-encryption expression were somehow continued, the algorithm would also call H(delta') for symmetric decryption, but G, H, and Enc_P are specified on bit-string messages rather than the special rejection symbol.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001591-L001611",
+          "start_line": 1591,
+          "end_line": 1611,
+          "explanation": "The construction defines ordinary n-bit delta inputs but no extension to bottom.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The CCA experiment allows a quantum query on every ciphertext other than the exact prior challenge. A nonchallenge c on which Dec_P rejects is therefore a legal basis input, but the printed CCA function has no output on that branch and cannot define a unitary oracle over the full input space.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=52 L001572-L001587",
+          "start_line": 1572,
+          "end_line": 1587,
+          "explanation": "The adversarial interface does not restrict queries to the honest encryption image.",
+          "pdf_page": 52,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The proof's Hybrid 4 database search returns bottom when no explaining entry is found, while Hybrid 3 invokes the partial printed Dec_FO; Lemma 44's exact-equivalence claim therefore omits the base-rejection branch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=55 L001665-L001683",
+          "start_line": 1665,
+          "end_line": 1683,
+          "explanation": "Hybrid 4 supplies a defined rejection that Hybrid 3's literal decryption lacks when Dec_P itself rejects.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural local repair is an immediate 'if delta'=bottom, return bottom' check before any oracle query or re-encryption; this restores totality on the identified branch.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2018/276.pdf page 53",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the exact location where the missing guard must be inserted."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A public-key decryption algorithm and a quantum decryption oracle must return a defined result on every syntactically valid ciphertext input. The permitted base interface includes rejection, but the transform has no branch for it, so the construction and security game are incomplete and Lemma 44 does not cover all allowed inputs.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001532",
+      "start_line": 1528,
+      "end_line": 1532,
+      "explanation": "This is the unhandled base-algorithm output.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+      "start_line": 1605,
+      "end_line": 1611,
+      "explanation": "These out-of-domain consumers are reached without a rejection check.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "The FO decryption algorithm and quantum CCA experiment are not total for all base PKEs and adversarial ciphertexts allowed by the theorem, leaving the construction and its proof undefined on a central chosen-ciphertext branch.",
+  "limitations": [
+    "The paper does not require every allowed base PKE to have invalid ciphertexts, so this is an interface gap for the quantified scheme class rather than a universal plaintext-recovery attack.",
+    "An immediate bottom check is a local repair; the audit does not claim that the repaired transform is insecure."
+  ],
+  "conclusion": "FO.Dec must reject immediately when Dec_P rejects; without that computation, the claimed decryption and quantum CCA oracle are partial."
+}

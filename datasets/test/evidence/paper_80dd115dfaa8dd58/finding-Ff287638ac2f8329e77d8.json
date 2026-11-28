@@ -1,0 +1,405 @@
+{
+  "issue_id": "A0-001",
+  "title": "Exposed adjacent-state differences invalidate Lemma 3 under adaptive queries",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: RS hybrid and Lemma 3; component-3: Theorem 1",
+  "affected_claim_or_component": "Lemma 3, equation (3), its Section 4.3 transcript proof, and Theorem 1 for the Algorithms 1 and 2 absorption/output structure.",
+  "issue_core_idea": "Adjacent squeezed states have publicly recoverable full-state XOR differences. An adaptive nonzero message block equal to such a difference forces a repeated permutation input, making part of a distinct message's output predictable with near-unit advantage, rather than a birthday-sized probability.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate an allowed padding, rather than assuming arbitrary padded strings are valid. Take b>=2 and pad_b(M)=M||1||0^t, where 0<=t<b makes the length a multiple of b. This map is injective because the final 1 and its following zeros can be removed uniquely, and its last block is nonzero. Fix one user and M0 equal to the one-bit message 0, so W=pad_b(M0)=01||0^(b-2) is one block. This choice meets every padding condition stated in the paper.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000087-L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The stated padding requirements are injectivity and a nonzero final block; they do not require prefix-free padded messages.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=6 L000109-L000115",
+          "start_line": 109,
+          "end_line": 115,
+          "explanation": "The PRF experiment compares keyed construction instances with per-user random oracles while also exposing the public primitive.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Query (1,M0,3b). Let S0=P(K[1]||IV[1]), S1=P(S0 XOR W), S2=P(S1), and S3=P(S2). Write Oj=outer_r(Sj), D1=inner_c(S0) XOR inner_c(S1), D2=inner_c(S1) XOR inner_c(S2), and D3=inner_c(S2) XOR inner_c(S3). Algorithm 1 returns O1||O2||O3||D1||D2||D3. For RS, use S0=phi(1) and replace the subsequent P calls by lambda; the same identities hold.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000197-L000201",
+          "start_line": 197,
+          "end_line": 201,
+          "explanation": "Initialization and full-state XOR absorption determine the internal state for a padded message. The XOR base is saved before absorption.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000206-L000209",
+          "start_line": 206,
+          "end_line": 209,
+          "explanation": "After the first squeezed component, each inner output is the XOR of two adjacent squeeze states; the intervening outer states are also output.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "The loop exposes outer states and consecutive inner-state XORs, gathers them into separate strings, concatenates them, and truncates to n bits.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=11 L000274-L000289",
+          "start_line": 274,
+          "end_line": 289,
+          "explanation": "Algorithm 2 has the same absorption and inner-XOR output structure, with secret primitives substituted for the public permutation.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute Delta=(O1 XOR O2)||D2. The outer component is outer_r(S1 XOR S2) and the inner component is inner_c(S1 XOR S2), so Delta=S1 XOR S2 exactly. This reveals a relative full state without revealing either absolute state, guessing the key, or querying the public permutation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000206-L000209",
+          "start_line": 206,
+          "end_line": 209,
+          "explanation": "After the first squeezed component, each inner output is the XOR of two adjacent squeeze states; the intervening outer states are also output.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=7 L000159-L000159",
+          "start_line": 159,
+          "end_line": 159,
+          "explanation": "This design choice supplies precisely the inner-state difference that, combined with the two exposed outer parts, completes the full b-bit difference.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If Delta=0^b, output 1 immediately. Otherwise define M* by unpadding W||Delta with the padding from step 1: remove the trailing zeros and final 1 of Delta. Because Delta is nonzero, W||Delta is a valid padded string and pad_b(M*)=W||Delta. Its padded length is 2b, so M* differs from M0. Query (1,M*,3b); both construction queries request the same output length.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000087-L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The stated padding requirements are injectivity and a nonzero final block; they do not require prefix-free padded messages.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=11 L000291-L000291",
+          "start_line": 291,
+          "end_line": 291,
+          "explanation": "The proof restricts to valid padded messages. The explicit unpadding argument ensures the adaptive second message passes that restriction.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The second query reabsorbs W and reaches S1. Its next absorption input is S1 XOR Delta=S2, so its final absorb state is P(S2)=S3, or lambda(S2)=S3 in RS. This is a deliberately repeated permutation input, not a guessed collision: the adversary computes Delta from the first response.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000197-L000201",
+          "start_line": 197,
+          "end_line": 201,
+          "explanation": "Initialization and full-state XOR absorption determine the internal state for a padded message. The XOR base is saved before absorption.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000208-L000209",
+          "start_line": 208,
+          "end_line": 209,
+          "explanation": "The first response's squeeze transition already evaluated the permutation at S2 to obtain S3.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Algorithm 1 saves the inner part of the state before absorbing the last block. Thus the second query's first outer component is O3, and its first inner-XOR component is inner_c(S1) XOR inner_c(S3)=D2 XOR D3. Read these components at positions 1:r and 3r+1:3r+c of its 3b-bit response, and output 1 exactly when they equal O3 and D2 XOR D3. In the real world these tests always pass. Together with the Delta=0 branch, real acceptance is 1 for every permutation and key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000200-L000201",
+          "start_line": 200,
+          "end_line": 201,
+          "explanation": "The saved base for the adaptive final block is the inner part of S1.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "The loop exposes outer states and consecutive inner-state XORs, gathers them into separate strings, concatenates them, and truncates to n bits.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "pdf_page",
+          "location": "page 9, Algorithm 1, steps 4-16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the saved base and output concatenation used in this derivation; they are not solely OCR interpretations."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "In the random-oracle world the first response is uniform, so Delta is uniform on b bits and is zero with probability 2^(-b). Conditional on a nonzero Delta, M* is a fresh message distinct from M0. The b checked bits of its response are therefore uniform independently of the first response, even though M* was chosen adaptively. Ideal acceptance is 2^(-b)+(1-2^(-b))*2^(-b). The distinguishing advantage is consequently 1 minus that quantity, namely (1-2^(-b))^2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000087-L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The ideal oracle is a prefix of one random infinite string per message, rather than a separate random function for each requested length.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=6 L000109-L000115",
+          "start_line": 109,
+          "end_line": 115,
+          "explanation": "The PRF experiment compares keyed construction instances with per-user random oracles while also exposing the public primitive.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000091-L000094",
+          "start_line": 91,
+          "end_line": 94,
+          "explanation": "The paper measures the absolute difference of acceptance probabilities, which gives the stated near-unit advantage.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Account conservatively for all printed algorithm evaluations, including the unused permutation call at the end of squeezing. The first query costs at most 1 initialization + 1 absorption + 3 squeeze calls = 5; the second costs at most 1 + 2 + 3 = 6. Hence M<=11, L<=11, mu=1, and N=0 suffice, without relying on caching or on the forced repeated evaluation. Lemma 3 would bound advantage by 55/2^c. Theorem 1, with budgets M=L=11 and one user, would bound it by 11/2^k+605/2^(c+1). For b=320, r=64, c=256, k=128 this is approximately 3.23*10^(-38), whereas the derived advantage is (1-2^(-320))^2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=7 L000167-L000177",
+          "start_line": 167,
+          "end_line": 177,
+          "explanation": "M counts construction work, including initialization, while L counts children of partially exposed states. A bound on all literal evaluations is also a conservative bound on this minimum.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=11 L000309-L000312",
+          "start_line": 309,
+          "end_line": 312,
+          "explanation": "Lemma 3 asserts that the RS-to-RO distance is at most binomial(M,2)/2^c for every construction-only adversary.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000228-L000231",
+          "start_line": 228,
+          "end_line": 231,
+          "explanation": "Theorem 1 claims the displayed PRF bound for all the stated parameters and resource budgets, including an unrestricted L up to M.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=3 L000043-L000043",
+          "start_line": 43,
+          "end_line": 43,
+          "explanation": "These b and c values are explicitly discussed by the paper; k=128 satisfies the theorem's k<=b condition.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "The failure is in the claimed RS-to-RO indistinguishability, not merely in the public-permutation comparison. Section 4.3 removes repeated primitive evaluations from its transcript and then claims independently uniform state values suffice for the transcript probability. Here the repeated evaluation imposes a deterministic relation between responses to two distinct padded messages. Removing that repeated state from the record does not remove the response constraint. The explicit adversary therefore disproves Lemma 3 and, directly, Theorem 1; taxonomy 5c applies to these false statements.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=13 L000379-L000379",
+          "start_line": 379,
+          "end_line": 379,
+          "explanation": "The transcript discards exactly the kind of deliberately repeated primitive evaluation used by the counterexample.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=17 L000505-L000515",
+          "start_line": 505,
+          "end_line": 515,
+          "explanation": "The proof's probability and attainability argument does not establish independence of responses when adaptive absorption revisits a squeeze input.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=11 L000309-L000312",
+          "start_line": 309,
+          "end_line": 312,
+          "explanation": "Lemma 3 asserts that the RS-to-RO distance is at most binomial(M,2)/2^c for every construction-only adversary.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "Check the paper's conflicting first-output base convention. Equation (10) and the diagrams include an extra inner_c(last message block), unlike Algorithms 1 and 2. If that convention is used, D2 and D3 and the recovered Delta are unchanged; only the predicted first inner component of the second response changes from D2 XOR D3 to D3. The same test and ideal probability therefore work after that adjustment. The counterexample is not resolved by aligning the saved base with the diagrams.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=15 L000445-L000445",
+          "start_line": 445,
+          "end_line": 445,
+          "explanation": "The first consistency equation for the summation output includes the last message block, whereas the printed algorithm saves the pre-absorption state.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://eprint.iacr.org/archive/2025/893/1747729276.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15, equation (10)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms the last-message-block term in the proof's consistency equations."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Lemma 3 promises a small distance for every construction-only adversary, but the derived adversary has advantage (1-2^(-b))^2 using two fixed-length construction queries and no primitive queries. The same state identities hold directly in MacaKey, so this is also a counterexample to Theorem 1, not just an unfilled proof obligation. A birthday-sized inner-collision term cannot bound a full-state transition that the adversary forces from publicly revealed relative states.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000087-L000087",
+      "start_line": 87,
+      "end_line": 87,
+      "explanation": "The stated padding requirements are injectivity and a nonzero final block; they do not require prefix-free padded messages.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000206-L000209",
+      "start_line": 206,
+      "end_line": 209,
+      "explanation": "After the first squeezed component, each inner output is the XOR of two adjacent squeeze states; the intervening outer states are also output.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=11 L000309-L000312",
+      "start_line": 309,
+      "end_line": 312,
+      "explanation": "Lemma 3 asserts that the RS-to-RO distance is at most binomial(M,2)/2^c for every construction-only adversary.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000228-L000231",
+      "start_line": 228,
+      "end_line": 231,
+      "explanation": "Theorem 1 claims the displayed PRF bound for all the stated parameters and resource budgets, including an unrestricted L up to M.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=13 L000379-L000379",
+      "start_line": 379,
+      "end_line": 379,
+      "explanation": "The proof handles overlapping internal computations by dropping repeated information, but adaptive overlaps also create externally testable relations across distinct messages.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "Under an explicitly allowed padding and a single secret key, an adversary can predict b selected bits of a distinct message's response after one observation. The main PRF guarantee fails with essentially unit advantage at constant construction-query cost, including parameter sizes presented as secure. Both queries have the same output length, so fixing variable-length output ordering alone does not address this failure.",
+  "limitations": [
+    "The explicit message construction uses pad_b(M)=M||1||0^t. The paper permits this padding, which is sufficient to contradict the theorem as stated; the argument does not assert that every possible injective padding has the required extension in its image.",
+    "The derivation interprets inner_c as the intended c-bit inner state. For RS it also reads Algorithm 2's line-10 Z as Z_L, consistent with Algorithm 1 and the stated definition of RS. The attack on Algorithm 1 does not need that correction.",
+    "Algorithms 1 and 2 and equation (10) disagree about whether the last message block enters the saved base. Step 10 states the adjusted prediction, showing that either convention is vulnerable.",
+    "This finding establishes distinguishing and response-prediction attacks. It does not claim recovery of the absolute internal state or the user's key."
+  ],
+  "conclusion": "The exposed relative full state lets adaptive absorption reuse a squeeze transition. Lemma 3 and Theorem 1 are false for a padding and resource budget admitted by the paper."
+}

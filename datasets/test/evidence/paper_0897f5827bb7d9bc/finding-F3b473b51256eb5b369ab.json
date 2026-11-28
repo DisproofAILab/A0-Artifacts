@@ -1,0 +1,137 @@
+{
+  "issue_id": "A0-001",
+  "title": "An unregistered DLOG condition opens in the real protocol but not the ideal functionality",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1: realization of global conditions",
+  "affected_claim_or_component": "Figure 7 Open Conditions, Figure 8 Open Conditions, and Theorem 1",
+  "issue_core_idea": "The real opening routine checks only the DLOG relation and omits the ideal functionality's requirement that the condition and opening were registered.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal functionality initializes its condition list and, on opening (Y,y), returns whether its stored entry L[Y] equals y.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000463-L000471",
+          "start_line": 463,
+          "end_line": 471,
+          "quote": "b := (L[Y*] =? y*)",
+          "explanation": "Opening is a stateful lookup, not merely relation membership."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The real protocol defines (Y,y) in R_DLOG by Y=g^y and returns that relation-membership bit on every open-cond request, with no list lookup or prior-create guard.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000477-L000485",
+          "start_line": 477,
+          "end_line": 485,
+          "quote": "return ((Y*, y*) ∈? R_DLOG)",
+          "explanation": "This is the complete printed real opening operation."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In a fresh session choose the public pair (Y,y)=(g,1), and send only open-cond to an honest party. No hardness assumption is attacked: the environment constructed and knows its own witness. The real test returns 1 because g=g^1; the ideal test returns 0 because L[g] has not been populated.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000463-L000471",
+          "start_line": 463,
+          "end_line": 471,
+          "quote": "maintains a list L that is indexed by conditions",
+          "explanation": "Only the create and merge branches populate the list; this fresh execution invokes neither."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000479-L000485",
+          "start_line": 479,
+          "end_line": 485,
+          "quote": "Y = g^y",
+          "explanation": "The chosen pair satisfies the real protocol's entire check."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The two honest-party responses have opposite bits on the same permitted input. The ideal simulator cannot change the ideal opening test, so the environment distinguishes the executions with certainty, contrary to the stated UC realization.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000444-L000450",
+          "start_line": 444,
+          "end_line": 450,
+          "quote": "EXEC ... ≈c ... EXEC",
+          "explanation": "The paper's UC notion requires indistinguishable real and ideal executions."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000508-L000510",
+          "start_line": 508,
+          "end_line": 510,
+          "quote": "Pi_Cond ... UC-realizes ... G_Cond",
+          "explanation": "Theorem 1 applies that notion to precisely these interfaces."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same missing registration state appears in merging: Figure 7 rejects unregistered inputs and records the merged opening, whereas Figure 8 multiplies arbitrary input statements without testing or recording their openings. This is further evidence of the same root interface failure, not an additional attack requirement.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000469-L000471",
+          "start_line": 469,
+          "end_line": 471,
+          "quote": "L[Y1] = ⊥ or L[Y2] = ⊥ ... ignore",
+          "explanation": "The ideal merger requires registered operands."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000481-L000485",
+          "start_line": 481,
+          "end_line": 485,
+          "quote": "compute Y* := Y1 · Y2 and return Y*",
+          "explanation": "The real merger never performs the ideal state check or update."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A perfect real/ideal distinguisher refutes Theorem 1 for the printed interfaces; DLOG hardness does not constrain conditions whose witnesses the environment chose itself.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 8, Figures 7 and 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative figures confirm the decisive difference in opening tests."
+    }
+  ],
+  "impact": "The condition protocol cannot be substituted for its advertised registered-condition functionality in the claimed UC composition. A condition-opening result can be positive without any preceding creation.",
+  "limitations": [
+    "The distinguishing call requires an honest-party opening of a public relation pair without preceding registration, which neither printed open-cond handler forbids.",
+    "Changing Figure 8 to maintain and consult the ideal list would remove this witness but also requires consistent create and merge responses."
+  ],
+  "conclusion": "The printed condition protocol fails its stateful opening contract and Theorem 1 as stated."
+}

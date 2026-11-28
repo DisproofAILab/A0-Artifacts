@@ -1,0 +1,174 @@
+{
+  "issue_id": "A0-004",
+  "title": "The MPC proof assumes a BCC filter that the real protocol does not perform",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-MPC EUF-CMA and UC proofs",
+  "affected_claim_or_component": "Protocol 13 Step 10, Theorem 25 Game 3, and Theorem 33's simulator",
+  "issue_core_idea": "The real MPC preprocessing explicitly cannot evaluate BCC, but the security proof later states that BCC is maintained by a preprocessing filter and analyzes only BCC-passing signing sessions.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "BCC is a sufficient, challenge-independent condition: it requires every LowBits coefficient of A y to lie more than beta from a boundary so that every possible cs2 shift of magnitude at most beta stays in the same stripe.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000342-L000356",
+          "start_line": 342,
+          "end_line": 356,
+          "quote": "BCC(w) holds iff ... d_j(r0) > beta",
+          "explanation": "This identifies the exact predicate assumed by the Safety Theorem."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 13 states that TALUS-MPC does not verify BCC during preprocessing because no party holds the aggregate A y or its LowBits.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001002-L001012",
+          "start_line": 1002,
+          "end_line": 1012,
+          "quote": "BCC is not verified during preprocessing in TALUS-MPC",
+          "explanation": "This directly rules out the preprocessing invariant later invoked by the proof."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The protocol claims every BCC failure is detected because cs2 will cross a boundary and Verify will return 0. That implication is false: not-BCC means that some allowed shift could cross, not that the actual challenge-dependent coefficient (cs2)_j has the crossing sign and magnitude. It may be zero or point inward.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001012-L001012",
+          "start_line": 1012,
+          "end_line": 1012,
+          "quote": "Any nonce whose BCC fails will be detected implicitly",
+          "explanation": "The claimed implication confuses failure of a sufficient-for-all-shifts condition with an actual boundary crossing for the sampled challenge."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000368-L000378",
+          "start_line": 368,
+          "end_line": 378,
+          "quote": "|e_j| <= beta",
+          "explanation": "The Safety Theorem provides only a magnitude bound on the actual shift; its value and direction depend on c and s2."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Online signing checks z, hint weight, and final Verify, but it never evaluates BCC itself. Therefore a non-BCC nonce for which the actual shift does not cause an uncorrectable discrepancy can be released.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001084-L001126",
+          "start_line": 1084,
+          "end_line": 1126,
+          "quote": "Mandatory pre-output verification",
+          "explanation": "The enumerated online checks contain no BCC test."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Despite the real protocol, Theorem 25 Game 3 says BCC is maintained by preprocessing and concludes that every analyzed signing session is BCC-passing.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001429-L001435",
+          "start_line": 1429,
+          "end_line": 1435,
+          "quote": "BCC invariant maintained by preprocessing ... BCC holds by the preprocessing filter",
+          "explanation": "This is the false proof premise, in direct conflict with Protocol 13."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The UC simulator makes the same unsupported transition more explicit: it stores a private BCC flag and forces an online abort whenever BCC fails, then asserts that the real world has the same abort distribution.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002009-L002027",
+          "start_line": 2009,
+          "end_line": 2027,
+          "quote": "If not BCC ... broadcast an online abort",
+          "explanation": "The simulator adds a BCC gate absent from Protocol 16 and uses it to claim zero distance."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Because the proof's ML-DSA equivalence uses BCC to erase the s2-dependent boundary effect, admitting real non-BCC outputs prevents the claimed zero-cost transition to the BCC-conditioned game.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001429-L001444",
+          "start_line": 1429,
+          "end_line": 1444,
+          "quote": "In Game 3 ... BCC holds",
+          "explanation": "The subsequent reduction is conditioned on the premise the real protocol does not enforce."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The central error is an incorrect proof claim about the real protocol's invariant; establishing only that some failures are caught by Verify does not justify replacing the real execution with one that aborts on every BCC failure.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001012-L001016",
+          "start_line": 1012,
+          "end_line": 1016,
+          "quote": "expected fraction ... p_BCC",
+          "explanation": "The paper equates verification success with BCC without proving the equivalence needed by the games."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 25 and Theorem 33 compare the real protocol to games that reject every non-BCC nonce, but the real protocol cannot identify that event and final verification is not logically equivalent to BCC. The claimed zero-distance BCC hop and the subsequent ML-DSA reduction therefore do not follow.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001002-L001012",
+      "start_line": 1002,
+      "end_line": 1012,
+      "quote": "BCC is not verified",
+      "explanation": "This is the real protocol behavior."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001429-L001435",
+      "start_line": 1429,
+      "end_line": 1435,
+      "quote": "BCC holds by the preprocessing filter",
+      "explanation": "This is the contradictory proof premise."
+    }
+  ],
+  "impact": "The advertised TALUS-MPC EUF-CMA bound and zero-distance UC simulation omit real executions that may output signatures outside the BCC-conditioned distribution, leaving the central reduction and privacy claim unproved.",
+  "limitations": [
+    "The finding does not assert that every non-BCC nonce produces a valid or key-leaking signature; it establishes that the paper's universal detection claim and zero-cost game hop are false.",
+    "A revised protocol could securely compute BCC or a revised proof could analyze exactly the acceptance predicate, but neither appears in the supplied artifacts."
+  ],
+  "conclusion": "The proof analyzes a BCC-gated protocol different from TALUS-MPC as specified."
+}

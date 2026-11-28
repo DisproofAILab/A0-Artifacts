@@ -1,0 +1,213 @@
+{
+  "issue_id": "A0-001",
+  "title": "Final verification permits different valid signatures at honest parties in one session",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-1: Statistical UC security of threshold ECDSA",
+  "affected_claim_or_component": "Protocol 3.6, steps 8-10; Algorithm 2.3; the realization of Functionality 3.1 asserted by Theorem 4.1; Simulator 4.2, step 17",
+  "issue_core_idea": "The final check tests only the x-coordinate of the verification point, not its equality to the already agreed nonce R. A rushing corrupt party can exploit acceptance of both s and -s to give two honest recipients different valid signatures, although Functionality 3.1 supplies the same sampled signature to every successful recipient.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Take n=t=3, with P1 and P2 honest and P3 statically corrupt. Give all parties the same message m. This is an allowed corruption pattern. The authenticated point-to-point asynchronous model lets P3 wait for honest third-round messages and send different fragments to different recipients; no broadcast or fragment commitment prevents this.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.2, L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "One corrupt party among three is in scope, and the same paragraph specifies asynchronous authenticated channels without broadcast.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000454-L000459",
+          "start_line": 454,
+          "end_line": 459,
+          "explanation": "Fragments are sent directly to each counterparty and then assembled locally.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let P3 follow the protocol through all commitments, multiplications, and consistency checks, and compute its ordinary fragment (w3,u3). All parties then agree on R and r^x. Write W=w1+w2+w3 and U=u1+u2+u3, with all arithmetic in Z_q. On a nondegenerate successful execution, U is nonzero and s0=W/U is nonzero. The paper's correlation equations give s0=(SHA2(m)+sk*r^x)/r, so s0*R=SHA2(m)*G+r^x*pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000426-L000448",
+          "start_line": 426,
+          "end_line": 448,
+          "explanation": "Step 8 checks nonce/key consistency and computes the common nonce and the u, v, and w fragments.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 4, Hybrid H3, equations (3)-(4), L000795-L000803",
+          "start_line": 795,
+          "end_line": 803,
+          "explanation": "These equations establish the ordinary aggregate-signature relation used by the counterexample.",
+          "pdf_page": 35,
+          "pdf_end_page": 35
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "After receiving (w1,u1) and (w2,u2), P3 sends its ordinary (w3,u3) to P1. To P2 it instead sends (w3',u3), where w3'=-w3-2*(w1+w2). P3 knows every quantity in this expression: its own computed fragment and the two fragments explicitly sent to it. Its earlier messages remain unchanged, so all earlier consistency checks still pass.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000454-L000459",
+          "start_line": 454,
+          "end_line": 459,
+          "explanation": "Honest parties disclose their fragments to P3 before its chosen fragment must be delivered. Step 10 imposes no check on individual fragment correctness.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "P1 assembles s1=(w1+w2+w3)/U=s0. P2 assembles s2=(w1+w2-w3-2*(w1+w2))/U=-W/U=-s0. Both use the same nonzero denominator and the same r^x. Thus their assembled signatures differ whenever q is odd and s0 is nonzero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, step 10, L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "Substituting the two recipient-specific fragments into the specified ratio gives opposite signature scalars.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Both signatures pass the actual acceptance test. For s0, Algorithm 2.3 reconstructs R'=(SHA2(m)*G+r^x*pk)/s0=R. For -s0 it reconstructs -R. Elliptic-curve point negation preserves the x-coordinate, so both reconstructed points have x-coordinate r^x modulo q. Algorithm 2.3 checks exactly this x-coordinate equality, and Protocol 3.6 does not additionally check R'=R.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 2.3, L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The verifier discards the sign of the reconstructed curve point.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000459",
+          "start_line": 459,
+          "end_line": 459,
+          "explanation": "This is the only final acceptance condition, so the full nonce already known to the signer is not enforced.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Consequently, P1 outputs (s0,r^x) and P2 outputs (-s0,r^x), both as successful signatures with the same sid and sigid. An environment can distinguish using only these honest outputs: accept exactly when both parties succeed but their signature pairs differ. It needs neither the secret key nor any transcript supplied by the corrupt party.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6, L000457-L000459",
+          "start_line": 457,
+          "end_line": 459,
+          "explanation": "The distinguishing event is visible directly at the honest-party output interface.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "This event is impossible in the claimed ideal world. Functionality 3.1 samples one sigma for the signing instance. Its per-recipient proceed command returns that same sigma; its other option is failure. Even a simulator that knows all secrets cannot instruct it to deliver two different successful signatures for the same instance. Selective abort therefore cannot reproduce the real execution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.1, signing and steps 6-9, L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "The functionality samples a single signature and reuses it for every successful recipient.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The proof relies on the missing property rather than establishing it. Section 3.2 asserts that fixing m, R, and pk leaves only one valid signature, but the implemented verifier accepts both signs. Simulator 4.2, step 17, permits proceed only when the assembled scalar equals its one embedded s; it sends failure for the opposite scalar, although the real signer accepts it. The root construction issue is the missing full-nonce consistency check; the uniqueness assertion and simulator mismatch are consequences of the same issue.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.2, L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "This assertion is false for the paper's x-coordinate-only verification algorithm.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2, step 17, L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The simulator tests equality to a single s, unlike the real acceptance test.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 asserts indistinguishability from a functionality in which every successful honest recipient receives the same signature. The real construction admits an efficiently generated execution with two different successful honest outputs. This is a direct real/ideal separation, not merely an imprecision in a proof or a rare successful guess against a consistency check.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 22, printed page 20, Protocol 3.6 step 10",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms that no additional full-point nonce check or signature normalization appears in the output rule."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 15, printed page 13, Functionality 3.1 signing and step 7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ideal functionality creates one signature and sends that same value on proceed."
+    }
+  ],
+  "impact": "One corrupt participant in a three-party signing instance can violate common-signature agreement while all honest parties report success. The attack works with ideal commitment, zero-sharing, key-generation, and multiplication functionalities, so strengthening those primitives does not establish the stated UC result.",
+  "limitations": [
+    "The explicit output-disagreement attack uses at least two honest recipients and one corrupt signer; it does not by itself establish a two-party real/ideal separation.",
+    "The derivation conditions on an ordinary successful execution with U nonzero and s0 nonzero in an odd-order group. It does not exploit exceptional zero denominators.",
+    "This finding does not demonstrate secret-key recovery or signing a new unauthorized message. Both resulting signatures remain valid single-party ECDSA signatures.",
+    "An implementation with an additional full-nonce check is outside this counterexample; such a check is absent from the supplied protocol."
+  ],
+  "conclusion": "The missing binding to the agreed full nonce lets a rushing signer produce incompatible successful honest outputs, contradicting realization of Functionality 3.1 as written."
+}

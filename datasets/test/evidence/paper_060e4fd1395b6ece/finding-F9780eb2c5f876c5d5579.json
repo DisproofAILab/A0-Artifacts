@@ -1,0 +1,204 @@
+{
+  "issue_id": "A0-001",
+  "title": "Final fragment verification permits different accepted signatures for one signing session",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA statistical realization; two-round honest-majority ECDSA",
+  "affected_claim_or_component": "Protocol 3.6 step 10, Functionality 3.1, Theorem 4.1, Simulator 4.2 step 17, and the Section 9 construction supporting Theorem 9.1",
+  "issue_core_idea": "The final check verifies only ordinary ECDSA validity and does not bind the signature to the full nonce point already agreed during the protocol. Consequently a rushing signer can negate the reconstructed signature scalar, or choose different signs for different honest recipients, without detection.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix an allowed execution with n=t=3, two honest signers h1,h2, one statically corrupt signer c, a fresh signing identifier, and the same message m at every signer. The corrupt signer behaves honestly through the nonce commitments, VOLE calls, consistency checks, and public-key sum check. Authenticated point-to-point communication does not require it to send the same final fragment to both recipients, and the asynchronous schedule allows it to receive the honest fragments before sending its own.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Section 2.2, L000184-L000186",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The model permits the rushing, recipient-specific messages used by the witness."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Protocol 3.6 steps 8-10, L000426-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final fragments are sent separately after the earlier consistency checks."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let a=SHA2(m), x be the agreed nonce x-coordinate, Phi=sum_i phi_i, r=sum_i r_i, and sk=sum_i sk_i. Substituting c_ij^u+d_ji^u=r_i*chi_ji and psi_ji=phi_j-chi_ji into the printed u_i equation gives u_i=r_i*Phi+sum_{j!=i}(d_ij^u-d_ji^u). The pairwise offsets cancel on summation, yielding U=sum_i u_i=r*Phi. The analogous calculation gives V=sum_i v_i=sk*Phi and W=sum_i w_i=(a+x*sk)*Phi. Thus the unmodified scalar is s=W/U=(a+x*sk)/r whenever these divisions are defined.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 21, Protocol 3.6 steps 7-8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual correction and fragment equations yield the stated cancellation; this establishes the baseline output rather than assuming the theorem."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Functionality 3.5 multiplication, L000302-L000308",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal multiplication contract supplies the pairwise correlation used in the substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "After receiving the honest fragments, c knows W_H=w_h1+w_h2 and U_H=u_h1+u_h2, as well as its own prescribed w_c,u_c. To h1 it sends (w_c,u_c). To h2 it sends (-w_c-2*W_H,u_c), with field arithmetic modulo q. No unknown secret or discrete logarithm is used. The reconstructed denominators agree, but the numerators are W_H+w_c and W_H-w_c-2*W_H=-(W_H+w_c). The honest candidate signatures are therefore (s,x) and (-s,x).",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 22, Protocol 3.6 step 10",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This recipient-local quotient is the exact consumer of the altered fragment."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Both candidates pass every remaining check. Algorithm 2.3 computes R'=(aG+x*pk)/s and compares only its x-coordinate with x. For the negated scalar it computes -R', which has the same x-coordinate. The modification occurs after all checks on nonce contributions, VOLE inputs, and public-key shares, so none of those checks is changed. For odd q and nonzero s the two accepted signatures are distinct.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 14, Algorithm 2.3 steps 2-3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The acceptor discards the sign of the reconstructed nonce point and therefore accepts both scalars."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Protocol 3.6 step 10, L000457-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "No subsequent full-point or common-fragment check blocks the witness."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "An environment distinguishes by checking that both honest parties output signatures for this session and that the signatures differ. In the real execution this happens whenever the ordinary signing values are nondegenerate. In Functionality 3.1 the signature is sampled once; each proceed instruction can release only that same sigma, and a fail instruction releases failure instead. Therefore the distinguishing event has probability zero in every ideal execution. With a fixed message satisfying a!=0 modulo q, uniform sk and nonce/mask sampling make the excluded r=0, Phi=0, or zero-signature cases have total probability at most 3/q. The adversary uses one signing instance and polynomial work.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 15, Functionality 3.1 signing trigger and steps 6-9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All ideal signature releases use the one previously sampled sigma; the simulator cannot choose a second accepted signature for another honest party."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 14, Algorithms 2.1-2.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The written key/nonce samplers support the nondegeneracy calculation."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same freedom already biases the base two-party protocol. With n=t=2, c receives the one honest fragment, computes the unmodified s, and flips its numerator contribution exactly when the representative of s exceeds (q-1)/2. The honest output is then always a valid low-half scalar. The ideal signing algorithm samples r uniformly; pairing r and -r pairs nonzero output scalars s and -s. Thus the ideal probability of a low-half signature is at most 1/2, even if the simulator suppresses other outputs. This is a second consequence of the same missing binding, not a separate issue.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 14, Algorithm 2.2; PDF page 22, Protocol 3.6 step 10",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal algorithm has no scalar canonicalization, whereas the real final quotient can be sign-selected by the rushing peer."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The attack also satisfies Theorem 9.1's own honest-majority restrictions: take t=n=3 and one corruption, so 1<3/2 and binomial(3,2)=3. Section 9 produces degree-two product shares. Let L_i be the public interpolation weights and W=sum_i L_i*w_i, U=sum_i L_i*u_i. After receiving honest shares, c replaces its transmitted w_c by w_c-2W/L_c for one recipient and leaves it unchanged for another. Interpolation gives -W and W respectively. Any three evaluations define a degree-two polynomial, so a degree check cannot exclude this replacement. The first-round nonce shares remain unchanged, and the same verifier accepts both signatures.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF pages 69-70, Theorem 9.1 and honest-majority construction",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For t=3 the product shares have no remaining reconstruction redundancy; final verification is the stated protection against offsets."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 9, L001895-L001897",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The sign perturbation directly contradicts this claimed detection mechanism under the variant's legal corruption bound."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The proof exposes the same failed obligation: Simulator 4.2 step 17 requests proceed only when the received quotient equals its embedded scalar s, and requests failure for the valid quotient -s. The uniqueness assertions therefore do not justify replacing real verification by that exact-value test. A local repair is to require s*R=aG+x*pk for the full agreed point R, in addition to ordinary validity. For nonidentity R this fixes the scalar and rejects the sign-flipped fragment. This is a missing verification computation in the construction; the resulting proof mismatch is part of the same issue.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 33, Simulator 4.2 step 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The simulator's quotient comparison is stricter than the actual x-only ECDSA verifier."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 3.2, L000324",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This assertion is the incorrect uniqueness premise behind using ordinary verification as complete fragment authentication."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 4.1 claims statistical realization of a functionality whose honest recipients can receive only one common signature per session. A legal polynomial-time adversary instead makes honest parties accept distinct signatures with overwhelming probability. This is a real/ideal output contradiction, not merely a proof omission. The independently stated honest-majority construction has the same failure under its own allowed corruption threshold.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF pages 14-15, Algorithm 2.3 and Functionality 3.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The public acceptor permits both signs while the ideal functionality releases a single exact signature."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 22, Protocol 3.6 step 10",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The protocol does not add the full-nonce-point binding needed to reject the constructed alteration."
+    }
+  ],
+  "impact": "The claimed common-output statistical security fails, and a corrupt signer can bias the scalar-sign distribution. Section 9's honest-majority guarantee is affected as well. This witness does not recover the key or produce a signature on an unauthorized message.",
+  "limitations": [
+    "The execution excludes ordinary zero-denominator and zero-signature cases; the witness is for odd prime-order signing groups and nondegenerate signatures.",
+    "The base protocol and its ordinary pipelining retain the required fragment exposure. The specialized Section 3.5 protocol withholds Alice's final fragment, so this witness was not established against that different schedule.",
+    "Canonicalizing only the real output is not by itself a repair to the theorem, because the ideal Algorithm 2.2 remains uncanonicalized. A common canonicalization convention would need to be specified consistently in both worlds."
+  ],
+  "conclusion": "Ordinary ECDSA verification does not authenticate the final fragments strongly enough for the stated exact common-signature functionality. The missing full-nonce binding yields an explicit attack on the claimed realization."
+}

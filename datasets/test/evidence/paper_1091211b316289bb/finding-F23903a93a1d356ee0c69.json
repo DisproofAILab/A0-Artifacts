@@ -1,0 +1,252 @@
+{
+  "issue_id": "A0-002",
+  "title": "Chosen server randomness permits inconsistent accepted decryptions",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-4: Soundness and Theorem 3.2",
+  "affected_claim_or_component": "Theorem 3.2 under Definition 2/Figure 2; Figure 4 blinding-based acceptance; proof inference to Equations (1)–(4)",
+  "issue_core_idea": "Soundness gives the adversary the server's random tape, so malicious rate-limiters can cancel the acceptance blinding and make decryption accept when its underlying password equation is false.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use t=m=1. Run Setup locally and retain its valid keys; Figure 2 allows the adversary to supply sk0 and all rate-limiter code. It also supplies the server tape r. Fix any password pw and nonce n, write X_l=H_l(n), h_l=H_l(pw,n), and let s be the sole rate-limiter share. The adversary knows s and both decryption exponents.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000182–L000183",
+          "start_line": 182,
+          "end_line": 183,
+          "explanation": "The soundness prose explicitly lets the adversary supply all server inputs, including its random tape, and malicious rate-limiters.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6",
+          "location_type": "artifact_local",
+          "location": "Figure 2, DecO input and line 1; winning conditions b0–b3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The oracle executes honest server code with adversarial tape r and records its output. Equal key/ciphertext and equal nonce/password but unequal nonbottom outputs win via b2."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+          "location_type": "artifact_local",
+          "location": "Figure 3, Setup and encryption proof verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Setup evaluates the Shamir polynomial, and encryption verifies proofs against the unshifted coefficient commitments."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Create C=SKE.Enc(s0,(C0,C1)) with C0=h0*X0^s*G and any C1 in the group. The first phase therefore forms an encryption of Z=C0^−1*h0*X0^s=G^−1, a nonidentity element. The honest-code server passes KVf and SKE decryption, and the malicious rate-limiter supplies the genuine phase-1 proof with known witness (s,r1). At t=1 there is no peer-proof check from A0-003.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase 2, joint decryption, and final server check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unprimed equality controls acceptance; the primed ciphertext supplies the message mask."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+          "location_type": "artifact_local",
+          "location": "Figure 3, Setup and encryption proof verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Setup evaluates the Shamir polynomial, and encryption verifies proofs against the unshifted coefficient commitments."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Prove and Vf equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a true generalized discrete-log statement, the supplied known witness produces an accepting proof; no forgery is needed in the attacks."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose the server tape so its unprimed blinder is a0=1, and make the rate-limiter use a1=−1. Both produce their prescribed powers of (U,V) with valid proofs. Their aggregate is tildeU=U^(a0+a1)=I and tildeV=V^(a0+a1)=I. Every joint decryption share Tj is I, so the server accepts I=I despite Z=G^−1.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase 2, joint decryption, and final server check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unprimed equality controls acceptance; the primed ciphertext supplies the message mask."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Prove and Vf equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a true generalized discrete-log statement, the supplied known witness produces an accepting proof; no forgery is needed in the attacks."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Keep the server primed blinder fixed at a0'=1. On the first DecO call let the malicious rate-limiter use a1'=−1; on the second use a1'=0. The primed proof is valid with witness (a1',s) in both calls. After joint decryption its mask is Z^(a0'+a1')*h1*X1^s. Thus the two returned messages are L=C1/(h1*X1^s) and G*L, respectively. They are distinct because G is a nonidentity generator.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase 2, joint decryption, and final server check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unprimed equality controls acceptance; the primed ciphertext supplies the message mask."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase-2 π2,i and π′2,i statements",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The bases in these proof statements are the aggregate U and V, not G; their witness coordinates are blinding exponents and the key share."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Prove and Vf equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a true generalized discrete-log statement, the supplied known witness produces an accepting proof; no forgery is needed in the attacks."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The two records have identical sk0,C,n,pw and distinct group-valued outputs. Figure 2 therefore has b0=true, b1=true, and b2=true. The adversary outputs their query indices; it does not need the oracle to return the messages, since the oracle records them itself. Success is 1, up to the underlying encryption correctness error, using two decryption sessions.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6",
+          "location_type": "artifact_local",
+          "location": "Figure 2, DecO input and line 1; winning conditions b0–b3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The oracle executes honest server code with adversarial tape r and records its output. Equal key/ciphertext and equal nonce/password but unequal nonbottom outputs win via b2."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The soundness proof claims that a nonempty successful decryption implies C0=h0*X0^s and corresponding message equations. This witness instead has C0=h0*X0^s*G. Valid proof extraction cannot repair the implication: acceptance establishes only Z^a=I, which is vacuous when a=0. Hence Theorem 3.2 is false under its stated game, rather than merely missing a proof detail.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=11 L000929–L000940",
+          "start_line": 929,
+          "end_line": 940,
+          "explanation": "The proof asserts the same ciphertext/password relations for successful decryption as for encryption.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000886–L000888",
+          "start_line": 886,
+          "end_line": 888,
+          "explanation": "Theorem 3.2 asserts soundness under discrete-log hardness.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Simply excluding zero individual blinders does not fix cancellation, since 1+(−1)=0. A local aggregate check that rejects tildeU=I blocks this witness: if U^a≠I then a≠0, and in the prime-order group Z^a=I forces Z=I. Such a check is absent from Figure 4. Alternatively, changing the game's randomness control would change the soundness notion.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase 2, joint decryption, and final server check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unprimed equality controls acceptance; the primed ciphertext supplies the message mask."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000182–L000183",
+          "start_line": 182,
+          "end_line": 183,
+          "explanation": "The soundness prose explicitly lets the adversary supply all server inputs, including its random tape, and malicious rate-limiters.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal soundness game admits a two-query adversary with essentially certain success, whereas Theorem 3.2 requires negligible success. All NIZK statements are true and all keys are valid; neither discrete-log hardness nor proof soundness is violated.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000182–L000183",
+      "start_line": 182,
+      "end_line": 183,
+      "explanation": "The soundness prose explicitly lets the adversary supply all server inputs, including its random tape, and malicious rate-limiters.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6",
+      "location_type": "artifact_local",
+      "location": "Figure 2, DecO input and line 1; winning conditions b0–b3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The oracle executes honest server code with adversarial tape r and records its output. Equal key/ciphertext and equal nonce/password but unequal nonbottom outputs win via b2."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+      "location_type": "artifact_local",
+      "location": "Figure 4, phase 2, joint decryption, and final server check",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The unprimed equality controls acceptance; the primed ciphertext supplies the message mask."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000886–L000888",
+      "start_line": 886,
+      "end_line": 888,
+      "explanation": "Theorem 3.2 asserts soundness under discrete-log hardness.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=11 L000929–L000940",
+      "start_line": 929,
+      "end_line": 940,
+      "explanation": "The claimed extraction consequence is asserted for successful decryption and fails on the constructed records.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "Under the paper's robustness-style soundness definition, one fixed ciphertext and password can yield two different accepted messages. This refutes the soundness theorem independently of the missing refund verification and the multi-rate-limiter typo.",
+  "limitations": [
+    "The attack uses the server-randomness control expressly granted by the soundness game. It is not a claim that an honest server sampling hidden independent coins can be attacked by the same cancellation schedule.",
+    "The smallest witness is t=m=1, so fixing the extra G in A0-003 does not remove it.",
+    "The suggested aggregate-nonidentity check blocks the demonstrated witness; a repaired soundness theorem still needs a complete proof."
+  ],
+  "conclusion": "Theorem 3.2 does not hold for the printed soundness game and decryption algorithm."
+}

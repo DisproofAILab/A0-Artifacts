@@ -1,0 +1,208 @@
+{
+  "issue_id": "A0-001",
+  "title": "The displayed verifier omits gate-consistency checks and accepts forged zero outputs with certainty",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "LPZK verifier in Figure 8 and Theorem 3.2 soundness",
+  "affected_claim_or_component": "Section 3, Figure 8, operator prove; Theorem 3.2 and the security transfers based on reference-verifier equivalence",
+  "issue_core_idea": "The acceptance predicate never checks the computed multiplication residuals. Since a multiplication output is encoded as e = a*alpha+b+m independently of its children, a malicious prover can set m=-b and the transmitted n=a, making the only arithmetic acceptance test an identity even for a false statement.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the guarantee being tested. Theorem 3.2 bounds acceptance on every false statement by 1/q, against every malicious prover. Its surrounding conditions fix batching size one and require the last prover coefficient a to be nonzero. Thus an attack satisfying that nonzero restriction is within the stated claim.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000330-L000334: Theorem 3.2 and its conditions",
+          "start_line": 330,
+          "end_line": 334,
+          "explanation": "Anchors the false-statement quantification and claimed soundness bound.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compare the two verification descriptions. Section 2 requires both the output equation and checks on the e'' multiplication residuals. In contrast, Figure 8's complete displayed prove body invokes valid_z, computes f, and tests only n!=0 and get_e(f)=n*alpha. The prose describes valid_z as checking correspondence with the original circuit and get_e as returning the output gate's e value. No residual equality is included in acceptance. This is a missing verifier check, not merely a different batching parameter.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000202: required output and batch checks",
+          "start_line": 202,
+          "end_line": 202,
+          "explanation": "Identifies the gate-check obligation in the earlier protocol.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000296-L000315: verifier explanation and Figure 8",
+          "start_line": 296,
+          "end_line": 315,
+          "explanation": "Shows the acceptance predicate and the stated role of the circuit-consistency test.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Extract the final-gate data flow. add_final_mul ensures that the final gate is a multiplication. At such a gate, gen_f sets e=v+m; the child values affect e'', but not e. Correlated randomness gives v=a_o*alpha+b_o at the final gate o. Consequently, the returned output value is e_o=a_o*alpha+b_o+m_o regardless of whether any multiplication relation is satisfied.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000237-L000241: Figure 4 correlations",
+          "start_line": 237,
+          "end_line": 241,
+          "explanation": "Provides the affine relation substituted into the verifier's final e value.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000281-L000310: final multiplication and gen_f",
+          "start_line": 281,
+          "end_line": 310,
+          "explanation": "Shows that the enforced final gate's e value does not depend on its children.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a false statement and a well-shaped message. Take a constant-one circuit, represented for example using the supported Constant and Multiplication constructors, with required output zero. It has no satisfying witness, and multiplying its output by one does not change that. The prover receives a_o and b_o. It can build a commitment with the correct gate identifiers and tree shape, then set the final gate's m_o=-b_o and the transmitted scalar n=a_o. The other fields may retain arbitrary well-typed values; they do not influence the final e test.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000188: prover access to dealer coefficients",
+          "start_line": 188,
+          "end_line": 188,
+          "explanation": "The attacker uses coefficients supplied to the prover, not the verifier's secret alpha.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000210-L000218: supported circuit constructors",
+          "start_line": 210,
+          "end_line": 218,
+          "explanation": "The fixed false circuit uses explicitly supported arithmetic gates.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000336: effect of final multiplication",
+          "start_line": 336,
+          "end_line": 336,
+          "explanation": "The preprocessing does not turn the constant-one false statement into a true statement.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Evaluate acceptance exactly. Substituting the forged values gives e_o=(a_o*alpha+b_o)-b_o=a_o*alpha=n*alpha for every alpha. Figure 4's validity condition ensures a_o!=0, so the additional n!=0 test also passes. The message shape is unchanged. Hence the displayed verifier accepts with probability one for every allowed fixed prover-randomness vector, rather than with probability at most 1/q.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000231-L000234: valid_rand_prover",
+          "start_line": 231,
+          "end_line": 234,
+          "explanation": "The attack satisfies, rather than bypasses, the nonzero-randomness restriction.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000311-L000315: prove acceptance",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "This equality becomes an identity under the explicit forged assignment.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Locate the failure in the soundness intuition. The final equation can be written (a_o-n)*alpha+(b_o+m_o)=0. A root-counting argument would require this to be a nonzero polynomial. The adversary can choose both coefficients to be zero, even with a_o!=0. Therefore the claimed final-gate simplification does not establish soundness unless additional gate-consistency checks rule out this forged assignment.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000338: final-gate soundness intuition",
+          "start_line": 338,
+          "end_line": 338,
+          "explanation": "The displayed equation need not constrain alpha at all; nonzero a is insufficient.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Determine the consequence for the stated optimizations. Exact equivalence to the reference verifier preserves its acceptance on the forged message, so it cannot repair this missing check. The construction error and the failed final-gate proof argument are part of the same issue. They are classified as missing computation because the primary defect is omission of multiplication verification from the acceptance rule.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000352: reference-verifier equivalence",
+          "start_line": 352,
+          "end_line": 352,
+          "explanation": "The asserted equivalence includes malicious commitments, so it would transfer the incorrect acceptance behavior.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A fixed false statement is accepted for every secret evaluation point by a prover using only its permitted randomness. This directly contradicts Theorem 3.2's 1/q bound for the verifier as printed. The computed e'' values do not help unless they are tested; circuit-shape consistency and nonzero final a do not enforce the multiplication equations.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "PDF page 6, Figure 8, complete prove body and preceding paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Native PDF text and a rendered page confirm that the final acceptance rule omits residual checks; this is not a dropped OCR line."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000332-L000338: Theorem 3.2 and proof intuition",
+      "start_line": 332,
+      "end_line": 338,
+      "explanation": "The claimed guarantee includes the explicit malicious choice of final m and n.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "The printed reference verifier does not establish circuit satisfiability: a prover can claim zero output for a circuit that always outputs one. Any implementation faithfully using this acceptance rule, and any optimization exactly preserving it, has acceptance probability one on this forgery. The paper's formal-verification claims do not reconcile this counterexample with the displayed specification.",
+  "limitations": [
+    "The complete valid_z, get_e, and security-game source is not supplied. The finding uses their stated roles in the paper: circuit-message correspondence and extraction of the output e value. Additional checks not shown in the supplied paper could distinguish an implementation from the printed rule.",
+    "Figure 5 describes the final commitment component as one field element, whereas Figure 8 destructures it as a pair. The counterexample fixes the scalar n actually tested and does not depend on the unused component or that notation discrepancy.",
+    "This is a counterexample to the supplied verifier description, not a claim that EasyCrypt accepted a false theorem or that externally hosted code was inspected."
+  ],
+  "conclusion": "The displayed acceptance rule is missing multiplication-consistency verification. The final affine equation alone is forgeable with certainty, so it cannot support the stated soundness theorem."
+}

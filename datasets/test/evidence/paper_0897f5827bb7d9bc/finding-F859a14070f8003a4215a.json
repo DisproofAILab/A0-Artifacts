@@ -1,0 +1,157 @@
+{
+  "issue_id": "A0-004",
+  "title": "The safe predicate reverses both atomic-swap timelock inequalities",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Atomic-swap safe predicate and timeout-based security argument",
+  "affected_claim_or_component": "Figure 13, safe; Figure 14's validity check; Section 8.1's atomicity argument",
+  "issue_core_idea": "Both safe conjuncts require a refund deadline to be smaller than a latest-completion bound, although security requires the deadline to leave enough time after that bound; the displayed check admits schedules in which Alice receives both assets.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the deadline semantics. CheckBase admits a timelocked transaction once the chain height is at least its timelock. Therefore h_A is the first height at which Alice's refund may invalidate Bob's claim, and h_B similarly enables Bob's refund. The claim/refund pairs conflict.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000820-L000828, Section 8.1, timelock definition and transaction conflicts",
+          "start_line": 820,
+          "end_line": 828,
+          "quote": "|state| >= tl",
+          "explanation": "A smaller timelock permits an earlier conflicting refund; it does not give a claimant more time."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the printed predicate. Figure 13 requires h_B < n_B + ub_A_to_B(s_A) + 2*s_B and h_A < n_A + ub_B_to_A(h_B+s_B-n_B) + s_A, where s_C = #safe_C. The less-than signs are present in the PDF itself, not just the OCR.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "PDF page 13, printed page 871, Figure 13, both safe conjuncts",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Visual inspection of the PDF confirms the directions of both comparisons."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the formula with its stated proof obligation. The first bound is the maximum setup-and-claim progress before Bob's refund can become valid; the second is the latest cross-chain progress plus Bob's remaining claim time before Alice can refund. To guarantee completion before a deadline, each deadline must be later than its completion bound, not earlier. In particular the second printed conjunct allows h_A to be before h_B even on identical chains.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001058, Section 8.1, explanation of safe",
+          "start_line": 1058,
+          "end_line": 1058,
+          "quote": "still at least ... before h_A",
+          "explanation": "The prose requires a remaining safety margin before the refund height, the opposite of an upper bound on that height."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Instantiate identical chains with windowsize = 1, minTime_window = maxTime_window = 1, and current heights n_A = n_B = 100. Then s_A = s_B = 5 and the displayed ub function reduces to ub(n) = n. Choose h_B = 114 and h_A = 108. The printed safe check accepts because 114 < 100+5+10 = 115 and 108 < 100+(114+5-100)+5 = 124.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000831-L000840, Figure 13 and safety-margin definition",
+          "start_line": 831,
+          "end_line": 840,
+          "quote": "#safe_C = 5 ... windowsize_C",
+          "explanation": "The paper's formulas determine every value used in this arithmetic counterexample."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check that the additional setup gates do not exclude the example. Let both chains advance one block per round, include Alice's deposit at height 101, and include Bob's at 102. Figure 14 allows Bob to deposit because 101 < h_B-2*s_B = 104, and the final deposit observation satisfies 102 < h_B-s_B = 109. Joint accounts, refund authorizations, and claim locks can all be prepared before these deposit inclusions.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0013_08.png",
+          "location_type": "artifact_local",
+          "location": "Figure 14, Submission of deposit transactions, Bob's and Alice's waiting conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure includes a stronger Bob-side deposit gate omitted by the OCR; the counterexample satisfies it as well as Alice's h_B-#safe^B gate."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Execute an allowed malicious-Alice schedule. Alice knows her secret and obtains the oracle opening, but withholds the combined witness from Bob. At height 108 she submits her already authorized refund rtx_A, which is included at 109 and consumes her deposit. She then releases ctx_A on Bob's chain at 110, included at 111. Bob's refund rtx_B is still invalid until 114, so it cannot prevent her claim. These one-block inclusions are within the stated inclusion bounds.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000382, oracle-enabled swap description",
+          "start_line": 382,
+          "end_line": 382,
+          "quote": "communicate its witness ... to Alice",
+          "explanation": "Alice can know the combined claim witness while Bob still lacks her secret."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000828, Section 8.1, claim/refund conflicts",
+          "start_line": 828,
+          "end_line": 828,
+          "quote": "only one out of them can be published in the ledger",
+          "explanation": "Alice's included refund irreversibly prevents Bob's competing claim on her deposit."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Derive the security failure. Once Bob observes ctx_A and extracts the witness, his ctx_B is already invalidated by rtx_A at height 109. Alice has recovered her original asset and acquired Bob's. All printed setup checks passed, so the safe predicate does not establish its stated atomicity guarantee. The wrong comparison operations are an invalid computation in the protocol check, independent of the other findings.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001062-L001064, Section 8.1, security argument",
+          "start_line": 1062,
+          "end_line": 1064,
+          "quote": "Bob could lose their money",
+          "explanation": "The paper itself identifies early Alice refunds combined with a successful claim as the security failure the timelock check is intended to prevent."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed inequalities impose upper bounds on refund heights when the argument requires sufficient lower bounds. The explicit accepted instance h_A=108, h_B=114 admits an execution satisfying even the figure's additional deposit gates in which Alice refunds first and claims Bob's deposit second. Hence safe is not a sufficient condition for the security claimed in Section 8.1.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "PDF page 13, Figure 13",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These are the incorrect comparison operations used by the setup check."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001058-L001062, Section 8.1",
+      "start_line": 1058,
+      "end_line": 1062,
+      "quote": "thanks to the original validity check",
+      "explanation": "The security argument expressly relies on the safe check to leave Bob time before Alice's refund."
+    }
+  ],
+  "impact": "An implementation following the displayed safe predicate can accept an atomic swap in which an honest Bob loses his deposit while a malicious Alice receives both assets. Conversely, genuinely conservative later refund deadlines can be rejected by these upper-bound tests.",
+  "limitations": [
+    "The counterexample concerns the safe predicate and setup shown in this supplied version. The unavailable full protocol might contain corrected inequalities or additional checks.",
+    "The example uses synchronized identical chains only to simplify arithmetic; the incorrect direction is already visible by comparing the formulas with their cross-chain timing obligations.",
+    "This finding does not assert that a separate formal atomic-swap theorem appears in the supplied paper; it contradicts the explicit security guarantee and reasoning in Section 8.1."
+  ],
+  "conclusion": "The printed safe predicate is not safe: its reversed comparisons admit refund deadlines that allow a malicious participant to obtain both assets."
+}

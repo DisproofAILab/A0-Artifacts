@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 6 uses the wrong values at both ends of key recovery",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Seven-round differential key-recovery attacks",
+  "affected_claim_or_component": "Algorithm 6, first k7 deduction and final row-21 sieve",
+  "issue_core_idea": "The printed algorithm supplies the plaintext difference to a last-round ciphertext-key calculation, and later supplies a key/state list in place of the final six-bit difference.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the producer and requirement together: Algorithm 6 receives ((m0,c0),(m1,c1)); Section 5.1 says its 36-bit last-round key candidates come from C0 xor C1 and the DDT. Figure 1 places k7 after the last S-box, so the last-round inverse comparison requires ciphertext values c0,c1, not just the initial plaintext difference.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 16, Section 5.1, Key Recovery",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Specifies the actual last-round observation."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Figure 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The last-round key is next to the ciphertext, not the plaintext."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute the pair into literal Algorithm 6 line 5: it uses m0 xor m1 and δout to produce K7. The ciphertexts c0,c1 in its input tuple are never supplied to this operation. For any fixed chosen plaintext difference, this input is the same across pairs even though the final S-box outputs, and hence the last-key compatibility test, depend on their ciphertexts.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 26, Algorithm 6, line 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The wrong producer is explicit in the normative pseudocode."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Trace the final sieve separately after granting the natural first-step correction: Algorithm 6 assigns L21 as a FirstSboxSieve list of compressed states and keys, but line 54 passes L21 as the final argument of SecondSboxSieve. Algorithm 4 requires that argument to be the six-bit output difference; Section 5.1 identifies the final target as δin^21. The closing bracket at line 54 is also unmatched.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 27, Algorithm 6, lines 24 and 54",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final argument is a previously created list, not a difference."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 17, Algorithm 4 and Section 5.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The required difference and its intended final-row use are given nearby."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Because the first operation need not retain the correct k7 and the final operation cannot compare to δin^21, the literal path does not produce the counted 180-bit candidates before its 12-bit brute-force test. The natural local corrections are to use the ciphertext pair in the first operation and call the last sieve on [L,L25,L26] with δin^21; neither correction appears in the printed algorithm.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 17, Section 5.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the candidate count dependent on the failed operations."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 27, Algorithm 6, lines 54-60",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final brute-force stage consumes the preceding list L."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed key-recovery procedure does not implement the last-key inference and final verification assumed in the claimed candidate counts and resource analysis.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 16, Section 5.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The prose requires a ciphertext-based first step."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 26, Algorithm 6, line 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The printed first step uses plaintext instead."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 27, Algorithm 6, line 54",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The final call supplies the wrong type for the difference parameter."
+    }
+  ],
+  "impact": "As written, the seven-round chosen-plaintext key-recovery algorithm cannot justify its claimed surviving-key counts; the chosen-ciphertext variant explicitly reuses that procedure.",
+  "limitations": [
+    "The surrounding prose supplies natural corrections; the finding concerns the printed Algorithm 6, not a proof that the corrected attacks fail.",
+    "The two wrong-variable calls are grouped because they obstruct the same Algorithm 6 key-recovery path; other helper-algorithm failures are evaluated separately."
+  ],
+  "conclusion": "Algorithm 6's actual arguments do not support the first and last key-sieving operations it claims to perform."
+}

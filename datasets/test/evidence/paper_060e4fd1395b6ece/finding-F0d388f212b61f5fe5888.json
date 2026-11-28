@@ -1,0 +1,128 @@
+{
+  "issue_id": "A0-004",
+  "title": "Simulator 4.2 omits honest ideal failures for legal RVOLE aborts",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-1 Threshold ECDSA realization",
+  "affected_claim_or_component": "Simulator 4.2 steps 12-16 and the abort branches supporting Theorem 4.1",
+  "issue_core_idea": "The simulator covers only one of two pairwise RVOLE abort orientations and, even there, never tells Functionality 3.1 to deliver the honest failure that the real protocol outputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Functionality 3.5 authorizes the ideal adversary to abort at any time, and Protocol 3.6 creates both ordered RVOLE instances between each pair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.5, lines L000292-L000305",
+          "start_line": 292,
+          "end_line": 305,
+          "explanation": "An adversarial abort is a legal functionality action.",
+          "pdf_page": 17,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 ordered RVOLE sessions, lines L000377-L000402",
+          "start_line": 377,
+          "end_line": 402,
+          "explanation": "Both corrupt-Alice/honest-Bob and corrupt-Bob/honest-Alice orientations are reachable.",
+          "pdf_page": 20,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 3.6 treats an abort of any shared RVOLE instance as terminal: the honest party notifies peers, outputs failure to its environment, and stops the signing path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Protocol 3.6 step 8, lines L000420-L000456",
+          "start_line": 420,
+          "end_line": 456,
+          "explanation": "This is the real honest output that must be reproduced in the ideal execution.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Simulator step 13 recognizes only the P_j||P_i orientation, sends fail only toward corrupt parties, blacklists, and ignores the signing ID. It never sends (fail,sid,sigid,j) to Functionality 3.1. The reverse P_i||P_j abort orientation has no handler at all, while step 12 waits for an adversarial share that an abort prevents.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 step 12, lines L000626-L000633",
+          "start_line": 626,
+          "end_line": 633,
+          "explanation": "The corrupt-Bob orientation cannot complete this wait after an abort.",
+          "pdf_page": 30,
+          "pdf_end_page": 30
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 step 13, line L000662",
+          "start_line": 662,
+          "end_line": 662,
+          "explanation": "The only explicit abort handler neither releases the honest ideal failure nor covers the opposite ordered session.",
+          "pdf_page": 31,
+          "pdf_end_page": 31
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Simulator steps 15 and 16 explicitly send ideal fail messages for check failures and peer failures, confirming that step 13 has no implicit general failure propagation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 step 15, lines L000682-L000688",
+          "start_line": 682,
+          "end_line": 688,
+          "explanation": "The adjacent check-failure branch explicitly drives the ideal honest output.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 4.2 step 16, line L000741",
+          "start_line": 741,
+          "end_line": 741,
+          "explanation": "Peer failure is also explicitly forwarded, confirming no implicit general propagation.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A corrupt party can trigger either abort after the honest counterparty has entered the corresponding session. The real honest party outputs failure, but in the printed ideal simulation Functionality 3.1 receives no command capable of producing that output. An environment can distinguish the output from indefinite waiting.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed pages 20 and 29-32",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the real abort behavior and the incomplete simulator branch."
+    }
+  ],
+  "impact": "The proof of Theorem 4.1 does not simulate two legal abort executions, including an entirely omitted corrupt-Bob orientation.",
+  "limitations": [
+    "This is a simulator/proof defect rather than an inherent attack on Protocol 3.6; Functionality 3.1 already permits the corresponding failure, so adding both simulator transitions may repair the gap."
+  ],
+  "conclusion": "Simulator 4.2 must cover both RVOLE orientations and release every affected honest ideal failure before blacklisting or ignoring the signing instance."
+}

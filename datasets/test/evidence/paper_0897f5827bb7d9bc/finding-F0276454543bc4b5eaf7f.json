@@ -1,0 +1,145 @@
+{
+  "issue_id": "A0-008",
+  "title": "Release TX submits only one signature for a transaction controlled by several accounts",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger functionality, protocol, and Theorem 3",
+  "affected_claim_or_component": "Figure 12 Release TX and Submit TX; Figure 11 multi-account validation",
+  "issue_core_idea": "After adapting one account's pre-signature, Release TX bypasses the wrapper that collects all transaction signatures and submits only the newly adapted scalar signature, so a locked transaction controlled by several accounts never reaches the required full-vector ledger format.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal functionality explicitly permits a transaction to have several associated accounts, and CheckCond accepts it only when every associated account has authorized that exact transaction.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000574-L000576 and L000725-L000731",
+          "start_line": 574,
+          "end_line": 731,
+          "quote": "a transaction can have several accounts associated ... for AccountId_i ... return b_1,1 and ... and b_2",
+          "explanation": "This establishes both the legal multi-account domain and its all-authorization acceptance condition."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 12's underlying ledger format is tx*=(tx,(sigma_1,...,sigma_n)), and its dedicated Submit TX handler obtains every signature from Q before making that call.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000664-L000664",
+          "start_line": 664,
+          "end_line": 664,
+          "quote": "tx* = (tx, vector sigma) ... CheckAdapt verifies",
+          "explanation": "The prose fixes the complete transaction shape expected by the base ledger."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the construction's own correct signature-collection path."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Release TX does not invoke that wrapper. It adapts one pre-signature, stores one (tx,vk,sigma) entry, and directly submits (tx,sigma) to the underlying ledger.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000787-L000791",
+          "start_line": 787,
+          "end_line": 791,
+          "quote": "store (tx,vk,sigma) in Q ... submit ... (tx,sigma)",
+          "explanation": "Only the newly adapted signature is carried to the base-ledger call."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Use a transaction controlled by two accounts with keys vk1 and vk2, lock it for both, and release both locks with valid witnesses after the narrow session/account repairs. The first real release submits only sigma1 and the second submits only sigma2.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 page 12, Figure 12 Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Repeating the printed branch never combines the two signatures."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Neither scalar submission matches CheckAdapt's two-key parse or supplies both verification results, even though both signatures eventually exist in Q. The wrapper that could assemble the vector is never called.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX and Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For n=2, the accepted input shape requires both signatures at once."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "In the ideal functionality, the first release adds one authorization and its submit can fail; the second adds the other authorization and its submit then satisfies CheckCond for both accounts. Thus the ideal has a successful path that the real release sequence lacks.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000697-L000731",
+          "start_line": 697,
+          "end_line": 731,
+          "quote": "store (AccountId,tx) in L_Auths ... Invoke submit ... for AccountId_i ... and",
+          "explanation": "The ideal authorization state accumulates across releases and is checked jointly."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the root as missing computation: Release TX omits the collection/invocation step already present in Submit TX and required by the multi-account acceptance contract.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Release TX compared with Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The missing vector-assembly step is visible inside the same construction."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3 covers the ideal functionality's multi-account transactions, but the real release path never supplies the base ledger with the complete signature vector needed for such a transaction. This remains true after repairing session identifiers, account mapping, and valid condition opening.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 pages 11-12",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ideal domain and incompatible real submission shapes are both normative."
+    }
+  ],
+  "impact": "A valid AS-locked transaction spending from more than one account can become authorized in the ideal ledger but cannot be released through the printed real protocol. This directly affects the claimed UTXO-style generality.",
+  "limitations": [
+    "The witness uses two accounts to avoid any ambiguity about treating a scalar signature as a singleton vector.",
+    "The imported base ledger's malformed-input response is not supplied; the conclusion is the invalid caller/callee contract and missing successful real path, not a separate base-ledger attack."
+  ],
+  "conclusion": "Release TX must route through Submit TX or otherwise collect every required signature before calling the base ledger."
+}

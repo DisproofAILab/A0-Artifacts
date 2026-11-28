@@ -1,0 +1,162 @@
+{
+  "issue_id": "A0-004",
+  "title": "Coinbase response does not match the block-header transcript decoder",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Concrete Bitcoin-header proof",
+  "affected_claim_or_component": "Section 7.1 response encoding versus Section 6.2 Σmap and CK extraction",
+  "issue_core_idea": "The abstract protocol reads s directly from B[2] of a block header, but the concrete producer puts s in a coinbase transaction represented in that header by a Merkle root.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The abstract verifier receives π=(B,v), partitions the block header B=B[1]∥B[2], sets s=B[2], and submits s to PoKAccept. Its extraction argument also requires actual Sigma responses in ASIC-visible queries.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000520-L000523",
+          "start_line": 520,
+          "end_line": 523,
+          "explanation": "The complete abstract proof object.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "explanation": "The required response location in the decoder.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000514-L000516",
+          "start_line": 514,
+          "end_line": 516,
+          "explanation": "The soundness inference relies on transcripts reaching the resource.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The concrete description instead puts the 32-byte s in a coinbase transaction, says the header contains its Merkle root and expands that root through coinbase and adjacent branches, and explicitly defines B as a block-header portion excluding extranonce.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13 L000698-L000698",
+          "start_line": 698,
+          "end_line": 698,
+          "explanation": "The concrete producer's response location.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13 L000703-L000703",
+          "start_line": 703,
+          "end_line": 703,
+          "explanation": "The concrete B is still a header, not the coinbase itself.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute that concrete B into the specified Σmap: B[2] is a slice of the header, not the separate coinbase response. The printed π=(B,v) does not carry a coinbase or branches to recover and authenticate s. Therefore the abstract PoKAccept path and assumption that ASIC queries reveal s are not established for the stated concrete representation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000520-L000535",
+          "start_line": 520,
+          "end_line": 535,
+          "explanation": "The formal decoder has only B,v as arguments.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13 L000698-L000703",
+          "start_line": 698,
+          "end_line": 703,
+          "explanation": "An expanded object is needed to read the concrete s.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A compatible bridge would specify an extended proof/parser, check coinbase inclusion against the header's Merkle root, and establish which plaintext bytes reach the miner's E. These steps might exist in an unprovided implementation, so this is a cryptographic construction-to-proof interface gap, not an asserted exploit of the deployed smart contract.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13 L000698-L000703",
+          "start_line": 698,
+          "end_line": 703,
+          "explanation": "The paper describes possible auxiliary data but no formal checked decoder for it.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000543-L000543",
+          "start_line": 543,
+          "end_line": 543,
+          "explanation": "Unprovided details constrain the conclusion.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The caller's concrete header does not contain the response at the callee's specified location, so the printed verifier and extraction proof cannot be applied directly to the described Bitcoin instantiation.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000520-L000535",
+      "start_line": 520,
+      "end_line": 535,
+      "explanation": "Formal header decoder.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=13 L000698-L000703",
+      "start_line": 698,
+      "end_line": 703,
+      "explanation": "Concrete response is stored in a different object.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "The claimed concrete CK design lacks a shown, checked encoding bridge between the response placed in coinbase, the verifier's Sigma response, and what the ASIC eavesdropper sees.",
+  "limitations": [
+    "An unprovided expanded proof containing coinbase and authenticated Merkle branches may repair decoding; this finding does not claim that the actual deployed contract fails.",
+    "No source code or complete miner message format was supplied; the ASIC's actual plaintext inputs cannot be asserted from these artifacts.",
+    "The mismatch persists independently of supplying a,r to the ASIC for A0-001, because the location of s still differs."
+  ],
+  "conclusion": "The paper needs an explicit Merkle-bound decoder and ASIC-side plaintext contract before the abstract CK proof covers this instantiation."
+}

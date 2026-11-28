@@ -1,0 +1,96 @@
+{
+  "issue_id": "A0-013",
+  "title": "The stated CSCP and hint-weight success bounds contradict the paper's own calculations",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 14 and Lemma 9 quantitative correctness and online-success claims",
+  "affected_claim_or_component": "Theorem 14's two-percent nonce-failure bound and Lemma 9 part 2's 99.7-percent hint-weight bound",
+  "issue_core_idea": "Theorem 14 claims at most two-percent nonce failure over a range for which the preceding derivation gives 2.6 percent already at N=10, while Lemma 9 states a 99.7-percent tail bound although its proof supplies only empirical inputs and formal bounds of 9.3 or 3.7 percent failure.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Lemma 4 derives per-nonce failure approximately as (N-1)nk/alpha and explicitly reports about 2.6 percent at N=10 and 5.4 percent at N=20.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000643-L000645",
+          "start_line": 643,
+          "end_line": 645,
+          "quote": "per-nonce failure probability ... approximately (N-1) times nk/alpha ... at N=10, approximately 2.6 percent",
+          "explanation": "This is the paper's own quantitative derivation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Theorem 14 nevertheless states that the per-nonce probability is at most two percent for every N at most 15. Its N=10 instance is already inconsistent with the immediately preceding 2.6-percent value; substituting N=15 into the displayed union-bound expression gives about 4.1 percent.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001016-L001016",
+          "start_line": 1016,
+          "end_line": 1016,
+          "quote": "For N <= 15 ... per-nonce failure probability is <= 2 percent",
+          "explanation": "The theorem's uniform range conflicts with the paper's own formula and example."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Lemma 9 separately states that hint weight is at most 55 with probability at least 99.7 percent, treating 1536 coefficients as independent Bernoulli trials with rate 2.5 percent.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001759-L001767",
+          "start_line": 1759,
+          "end_line": 1767,
+          "quote": "wt(h) <= 55 with probability >= 99.7 percent ... W approximately Bin(1536, 0.025)",
+          "explanation": "This is the claimed theorem-level tail probability and its assumed model."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The proof admits that its analytic per-coordinate bound is 76.7 percent and that 2.5 percent is empirical, does not prove coefficient independence, and computes Chernoff upper bounds of 9.3 percent and 3.7 percent rather than less than 0.3 percent. Empirical confirmation cannot turn those inequalities into the stated theorem.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001776-L001786",
+          "start_line": 1776,
+          "end_line": 1786,
+          "quote": "worst-case ... 76.7 percent ... Empirically ... 2.5 percent ... approximately 0.093 ... approximately 0.037 ... tighter bound is confirmed empirically",
+          "explanation": "The proof's formal bounds do not establish the statement it labels as proved."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's own arithmetic refutes the stated CSCP range, and Lemma 9's formal analysis does not prove its advertised tail probability. Final verification still rejects bad attempts, but the theorem-level success and retry guarantees do not follow.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000655-L000657",
+      "start_line": 655,
+      "end_line": 657,
+      "quote": "For N <= 15 ... per-nonce failure <= 2 percent ... independently verified ... in experiments",
+      "explanation": "The construction summary repeats the unsupported numerical claim and relies on experiments for confirmation."
+    }
+  ],
+  "impact": "The advertised preprocessing failure rate and greater-than-99-percent BCC-conditioned online success are not established, so retry, availability, and performance conclusions based on them may be materially optimistic. Conditional signature validity is not defeated because failed attempts are verified and discarded.",
+  "limitations": [
+    "This is a quantitative proof failure, not evidence that every honest attempt fails.",
+    "Experiments may estimate the actual rates, but experimental observations do not prove the universal theorem statements."
+  ],
+  "conclusion": "Theorem 14's parameter range must be corrected, and Lemma 9 must either be labeled empirical or replaced by a proved joint-distribution and tail analysis."
+}

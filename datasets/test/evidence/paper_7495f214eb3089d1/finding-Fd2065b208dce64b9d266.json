@@ -1,0 +1,228 @@
+{
+  "issue_id": "A0-004",
+  "title": "The KEM combiners do not propagate component decapsulation failure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "XtM and dualPRF decapsulation algorithms",
+  "affected_claim_or_component": "Fig. 3 XtM and Fig. 4 dualPRF decapsulation on a permitted ⊥ component result; Fig. 6 under its local prime repair",
+  "issue_core_idea": "The component KEM interface admits ⊥, but the combined decapsulators immediately unpack or pass that failure value to key-only operations instead of returning ⊥.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The basic KEM interface explicitly permits Decaps(sk,c)=⊥. The combined IND-CCA oracle accepts nonchallenge ciphertexts and calls the combiner's Decaps on them, not just on ciphertexts produced by Encaps.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "Failure is within the component's declared return type.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "Nonchallenge adversarial ciphertexts reach the combined decoder.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Such a component can meet correctness and CCA security: start with any secure KEM, prefix every honest component ciphertext with 0, decode prefix-0 ciphertexts as before and return ⊥ on prefix-1 ciphertexts. Prefix-1 queries give only a fixed rejection and do not help distinguish its challenge key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The modified component uses the declared failure value.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "The CCA experiment can answer added prefix-1 queries with a constant rejection.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Given a combined challenge whose first component has prefix 0, submit a different combined ciphertext with a prefix-1 first component and a valid second component. It is not the forbidden exact challenge; the first component returns ⊥ and the second returns an ordinary key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000147",
+          "start_line": 145,
+          "end_line": 147,
+          "explanation": "Changing the first prefix makes the combined query distinct.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The XtM oracle passes the first changed component to Decaps_1."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "XtM attempts to split the first ⊥ into key and MAC-key halves and XORs a nonexistent key before reaching its MAC check. In Fig. 4, dualPRF calls dPRF(⊥,k'_2), though Theorem 2 types its arguments as K1×K2. Neither routine supplies the required early failure return.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8 L000223-L000248",
+          "start_line": 223,
+          "end_line": 248,
+          "explanation": "The XtM split assumes a non-failure output.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The dualPRF computation is unconditional.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=11 L000294-L000294",
+          "start_line": 294,
+          "end_line": 294,
+          "explanation": "The failure symbol is not in dPRF's declared input domain.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same missing check would remain in Fig. 6 after repairing its separate unprimed-key error: its primed component results can still be ⊥. Early return ⊥ when either component rejects is a local repair for this issue, distinct from renaming variables.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "The nested receiver also calls failure-capable component routines.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "An explicit branch is required to avoid out-of-domain key operations.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The printed combined Decaps consequently has no defined key-or-⊥ response on these legal CCA queries. This demonstrates malformed specification of the claimed KEM/experiment, not a distinguishing attack: no observable response after the undefined operation is given by the paper.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The combined KEM needs a value in this return set.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=9 L000253-L000256",
+          "start_line": 253,
+          "end_line": 256,
+          "explanation": "The theorems claim security for KEM algorithms without defining this reachable path.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "IND-CCA security of a KEM is stated for a decapsulation oracle that can receive adversarial nonchallenge ciphertexts. The displayed combined algorithms do not define an oracle response when an admissible component rejects, leaving the claimed experiments ill-formed on that input.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "Component failure is permitted.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+      "start_line": 145,
+      "end_line": 159,
+      "explanation": "The game reaches decoder paths not limited to honest ciphertexts.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "XtM lacks a prior failure branch."
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 12",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "dualPRF likewise lacks a prior failure branch."
+    }
+  ],
+  "impact": "The printed XtM and dualPRF decapsulators are not total over their claimed KEM component interface; their IND-CCA oracle behavior on valid malformed-ciphertext submissions is unspecified.",
+  "limitations": [
+    "This is a specification and theorem-applicability gap; it does not supply an accepted forged ciphertext or a winning IND-CCA distinguisher.",
+    "An explicit 'if either component returns ⊥, return ⊥' branch removes this particular defect.",
+    "For the nested combiner this problem is independent but visible only after the more immediate undefined-variable path is repaired."
+  ],
+  "conclusion": "Propagate component rejection before splitting or applying any combiner key function."
+}

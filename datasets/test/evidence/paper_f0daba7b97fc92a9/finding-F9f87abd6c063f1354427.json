@@ -1,0 +1,135 @@
+{
+  "issue_id": "A0-007",
+  "title": "FO decryption uses a public key that is not available from its declared inputs",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Quantum CCA security of the Fujisaki-Okamoto transform",
+  "affected_claim_or_component": "FO key generation and Dec_FO, and the decryption/CCA interfaces consumed by Theorems 5 and 6",
+  "issue_core_idea": "Dec_FO is declared to receive only sk and (c,d), but its mandatory re-encryption check calls Enc_P with pk; the permitted base-PKE interface does not make pk derivable from sk or store it in the FO secret key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The base PKE syntax outputs a separate pair (sk,pk); encryption takes pk and decryption takes only sk and c.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001533",
+          "start_line": 1528,
+          "end_line": 1533,
+          "explanation": "This interface does not state that pk can be recovered from sk.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The FO transform retains Gen unchanged and declares decryption with signature Dec_FO(sk,(c,d)), so no public key is passed or added to the secret key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001591-L001605",
+          "start_line": 1591,
+          "end_line": 1605,
+          "explanation": "The transformed key/decryption interface supplies no pk variable.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "After base decryption, Dec_FO must recompute Enc_P(pk,delta';G(delta',d)) to validate c, which reads the unavailable pk variable.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "This is the exact computation that cannot be executed from the declared inputs.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2018/276.pdf page 53",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the missing pk in the decryption signature."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a base scheme whose secret-key representation does not encode pk, which the theorem permits, even honest FO decryption stalls at the validation check; the CCA challenger retaining pk externally does not repair the standalone Dec_FO algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=52 L001562-L001587",
+          "start_line": 1562,
+          "end_line": 1587,
+          "explanation": "The game invokes the scheme's declared decryption function rather than an augmented function receiving pk.",
+          "pdf_page": 52,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The natural repair is to make the FO secret key contain (sk_P,pk), explicitly store pk as decryption state, or add a premise that pk is efficiently derivable from sk; none appears in the theorem.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001615-L001619",
+          "start_line": 1615,
+          "end_line": 1619,
+          "explanation": "The theorem lists its premises without a pk-derivability or key-storage condition.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The transformed decryption algorithm is not defined from its stated inputs for the full class of base schemes quantified by the theorem. Consequently correctness and the CCA experiments that call Dec_FO do not describe a complete scheme without an additional key-interface rule.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001533",
+      "start_line": 1528,
+      "end_line": 1533,
+      "explanation": "The base interface separates pk from the decryption input.",
+      "pdf_page": 51,
+      "pdf_end_page": 51
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+      "start_line": 1605,
+      "end_line": 1611,
+      "explanation": "The FO algorithm nevertheless reads pk.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "The FO tuple in Theorems 5 and 6 is not a well-defined encryption scheme for every allowed base PKE, and its decryption/CCA claims require an unstated key-format repair.",
+  "limitations": [
+    "Many concrete schemes may store or derive pk from sk, but the paper neither requires that convention nor builds pk into the transformed secret key.",
+    "This finding is an interface failure as written; it does not show a CCA attack after pk is explicitly made available."
+  ],
+  "conclusion": "FO key generation/decryption must explicitly retain pk; otherwise the re-encryption check uses a missing variable and the claimed scheme is incomplete."
+}

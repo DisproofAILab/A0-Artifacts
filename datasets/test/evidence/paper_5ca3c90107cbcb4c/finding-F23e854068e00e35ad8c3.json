@@ -1,0 +1,117 @@
+{
+  "issue_id": "A0-001",
+  "title": "Figure 7 sends message torsion where server-key torsion is required",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "fig-7",
+  "affected_claim_or_component": "Figure 7 server-key isogeny, client isogeny proof, input hiding, and Theorem 1",
+  "issue_core_idea": "The client transports an N_M-torsion basis through its message isogeny and the server treats the result as the basis for an N_K-isogeny, although N_M and N_K are coprime.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 7 fixes P,Q in E_0[N_M] and says N_M and N_K are coprime; the server's committed key k and commitment basis instead have order N_K.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/225/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000554-L000554 and L000578-L000594",
+          "start_line": 578,
+          "end_line": 594,
+          "explanation": "The source and desired kernel have incompatible coprime torsion orders.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For every honest client, R=[α]φ_mb(P) and S=[α]φ_mb(Q) remain N_M-torsion: [N_M]R=[N_M]S=O regardless of the message, blinding, and mask. The server's kernel ⟨R+[k]S⟩ therefore has order dividing N_M, never N_K for nontrivial coprime N_K.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/225/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000599-L000608",
+          "start_line": 599,
+          "end_line": 608,
+          "explanation": "These are the exact produced points and server acceptance computation.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substituting the actual Figure 7 arguments into the parallel-isogeny relation also fails: its first pair must span input d-torsion for d=N_K, whereas π_k is passed P_b,Q_b from the N_B-basis B_B(E_mb). Thus the advertised proof cannot establish that this server step uses the committed N_K-key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/225/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000605-L000615",
+          "start_line": 605,
+          "end_line": 615,
+          "explanation": "The proof caller supplies the blinding-order basis in the key-basis slots.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The same wrong source basis has a privacy consequence after separately repairing the obvious Algorithm 1/Figure 4 type errors: for the permitted public choice P,Q=B_M(E_0), the first message isogeny kills P+[H_0(x)]Q. Applying the remaining isogenies and common scalar preserves the publicly testable relation R+[H_0(x)]S=O. For two inputs with distinct first hashes, a server tests a candidate relation; when the surviving point S is nonzero, the incorrect relation fails if their hash difference is a unit modulo N_M. For N_M=2^e choose opposite hash parities, and the 2-power isogenies are executable by the paper's stated chain construction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/225/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000179-L000193",
+          "start_line": 179,
+          "end_line": 193,
+          "explanation": "The first-stage kernel creates the linear relation carried into the transmitted fields.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This is an invalid input to the degree-N_K correctness and verification claims as printed, while the public-relation privacy test is explicitly conditional on local typing repairs and a nonzero residual point. A distinct N_K-basis must be transported separately from the N_M message basis; this repair also removes the stated linear leak.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/225/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000266-L000266 and L000560-L000562",
+          "start_line": 560,
+          "end_line": 562,
+          "explanation": "The theorem relies on the incompatible exchange and its claimed input hiding.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An N_M-torsion kernel cannot instantiate the stated N_K-key isogeny or its parallelness proof. In the naturally type-corrected protocol it can additionally expose a relation to the user's first hash, contradicting input hiding on admitted parameters.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/225/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000578-L000615",
+      "start_line": 578,
+      "end_line": 615,
+      "explanation": "The fixed input basis, transported point and incorrect server kernel appear in the normative algorithm.",
+      "pdf_page": 21,
+      "pdf_end_page": 21
+    }
+  ],
+  "impact": "The written protocol cannot realize its claimed committed-key operation; the wrong-basis choice also risks leaking the user's first message hash if the unrelated type errors are corrected.",
+  "limitations": [
+    "The literal Algorithm 1 and isogeny proof have independent typing errors, so the privacy witness describes their natural local repairs, not a complete literal execution of every printed step.",
+    "The distinguishing test requires a nonzero transported point and two first-hash values whose difference is invertible; the algorithm does not define the distribution of its Z_N mask precisely enough to claim a universal numeric advantage here."
+  ],
+  "conclusion": "Separate message-order and server-key-order torsion bases are necessary; Figure 7 as written supplies the wrong one."
+}

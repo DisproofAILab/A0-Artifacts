@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-002",
+  "title": "A colluding signer makes batch verification accept a forged honest user's message",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Batch signature verification and batch authentication",
+  "affected_claim_or_component": "Section IV.B batch verification equation (1), acceptance of all messages, and Section V.B batch authentication equation (4)",
+  "issue_core_idea": "The batch checker verifies only the sum of verification errors, so a registered malicious participant can cancel the error in an altered signature attributed to an honest participant.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Obtain one authentic signature of uncompromised U for Bob on m0, with T_U=δ_U R_U−h0 P and h0=H2(ID_U,ID_B,T_U,P_U,R_U,Ppub,m0). Register a distinct colluding device C normally; it knows its issued y_C and y_C R_C=P.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000149-L000163",
+          "start_line": 149,
+          "end_line": 163,
+          "explanation": "Registration gives each legitimate participant its own cancellation scalar, and the individual equation fixes the honest baseline.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a fresh distinct m1 not signed by U; keep U's ID, δ_U and T_U, and recompute h1=H2(ID_U,ID_B,T_U,P_U,R_U,Ppub,m1). Its individually checked residual is δ_U R_U−h1 P−T_U=(h0−h1)P, nonzero if h0 differs from h1.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000152-L000163",
+          "start_line": 152,
+          "end_line": 163,
+          "explanation": "Changing the message changes the checked hash without changing the recorded point or scalar.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Have C produce its own valid signature with scalar δ_C and point T_C. Submit δ'_C=δ_C+(h1−h0)y_C while leaving C's message, T_C and H2 input unchanged; its individual residual becomes (h1−h0)y_C R_C=(h1−h0)P.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000149-L000152",
+          "start_line": 149,
+          "end_line": 152,
+          "explanation": "These equalities yield y_C R_C=P without access to U's key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Submit exactly these two different-device entries to the N=2 batch checker. Its right side minus T_U+T_C is (h0−h1)P+(h1−h0)P=0, so equation (1) holds and Bob accepts U's never-signed m1; for h0≠h1 both entries would fail individual verification. The hash-collision case also accepts m1, but cancellation does not depend on a collision.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000165-L000171",
+          "start_line": 165,
+          "end_line": 171,
+          "explanation": "The only stated batch acceptance check sums residuals and acts on every submitted message.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same missing per-request validity check appears in authentication equation (4): change an observed victim request point by uP, recompute its H3 hash and compensate the resulting public point residual using C's issued y_C in its own request scalar. Thus both batch claims rely on the same unchecked sum, whereas the N=1 individual verifier does not accept the changed victim entry.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000260-L000284",
+          "start_line": 260,
+          "end_line": 284,
+          "explanation": "The authentication acceptor has the identical unweighted-sum structure.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A batch containing a forged fresh message under an uncompromised identity passes despite failing the paper's per-signature verification predicate; the batch correctness derivation proves only that valid inputs sum correctly, not that a zero sum implies each entry is valid.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "equation",
+      "location": "Equation (1), page 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The unweighted sum permits offsetting verification errors."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000170-L000171",
+      "start_line": 170,
+      "end_line": 171,
+      "explanation": "Acceptance of the forged victim message is an explicit algorithm outcome.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    }
+  ],
+  "impact": "One normally enrolled malicious device and one previously observed honest signature suffice to make the batch interface accept a new message attributed to the honest signer; the authentication batch likewise accepts individually invalid requests.",
+  "limitations": [
+    "This attack targets the stated batch acceptor, not the separately proved individual EUF-CMA game; only the colluder's own issued scalar is known.",
+    "The recipient and public keys are fixed and the victim's replacement message must differ from the observed signed message."
+  ],
+  "conclusion": "The batch equations do not authenticate each member of the batch, even when the individual verifier would reject both altered entries."
+}

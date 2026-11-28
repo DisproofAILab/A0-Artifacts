@@ -1,0 +1,254 @@
+{
+  "issue_id": "A0-003",
+  "title": "Verification is independent of the public input instance",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-soundness",
+  "affected_claim_or_component": "Figures 3, 6 and 8: public-input statement handling; Theorem 3.2",
+  "issue_core_idea": "The prover uses the public instance, but the printed verifier uses only the circuit and never the instance. A proof for one public assignment is therefore accepted for a different, false assignment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The circuit type distinguishes PInput and SInput. The prover unpacks its statement into (c,inst), and commit calls gen_z with inst and the secret witness. Thus public input values are not merely descriptive metadata; they determine the claimed circuit evaluation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Figure 3 and arithmetic-circuit description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public and secret input gates are distinct circuit constructors; the public instance is a meaningful part of the statement."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 6, commit",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The honest producer explicitly uses inst as the public input list when constructing its commitment."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In contrast, prove passes only add_final_mul(fst x) to valid_z and calls gen_f on r,z. Its final equation also uses only r and the commitment. For fixed circuit C, tape rv and commitment pi, the printed decision is identical for every public instance inst. valid_z cannot inspect an instance that is absent from its arguments.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only statement expression passed to validation is its circuit, fst x. gen_f is called on r,z and never receives the public instance."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After structural validation the printed final predicate uses only the output-wire e and n; no multiplication residual is checked."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose the circuit C(p)=p with one public input, target output zero and no private inputs. For p=0 the statement is true; for p=1 it is false. If a nonempty secret input is desired, use C(p,s)=p+0*s, which has the same true/false distinction independently of s. The printed input syntax allows these circuits.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Figure 3 and arithmetic-circuit description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public and secret input gates are distinct circuit constructors; the public instance is a meaningful part of the statement."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2, proof intuition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The forced final multiplication permits isolating a false output at the last multiplication gate."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "An adversary given the tape for the false public statement p=1 can locally run the honest prover using p=0 and the same circuit/tape. This is not an unauthorized proof-oracle query or a reuse assumption: the prover itself knows the preprocessing coefficients. The preprocessing is input independent, and Figure 4's correlation predicate does not depend on the public instance.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, dealer and prover descriptions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover knows all mask coefficients used in the attacks, but not alpha."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 2, Introduction, DVNIZK model",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The model does not bind preprocessing to a particular public input value before a malicious commitment is formed."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 4, valid_rand_prover and valid_rand_verifier",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier tape satisfies v=a*alpha+b and v'=a'*alpha+b'; valid prover randomness requires the last a to be nonzero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 6, commit",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The honest producer explicitly uses inst as the public input list when constructing its commitment."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The honest p=0 commitment satisfies the zero-output circuit and all honest gate equations, and is accepted under the claimed perfect completeness condition. Substitute exactly that commitment and the same verifier tape into the p=1 call. Every value used by prove is unchanged, so the false statement is accepted with the same probability one.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Theorem 3.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Perfect completeness is claimed for valid witnesses and honest correlated randomness."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only statement expression passed to validation is its circuit, fst x. gen_f is called on r,z and never receives the public instance."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "After structural validation the printed final predicate uses only the output-wire e and n; no multiplication residual is checked."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Restoring multiplication checks does not help: this transcript correctly computes an entire circuit for p=0. Those checks also never compare the claimed public input with p=1. A repair must bind public values, for example by consistently embedding them into the circuit before preprocessing/proving/verifying, rather than merely checking more multiplication equations.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, multiplication-gate prover and verifier equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed equations define m=w-b, m'=a_i*a_j-a', c=a_i*w_j+a_j*w_i-a-b', e=v+m, e'=v'+alpha*m', and e''=e_i*e_j-e-alpha*e'."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 2, final prover message and verifier checks",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover sends products of c values and the verifier checks products of e'' values against alpha^t times those products."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 6, commit",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The honest producer explicitly uses inst as the public input list when constructing its commitment."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The failed obligation is separate from A0-001: the issue remains even when every arithmetic gate is checked. Theorem 3.2's quantification over false statements cannot be established by an acceptor whose decision ignores a statement coordinate that changes whether a witness exists.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 3.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem bounds false-statement acceptance by 1/q; the preceding paragraph explicitly sets t=1."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 5, Figure 3 and arithmetic-circuit description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Public and secret input gates are distinct circuit constructors; the public instance is a meaningful part of the statement."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 6, Figure 8, prove",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The only statement expression passed to validation is its circuit, fst x. gen_f is called on r,z and never receives the public instance."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The acceptance predicate proves at most that some assignment of the public-input gates is satisfiable, not that the particular supplied public instance is satisfiable. The explicit true-to-false substitution defeats statement soundness.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 5, Figure 3 and arithmetic-circuit description",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Public and secret input gates are distinct circuit constructors; the public instance is a meaningful part of the statement."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 6, Figure 6, commit",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The honest producer explicitly uses inst as the public input list when constructing its commitment."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 6, Figure 8, prove",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The only statement expression passed to validation is its circuit, fst x. gen_f is called on r,z and never receives the public instance."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 2, Introduction, DVNIZK model",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The model does not bind preprocessing to a particular public input value before a malicious commitment is formed."
+    }
+  ],
+  "impact": "The printed verifier permits a malicious prover to retarget a correctly formed proof from public p=0 to false public p=1 with acceptance probability one, independently of the missing multiplication checks.",
+  "limitations": [
+    "As with A0-001, Figures 5-8 contain inconsistent scalar/pair auxiliary notation; the execution uses the intended well-typed auxiliary interpretation.",
+    "An application that first embeds all public values into a different circuit would avoid this particular substitution. That is not the printed commit/prove interface, which carries inst separately.",
+    "Complete DVNIZK game definitions and implementation sources are explicitly deferred and were not available; no claim is made that those unseen artifacts share the omission."
+  ],
+  "conclusion": "The verifier must bind the proof to the actual public instance, not just to the circuit's shape."
+}

@@ -1,0 +1,147 @@
+{
+  "issue_id": "A0-002",
+  "title": "MPC public key sums Shamir evaluations instead of interpolating them",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MPC public-key assembly",
+  "affected_claim_or_component": "Protocol 11 Step 2, MPC online signing, Theorem 17",
+  "issue_core_idea": "The printed public key lacks the Lagrange weights used to reconstruct the signing secret, so the verifier ordinarily uses a different key from the signers.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "A Shamir share s1,i is an evaluation of a polynomial with constant term s1; the paper's reconstruction uses a weighted sum with Lagrange coefficients.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000198-L000198",
+          "start_line": 198,
+          "end_line": 198,
+          "quote": "**Reconstruction.** For signing set $S$ with $|S| \\ge T$: $s = \\sum_{i \\in S} \\lambda_i s_i \\pmod{q}$ where",
+          "explanation": "Defines the caller's required reconstruction operation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 11 sets t=sum_i A*s1,i+sum_i s2,i and asserts it equals A*s1+s2, omitting those weights.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000805-L000805",
+          "start_line": 805,
+          "end_line": 805,
+          "quote": "All parties compute $\\mathbf{t} = \\sum_i \\mathbf{A}\\mathbf{s}_{1,i} + \\sum_i \\mathbf{s}_{2,i} =",
+          "explanation": "Identifies the unweighted public-key computation."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For the legal T=N=2 case let f(X)=s1+rX with a uniform higher coefficient r. Its shares are s1+r and s1+2r. Their unweighted sum is 2s1+3r, whereas the paper gives weights (2,−1) and the correct reconstruction is s1. The public t therefore contains an extra A(s1+3r) before Power2Round.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000804-L000805",
+          "start_line": 804,
+          "end_line": 805,
+          "quote": "degree-$(T-1)$ Shamir polynomials",
+          "explanation": "Establishes the random polynomial."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000828-L000828",
+          "start_line": 828,
+          "end_line": 828,
+          "quote": "key-share reconstruction retains the standard Lagrange coefficients ($\\lambda_1 = 2, \\lambda_2 = -1$). More",
+          "explanation": "Supplies the exact 2-of-2 weights."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Honest MPC response shares still interpolate to z=y+c*s1. Writing the printed rounded public key as t1_bad*2^d=t_bad−t0_bad, the verifier calculates r=Ay−c*s2+c*t0_bad−c*A(s1+3r). This differs from the identity w−c*s2+c*t0 used by the hint correctness theorem; BCC bounds only c*s2, not the extra term.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001113-L001113",
+          "start_line": 1113,
+          "end_line": 1113,
+          "quote": "Aggregate: $\\mathbf{z} = \\sum_{i \\in S} \\lambda_i \\mathbf{z}_i \\bmod q$.",
+          "explanation": "The MPC response and verifier path."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000179-L000179",
+          "start_line": 179,
+          "end_line": 179,
+          "quote": "\\mathbf{A}\\mathbf{z} - c\\mathbf{t}_1 \\cdot 2^d = \\mathbf{w} - c\\mathbf{s}_2 + c\\mathbf{t}_0,",
+          "explanation": "The correct-key identity being invoked."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Thus the asserted KeyGen equality is false on normally sampled honest Shamir slopes and cannot establish Theorem 17's acceptance condition. Inserting Lagrange weights would repair this identity, but not the independent publication of A*s1,i.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001132-L001139",
+          "start_line": 1132,
+          "end_line": 1139,
+          "quote": "Theorem 17 (Correctness of TALUS-MPC)",
+          "explanation": "The affected correctness claim."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The verifier's public key does not represent the signing secret reconstructed by honest parties, invalidating the central algebraic identity used to prove MPC correctness.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000198-L000198",
+      "start_line": 198,
+      "end_line": 198,
+      "quote": "**Reconstruction.** For signing set $S$ with $|S| \\ge T$: $s = \\sum_{i \\in S} \\lambda_i s_i \\pmod{q}$ where",
+      "explanation": "Paper's Shamir reconstruction."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000805-L000805",
+      "start_line": 805,
+      "end_line": 805,
+      "quote": "All parties compute $\\mathbf{t} = \\sum_i \\mathbf{A}\\mathbf{s}_{1,i} + \\sum_i \\mathbf{s}_{2,i} =",
+      "explanation": "MPC public-key sum without the coefficients."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001132-L001139",
+      "start_line": 1132,
+      "end_line": 1139,
+      "quote": "Correctness of TALUS-MPC",
+      "explanation": "Claim at risk."
+    }
+  ],
+  "impact": "Honest MPC signatures are not covered by the asserted compatibility/correctness proof because the public key and signer response use different secret values.",
+  "limitations": [
+    "This derives an exact incorrect key identity, not a universal Verify failure on every nonce; exceptional rounding or hint behavior could mask an individual mismatch.",
+    "The separate public-commitment disclosure also needs repair; adding reconstruction weights alone does not make the protocol secure."
+  ],
+  "conclusion": "Protocol 11 must assemble its public key from the Shamir constant term, not from an ordinary sum of evaluations."
+}

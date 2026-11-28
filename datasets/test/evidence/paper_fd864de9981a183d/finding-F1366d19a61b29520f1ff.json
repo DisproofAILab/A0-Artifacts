@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-007",
+  "title": "Lemma 2 aborts on the target public-key path and its extractor returns the wrong value",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lemma 2 Type-II unforgeability reduction",
+  "affected_claim_or_component": "The reduction from a Type-II EUF-CMA forger to EDLP",
+  "issue_core_idea": "The printed target public-key query recursively reaches an abort, and the final formula applied to the simulator's own forked signatures algebraically outputs 1 rather than the embedded discrete logarithm x_J.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For the target identity, Public Key Query sets P_J=Q and then invokes Private Key Query before returning the public key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812#page=13 L000510-L000510",
+          "start_line": 510,
+          "end_line": 510,
+          "explanation": "This is the literal target public-key call path.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Private Key Query invokes Secret Value Query, but Secret Value Query aborts when ID_i=ID_J. Therefore the challenger cannot answer the target public-key query as printed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812#page=13 L000506-L000508",
+          "start_line": 506,
+          "end_line": 508,
+          "explanation": "The invoked secret-value handler terminates on exactly the target identity.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The target signing simulator returns T=aP and delta=y(h+a). This can be viewed as a reparameterized valid signature when P_J=x_JP, but then a is the coefficient of P, not the honest nonce coefficient relative to P_J.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812#page=13 L000512-L000512",
+          "start_line": 512,
+          "end_line": 512,
+          "explanation": "The simulator's a already includes the unknown x_J factor relative to the real signing nonce.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute two simulator forks delta=y(h+a) and delta*=y(h*+a) into the claimed extractor x=(delta h*-delta* h)/(a(delta*-delta)). The numerator and denominator are both ay(h*-h), so the result is 1, not x_J.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812#page=13 L000522-L000535",
+          "start_line": 522,
+          "end_line": 535,
+          "explanation": "Direct algebra on the simulator's outputs disproves the extraction claim.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The target interface is therefore not completely simulated, and even granting forked target signatures does not yield the EDLP solution. A new call structure and extraction argument are required; editing the construction threat model does not validate this proof.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812#page=13 L000532-L000538",
+          "start_line": 532,
+          "end_line": 538,
+          "explanation": "The claimed final implication does not follow from the printed formula.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The reduction fails both executability and extraction: it cannot supply a basic target public-key response, and its own simulated fork transcripts make the claimed EDLP output equal to 1.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "pdf_page",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 page 13, Proof of Lemma 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the target call path and the extraction formula used in the analysis."
+    }
+  ],
+  "impact": "Lemma 2 does not prove Type-II EUF-CMA security. This proof defect remains even under a narrower A2 model that withholds per-user KGC state and therefore excludes the direct KGC forgery in A0-001.",
+  "limitations": [
+    "The issue establishes failure of the printed reduction; A0-001 separately analyzes the real KGC role and construction-level forgery.",
+    "The target signing response itself can be reparameterized into the correct distribution; the charged defects are the aborting public-key path and the invalid extraction."
+  ],
+  "conclusion": "Lemma 2's printed algorithm cannot run its target interface and cannot extract x_J from the forked transcripts it generates."
+}

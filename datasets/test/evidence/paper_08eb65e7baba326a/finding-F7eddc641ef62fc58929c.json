@@ -1,0 +1,190 @@
+{
+  "issue_id": "A0-002",
+  "title": "ExtPuf needs security against adversarially chosen fuzzy-extractor helper data",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: ExtPuf query-forcing argument and Theorem 2",
+  "affected_claim_or_component": "Figure 2's fuzzy-extractor requirement and final response check; Section 4's inference from PUF unpredictability to mandatory opening queries",
+  "issue_core_idea": "The final check applies FuzRep to helper data chosen by the malicious committer, but ordinary fuzzy-extractor correctness and secrecy constrain honestly generated helper data only; they do not ensure that reproducing a fixed key with a chosen helper requires knowing the PUF response.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the required implication. ExtPuf claims that a successful commitment to the receiver PUF's extracted response forces the committer to query P_R with the encoded ComBit opening during the commitment phase. This observable query is what supplies the extractor with the opening.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Section 4, L000232",
+          "start_line": 232,
+          "end_line": 232,
+          "explanation": "The query-forcing inference depends on unpredictability, rather than on an independently extractable ComBit.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the actual check after fuzzy extraction is included. The committer commits to both st_R and p_R. After these are opened, the receiver measures P_R and accepts when FuzRep1(sigma_R',p_R') equals st_R'. Thus a malicious committer chooses the helper input used in the acceptance predicate, even though it must bind itself to that choice during ComResp.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 2, ComResp, L000286-L000287",
+          "start_line": 286,
+          "end_line": 287,
+          "explanation": "Both the reproduced key and its helper data are supplied by the committer.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 2, decommitment step 3, L000295",
+          "start_line": 295,
+          "end_line": 295,
+          "explanation": "The receiver uses the adversary-supplied helper directly, with no further helper-security condition stated.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare this obligation with the stated primitive requirements. The paper describes secrecy and reproducibility of the output produced by FuzGen on a high-entropy response and asks only that the fuzzy-extractor parameters match the PUF. It does not require that FuzRep remain unpredictable for a helper and target key chosen by an adversary independently of that response.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Section 2.2, fuzzy-extractor properties, L000139-L000141",
+          "start_line": 139,
+          "end_line": 141,
+          "explanation": "The guarantees concern the genuinely generated key/helper pair, not arbitrary helper inputs.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 2, primitive declaration, L000275",
+          "start_line": 275,
+          "end_line": 275,
+          "explanation": "The formal construction does not state a stronger helper-data security assumption.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a counterexample primitive from any fuzzy extractor (G,R) satisfying the stated requirements. Define G_star(w) to run G(w)=(st,p) and output (st,1||p). Define R_star(w',1||p)=R(w',p), and R_star(w',0||p)=0^ell1 for every w'. Honest generation always uses prefix 1, so the honest key distribution, secrecy error, reproduced key, and noise tolerance are unchanged; only the public helper length increases by one bit. The zero-prefix helpers have the same declared format and length but were never constrained by the honest-generation guarantees.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Section 2.2, L000135-L000141",
+          "start_line": 135,
+          "end_line": 141,
+          "explanation": "Appending a fixed public prefix preserves the described honest-helper properties; those properties impose no condition on the other prefix branch.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Instantiate the auxiliary fuzzy extractor in Figure 2 with (G_star,R_star). A malicious committer runs ComBit normally, skips the query to P_R entirely, and commits in ComResp to st_R=0^ell1 and any correctly sized zero-prefix helper p_R. It can honestly open both CPuf commitments. For every response sigma_R' measured later by the receiver, R_star(sigma_R',p_R)=0^ell1, so the final equality test accepts with probability 1 without any commitment-phase query to P_R.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 2, commitment steps 3-4, L000284-L000287",
+          "start_line": 284,
+          "end_line": 287,
+          "explanation": "The malicious strategy skips this prescribed step and instead commits to a response/helper pair that passes verification for every possible PUF response.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 2, final check, L000295",
+          "start_line": 295,
+          "end_line": 295,
+          "explanation": "The constant reproduction branch satisfies the exact acceptance predicate.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Neither CPuf binding nor the error-correcting code repairs this counterexample. Binding fixes the adversary's deliberately chosen constant pair; it does not prove that FuzGen was run. The code helps interpret nearby queries, whereas this strategy makes no query at all. PUF unpredictability also remains intact: the adversary never predicts its response, only a reproduction function that is constant for its selected helper.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Section 4, L000242",
+          "start_line": 242,
+          "end_line": 242,
+          "explanation": "The cited properties do not supply the missing guarantee about adversarially chosen helper data.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The missing assumption is a guarantee preventing an adversarially chosen helper/target pair from passing reproduction without knowledge of the relevant PUF response, or an equivalent specifically proved property of the selected instantiation. Ordinary fuzzy-extractor security and matching parameters are insufficient, as the preserving modification above demonstrates. Consequently the stated generic hypotheses do not justify Theorem 2's query-forcing extraction argument.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Theorem 2, L000244",
+          "start_line": 244,
+          "end_line": 244,
+          "explanation": "The theorem adds no helper-data security condition to the declared building blocks.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper needs successful response verification to imply an earlier observable query containing the opening. Its actual check verifies an adversary-selected reproduction function. A valid fuzzy extractor can preserve all honest-generation properties while having a fixed-helper constant branch, making that check pass without any such query. The stated assumptions therefore do not establish the extraction argument for the class of fuzzy extractors permitted by Figure 2.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "Figure 2, L000275",
+      "start_line": 275,
+      "end_line": 275,
+      "explanation": "The counterexample satisfies this declared primitive requirement.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "Figure 2, L000295",
+      "start_line": 295,
+      "end_line": 295,
+      "explanation": "This is the operation whose output can be forced by a malicious helper without predicting sigma_R'.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "The supplied ExtPuf argument does not show that an accepting committer exposed its opening through a P_R query. Thus Theorem 2's extraction guarantee, and the resulting PUF application of the compiler, require an additional primitive property or a different justification. The explicit counterexample attacks the claimed sufficiency of the stated primitive requirements, not the entropy assumption on the PUF.",
+  "limitations": [
+    "The counterexample is an explicit allowed fuzzy-extractor instantiation, not a claim that every fuzzy extractor or an unspecified implementation has the constant branch.",
+    "The finding refutes the stated query-forcing inference. It does not rule out an alternative extraction argument using additional properties absent from the supplied text.",
+    "The formal fuzzy-extractor definitions, CPuf implementation, and Theorem 2 proof are deferred to an unavailable full version. No stronger condition from that source is assumed."
+  ],
+  "conclusion": "Matching ordinary fuzzy-extractor parameters is not enough for ExtPuf: the proof needs an additional guarantee for maliciously selected helper data, and the printed verification can otherwise be bypassed without querying P_R."
+}

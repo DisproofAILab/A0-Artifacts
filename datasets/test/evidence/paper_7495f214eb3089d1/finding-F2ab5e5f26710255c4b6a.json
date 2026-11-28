@@ -1,0 +1,202 @@
+{
+  "issue_id": "A0-002",
+  "title": "The nested dual-PRF decoder uses encapsulation-only keys instead of its decapsulated keys",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF combiner N and Theorem 3",
+  "affected_claim_or_component": "Figure 6 Decaps_N lines 3-4 and Theorem 3's robustness claim",
+  "issue_core_idea": "Decaps_N computes from unprimed k1 and k2, which exist only inside Encaps_N, instead of from the locally obtained k1-prime and k2-prime; the published decoder therefore has unbound inputs and does not reconstruct the encapsulated key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the scope of the encapsulation variables. Encaps_N obtains k1 and k2 from the two component encapsulations and uses them to derive k_e, k_d, and the returned combined key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000371",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "This introduces unprimed k1 and k2 as locals of Encaps_N.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the decoder's inputs and local results. Decaps_N receives only sk1, sk2, c1, and c2, then defines k1-prime and k2-prime as the component-decapsulation outputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000374",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "These are the only component keys available in the decoder.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Figure 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure confirms that unprimed keys are not decoder inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the following two decoder lines with those locals. Figure 6 sets k_e-prime = Ext(0,k1) and k_d-prime = dPRF(k_e-prime,k2), using unprimed k1 and k2 rather than the just-defined primed values.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000375-L000377",
+          "start_line": 375,
+          "end_line": 377,
+          "explanation": "The mismatched primes are present in the OCR transcription.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Figure 6, Decaps_N lines 3-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original PDF confirms this is not an OCR loss of the prime marks."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Derive the algorithmic consequence. KEM encapsulation and decapsulation are separate algorithms; Encaps_N's local k1 and k2 are neither persistent state nor inputs to Decaps_N. Therefore lines 3-4 reference undefined variables and the return value cannot be computed from the decoder's specified inputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The paper's KEM syntax gives Decaps only the secret key and ciphertext, not the ephemeral output of Encaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000377",
+          "start_line": 364,
+          "end_line": 377,
+          "explanation": "The complete paired algorithms show that no state transfer supplies the unprimed keys.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Connect the malformed decoder to correctness and security. Even on an honestly generated ciphertext, the specified decoder does not derive PRF(dPRF(Ext(0,k1-prime),k2-prime),(c1,c2)); thus it does not establish the KEM correctness prerequisite and cannot be the KEM whose IND security Theorem 3 asserts.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "Correctness requires the two algorithms to agree on honestly produced ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "The theorem applies the security claim to the malformed published construction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check theorem identification. Theorem 3 additionally says N is defined in Figure 4, although Figure 4 is the different, non-nested dualPRF construction and the surrounding text identifies Figure 6 as N. This does not repair the undefined variables and makes the formal referent less precise.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000318-L000330",
+          "start_line": 318,
+          "end_line": 330,
+          "explanation": "The paper distinguishes Figure 4 from the nested construction in Figure 6.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000385",
+          "start_line": 385,
+          "end_line": 385,
+          "explanation": "The theorem points to the wrong construction figure.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the central defect as incorrect variable usage: the required computations are present, but their operands are the wrong, out-of-scope versions of the component keys.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Figure 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The side-by-side primed and unprimed variables identify a wrong-variable construction error."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3 claims IND security for a KEM, but the published Decaps_N is not a function of its stated inputs because it refers to variables local to a separate Encaps_N invocation. Without a well-defined decoder that reconstructs the honest encapsulated key, the construction is not established as a correct KEM and the theorem cannot apply to it as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000364-L000377",
+      "start_line": 364,
+      "end_line": 377,
+      "explanation": "The construction defines primed component outputs but then uses their unprimed encapsulation counterparts.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 13, Figure 6 and Theorem 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original page places the malformed decoder directly above the theorem that relies on it."
+    }
+  ],
+  "impact": "As published, the nested combiner cannot decapsulate even honest ciphertexts from its specified inputs, so its KEM correctness and its claimed IND-CPA/IND-CCA robustness are not established.",
+  "limitations": [
+    "The two missing primes are likely transcription or typesetting mistakes in the construction rather than an intended algorithmic choice, but the same error is present in the original PDF and affects the formal algorithm as supplied.",
+    "This finding does not claim that the natural corrected decoder using k1-prime and k2-prime is insecure; it concerns the published construction and theorem statement.",
+    "The referenced full version was not part of the clean paper artifacts and was not used."
+  ],
+  "conclusion": "Figure 6's decoder uses the wrong key variables, leaving N undefined as a KEM and Theorem 3 unsupported for the construction as printed."
+}

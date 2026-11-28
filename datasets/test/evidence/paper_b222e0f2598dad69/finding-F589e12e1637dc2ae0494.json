@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-004",
+  "title": "Figure 3 reverses the timestamps in its response-time check",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-construction",
+  "affected_claim_or_component": "Figure 3 ASIC-ZKPoCK verifier, 'Check response time' condition",
+  "issue_core_idea": "The verifier records t before sending the challenge and t' after receiving the response, but tests t-t'<=tau instead of elapsed time t'-t<=tau.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The stated construction requires a response within tau so that slow protected CPU computation cannot substitute for the intended fast ASIC resource.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000539-L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "The intended verifier contract rejects a response whose elapsed round time exceeds tau.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000518-L000518",
+          "start_line": 518,
+          "end_line": 518,
+          "explanation": "The timing restriction is security-facing rather than merely a performance target.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The source figure assigns t from the clock when the challenge is sent and t' when the response arrives, then prints t-t'<=tau. This notation was confirmed in the supplied figure, not inferred only from OCR.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, assignments to t and t', and 'Check response time'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure assigns t before sending the challenge and t' after receiving the response, but subtracts them in the opposite order."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000611-L000620",
+          "start_line": 611,
+          "end_line": 620,
+          "explanation": "The OCR independently preserves the reversed subtraction.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For a monotone clock let the elapsed time be Delta=t'-t>=0. The printed predicate becomes -Delta<=tau. With the intended nonnegative time limit it holds for every response, regardless of how late it arrives.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, assignments to t and t', and 'Check response time'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure assigns t before sending the challenge and t' after receiving the response, but subtracts them in the opposite order."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Take an otherwise valid transcript and a winning bounded-nonce puzzle. Deliver it at t=10, t'=13 with tau=2. The content checks are unchanged, and the printed timing test accepts because -3<=2, even though the elapsed time is 3>2. The final success-count predicate cannot repair this per-round timing failure.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000520-L000525",
+          "start_line": 520,
+          "end_line": 525,
+          "explanation": "Acceptance checks valid mapped Sigma transcripts and bounded-nonce puzzles, with a strict success-count threshold.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, assignments to t and t', and 'Check response time'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure assigns t before sending the challenge and t' after receiving the response, but subtracts them in the opposite order."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The local correction is t'-t<=tau. On the same execution it tests 3<=2 and rejects, exactly matching Section 6.2's timing contract. The problem is the swapped use of the two timestamp variables, so this is a printed construction error rather than evidence that the timing concept itself is impossible.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000539-L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "The intended verifier contract rejects a response whose elapsed round time exceeds tau.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, assignments to t and t', and 'Check response time'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure assigns t before sending the challenge and t' after receiving the response, but subtracts them in the opposite order."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The formal model independently restricts timed adversaries to their prescribed runtime. Therefore this comparison error alone does not justify calling arbitrarily slow mining an admissible attack in that formal model. Its established consequence is that the printed verifier fails to enforce the stated timing contract; this issue is separate from A0-001, whose strategy fits tau even after the correction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000375-L000375",
+          "start_line": 375,
+          "end_line": 375,
+          "explanation": "The inherited timed-adversary restriction limits what attack conclusion follows from the printed comparator.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561-L000565",
+          "start_line": 561,
+          "end_line": 565,
+          "explanation": "This is the quantitative hash-rate model used for the parameter counterexample.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal verifier predicate accepts otherwise valid late responses, contradicting the construction's explicit response-time requirement. The CPU-work bounds depend on that intended deadline, so an implementation following the figure would not enforce their premise.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000539-L000539",
+      "start_line": 539,
+      "end_line": 539,
+      "explanation": "The intended verifier contract rejects a response whose elapsed round time exceeds tau.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+      "location_type": "artifact_local",
+      "location": "Figure 3, assignments to t and t', and 'Check response time'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source figure assigns t before sending the challenge and t' after receiving the response, but subtracts them in the opposite order."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000611-L000620",
+      "start_line": 611,
+      "end_line": 620,
+      "explanation": "Both timestamps and the actual comparison appear together in the protocol description.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The printed verifier's timing guard is ineffective. Reversing the subtraction is necessary to implement the declared per-round deadline.",
+  "limitations": [
+    "The surrounding prose clearly states the intended deadline, so this is a narrow, locally repairable specification error.",
+    "No claim is made that the deployed smart contract copies this error; its code is not among the supplied artifacts.",
+    "This finding alone is not a demonstrated security break against adversaries already restricted to the formal per-round runtime."
+  ],
+  "conclusion": "Figure 3 must compare t'-t, not t-t', to enforce its stated time bound."
+}

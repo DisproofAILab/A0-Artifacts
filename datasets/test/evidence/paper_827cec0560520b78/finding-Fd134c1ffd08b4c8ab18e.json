@@ -1,0 +1,180 @@
+{
+  "issue_id": "A0-002",
+  "title": "ATS merges different augmented requests and does not preserve level-3 security",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-4: ATS security preservation and upgrade",
+  "affected_claim_or_component": "Appendix K Claim 1, its winning-event equivalence in K.1, and Theorem 6 for echo schemes with static corruption",
+  "issue_core_idea": "The outer game distinguishes requests containing different auxiliary preprocessing signatures, but ATS removes those signatures before signing. A corrupted signer can create two valid auxiliary signatures for its own token, causing honest signers to sign the same underlying request while the outer game counts them under different requests.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In Figure 8, LR replaces each raw token pp_i by (pp_i,tau_i). Sign verifies every tau_i, removes all of them, and passes the resulting raw request to TS.Sign. Hence two different augmented requests can produce exactly the same input to the base signer.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 39, Figure 8, LR lines 38-44 and Sign lines 46-54",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The transformation deliberately erases auxiliary signatures before calling the base signing algorithm."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a concrete admissible secure base, use an audit-constructed variant of Figure 7: generate its independent per-signer digital-signature keys with u=0, record each signer's generated preprocessing tokens, and replace the positive-integer token test by membership in that local record. Keep its signing and verification rules over the complete raw request. Except for an inner digital-signature forgery, an accepted group signature requires every honest signer in raw_request.SS to have signed that raw request with an honestly generated token. Thus D2=D3=D4 and |D2|>=t-c: this variant is level-4 and therefore level-3 secure in the static, secure-key-generation model. This argument does not attribute level-3 security to the paper's unmodified counterexample Π.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/1920/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Figure 7, L001039-L001053",
+          "start_line": 1039,
+          "end_line": 1053,
+          "explanation": "The paper supplies the tuple-of-request-signatures design; adding the stated local membership test makes every required honest signature certify an honest token.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 10, Table 1, level-3 and level-4 predicates",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is precisely the property established for the constructed base variant."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose t=3, n=4, v=1, w=0, and statically corrupt signer 3 after key generation. Let the requested set be {1,2,3}. The adversary obtains honest wrapped tokens for signers 1 and 2 and makes a valid token for signer 3. It knows signer 3's auxiliary signing key. Theorem 6 assumes SUF-CMA, not uniqueness: a key owner may generate multiple valid signatures of the same token. Such a permitted auxiliary scheme can be obtained by signing an injective encoding of (message,fresh_nonce) with a SUF-CMA scheme and returning (nonce,signature); an unseen outer pair would be an unseen inner pair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/1920/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Theorem 6, L000487-L000490",
+          "start_line": 487,
+          "end_line": 490,
+          "explanation": "No uniqueness or deterministic-signing condition is imposed on the auxiliary signature scheme.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 22, Figure 3, SUF-CMA experiment and signing oracle",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Strong unforgeability excludes a new valid pair produced by the adversary without signing authority; it does not forbid the key owner from signing the same message twice."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Create augmented requests R_A and R_B with the same message, signer set, raw tokens, and honest auxiliary signatures. Change only signer 3's valid auxiliary signature from tau_3,A to a distinct tau_3,B. Then R_A != R_B but stripping their tags gives the same raw request r. Query OSign(1,1,R_A) and OSign(2,2,R_B). Both checks pass and return inner signatures on r. The corrupted signer produces its own inner signature on r.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 39, Figure 8, Sign lines 47-55",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both outer requests are mapped to the same raw request before the inner signature is computed."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Assemble the base tuple signature on r directly and submit it with r.m. ATS.Vrfy delegates unchanged to TS.Vrfy, so it accepts. This adversarial assembly does not invoke the defective honest ATS.SigAgg discussed separately in A0-003. All inner signatures came from legitimate queries or the corrupted signer; no auxiliary or inner signature was forged.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/1920/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Figure 8, L001598-L001599",
+          "start_line": 1598,
+          "end_line": 1599,
+          "explanation": "Verification adds no binding to the augmented request or its auxiliary signatures.",
+          "pdf_page": 39,
+          "pdf_end_page": 39
+        },
+        {
+          "file": "https://opencryptology.org/2024/1920/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Figure 7, L001045-L001053",
+          "start_line": 1045,
+          "end_line": 1053,
+          "explanation": "The group signature can be formed publicly from the raw request and the three available inner signatures.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The outer game records D2[R_A]={1} and D2[R_B]={2}. It records no other successfully signed request for this message. Since c=1, level 2 requires t-c=2 honest signers for one exact request; neither request meets that threshold. Consequently every level-3 and level-4 trivial-forgery predicate is false, and the accepted signature is an outer forgery. In the inner game both queries concern r, so D2[r]={1,2}; its corresponding signature is trivial. The preservation reduction therefore maps a winning outer execution to a losing inner execution.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2024/1920.pdf",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 2, lines 53-54 and 63; page 10, Table 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game indexes participation by the entire request, and all stronger predicates retain the per-request threshold condition."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Appendix K.1 claims that its simulation wins if and only if the outer adversary wins after erasing the auxiliary signatures. The explicit transcript disproves that statement. Since the same transcript wins level 4, it also disproves the generic upgrade in Theorem 6 under the intended progressing game, not merely a tightness claim about the reduction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/1920/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix K.1, L001428-L001435",
+          "start_line": 1428,
+          "end_line": 1435,
+          "explanation": "The preservation proof explicitly asserts the winning-event equivalence contradicted by the request-count calculation.",
+          "pdf_page": 37,
+          "pdf_end_page": 37
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The base security game combines the honest signatures under one raw request, while the transformed security game splits them between two distinct augmented requests. Thus the claimed preservation implication is false for an allowed randomized SUF-CMA auxiliary signature scheme and a base satisfying the required signer guarantees. The attack also violates the advertised level-4 guarantee without breaking either signature primitive.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/1920/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix K, Claim 1, L001400-L001406",
+      "start_line": 1400,
+      "end_line": 1406,
+      "explanation": "This is the security-preservation claim falsified by the counterexample.",
+      "pdf_page": 36,
+      "pdf_end_page": 36
+    },
+    {
+      "file": "https://eprint.iacr.org/2024/1920.pdf",
+      "location_type": "pdf_page",
+      "location": "page 39, Figure 8, lines 43, 51-54, and 58",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The construction records augmented requests but signs and verifies only their raw counterparts."
+    }
+  ],
+  "impact": "Under the intended game, the claimed generic ATS transformation can turn a level-3-secure base into a scheme that is not even level-2 secure. Static corruption of one signer suffices for the t=3, n=4 counterexample.",
+  "limitations": [
+    "The argument supplies the intended counter progression missing in A0-001; otherwise the printed setup never reaches this attack.",
+    "It uses an allowed auxiliary signature scheme with multiple valid signatures for a corrupted signer's token. A separate uniqueness restriction could exclude this particular transcript, but SUF-CMA alone does not.",
+    "The secure base variant and auxiliary randomization are constructions used to test a universally quantified theorem, not additional paper artifacts or claims about the unmodified Π.",
+    "The transcript grants the intended handling of token-routing identifiers and preprocessing dictionaries so the displayed signing calls can be reached. Those representation details do not prevent the many-to-one request conversion.",
+    "This finding uses the ordinary value-based meaning of transmitted requests and dictionary keys. The paper specifies no request-equivalence rule that identifies differently tagged requests."
+  ],
+  "conclusion": "The non-injective request conversion makes Appendix K Claim 1 and the generic ATS security upgrade false under their stated signature assumptions."
+}

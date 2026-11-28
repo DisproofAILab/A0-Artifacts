@@ -1,0 +1,229 @@
+{
+  "issue_id": "A0-004",
+  "title": "Alice and Bob use different challenge coefficients in the VOLE consistency check",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3: OT-based random VOLE and its security proof",
+  "affected_claim_or_component": "Protocol 5.2 step 3 check preimage versus step 4 verification",
+  "issue_core_idea": "The PDF uses theta_{k,k} for every data coordinate in Alice's check sum, while Bob reconstructs a sum using theta_{i,k}. Even granting the obvious upstream auxiliary-index repair, these are different functions of honest OT outputs and generally cause rejection.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Check the normative formula before analyzing the OCR. Protocol 5.2 declares theta in Z_q^(ell by rho). On PDF page 42 Alice's check preimage is M_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{k,k}*alpha^0_{j,i}. Bob's page-43 reconstruction instead uses theta_{i,k}. OCR line 973 incorrectly renders Alice's coefficient as theta_{k,i}; the finding uses the PDF's theta_{k,k}.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 step 3, printed page 40",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same diagonal challenge coefficient is printed for all data coordinates i."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 43, Protocol 5.2 step 4, printed page 41",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob uses a distinct row-indexed coefficient for each i."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The preceding auxiliary correlation also prints hat_a_i inside a comprehension indexed by k, leaving i free. Therefore the literal producer is already malformed. To isolate the independent coefficient mismatch, explicitly grant the natural local repair hat_a_i to hat_a_k, and the intended ordinary OT output relation gamma_{j,i}=alpha^{beta_j}_{j,i}. These repairs do not change Alice's printed theta_{k,k} coefficient; all subsequent execution claims in this finding refer to that narrowly repaired upstream path.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, Protocol 5.2 auxiliary correlation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The free auxiliary index is an earlier malformed producer, not silently ignored control/data flow."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001481-L001481",
+          "start_line": 1481,
+          "end_line": 1481,
+          "explanation": "The proof's corresponding correlation formula supplies the natural auxiliary-index correction.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001510-L001510",
+          "start_line": 1510,
+          "end_line": 1510,
+          "explanation": "The proof explicitly states the intended honest OT relation used for this conditional execution.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Run both OT choice branches. For beta_j=0, dot_d_{j,i}=alpha^0_{j,i}; for beta_j=1, gamma=alpha^1 and adding the correlation alpha^0-alpha^1+a_i gives dot_d_{j,i}=alpha^0_{j,i}+a_i. Thus in both cases dot_d_{j,i}=alpha^0_{j,i}+beta_j*a_i. Similarly hat_d_{j,k}=alpha^0_{j,ell+k}+beta_j*hat_a_k.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000970-L000986",
+          "start_line": 970,
+          "end_line": 986,
+          "explanation": "Bob's actual data and auxiliary computations give these choice-independent identities under the stated local repair.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Insert those expressions and eta_k=hat_a_k+sum_i theta_{i,k}*a_i into Bob's full verification preimage. All beta-dependent terms cancel, leaving M'_{j,k}=alpha^0_{j,ell+k}+sum_i theta_{i,k}*alpha^0_{j,i}. Alice instead hashes M_{j,k}=alpha^0_{j,ell+k}+theta_{k,k}*sum_i alpha^0_{j,i}. Their difference is sum_i(theta_{k,k}-theta_{i,k})*alpha^0_{j,i}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000971-L000974",
+          "start_line": 971,
+          "end_line": 974,
+          "explanation": "The challenge and response fix the cancellation terms.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=43 L000993-L000996",
+          "start_line": 993,
+          "end_line": 996,
+          "explanation": "Bob hashes the reconstructed full array and aborts when its digest differs.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Execute a branch basis rather than only the scalar case. With ell=rho=1 the two coefficients coincide after the upstream repair. With ell=1,rho=2, the printed theta_{2,2} is outside the declared one-row matrix. With ell=rho=2, all coefficients are defined but equality requires (theta_11-theta_21)*alpha^0_{j,2}=0 and (theta_22-theta_12)*alpha^0_{j,1}=0 for every row j. These latter conditions are not imposed by honest sampling.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000950-L000950",
+          "start_line": 950,
+          "end_line": 950,
+          "explanation": "The parameter definition allows rho=2, including the normal kappa=2*lambda_c setting.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42, challenge codomain and check sum",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The declared matrix shape and printed coefficient create materially different scalar, out-of-domain, and defined-but-wrong branches."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For a fresh honest instance with ell=rho=2 and the intended random OT, alpha^0 remains uniform independently of tilde_a, since alpha^1 supplies independent masks. The two challenge differences are fresh independent field values. Each column agrees across all xi rows with probability p=1/q+(1-1/q)*q^(-xi): either its challenge difference is zero or all the relevant alpha^0 coordinates are zero. The full arrays therefore agree with probability p^2. If they differ, the 2*lambda_c-bit random-oracle digests coincide with probability 2^(-2*lambda_c). Consequently honest acceptance has probability at most p^2+2^(-2*lambda_c), instead of reliable completion.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000939-L000944",
+          "start_line": 939,
+          "end_line": 944,
+          "explanation": "The intended honest OT supplies independent random messages.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000973-L000996",
+          "start_line": 973,
+          "end_line": 996,
+          "explanation": "The final comparison hashes the two full arrays to a 2*lambda_c-bit range.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Replacing Alice's theta_{k,k} by theta_{i,k} makes M=M' and restores the intended honest output relation: c_i+d_i=sum_j g_j*beta_j*a_i=b*a_i. The proof itself uses the corrected theta_{i,k} expression when describing honest Alice, so it does not prove correctness of the formula actually printed in Protocol 5.2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001500-L001502",
+          "start_line": 1500,
+          "end_line": 1502,
+          "explanation": "The proof analyzes the corrected formula, not the printed construction.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000968-L000999",
+          "start_line": 968,
+          "end_line": 999,
+          "explanation": "The share formulas yield c+d=ab once the consistency check is repaired.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The advertised VOLE construction has incompatible producer and verifier equations. On its literal text there are undefined index branches; after the obvious auxiliary-index correction, the ordinary length-two branch still rejects almost all honest executions. The proof analyzes a different check equation. This establishes a concrete printed-construction correctness defect, not cryptanalysis of the corrected intended VOLE.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42, Protocol 5.2 step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Normative Alice coefficient."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 43, Protocol 5.2 step 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Normative Bob coefficients and observable abort."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001500-L001502",
+      "start_line": 1500,
+      "end_line": 1502,
+      "explanation": "The proof's honest formula differs from the displayed construction.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    }
+  ],
+  "impact": "An implementation following the displayed check cannot provide the claimed useful two-round multiplication behavior; in the length-two setting consumed by signing, honest correlations generally abort instead of completing. The intended coefficient correction is local but mathematically necessary.",
+  "limitations": [
+    "Functionality 3.5 grants broad abort rights, so an honest abort alone is not asserted here to disprove every formal UC realization statement. The supported conclusion is incorrect/malformed printed computation and loss of honest completion.",
+    "The quantified rejection calculation explicitly repairs the earlier free auxiliary index and the malformed OT interface first. It is not attributed to an otherwise undefined literal path.",
+    "No secret recovery or attack on the check with the intended theta_{i,k} coefficients is established.",
+    "PDF confirmation matters: using the OCR's theta_{k,i} instead would analyze a different equation."
+  ],
+  "conclusion": "The printed VOLE consistency check uses the wrong challenge indices; Alice's coefficients must match the ones Bob reconstructs."
+}

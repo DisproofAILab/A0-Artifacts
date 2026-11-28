@@ -1,0 +1,153 @@
+{
+  "issue_id": "A0-004",
+  "title": "The opening state omits leaf nodes that Open directly reads",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "VSC interface and correlated secret sharing",
+  "affected_claim_or_component": "Figure 1 and Figure 3, Commit step 4 and Open step 1",
+  "issue_core_idea": "Commit returns decom with nodes only at depths 1 through d-1, but Open reads a depth-d sibling leaf. The interface does not supply Open with the message vector or root as an alternative source.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 1 makes the message vector a separate Commit output. Open receives only salt, decom and I, so messages returned to the Commit caller are not automatically inputs to Open.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 1, L000206-L000207",
+          "start_line": 206,
+          "end_line": 207,
+          "explanation": "This fixes the information Open is entitled to use.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Both figures define decom using node depths e in [d-1], together with the commitment vector. They omit all depth-d leaves and also omit the depth-zero root.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1, Commit step 4, L000310",
+          "start_line": 310,
+          "end_line": 310,
+          "explanation": "The RO opening information excludes leaves and root.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, Commit step 4, L000405",
+          "start_line": 405,
+          "end_line": 405,
+          "explanation": "The IC opening information has the same omission.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Open step 1 takes path entries node_(d-e+1,i_e) for e in [d]. Its e = 1 entry is therefore a depth-d leaf. This is a read of a variable absent from the supplied decom, independently of the Commit loop-bound issue.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1, Open step 1, L000311-L000312",
+          "start_line": 311,
+          "end_line": 312,
+          "explanation": "The first path entry requires the sibling leaf itself.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, Open step 1, L000407-L000409",
+          "start_line": 407,
+          "end_line": 409,
+          "explanation": "The IC opening reads the same missing depth.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The permitted N = 2 case makes the omission decisive even if one tries to infer an unstated recomputation. Here d = 1, the stored node set e in [d-1] is empty, and decom contains only commitments. For hidden index 1, Open needs node_(1,2), but has neither that seed nor any parent/root from which to regenerate it. The published Open algorithm specifies no inversion procedure.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 11 (printed page 437), Figure 1, parameters, Commit step 4 and Open step 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "N = 2 is permitted, and the original figure confirms the depth restriction and opening read."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 439), Figure 3, Commit step 4 and Open step 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms that no root or leaf is included in the returned IC opening information."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Accordingly, Open cannot be implemented from its declared arguments as written. The construction must retain additional node variables in decom, or explicitly change the state/interface and regeneration procedure. This is a missing-variable defect in construction state, rather than a claim that a commitment's hiding property is broken.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 1, Open interface, L000207",
+          "start_line": 207,
+          "end_line": 207,
+          "explanation": "The declared interface does not grant persistent access to all of Commit's local variables.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The declared opening information is insufficient for the construction's own Open computation. This independently prevents a complete Commit/Open correctness specification, even after fixing the parent-loop range. The missing node variables fit taxonomy 4c.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Figure 1, L000310-L000313",
+      "start_line": 310,
+      "end_line": 313,
+      "explanation": "The returned state and required path have incompatible node-depth ranges.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Figure 3, L000405-L000411",
+      "start_line": 405,
+      "end_line": 411,
+      "explanation": "The same state omission occurs in the IC construction.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "A stateless implementation following the stated interfaces cannot produce the prescribed opening from decom. For N = 2 there is not even a stored parent from which the missing leaf could be regenerated.",
+  "limitations": [
+    "Retaining the full tree, or explicitly retaining enough state to regenerate it, would address this state-availability defect.",
+    "An implementation that retains undeclared Commit-local state might work, but that is not the interface specified in the paper."
+  ],
+  "conclusion": "The opening state must include the required leaves or an explicitly specified source for regenerating them."
+}

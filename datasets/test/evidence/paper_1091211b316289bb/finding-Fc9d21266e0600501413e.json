@@ -1,0 +1,264 @@
+{
+  "issue_id": "A0-003",
+  "title": "An extra generator factor makes honest peer proof verification fail",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Figure 4 decryption and Section 3.3 correctness",
+  "affected_claim_or_component": "Figure 4, rate-limiter computation of S_j for j!=i and verification of pi_{1,j}",
+  "issue_core_idea": "The rate-limiter computes a peer's verification key as G times the polynomial commitment product, while the peer proves against the unshifted value G^{s_j}. This changes the proof statement and causes honest decryption to abort when the threshold includes another rate-limiter.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "From Setup, bar_S_l=G^{bar_s_l} and s_j=sum_l bar_s_l*j^l. Therefore the correct public share commitment is S_j=product_l bar_S_l^{j^l}=G^{s_j}. The server uses this unshifted product in Figure 4.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 3, Setup; L000476-L000484",
+          "start_line": 476,
+          "end_line": 484,
+          "explanation": "Setup makes the correct public verification key for share s_i equal to the product of polynomial commitments evaluated at i.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, rate-limiter computation of peer S_j; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "The rate-limiter-side reconstruction multiplies the correct commitment product by an extra G. This factor is visible in the source figure and PDF, not just OCR.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "An honest rate-limiter j sends U_j=G^{r_j} and V_j=X_0^{s_j}*K^{r_j}, with a proof whose witness is (s_j,r_j) and whose rows require G^{s_j}=S_j, G^{r_j}=U_j, and X_0^{s_j}*K^{r_j}=V_j.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, first-phase proof generation and peer verification; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "An honest rate-limiter proves the first-phase relation with its actual share s_i, whereas peers use a different target S_j.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 3.2, relation R_GDL; L000321-L000327",
+          "start_line": 321,
+          "end_line": 327,
+          "explanation": "The proof relation requires all rows to hold for one common witness, allowing the shifted peer statement to be checked algebraically.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The receiving rate-limiter i instead computes S_j^peer=G*product_l bar_S_l^{j^l}=G^{s_j+1} for j!=i. It supplies this shifted target to the very same first-phase proof verifier. The extra G is present in both the supplied figure image and the PDF text, so this mismatch is not inferred from an uncertain OCR symbol.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, rate-limiter computation of peer S_j; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "The rate-limiter-side reconstruction multiplies the correct commitment product by an extra G. This factor is visible in the source figure and PDF, not just OCR.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, first-phase proof generation and peer verification; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "An honest rate-limiter proves the first-phase relation with its actual share s_i, whereas peers use a different target S_j.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check whether the shifted statement has any witness. Its first row forces the exponent to be s_j+1 modulo p. Its second row forces the randomness exponent to remain r_j. Its third row would then require V_j=X_0^{s_j+1}*K^{r_j}, but the honest value is X_0^{s_j}*K^{r_j}. Equality requires X_0=1. Except for this probability-1/p random-oracle degeneracy, the peer is verifying a false statement, not merely a differently encoded valid statement.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, first-phase proof generation and peer verification; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "An honest rate-limiter proves the first-phase relation with its actual share s_i, whereas peers use a different target S_j.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 3.2, relation R_GDL; L000321-L000327",
+          "start_line": 321,
+          "end_line": 327,
+          "explanation": "The proof relation requires all rows to hold for one common witness, allowing the shifted peer statement to be checked algebraically.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "If t>=2, every selected honest rate-limiter has at least one other selected peer. The ensure statement verifies those peers using the shifted targets, so the honest parties abort except with negligible false-proof acceptance or hash degeneracy. They cannot complete the remaining phases and recover the message even when all t participants and the password are honest.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, rate-limiter computation of peer S_j; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "The rate-limiter-side reconstruction multiplies the correct commitment product by an extra G. This factor is visible in the source figure and PDF, not just OCR.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, first-phase proof generation and peer verification; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "An honest rate-limiter proves the first-phase relation with its actual share s_i, whereas peers use a different target S_j.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 2, Correctness; L000148-L000148",
+          "start_line": 148,
+          "end_line": 148,
+          "explanation": "The paper promises successful honest decryption whenever at least t rate-limiters participate.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare the result with the correctness claim and classify it. Completeness applies when the verifier uses the prover's true statement; it does not justify the shifted input printed here. The error is a malformed verifier input computation (4d) in the construction, directly contradicting successful honest threshold decryption as specified.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 3.3, correctness claim; L000432-L000434",
+          "start_line": 432,
+          "end_line": 434,
+          "explanation": "The construction claims completeness, but a proof generated for one statement need not verify for the shifted statement used by a peer.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 2, Correctness; L000148-L000148",
+          "start_line": 148,
+          "end_line": 148,
+          "explanation": "The paper promises successful honest decryption whenever at least t rate-limiters participate.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, rate-limiter computation of peer S_j; L000600-L000608",
+          "start_line": 600,
+          "end_line": 608,
+          "explanation": "The rate-limiter-side reconstruction multiplies the correct commitment product by an extra G. This factor is visible in the source figure and PDF, not just OCR.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed decryption algorithm makes honest rate-limiters verify proofs against a different, generally false share relation. Consequently NIZK completeness cannot establish protocol correctness, and the construction fails its promised honest decryption property for thresholds greater than one.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Figure 3, Setup; L000476-L000484",
+      "start_line": 476,
+      "end_line": 484,
+      "explanation": "Setup makes the correct public verification key for share s_i equal to the product of polynomial commitments evaluated at i.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Figure 4, rate-limiter computation of peer S_j; L000600-L000608",
+      "start_line": 600,
+      "end_line": 608,
+      "explanation": "The rate-limiter-side reconstruction multiplies the correct commitment product by an extra G. This factor is visible in the source figure and PDF, not just OCR.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Figure 4, first-phase proof generation and peer verification; L000600-L000608",
+      "start_line": 600,
+      "end_line": 608,
+      "explanation": "An honest rate-limiter proves the first-phase relation with its actual share s_i, whereas peers use a different target S_j.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Section 3.2, relation R_GDL; L000321-L000327",
+      "start_line": 321,
+      "end_line": 327,
+      "explanation": "The proof relation requires all rows to hold for one common witness, allowing the shifted peer statement to be checked algebraically.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Section 2, Correctness; L000148-L000148",
+      "start_line": 148,
+      "end_line": 148,
+      "explanation": "The paper promises successful honest decryption whenever at least t rate-limiters participate.",
+      "pdf_page": 3,
+      "pdf_end_page": 3
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Section 3.3, correctness claim; L000432-L000434",
+      "start_line": 432,
+      "end_line": 434,
+      "explanation": "The construction claims completeness, but a proof generated for one statement need not verify for the shifted statement used by a peer.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An implementation following the displayed S_j computation cannot provide the claimed t-out-of-m decryption functionality for t>=2, even without an adversary. The same preliminary phase is inherited by the fine-grained variant.",
+  "limitations": [
+    "The extra factor may be a local transcription error in the published algorithm rather than an intended protocol change. The finding concerns the supplied specification, not an unavailable implementation.",
+    "The error is absent from the server's reconstruction and from each rate-limiter's own S_i. It affects verification of another selected rate-limiter and therefore does not affect t=1 in this way.",
+    "The negligible exceptions are X_0=1 or acceptance of a false NIZK statement; neither provides the claimed honest correctness."
+  ],
+  "conclusion": "The extra G supplies the wrong share commitment to peer proof verification, invalidating the printed construction's honest-decryption correctness for t>=2."
+}

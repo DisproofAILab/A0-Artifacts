@@ -1,0 +1,124 @@
+{
+  "issue_id": "A0-002",
+  "title": "The last-round key-deduction algorithm uses the plaintext difference instead of the ciphertext difference",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3",
+  "affected_claim_or_component": "Appendix G, Algorithm 6, step 5, first deduction of the 36-bit final round key k7",
+  "issue_core_idea": "Algorithm 6 feeds m0 xor m1 into the last-round S-box DDT deduction even though the needed observed difference is c0 xor c1.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Locate the deduction in the attack: the data set contains both plaintexts and ciphertexts for each pair, and Algorithm 6 starts by finding candidate k7 values before constraining k0.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000609-L000623",
+          "start_line": 609,
+          "end_line": 623,
+          "explanation": "Both differences are available, so the choice of the plaintext difference in the key-deduction step is substantive.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the actual step: Algorithm 6 says to deduce k7 using m0 xor m1 and the distinguisher output difference. The same step has this operand in the PDF; it is not an OCR substitution.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf page 26, Appendix G, Algorithm 6, step 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF itself specifies the plaintext operand in the last-round key deduction."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the paper's round ordering and the surrounding explanation: the final k7 XOR comes after the last S-box in Figure 3. The relevant DDT transition is that final S-box's input/output difference, so its observable output difference comes from c0 xor c1; Section 5.1 explicitly instructs using C0 xor C1 for precisely this deduction.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf page 15, Figure 3, final-round states S2^6, S3^6 and ciphertext C",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Locates the last nonlinear operation and final key addition at the ciphertext end."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000369",
+          "start_line": 365,
+          "end_line": 369,
+          "explanation": "The main attack narrative explicitly names the necessary ciphertext difference.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A plaintext difference is measured at the start of the seven-round cipher, not at the output of its final S-box. Substituting it for the ciphertext difference therefore supplies the DDT with the wrong transition input. Algorithm 6 as printed cannot be used to obtain the asserted list of final-round candidates, so the later key-sieving and brute-force steps do not follow from that algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000616-L000623",
+          "start_line": 616,
+          "end_line": 623,
+          "explanation": "The erroneous difference feeds the candidate k7 list that the subsequent loop consumes.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000367-L000371",
+          "start_line": 367,
+          "end_line": 371,
+          "explanation": "The incorrect first candidate list is a required dependency of the rest of the documented attack.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The specified key-recovery procedure is not the one described in the main text: using the initial plaintext difference to test the final S-box DDT need not retain the true last-round key, so Algorithm 6 does not establish the claimed key recovery and operation count as written.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf page 26, Appendix G, Algorithm 6, step 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Direct PDF evidence of the incorrect input."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=16 L000365-L000369",
+      "start_line": 365,
+      "end_line": 369,
+      "explanation": "The surrounding attack description gives the conflicting correct operand.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    }
+  ],
+  "impact": "Executing the published pseudocode can reject correct last-round key candidates and does not substantiate its asserted number of candidate keys or its subsequent key-recovery computation.",
+  "limitations": [
+    "The surrounding Section 5.1 prose already uses C0 xor C1; this finding concerns the concrete published algorithm and does not establish that the intended attack fails after correcting that operand."
+  ],
+  "conclusion": "Algorithm 6's first DDT deduction needs the observed ciphertext difference, not the plaintext difference, for its described final-round key recovery."
+}

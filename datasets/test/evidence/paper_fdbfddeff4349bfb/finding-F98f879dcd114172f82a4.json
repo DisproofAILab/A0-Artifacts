@@ -1,0 +1,130 @@
+{
+  "issue_id": "A0-008",
+  "title": "The trilemma proof assumes efficient target coordinates despite quantifying over arbitrary abelian groups",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lattice Threshold Trilemma",
+  "affected_claim_or_component": "Theorem 1(1); Appendix G.1 steps 2-5; universal consequences drawn in Corollary 1",
+  "issue_core_idea": "An abstract isomorphism between the homomorphism's image and a vector space does not provide the efficient coordinate conversion required by the claimed Gaussian-elimination inverse.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 1(1) quantifies over any finite abelian target group, not just targets already represented by explicit field coordinates. Appendix G first identifies the image abstractly with F_q^d, then treats that identification as an efficiently available representation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Theorem 1(1)",
+          "start_line": 270,
+          "end_line": 276,
+          "quote": "any finite abelian group",
+          "explanation": "The theorem does not impose the efficient-coordinate restriction used later."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Appendix G.1 steps 2-3",
+          "start_line": 2230,
+          "end_line": 2238,
+          "quote": "isomorphic",
+          "explanation": "The proof moves from an abstract group isomorphism to a concrete matrix representation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take the polynomial coefficient vector y=(y1,...,yD), D=n*ell, and a cyclic order-q group with generator g of the type the paper treats as discrete-log hiding. Define f(y)=(g^y1,...,g^yD) into the product of D copies of that group. This is a finite abelian target admitted by the theorem.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Section 3.1 and Remark 4",
+          "start_line": 258,
+          "end_line": 262,
+          "quote": "simultaneously homomorphic, hiding, and binding",
+          "explanation": "The paper itself supplies the hiding interpretation and allowed discrete-log example used in the counterfamily."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Remark 4",
+          "start_line": 292,
+          "end_line": 292,
+          "quote": "making inversion",
+          "explanation": "The paper explicitly recognizes representation-dependent discrete-log inversion hardness."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Componentwise multiplication gives f(y+y')=f(y)*f(y'), and each coordinate map has a unique exponent modulo q, so f is injective and perfectly binding. However, turning a supplied group coordinate g^yj into the field coordinate yj is exactly a discrete logarithm. The abstract inverse exists but is not supplied as a polynomial-time operation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Remark 3 and Remark 4",
+          "start_line": 290,
+          "end_line": 292,
+          "quote": "Perfect vs. computational binding",
+          "explanation": "The counterfamily meets the paper's perfect-binding requirement, while its own representation discussion explains why the inverse is not automatically efficient."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Gaussian elimination can invert a known full-column-rank field matrix only after its input has been converted to field coordinates. Appendix G's step 5 applies it directly to f(y), omitting this conversion. A generic left inverse repairs the separate Gram-matrix formula, but cannot supply hidden exponent coordinates.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Appendix G.1 step 5",
+          "start_line": 2242,
+          "end_line": 2244,
+          "quote": "routine linear-algebra computation",
+          "explanation": "The efficient inversion assertion requires a representation that the arbitrary-target theorem does not guarantee."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Restricting the theorem to explicitly represented F_q-vector targets would address this objection. As written, its universal impossibility and resulting exclusion of every homomorphic commitment are not established. The separate fact that scalar HighBits is nonhomomorphic remains valid.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "Corollary 1 and Appendix G.1 part 2",
+          "start_line": 294,
+          "end_line": 294,
+          "quote": "rules out every group homomorphism",
+          "explanation": "The consequence relies on the invalid arbitrary-target generalization."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem's proof silently changes its computational representation model. Under the paper's own discrete-log hiding interpretation, coordinatewise exponentiation satisfies the homomorphism and perfect-binding conditions without providing the efficient inversion the proof asserts.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "pages 11-12, Theorem 1 and Remark 4; pages 65-66, Appendix G.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative text both acknowledges the representation distinction and fails to include it in the universal theorem's hypotheses."
+    }
+  ],
+  "impact": "The advertised universal impossibility and the carry-necessity conclusions justified by it exceed what the supplied argument proves.",
+  "limitations": [
+    "This does not construct a carry-free threshold ML-DSA protocol or refute the scalar nonhomomorphism of HighBits.",
+    "The counterfamily uses the same one-way/discrete-log notion called hiding by the paper, which does not supply a separate formal hiding game here.",
+    "No discrete-log security is asserted at the concrete 23-bit ML-DSA modulus. The objection concerns the theorem's unrestricted prime-q/arbitrary-target scope and its claimed polynomial-time argument.",
+    "The explicit-vector-space version can still be proved using an actual left inverse; the finding concerns the stronger printed statement."
+  ],
+  "conclusion": "Abstract group structure alone does not justify the efficient inverse claimed by the trilemma."
+}

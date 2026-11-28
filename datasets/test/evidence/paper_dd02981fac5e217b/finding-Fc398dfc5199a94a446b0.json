@@ -1,0 +1,294 @@
+{
+  "issue_id": "A0-002",
+  "title": "A false client hash complaint can seize an honest fog's deposit",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Verify_KeyHash and the key-exchange compensation rule",
+  "affected_claim_or_component": "Procedure 3 Decrypt_AesKey failure branch; Procedure 4 Verify_KeyHash; Section VI Case III and concluding client-incentive argument.",
+  "issue_core_idea": "The controller's negative result depends on an unauthenticated digest supplied by the client, yet it is treated as evidence that fog misbehaved.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Corrupt only an authorized client, leaving fog and cloud honest. Respect the deposits and normal key-delivery order shown in Figure 2, so the witness does not rely on bypassing a prepayment requirement.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000173-L000177",
+          "start_line": 173,
+          "end_line": 177,
+          "explanation": "A corrupt party may depart from its local algorithm; the rational adversary can coordinate parties, but cannot interfere with honest-honest traffic or break primitives.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "PDF page 5, Figure 2, key exchange and settlement",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 2 places the P3/P4 deposits before key delivery and depicts compensation according to the key verification outcome."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After receiving the correct tuple T=(A,B,Z), the client already possesses its secret y and all operands needed to compute KF=Z/e(A,B)^(1/y). With A=g^(y/(xt)), B=g^(xrt), and Z=E^r KF, this returns the correct key. A corrupt client may run that computation locally before any claimed verification outcome.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "PDF page 6, Procedure 1, Encrypt_AesKey and ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative equations are c1=g^(xr), c2=E^r KF, A=g^(y/(xt)), B=c1^t=g^(xrt), with E=e(g,g). The PDF, not the OCR's extra prime, determines B."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Read the committed n-bit digest d for c'' and submit d_bad=d XOR (one fixed nonzero n-bit mask) to Verify_KeyHash instead of the actual received-object hash. This is a well-typed digest and differs from d with certainty. The handler accepts a digest, not a ciphertext with authenticated evidence of delivery, and places no checkable restriction requiring a corrupt caller's digest to be truthful.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "Fog chooses the ciphertext and its committed hash, locks P4, and sends the ciphertext to the client.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000173-L000177",
+          "start_line": 173,
+          "end_line": 177,
+          "explanation": "A corrupt party may depart from its local algorithm; the rational adversary can coordinate parties, but cannot interfere with honest-honest traffic or break primitives.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the actual comparison: d_bad≠d, so Verify_KeyHash returns false. Procedure 3's prescribed response is that S seizes P4 and sends P3+P4 to the client. The prior correctness of fog's delivered tuple is never an input to this decision.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The client ignores the local Abort return and keeps T and the key it can compute from T. It can decrypt the correctly delivered encrypted file using that key and the public nonce. Relative to honest settlement, its P3 is refunded and fog's P4 is awarded to it, supplying an explicit monetary incentive.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000422-L000425",
+          "start_line": 422,
+          "end_line": 425,
+          "explanation": "A recipient who knows the recovered key can run file decryption locally using the public nonce.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000514-L000514",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "The proof's concluding client-incentive argument relies on the prior deposit and desire for the file.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The witness needs one false digest query and one ordinary pairing-based decryption. The forced digest inequality and the prescribed payout are deterministic; no hash collision, signature forgery, interception, or fog bribery is required.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000173-L000177",
+          "start_line": 173,
+          "end_line": 177,
+          "explanation": "A corrupt party may depart from its local algorithm; the rational adversary can coordinate parties, but cannot interfere with honest-honest traffic or break primitives.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000225-L000227",
+          "start_line": 225,
+          "end_line": 227,
+          "explanation": "The no-bribery restriction concerns fog sales; blockchain security and an agreed initial file hash are also explicit assumptions.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Case III's requirement for a valid proof of file misbehavior does not repair this different key-dispute interface. Authenticate the delivered object and require verifiable evidence of sender fault before penalizing fog. Fixing sender-side key correctness or the c'' hash notation alone still leaves the client free to report a different digest.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000427-L000431",
+          "start_line": 427,
+          "end_line": 431,
+          "explanation": "Case III rejects unsupported file complaints, then concludes fairness from the honesty of fog and cloud; it does not analyze a false key-hash complaint.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000395-L000408",
+          "start_line": 395,
+          "end_line": 408,
+          "explanation": "The separate Judge exchange requires a valid proof for file complaints; this is not a proof requirement in Verify_KeyHash.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An honest fog can lose its deposit even after delivering the correct key, while the malicious client keeps both the service and compensation. This contradicts the stated accountability/fairness rules and the proof's claim that a deposited client has no incentive to misbehave.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000410-L000420",
+      "start_line": 410,
+      "end_line": 420,
+      "explanation": "After a successful hash comparison, payment to fog precedes the pairing computation returning the recovered key; a failed comparison instead compensates the client.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000469-L000474",
+      "start_line": 469,
+      "end_line": 474,
+      "explanation": "Verify_KeyHash receives only a claimed digest and tests equality; it neither verifies re-encryption correctness nor authenticates a received ciphertext.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000427-L000431",
+      "start_line": 427,
+      "end_line": 431,
+      "explanation": "Case III rejects unsupported file complaints, then concludes fairness from the honesty of fog and cloud; it does not analyze a false key-hash complaint.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000514-L000514",
+      "start_line": 514,
+      "end_line": 514,
+      "explanation": "The proof's concluding client-incentive argument relies on the prior deposit and desire for the file.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "PDF page 5, Figure 2, key exchange and settlement",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Figure 2 places the P3/P4 deposits before key delivery and depicts compensation according to the key verification outcome."
+    }
+  ],
+  "impact": "The printed dispute rule lets an authorized client obtain its file, recover its fee and take an honest fog's deposit through a fabricated key-hash failure.",
+  "limitations": [
+    "Procedure 4 prints a Boolean-returning comparison rather than complete financial code; the monetary result follows the explicit S seizure/transfer prescribed by Procedure 3 and depicted in Figure 2. An implementation requiring additional authenticated dispute evidence is not established by these artifacts.",
+    "The witness retains the required deposits. It does not assert a separate free-key attack based on skipping P3.",
+    "The full-transmitted-ciphertext hash interpretation is granted; no OCR or tuple-shape discrepancy is needed."
+  ],
+  "conclusion": "A client-controlled hash mismatch is not sufficient evidence to penalize fog."
+}

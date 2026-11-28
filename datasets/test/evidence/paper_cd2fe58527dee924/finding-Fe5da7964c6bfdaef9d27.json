@@ -1,0 +1,106 @@
+{
+  "issue_id": "A0-004",
+  "title": "At N=2 the opening information contains no seed needed by Open",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC opening interface",
+  "affected_claim_or_component": "Figures 1 and 3, Commit step 4 followed by Open step 1",
+  "issue_core_idea": "Commit omits both the root and leaf seeds from decom, leaving Open without its required sibling seed on the permitted two-leaf tree.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 1 gives Open only salt, decom and the index set I. It does not receive the root, message vector or Commit's local variables through an additional state channel.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Definition 1, Open interface",
+          "start_line": 206,
+          "end_line": 209,
+          "explanation": "The declared inputs determine which seed material Open can use.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After separately correcting the parent loop, take N=2,d=1. Commit step 4 stores tree nodes only for depths e in [d-1], together with the commitment vector. Here [d-1]=[0] is empty, so decom carries no node at all: neither root nor either leaf.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 11 Figure 1 and page 13 Figure 3, Commit step 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The saved depth range excludes the root and all depth-d leaves; it is empty when d=1."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For hidden index 1, Open's e=1 formula requires path_I=(node_(1,2)); for hidden index 2 it requires node_(1,1). Neither value is a field of decom. The commitments are hashes or cipher outputs of the seeds, not the seeds themselves. Open's printed step only selects a node; it supplies no recovery computation or other seed input.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1, saved data and Open path",
+          "start_line": 310,
+          "end_line": 313,
+          "explanation": "Substituting d=1 and each hidden index makes the missing leaf reference explicit.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, saved data and Open path",
+          "start_line": 405,
+          "end_line": 411,
+          "explanation": "The ideal-cipher instantiation has the same input/output mismatch.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Thus an honest two-leaf commitment cannot be opened by the stated selection step from its returned opening information, even after the loop correction. Retaining the leaf seeds, or retaining a root and specifying recomputation, repairs this boundary. For d>=2 the returned parent nodes can support recomputation of leaves, so the stronger information-deficit claim is specifically about N=2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Pages 11 and 13, Parameters and Open step 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "No minimum excluding N=2 is imposed, and Open directly requests a depth-d sibling."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The output of Commit does not supply the input material needed by Open on an explicitly allowed tree size. This violates the claimed functional interface independently of the parent-loop bug.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Pages 11 and 13, Commit step 4 and Open step 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The producer omits the node that the consumer selects in the smallest nontrivial tree."
+    }
+  ],
+  "impact": "The generic VSC instantiations lack a defined honest opening path at N=2.",
+  "limitations": [
+    "The decisive missing-information case is N=2, not the practical N=16 or N=256 parameter sets.",
+    "For larger trees an explicit leaf-recomputation step may suffice; storing all leaves is not the only repair.",
+    "No forgery follows from this specification defect."
+  ],
+  "conclusion": "The opening information or the Open computation must be extended for the stated N=2 domain."
+}

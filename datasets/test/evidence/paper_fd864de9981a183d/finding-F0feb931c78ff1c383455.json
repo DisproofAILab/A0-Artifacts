@@ -1,0 +1,155 @@
+{
+  "issue_id": "A0-001",
+  "title": "One compromised long-term key recovers recorded session keys",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Forward/backward key security of LCLMA-BS",
+  "affected_claim_or_component": "Section VI.D perfect forward and backward security; Sections III.C and V.B key secrecy and authentication computation",
+  "issue_core_idea": "The publicly sent authentication scalar reveals Alice's supposedly unavailable ephemeral Diffie–Hellman scalar as soon as her full long-term key is compromised.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The claimed exposure includes Alice's full private key (x_A,D_A), while the original session's two authentication messages and group points were sent publicly; only one party's exposed key is needed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000242-L000265",
+          "start_line": 242,
+          "end_line": 265,
+          "explanation": "Gives the compromised scalars and the recorded public request/response.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000322-L000324",
+          "start_line": 322,
+          "end_line": 324,
+          "explanation": "The stronger claimed compromise model includes this one-key case.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Compute the nonzero registration scalar y_A=D_A/x_A. From the recorded request compute the public hash h_A=H3(ID_A,ID_B,T_A,P_A,R_A,Ppub), then recover z_A=ξ_A/y_A−h_A=a x_A because ξ_A=D_A(h_A/x_A+a)=y_A(h_A+a x_A).",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000260",
+          "start_line": 246,
+          "end_line": 260,
+          "explanation": "This transmitted scalar is linear in the ephemeral term and public hash.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000150",
+          "start_line": 150,
+          "end_line": 150,
+          "explanation": "Permits recovering y_A from the revealed full key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Bob's recorded response contains T_B=bP_B=b x_B P. Multiply this public point by z_A to obtain Z=z_A T_B=a x_A b x_B P, exactly the point both honest parties feed into H4; compute both public H3 hash values and H4(Z,h_A,h_B).",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000262-L000270",
+          "start_line": 262,
+          "end_line": 270,
+          "explanation": "Identifies the response point and complete target key input.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "equation",
+          "location": "Equation (5), page 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the shared group point substituted in the session key."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The derivation works for each successfully completed, recorded session with the same compromised long-term key, without knowing a or b beforehand and without solving a group logarithm. A recorded past session suffices; subsequent honest sessions using the same key are also readable.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000324",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "The paper's hardness argument omits the scalar exposed by its own authenticator.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This is an invalid security-facing authenticator/key-derivation computation, not merely an unproved CDH reduction: the calculated H4 input is exactly the honest input for every nondegenerate registered key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000265-L000270",
+          "start_line": 265,
+          "end_line": 270,
+          "explanation": "The printed construction determines the recovered key without another acceptance assumption.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The attacker deterministically obtains the key of a prior honest session after compromising only Alice's full private key, directly contradicting the claimed perfect and partial forward security; the same algebra applies to later same-key sessions claimed backward-secure.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000256-L000270",
+      "start_line": 256,
+      "end_line": 270,
+      "explanation": "Transmitted tag reveals the scalar used with the public responder point.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000322-L000324",
+      "start_line": 322,
+      "end_line": 324,
+      "explanation": "Identifies the defeated claim.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "A passive recorder who later gets one party's full long-term key can reconstruct old session keys, and can reconstruct subsequent same-key sessions from their traffic.",
+  "limitations": [
+    "Requires the full long-term key (both x_A and D_A), a recorded complete transcript, and reuse of that key; it does not claim a break for an unaffiliated outsider before compromise.",
+    "Key equality assumes the honest acceptance and nonzero registration scalars prescribed by the paper."
+  ],
+  "conclusion": "The claimed forward and backward secrecy fails on the paper's own public authentication transcript."
+}

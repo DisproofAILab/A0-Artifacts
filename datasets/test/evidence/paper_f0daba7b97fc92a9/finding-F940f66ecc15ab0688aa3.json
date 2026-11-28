@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-004",
+  "title": "FO decryption uses a public key that its interface never receives",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Fujisaki-Okamoto quantum CCA security",
+  "affected_claim_or_component": "Dec_FO^{G,H}, honest correctness, the CCA oracle, and Theorems 5 and 6",
+  "issue_core_idea": "Dec_FO is called with sk and a ciphertext but its reencryption check invokes Enc_P(pk,...) even though pk is neither an input nor computed from the stated secret-key interface.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The underlying PKE syntax produces separate sk and pk values; Enc_P consumes pk while Dec_P consumes sk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001532",
+          "start_line": 1528,
+          "end_line": 1532,
+          "explanation": "These interfaces do not state that pk is recoverable from sk.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "FO keeps the same key generation algorithm and defines decryption with only sk and (c,d) as inputs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001591-L001605",
+          "start_line": 1591,
+          "end_line": 1605,
+          "explanation": "No transformed secret-key tuple containing pk is defined.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The decoder then uses pk in its reencryption equality.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The value pk is free at this call site.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In an honest round trip, Dec_P(sk,c) can recover delta, but execution still stalls before comparing the reencryption because pk is unavailable. The theorem ranges over admitted PKEs and states no convention that sk encodes pk.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001595-L001611",
+          "start_line": 1595,
+          "end_line": 1611,
+          "explanation": "Feeding the encryptor's outputs into the decoder exposes the missing caller-supplied value.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A local repair is to make the transformed secret key contain (sk_P,pk), to define pk as derivable from sk, or to add pk to the decryption interface. This repair is separate from the missing rejection check in A0-005.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001617-L001626",
+          "start_line": 1617,
+          "end_line": 1626,
+          "explanation": "The security game invokes the same incomplete decoder interface.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The transformed decoder and hence the CCA oracle are not executable for the stated general PKE interface. Honest correctness and the security theorem require a value that the construction never supplies.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2018/276.pdf page 53",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithm confirms the missing variable."
+    }
+  ],
+  "impact": "As written, FO decryption cannot even complete its honest validity check for general admitted public-key encryption schemes, and the CCA experiment calls this partial algorithm.",
+  "limitations": [
+    "Some concrete schemes may make pk derivable from sk, but the paper neither requires nor defines that convention.",
+    "The finding establishes a construction-interface defect, not a confidentiality attack on the naturally repaired transform."
+  ],
+  "conclusion": "The FO secret-key or decryption interface must supply pk; the current construction uses an unavailable variable."
+}

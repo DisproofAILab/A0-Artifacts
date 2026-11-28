@@ -1,0 +1,174 @@
+{
+  "issue_id": "A0-002",
+  "title": "Protocol 5.2 makes honest Alice and Bob hash different check vectors",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Protocol 5.2 OT-based random vector OLE construction",
+  "affected_claim_or_component": "Protocol 5.2 honest-execution correctness and Theorem 6.1",
+  "issue_core_idea": "Alice's printed formulas use a free hat-a_i index in a k-indexed vector and use theta_(k,k) in mu, while Bob's verification and the proof require hat-a_k and theta_(i,k); consequently the two honest parties generally hash different vectors.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Record the declared dimensions: hat-a has rho coordinates and theta is an ell-by-rho matrix.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000972",
+          "start_line": 948,
+          "end_line": 972,
+          "explanation": "These dimensions determine that the check-vector coordinate must be hat-a_k and the matrix coefficient for input i and check coordinate k must be theta_(i,k).",
+          "pdf_page": 41,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Inspect Alice's construction. In the k-indexed second half of tilde-a, the protocol prints hat-a_i rather than hat-a_k, leaving i unbound there. In the PDF's mu formula, the summand uses theta_(k,k) rather than theta_(i,k).",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/765.pdf page 42, Protocol 5.2 step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF shows both inconsistent indices in Alice's transmitted check computation."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000969-L000975",
+          "start_line": 969,
+          "end_line": 975,
+          "explanation": "The OCR also records the free hat-a_i and an Alice-side theta index order inconsistent with the proof; the PDF was used to resolve the exact theta subscript.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Bob recomputes mu-prime with sum_i theta_(i,k) dot-d_(j,i) minus beta_j eta_k, so his check is tied to theta_(i,k), not Alice's printed theta_(k,k).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000999",
+          "start_line": 980,
+          "end_line": 999,
+          "explanation": "This is the vector Bob hashes and compares with Alice's digest.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For honest EOTE outputs, dot-d_(j,i) equals alpha^0_(j,i)+beta_j a_i, hat-d_(j,k) equals alpha^0_(j,ell+k)+beta_j hat-a_k, and eta_k equals hat-a_k+sum_i theta_(i,k)a_i. Substitution cancels every beta-dependent term.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000964-L000993",
+          "start_line": 964,
+          "end_line": 993,
+          "explanation": "These are the protocol equations used in the direct honest-execution simplification.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The simplification yields Bob's expected preimage alpha^0_(j,ell+k)+sum_i theta_(i,k) alpha^0_(j,i). The paper's later corrupt-Bob proof explicitly identifies this as the vector honest Alice must calculate.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001498-L001502",
+          "start_line": 1498,
+          "end_line": 1502,
+          "explanation": "The proof uses theta_(i,k), confirming the value required for honest correctness and contradicting Protocol 5.2 as printed.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because Alice hashes the printed theta_(k,k)-based vector while Bob hashes the theta_(i,k)-based vector, the inputs to the final random-oracle comparison are generally unequal. Honest Bob therefore aborts except in accidental-equality or hash-collision cases.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000974-L001002",
+          "start_line": 974,
+          "end_line": 1002,
+          "explanation": "The protocol mandates abort when the inconsistent preimages do not hash to the same value.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as incorrect variable usage in the construction: the problem is the algorithm's wrong/free indices, not a missing security assumption or an adversarial-model choice.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/765.pdf pages 42-43, Protocol 5.2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The inconsistent variable use occurs directly in the two parties' construction steps."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "UC realization requires at least honest-execution correctness. The printed protocol does not preserve its own check equation: Alice and Bob generally hash different vectors, causing honest aborts rather than correlated RVOLE shares. Therefore Theorem 6.1 does not apply to Protocol 5.2 exactly as specified, and the proposed concrete VOLE instantiation cannot be used to realize the threshold-ECDSA protocol without correcting the construction.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/765.pdf page 42, Protocol 5.2 step 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is Alice's inconsistent check-vector formula in the PDF."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=43 L000991-L000999",
+      "start_line": 991,
+      "end_line": 999,
+      "explanation": "This is Bob's incompatible recomputation.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001498-L001502",
+      "start_line": 1498,
+      "end_line": 1502,
+      "explanation": "The proof itself confirms which index pattern the correctness argument requires.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    }
+  ],
+  "impact": "As printed, the paper's recommended two-round random-VOLE construction can abort during honest executions and thus does not realize F_RVOLE. This blocks the claimed concrete instantiation path from OT extension to the threshold-ECDSA protocol, although the separate ideal-F_RVOLE theorem can still be considered on its own.",
+  "limitations": [
+    "The OCR renders Alice's faulty theta subscript as theta_(k,i), while visual inspection of the supplied PDF shows theta_(k,k). Both are inconsistent with the theta_(i,k) expression required by Bob and by the proof; the PDF is treated as authoritative for the exact printed formula.",
+    "The defects look locally repairable by replacing hat-a_i with hat-a_k and Alice's theta subscript with theta_(i,k), but no corrected protocol or implementation is included in the supplied artifacts.",
+    "The finding establishes failure of the construction as printed; it does not assert that an external implementation repeats these indices."
+  ],
+  "conclusion": "Protocol 5.2's inconsistent indices break its honest verification equation, so the construction stated in the paper does not support Theorem 6.1 without correction."
+}

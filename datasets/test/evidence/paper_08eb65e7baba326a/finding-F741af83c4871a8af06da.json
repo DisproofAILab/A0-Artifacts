@@ -1,0 +1,218 @@
+{
+  "issue_id": "A0-003",
+  "title": "ExtTok opens the wrong committed value and verifies the wrong MAC message",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and Figure 4's ideal-commitment correctness",
+  "affected_claim_or_component": "Figure 4, ComResp and decommitment steps 1-2",
+  "issue_core_idea": "The construction commits to s_tok=Mac(k_tok,y), but requests an opening to s_rec and then verifies the released s_tok on r||y rather than y. These inconsistent argument choices break honest completeness as written.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the correctness requirement before testing the algorithm. Theorem 3 claims ideal extractability, which includes being an ideal commitment under Definition 3. Definition 1 requires honest commitment and decommitment to be accepted with probability one.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L105, Definition 1 completeness",
+          "start_line": 105,
+          "end_line": 105,
+          "explanation": "Provides the honest-correctness criterion violated by the printed path.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L115, Definition 3 prerequisite",
+          "start_line": 115,
+          "end_line": 115,
+          "explanation": "Ideal extractability includes the base commitment's correctness requirement.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L380, Theorem 3",
+          "start_line": 380,
+          "end_line": 380,
+          "explanation": "Connects the printed construction to that requirement.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Trace the actual honest producer. CTok gives c=y XOR (b r). The receiver sends s_rec=Mac(k_rec,r||c). The honest token checks that tag and either algebraic opening equation, and returns s_tok=Mac(k_tok,y). ComResp then commits to s_tok, not s_rec. The two tags use independent keys and different message roles.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L354-L366, Figure 4 commitment phase",
+          "start_line": 354,
+          "end_line": 366,
+          "explanation": "Specifies both MAC producers and the exact value stored in ComResp.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the first printed opening instruction. It calls CTok(open,s_rec) for ComResp. If a bit u of s_rec differs from the committed bit t of s_tok, the corresponding CTok commitment has c_j=z_j XOR (t r_j), while an opening to u requires c_j=z_j XOR (u r_j). These equations are inconsistent whenever r_j is nonzero. Thus an honest execution can reject at this subopening; it is not legitimate to carry a successful s_tok opening to the final check on the unmodified path.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L370-L371, Figure 4 decommitment step 1",
+          "start_line": 370,
+          "end_line": 371,
+          "explanation": "The printed argument names the transcript tag, although ComResp stored the token tag.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L323-L329, CTok commitment/opening equations",
+          "start_line": 323,
+          "end_line": 329,
+          "explanation": "Substitution into these equations shows why changing a committed tag bit does not provide a valid honest opening.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Now analyze a separately named natural repair: change the ComResp opening argument from s_rec to s_tok. Both genuine commitments then open, yielding y'=y and s'_tok=Mac(k_tok,y). The next printed instruction nevertheless calls Vrfy(k_tok,r||y',s'_tok). It verifies a y-tag on the distinct message r||y. The token and the surrounding prose instead authenticate y alone.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L354 and L373, MAC production versus verification",
+          "start_line": 354,
+          "end_line": 373,
+          "explanation": "The final verifier includes r, while the token's authenticated message does not.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L340, intended MAC check",
+          "start_line": 340,
+          "end_line": 340,
+          "explanation": "Confirms the natural same-opening interpretation, rather than an intended distinct-message MAC transform.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Give an admitted MAC counterinstance, so the mismatch is not merely a missing correctness argument. For messages m of length at most 6n, use the injective encoding v(m)=m||1||0^(6n-|m|), of length 6n+1. Sample independent uniform n-bit strings K_0,...,K_(6n+1), and set Mac(K,m)=K_0 XOR the XOR of K_i for positions i where v(m)_i=1; verification recomputes this value. Correctness is exact. Two distinct messages have linearly independent coefficient vectors (1,v(m)), so their tags are independent uniform n-bit strings. Consequently a fresh-message forgery after one tag succeeds with probability 2^-n. Key size and computation are polynomial, so this is a one-time unconditional MAC of the kind required in Figure 4.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L349, Figure 4 primitive requirement",
+          "start_line": 349,
+          "end_line": 349,
+          "explanation": "The explicit mathematical family meets the printed MAC requirement; the argument does not rely on a particular external construction.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For n>=1, y has length 3n and r||y has length 6n, so their encodings are distinct even when r is zero. With the MAC above, after repairing only the first opening instruction, the printed final check accepts the honest y-tag as a tag on r||y with probability exactly 2^-n, not one. Independent receiver and token keys also make s_rec and s_tok independent uniform tags, so the earlier wrong-value opening is a real mismatch rather than an identity between differently named variables.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L319-L321, CTok lengths",
+          "start_line": 319,
+          "end_line": 321,
+          "explanation": "Both y and r are 3n-bit strings, establishing distinct final MAC messages.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L310, independent MAC keys",
+          "start_line": 310,
+          "end_line": 310,
+          "explanation": "The two tags are not intended to be the same independently keyed value.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Both argument corrections are necessary: open s_tok in ComResp and verify it on y rather than r||y. Repairing either one alone leaves the other failure. These are grouped as one inconsistent honest-opening contract. They prevent the printed ExtTok from supplying the ideal-commitment premise to the compiler, but do not show an adversarial break of the doubly corrected construction. A0-001 remains a separate proof issue after both corrections.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L366-L373, stored value and opening path",
+          "start_line": 366,
+          "end_line": 373,
+          "explanation": "The two wrong argument choices lie on the same honest response-opening path.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "L184 and L220, compiler instantiation",
+          "start_line": 184,
+          "end_line": 220,
+          "explanation": "The advertised token UC instantiation depends on supplying an actual ideal extractable commitment to the generic compiler.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal decommitment first asks to open a value different from the one committed. Even after correcting that instruction, an admissible one-time unconditional MAC yields honest final acceptance only with probability 2^-n because the message changes. Thus Figure 4 as written does not satisfy the probability-one honest completeness required by Theorem 3.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17",
+      "location_type": "artifact_local",
+      "location": "Figure 4, ComResp and decommitment steps 1-2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Visual inspection confirms that ComResp commits σ_tok, the opening instruction instead names σ_rec, and the final verifier includes r||y'. These are not OCR substitutions."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "line_range",
+      "location": "L105, completeness requirement",
+      "start_line": 105,
+      "end_line": 105,
+      "explanation": "Even one admitted MAC with non-unit honest acceptance refutes the written correctness claim.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "Honest parties following Figure 4 can reject, so the printed token instantiation cannot directly be used as the compiler's ideal extractable commitment. The surrounding prose suggests two local corrections, after which the independent extraction argument still requires attention.",
+  "limitations": [
+    "This finding concerns the printed algorithm, not an assertion that the intended construction remains incorrect after both argument corrections.",
+    "The final MAC mismatch is executed under an explicitly named correction of the earlier wrong opening; it is not falsely presented as a necessarily reached endpoint of the unmodified path.",
+    "The full-version proof is not supplied, and this report makes no claim about whether that separate version contains corrected pseudocode."
+  ],
+  "conclusion": "Figure 4 must open the token-response tag and verify that tag on the same message the token authenticated; the printed argument choices violate honest correctness."
+}

@@ -1,0 +1,199 @@
+{
+  "issue_id": "A0-003",
+  "title": "The stated all-zero-witness simulator is rejected for general valid statements",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3.3 and its named zero-witness simulator argument",
+  "affected_claim_or_component": "Theorem 3.3, its proof intuition, and optimization claims that reuse the same simulator",
+  "issue_core_idea": "Running the prover's exact computation on an all-zero witness does not preserve statement validity: for a circuit with a different valid witness, the simulator's final root contains the nonzero circuit output and fails the public verifier equation on every random tape.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose an in-domain valid instance using only paper-defined circuit constructors: C(w)=w+(-1), with secret witness w=1 and target output zero. The paper supports secret inputs, field constants, and addition, and add_final_mul multiplies the root by one without changing its value.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000208-L000218",
+          "start_line": 208,
+          "end_line": 218,
+          "explanation": "These constructors admit C(w)=w+(-1) over every finite field.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000281",
+          "start_line": 274,
+          "end_line": 281,
+          "explanation": "The preprocessing preserves C(1)=0 and C(0)=-1 by adding the stated multiplication-by-one gate.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify the claimed simulator precisely. The paper says it follows the exact same steps as the prover but, because it lacks the witness, assumes every witness value is zero; Theorem 3.3 names this Simulator in an exact real/ideal equality.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000346",
+          "start_line": 340,
+          "end_line": 346,
+          "explanation": "This affirmative simulator description, not merely an omitted proof, fixes the computation tested below.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the real proof at the added final root. Because C(1)=0, the root commitment has m=-b; correlated verifier state has v=a*alpha+b and the sent root coefficient is n=a. Thus e=v+m=a*alpha=n*alpha and the public root test accepts for every alpha.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000261-L000276",
+          "start_line": 261,
+          "end_line": 276,
+          "explanation": "The producer computes the actual circuit value and subtracts b at the multiplication root.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000304-L000315",
+          "start_line": 304,
+          "end_line": 315,
+          "explanation": "This is the accepting equation satisfied by the valid real witness.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the printed simulator's same prover path with witness zero. The circuit now evaluates C(0)=-1, so the simulator's root has m_s=-1-b_s, v_s=a_s*alpha+b_s, and n_s=a_s. Consequently e_s=n_s*alpha-1, which never equals n_s*alpha in a field.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000262-L000276",
+          "start_line": 262,
+          "end_line": 276,
+          "explanation": "Following the exact prover computation with xs=0 forces the nonzero simulated root residual; random-tape changes cannot remove it.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+          "start_line": 340,
+          "end_line": 348,
+          "explanation": "This connects the zero-input execution to the simulator named by the theorem.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Use a malicious designated verifier that runs the paper's public root equality and returns its result. The real game returns acceptance and the described ideal game returns rejection with probability one, contradicting the exact equality for the valid pair (x,w).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000342-L000346",
+          "start_line": 342,
+          "end_line": 346,
+          "explanation": "The equality test is an admitted malicious-verifier strategy under the theorem's universal quantifiers.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check independence from the other LPZK repairs. Restoring every multiplication batch check does not fix the final output: the simulator's zero-input computation can satisfy its own multiplication relations while its root remains -1. Restricting alpha to nonzero also leaves e_s-n_s*alpha=-1 for every alpha.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000196-L000202",
+          "start_line": 196,
+          "end_line": 202,
+          "explanation": "The simulator may satisfy the multiplication equations for its zero input, but it still violates the separate required output equation by -1.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Apply the scope and repair gate. The detailed simulator code is deferred, so this execution does not prove that no alternative simulator can establish LPZK zero knowledge. It does prove that the named same-steps, zero-witness simulator and Theorem 3.3's stated equality are incorrect as presented, taxonomy 5c. A repair needs a different simulator that programs a valid, batch-consistent transcript for the public statement and a new joint-distribution proof.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=5 L000204-L000206",
+          "start_line": 204,
+          "end_line": 206,
+          "explanation": "This explicit deferral limits the conclusion to the theorem and simulator argument printed in the supplied paper.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+          "start_line": 340,
+          "end_line": 348,
+          "explanation": "The surviving defect is an affirmative incorrect proof/theorem claim, not merely the absence of the deferred details.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed simulator does not produce an accepting transcript for every valid theorem instance. A verifier can distinguish the real and described ideal executions with probability one solely by applying the paper's own final equality, so the exact equality and its proof intuition are false as stated.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=6 L000274-L000281",
+      "start_line": 274,
+      "end_line": 281,
+      "explanation": "The same-steps simulator necessarily evaluates the chosen circuit on its substituted zero witness.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=7 L000340-L000348",
+      "start_line": 340,
+      "end_line": 348,
+      "explanation": "This exact equality is contradicted by deterministic acceptance versus rejection.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "Theorem 3.3 is not proved by the simulator described in the paper, and that named simulator is distinguishable with probability one on a simple valid circuit. Optimized and array variants that explicitly reuse the same simulator inherit the proof gap.",
+  "limitations": [
+    "The complete simulator and game code are deferred. The finding does not establish that the underlying LPZK construction lacks every possible zero-knowledge simulator; it establishes that the theorem and simulator argument printed in the supplied paper are false as presented.",
+    "This issue is independent of alpha=0: it remains for every nonzero alpha and after the full multiplication-check repair."
+  ],
+  "conclusion": "Replacing an arbitrary valid witness by zero while otherwise running the prover does not simulate general valid statements, so Theorem 3.3's stated simulator equality fails."
+}

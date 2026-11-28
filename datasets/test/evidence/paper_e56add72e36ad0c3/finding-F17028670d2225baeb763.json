@@ -1,0 +1,109 @@
+{
+  "issue_id": "A0-007",
+  "title": "The ROM verifier passes a scalar into a multi-input blue gate",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 4.1 ROM LPZK for layered circuits",
+  "affected_claim_or_component": "Verify_ROM Figure 8 blue-gate branch",
+  "issue_core_idea": "The blue branch invokes g_j on v^1_{alpha,j}, a single coordinate, although the paper permits gates that consume a tuple of several predecessor wires.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ROM section defines a gate g_j as a polynomial acting on its indexed tuple of input wires, not necessarily on a single scalar; the general circuit format admits degree-two fan-in gates.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000639-L000639",
+          "start_line": 639,
+          "end_line": 639,
+          "explanation": "States the required callee argument domain.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 7 forms the same blue gate from the full vector a^1 z+b^1, but Figure 8 prints g_j(v^1_{alpha,j}) with j inside the argument. Its input has only one field coordinate rather than the two required by a gate such as g_j(X,Y)=XY.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000779-L000782",
+          "start_line": 779,
+          "end_line": 782,
+          "explanation": "The source-confirmed subscript occurs inside the verifier gate call.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A three-layer circuit can place g_1(X,Y)=XY on an interior blue layer, g_2(U)=U^2 on a red layer, and an output gate on the final layer; then both interior parity sets are nonempty and the blue branch is reached. After independently repairing Setup, correct substitution would be g_1(v^1_alpha)-alpha v^2_alpha,g1=(a_X+a_Y-b^2_g1)alpha+XY. The printed scalar call cannot produce that value for a two-input g_1.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "line_range",
+          "location": "L000677-L000685",
+          "start_line": 677,
+          "end_line": 685,
+          "explanation": "The prover's full-vector inputs show what the verifier must evaluate.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Removing the inner j subscript from g_j's argument is the narrow local fix for this call, but it neither defines the missing Setup Q entries nor repairs the separate output/PoPD mismatches.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 8, step 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the wrong argument shape independently of OCR."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For an expressly permitted multi-input gate, the verifier algorithm does not define the same operation as its prover or circuit, so its printed blue transition cannot support correctness.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+      "location_type": "line_range",
+      "location": "L000202-L000206",
+      "start_line": 202,
+      "end_line": 206,
+      "explanation": "Establishes that multi-input gates are in scope.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3548606.3559385",
+      "location_type": "line_range",
+      "location": "L000782-L000782",
+      "start_line": 782,
+      "end_line": 782,
+      "explanation": "Shows the scalar actually passed at the verifier boundary.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The verifier is undefined or computes a different function on legal layered circuits containing a multi-input blue gate.",
+  "limitations": [
+    "A further mismatch cannot be executed literally beyond the previously undefined ROM Setup; this is an independent caller-type error after its local repair.",
+    "The paper does not specify a unary encoding that would turn this scalar into the full gate-input tuple."
+  ],
+  "conclusion": "The ROM blue branch must evaluate g_j on its full actual input-wire vector."
+}

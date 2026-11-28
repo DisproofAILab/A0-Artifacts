@@ -1,0 +1,153 @@
+{
+  "issue_id": "A0-002",
+  "title": "The issuing KGC can forge without the user's secret value",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "KGC-resistant unforgeability and the Section VI-C nonrepudiation claim",
+  "affected_claim_or_component": "Section VI-C's claim that a KGC adversary cannot compute xi without x; the claimed KGC-resistant interpretation of Section IV-D and Lemma 2",
+  "issue_core_idea": "The user's secret value cancels from the signing response after writing the commitment as T=tP. The KGC knows y=(r+sQ)^{-1} from registration and can generate delta=y(h+t), or xi=y(h+t), under the original public key without knowing x.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The KGC itself samples r_i and computes both y_i=(r_i+sQ_i)^{-1} and R_i=(r_i+sQ_i)P. Therefore the issuer knows y_i and the relation y_i R_i=P at registration. Secure delivery to the user protects against outsiders; it does not hide this value from its generator. The paper does not specify an erasure requirement for the KGC.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section IV-B, L000149",
+          "start_line": 149,
+          "end_line": 149,
+          "explanation": "The same registration step explicitly computes y_i and R_i before transmitting them to the user.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute D_i=x_i y_i into the honest signing expression: delta=D_i(h x_i^{-1}+a)=y_i(h+a x_i). Define t=a x_i, so that the transmitted commitment is T=aP_i=tP. Thus an accepted transcript depends on y_i and t, not on separate knowledge of x_i and a.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section IV-B, L000150–L000152",
+          "start_line": 150,
+          "end_line": 152,
+          "explanation": "Combined with D_A=x_A y_A and T_A=aP_A, this yields the cancellation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Keeping the user's original public key unchanged, the KGC chooses nonzero t, sets T=tP, obtains the normal public hash h for any fresh message and identities, and computes delta=y_i(h+t). The verifier accepts because delta R_i-hP=y_i(h+t)R_i-hP=tP=T. No user-secret query, signing query, key replacement, or discrete logarithm is required.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section IV-B, L000156–L000163",
+          "start_line": 156,
+          "end_line": 163,
+          "explanation": "This check is satisfied identically using the KGC-known relation y_i R_i=P.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This is not exploiting a malformed commitment. For a nonzero user secret x_i, multiplication by x_i permutes the nonzero scalar field, so the issuer's uniformly chosen t has the same distribution as the honest t=a x_i. Every T=tP also equals a'P_i for some a', even though the issuer need not know a'. The verifier has no additional knowledge test.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section IV-B, L000148 and L000152",
+          "start_line": 148,
+          "end_line": 152,
+          "explanation": "The algorithm selects both x_i and the signing nonce from the nonzero scalar domain, enabling the stated change of variables.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The authentication response uses the identical expression xi=D(h x^{-1}+a). Replacing H_2 by the specified H_3, the issuer constructs xi=y(h+t), which passes xi R-hP=T. If it initiates an exchange with this T, it also knows the shared group input tT_B and can derive the responder's session key. This directly contradicts Section VI-C's assertion that the KGC cannot calculate the authentication responses because it lacks x.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section V-B, L000256–L000265",
+          "start_line": 256,
+          "end_line": 265,
+          "explanation": "The same cancellation applies to authentication, and the stated key formula permits the impersonator to compute the key.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section VI-C, L000320",
+          "start_line": 320,
+          "end_line": 320,
+          "explanation": "This is the specific false security claim, not merely an omitted proof detail.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the established failure as an incorrect security claim: the assertion that knowledge of x is necessary for a KGC adversary is disproved by an explicit accepted transcript. This attack is distinct from public-key replacement because it uses the unchanged, legitimately issued R and the issuer's own retained registration state.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "Section VI-C, L000320",
+          "start_line": 320,
+          "end_line": 320,
+          "explanation": "The issuing KGC is a counterexample to the claimed exclusivity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claim relies on the user's unknown x preventing the KGC from producing signatures or authentication values. The actual verification relation requires only the KGC-generated y and a chosen commitment scalar t. Therefore the construction does not provide the claimed separation between the issuer's knowledge and the user's signing authority.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "Section IV-B, L000149–L000152",
+      "start_line": 149,
+      "end_line": 152,
+      "explanation": "The issuer computes the sufficient signing secret; the subsequent signing formula algebraically cancels the separate user secret.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "Section VI-C, L000320",
+      "start_line": 320,
+      "end_line": 320,
+      "explanation": "The paper expressly includes KGC resistance in the challenged security analysis.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "The issuer can forge fresh signatures and impersonate either registered participant under the genuine public key. This defeats the authentication analysis's KGC-resistance and nonrepudiation claims and undermines the claimed elimination of issuer signing escrow.",
+  "limitations": [
+    "The established attack uses the KGC's knowledge of an issued y_i, or equivalently its retained r_i together with s. It does not show that an outside attacker learning only s after issuance can recover y_i from R_i.",
+    "The appendix describes type II primarily by possession of s and does not fully specify access to the issuer's registration state. The finding directly refutes Section VI-C's KGC claim; interpreting Lemma 2 as a game giving only s and excluding all issuer state would narrow its scope rather than establish security against the actual issuing KGC."
+  ],
+  "conclusion": "A KGC retaining the partial secrets it generated can forge without the user's secret value, contrary to the stated KGC-resistance claim."
+}

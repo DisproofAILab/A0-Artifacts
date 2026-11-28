@@ -1,0 +1,3 @@
+<table><thead><tr><td>1</td><td>Introduction</td><td>3</td></tr></thead><tbody><tr><td>1.1</td><td>Core Innovations</td><td>4</td></tr><tr><td>1.2</td><td>Contributions</td><td>5</td></tr><tr><td>1.3</td><td>Comparison with Prior Work</td><td>5</td></tr><tr><td>1.4</td><td>Technical Overview</td><td>5</td></tr><tr><td>1.5</td><td>Related Work</td><td>7</td></tr><tr><td>1.6</td><td>Paper Organization</td><td>8</td></tr></tbody></table>
+
+<table><thead><tr><td>2</td><td>Preliminaries</td><td>8</td></tr></thead><tbody><tr><td>2.1</td><td>Notation</td><td>8</td></tr><tr><td>2.2</td><td>ML-DSA (FIPS 204)</td><td>8</td></tr><tr><td>2.3</td><td>Shamir Secret Sharing</td><td>9</td></tr><tr><td>2.4</td><td>Shamir Nonce DKG</td><td>9</td></tr></tbody></table>

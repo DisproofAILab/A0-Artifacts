@@ -1,0 +1,260 @@
+{
+  "issue_id": "A0-002",
+  "title": "The soundness theorem fails when malicious rate-limiters cancel the server's chosen blinding coins",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-soundness: Definition 2, Figure 2, and Theorem 3.2",
+  "affected_claim_or_component": "Theorem 3.2; its proof's inference that an accepted decryption satisfies equations (1)-(4); Figure 2's adversarially supplied server randomness",
+  "issue_core_idea": "Soundness is claimed even when the adversary supplies the server's randomness, but known server blinds can be cancelled by malicious rate-limiters, forcing acceptance for nonidentity Z and allowing different plaintext outputs from the same ciphertext and password.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the soundness game exactly as specified: DecO takes sk_0, pw, n, C, the server's random tape r, and all rate-limiter programs from the adversary. The server executes honest code with that supplied tape. Consequently the adversary can choose and know the server's phase-two blinding values rho_0 and rho'_0, and give these values to its malicious rate-limiter program. They are not secret fresh randomness in this game.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 2.1.2, L000183",
+          "start_line": 183,
+          "end_line": 183,
+          "explanation": "The text expressly makes the server's randomness an adversarial input and says the decryption oracle is defined similarly.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6",
+          "location_type": "artifact_local",
+          "location": "Figure 2, DecO signature and line 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual oracle runs S with the adversary's supplied r rather than sampling a private tape."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take t = m = 1 and construct valid, consistent keys locally using Setup, retaining s_1 and k_1 for the malicious rate-limiter. This is legal because Figure 2 lets the adversary supply sk_0 and all rate-limiter programs. Let I_G be the group identity, choose n and pw, and define B := H_1(pw,n) * H_1(n)^{s_1}. Set C_0 := H_0(pw,n) * H_0(n)^{s_1} / G and C_1 := B, and compute C := SKE.Enc(s_0,(C_0,C_1)). This is a valid symmetric ciphertext with group-element plaintext components, though deliberately not a valid TPHE encryption for pw.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 3, Setup key generation, L000470-L000484",
+          "start_line": 470,
+          "end_line": 484,
+          "explanation": "Provides a way to choose mutually consistent keys with known rate-limiter witnesses; no malformed key is required.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 2, DecO, L000390-L000396",
+          "start_line": 390,
+          "end_line": 396,
+          "explanation": "There is no requirement that the submitted C have been produced by EncO or pass a prior TPHE validity check.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Follow phase one with valid proofs and arbitrary known rate-limiter encryption randomness. Write its aggregate ElGamal ciphertext as (U,V) = (G^R, K^R * Z), where K = G^{k_0+k_1}. Since the interpolation coefficient is 1, the specified consistency value is Z = C_0^{-1} * H_0(pw,n) * H_0(n)^{s_1} = G, not I_G. Therefore a sound password-consistency test should not accept this ciphertext for pw.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, phase-one definitions, L000574-L000582",
+          "start_line": 574,
+          "end_line": 582,
+          "explanation": "Together with the rate-limiter's H_0(n)^{s_1}, this gives Z = G for the chosen C_0.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, aggregation, L000612-L000614",
+          "start_line": 612,
+          "end_line": 614,
+          "explanation": "The aggregate is an ElGamal encryption of Z with randomness R.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For either of two decryption sessions, let the malicious rate-limiter choose its unprimed blinding exponent rho_1 := -rho_0 modulo p. The aggregate unprimed ciphertext is then (U^{rho_0+rho_1}, V^{rho_0+rho_1}) = (I_G,I_G). Its genuine joint-decryption value T is I_G as well. The honest server's acceptance test V_tilde = T therefore succeeds deterministically despite Z = G. This does not rely on accidentally sampling a zero exponent: the adversary deliberately cancels a value it knows.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, server blinding, L000618-L000620",
+          "start_line": 618,
+          "end_line": 620,
+          "explanation": "Identifies the server's contribution whose exponent is supplied through r.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase-two rate-limiter blinding and componentwise aggregation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The malicious party's legal exponent can negate the server's exponent, making both aggregate components the identity."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In a session indexed by a in {0,1}, choose the rate-limiter's primed exponent rho'_1 := a - rho'_0 modulo p. The aggregate primed ciphertext is (U^a, V^a * B). Its genuine threshold decryption removes U^{a(k_0+k_1)}, leaving Z^a * B = G^a * B. The honest server's output is consequently M_a = C_1/(G^a * B) = G^{-a}. The two sessions therefore output M_0 = I_G and M_1 = G^{-1}, which are distinct group elements.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, phase-two primed ciphertext contributions of server and rate-limiter",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The rate-limiter multiplies in H_1(n)^{s_1} while the server multiplies in H_1(pw,n), giving the mask B. The remaining exponent is the adversarially selected a."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 4, joint decryption and message output, L000648-L000670",
+          "start_line": 648,
+          "end_line": 670,
+          "explanation": "Substitution of the primed plaintext G^a * B gives the two claimed outputs.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Every verification performed by the honest server can pass with a genuine witness. The malicious rate-limiter knows s_1, its phase-one randomness, rho_1, rho'_1, and k_1, so it can generate all required phase-one, phase-two, and decryption-share proofs honestly. Cancellation is not prohibited by the proved relations, which only establish consistent exponentiation. The server itself follows its honest algorithm on r. In particular, no discrete logarithm is solved and no proof soundness property is violated.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Generalized discrete logarithm relation, L000324-L000327",
+          "start_line": 324,
+          "end_line": 327,
+          "explanation": "Known exponents satisfying the displayed equations suffice for valid proofs.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, rate-limiter proofs pi_{1,i}, pi_{2,i}, pi'_{2,i}, pi_{3,i}, and pi'_{3,i}",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The displayed primed proof uses the witnesses rho'_1 and s_1, both known to the malicious rate-limiter; the other checked relations likewise have known valid witnesses."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Make the two DecO calls with identical sk_0, C, n, pw, and the chosen server tape, changing only the malicious rate-limiter's primed exponent between a = 0 and a = 1. Output the indices of those two queries. Figure 2's b_0 is true because the key and ciphertext match; b_1 is true because both outputs are group elements rather than aborts; and b_2 is true because nonce and password match while M_0 differs from M_1. This branch does not additionally require message-space membership. Thus the game's winning condition is satisfied with probability one, apart from underlying primitive correctness errors.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Figure 2, winning predicate, L000370-L000378",
+          "start_line": 370,
+          "end_line": 378,
+          "explanation": "The two constructed decryption records meet the same-input, different-output branch b_2 exactly.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Locate the broken inference in the proof: it asserts that an accepted decryption with M not equal to epsilon yields an extracted s_bar_0 satisfying C_0 = H_0(pw,n) * H_0(n)^{s_bar_0}. In these transcripts the genuine rate-limiter exponent is s_1 = s_bar_0, but C_0 is that value divided by G. Acceptance only establishes Z^{rho_0+rho_1} = I_G; under the game's chosen randomness, rho_0+rho_1 can be zero, so this does not imply Z = I_G. The proof's claimed consistency equation is therefore false on accepted transcripts.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Theorem 3.2 proof, decryption case, L000929-L000932",
+          "start_line": 929,
+          "end_line": 932,
+          "explanation": "This is the exact proof assertion invalidated by the accepted Z = G transcripts.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Section 3.2 decryption explanation, L000349",
+          "start_line": 349,
+          "end_line": 349,
+          "explanation": "The claimed implication from the blinded identity test fails when the total blinding exponent is adversarially cancelled.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Classify the finding as an incorrect theorem statement: Theorem 3.2 claims soundness under Definition 2, but a legal two-query PPT adversary wins that game without breaking discrete logarithm hardness. This is separate from the missing refund verification in A0-001: it already works against coarse-grained decryption, with an honest server and all checked proofs valid, and it persists if the server's refund proof is verified.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "Theorem 3.2, L000886-L000888",
+          "start_line": 886,
+          "end_line": 888,
+          "explanation": "The theorem asserts negligible soundness error from an assumption untouched by the counterexample.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 3.2 requires negligible probability of the inconsistency event in Figure 2. Its decryption oracle exposes the server's blinding coins to the adversary, enabling exact cancellation rather than an event of probability 1/p. Two legal queries then return I_G and G^{-1} for identical key, ciphertext, nonce, and password. This directly falsifies the theorem's quantified claim and the proof's inference that a nonempty accepted output enforces the ciphertext consistency equations.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6",
+      "location_type": "artifact_local",
+      "location": "Figure 2, DecO adversarial randomness input and winning branch b_2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The specified game allows the chosen-coin interaction and declares its inconsistent outputs a win."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+      "location_type": "artifact_local",
+      "location": "Figure 4, phase-two blinding and final equality test",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Cancelling the unprimed exponent makes this test pass independently of the underlying nonidentity Z."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "Theorem 3.2, L000886",
+      "start_line": 886,
+      "end_line": 886,
+      "explanation": "The theorem claims the property for the supplied game rather than for a weaker fresh-private-randomness experiment.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The claimed soundness theorem is false under the published definition: even for t = m = 1, the same ciphertext and password can produce two distinct accepted group messages from honest server code. The counterexample applies to the coarse-grained protocol and to the server-output part of the fine-grained variant.",
+  "limitations": [
+    "The attack uses the soundness experiment's explicit adversarial control of the server's random tape. It does not establish that malicious rate-limiters can mount the same cancellation against a deployed honest server whose coins are fresh and secret.",
+    "The submitted ciphertext is a valid SKE ciphertext but is deliberately inconsistent as a TPHE ciphertext for the chosen password. Figure 2 permits arbitrary decryption inputs, and soundness is supposed to reject inconsistent accepted interpretations.",
+    "The proof uses t = m = 1 to avoid any reliance on larger-threshold details or ambiguous OCR equations. All checked proof statements have valid witnesses."
+  ],
+  "conclusion": "Because its game permits known server randomness, the construction does not satisfy Theorem 3.2's soundness claim; the proof incorrectly treats adversarially cancellable blinding as an independent random safeguard."
+}

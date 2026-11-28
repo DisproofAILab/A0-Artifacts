@@ -1,0 +1,196 @@
+{
+  "issue_id": "A0-001",
+  "title": "Temporary decompression invalidates the consistency proof's exact hybrid equalities",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Simple-domain-extender consistency, Lemma 13, and its use in Theorem 4; the analogous Appendix D consistency argument",
+  "affected_claim_or_component": "Section 5.6, Hybrid 2 to Hybrid 3 and Lemma 16; Lemma 17 under an internal-query interpretation of the collision checks; analogous Lemmas 36-37",
+  "issue_core_idea": "A database checked for collisions at query boundaries can acquire a collision during temporary decompression. Checking that intermediate state instead prevents the later exact cancellation of the decompression and its inverse. The proof treats both properties as exact without accounting for the intervening measurement.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the disputed transition. Hybrid 1 removes Steps 1c and 3a, leaving D_a decompressed while Step 2 runs. Hybrid 2 adds collision checks after queries. Lemma 16 then replaces Step 2 by a direct H(x_1,x_2) query with exactly equal output probability, reasoning that D_a has no collisions.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.6, Hybrids 1-3 and Lemma 16, L694-L718",
+          "start_line": 694,
+          "end_line": 718,
+          "explanation": "This is the collision-freeness inference used to justify the exact equality during the decompressed interval.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write N=2^n and tau=N^(-1/2) sum_v |v>. The printed local decompression S swaps an absent entry with tau and fixes states orthogonal to tau. Consequently S|v>=|v>+(|absent>-|tau>)/sqrt(N). For a nonzero phase label r, a phase query at an initially absent address produces F_r=N^(-1/2) sum_v (-1)^(r dot v)|v>, which remains stored because it is orthogonal to tau.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, StdDecomp and compressed-query definitions, L287-L330",
+          "start_line": 287,
+          "end_line": 330,
+          "explanation": "The complete equations in this location define the swap on the uniform component, identity on its orthogonal complement, and phase-query composition used in the calculation.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose two permitted h_1 addresses a<b, any second input t, and nonzero phase labels r,u. Make one h_1 phase query at a, leaving the singleton database state F_r at a. It is collision-free, so the first check never aborts. Next make an H-interface phase query at (b,t). In Hybrid 2, the surviving first decompression inserts tau at b and Step 1b copies its value to z. Thus every pair of values v at a and w at b occurs during Step 2, including w=v.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.6, compiled H query, L667-L685",
+          "start_line": 667,
+          "end_line": 685,
+          "explanation": "These steps specify the decompression, copy, simulated h_2 query, and inverse copy executed by the legal second query.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "When w differs from v, FindInput selects b and applies the phase s_b=(-1)^(u dot H(b,t)). When w=v, it selects the smaller address a and applies s_a=(-1)^(u dot H(a,t)). For each fixed v, the b-register state before the final recompression is s_b|tau>+(s_a-s_b)|v>/sqrt(N). Step 2 does not change D_a, so the inverse copy resets z exactly; the witness does not depend on discarded scratch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.3, FindInput and simulator, L535-L544",
+          "start_line": 535,
+          "end_line": 544,
+          "explanation": "This tie-breaking rule selects a, rather than the intended b, on the transient collision. The simulator then queries H on the selected completion.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.6, inverse copy and cleanup, L681-L686",
+          "start_line": 681,
+          "end_line": 686,
+          "explanation": "The unchanged database permits the copy into z to be exactly reversed before final recompression.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Apply S at b to the state from the preceding step. The amplitude on the collision basis state with both outputs equal to v is (-1)^(r dot v)(s_a-s_b)(1-1/N)/N. Summing its squared magnitude over the N orthogonal values v gives |s_a-s_b|^2(1-1/N)^2/N. Since H(a,t) and H(b,t) are independent uniform outputs and u is nonzero, the average of |s_a-s_b|^2 is 2. Hybrid 2 therefore aborts at the final collision check with probability 2(1-1/N)^2/N, which is strictly positive.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, local decompression action, L299-L311",
+          "start_line": 299,
+          "end_line": 311,
+          "explanation": "The displayed local action supplies the recompression coefficients used to calculate the collision projection.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.6, Hybrid 2 collision measurement, L700",
+          "start_line": 700,
+          "end_line": 700,
+          "explanation": "The nonzero collision projection has an explicit consequence: the hybrid aborts and stops the simulation.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "In Hybrid 3, Step 2 applies s_b independently of D_a. The two decompressions at b cancel, leaving only the original singleton entry at a, so its final collision check never aborts. An adversary that makes the two queries and then outputs 1 therefore has p_3-p_2=2(1-1/N)^2/N under boundary collision checks: an aborted simulation does not reach that output. This directly contradicts Lemma 16's exact equality.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.6, Hybrid 3 and Lemma 16, L704-L718",
+          "start_line": 704,
+          "end_line": 718,
+          "explanation": "The calculated positive difference contradicts this exact claim, rather than merely identifying a missing explanatory sentence.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Interpreting 'after each query' to include the internal first h_1 call does not validate the whole proof. A collision check after that temporary decompression aborts with probability 1/N in the same singleton-plus-tau state, before Step 2. The total abort probability is at least 1/N. Lemma 17 nevertheless removes Steps 1 and 3 altogether as inverse operations; its direct-H hybrid leaves the singleton database unchanged and has no such abort. Inverse unitaries cannot cancel across a nontrivial collision projection. Thus moving the check internally changes which exact-equality step fails, rather than repairing both.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 5.6, Lemma 17 and proof, L720-L724",
+          "start_line": 720,
+          "end_line": 724,
+          "explanation": "This cancellation omits the intervening measurement that would be needed to guarantee collision-freeness during Step 2.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The natural repair is to specify the intermediate checks consistently and bound their disturbance, or to replace the exact transition by an explicit transient-collision error estimate. Appendix D's consistency proof repeats the same good-database inference and inverse cancellation, so the repair must be propagated there. This is an incorrect exact proof claim, classified as 5c; no efficient attack on the actual domain extender has been established.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.5, Lemmas 36-37, L1416-L1424",
+          "start_line": 1416,
+          "end_line": 1424,
+          "explanation": "The MD consistency proof reuses the same intermediate-state premise and then cancels the surrounding steps exactly.",
+          "pdf_page": 48,
+          "pdf_end_page": 48
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written consistency proof contains an invalid exact transition. Boundary checks do not justify its intermediate collision-free assumption, while internal checks invalidate its later cancellation argument. Lemma 13 and the dependent indifferentiability proof need an additional disturbance estimate, not just the stated exact equalities.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Section 5.6, consistency claim, L659-L665",
+      "start_line": 659,
+      "end_line": 665,
+      "explanation": "This is the security property whose proof uses the failed exact transitions.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Section 5.3, proof dependencies, L549",
+      "start_line": 549,
+      "end_line": 549,
+      "explanation": "The paper explicitly consumes consistency to establish Theorem 4.",
+      "pdf_page": 21,
+      "pdf_end_page": 21
+    }
+  ],
+  "impact": "The exact hybrid proof is unsound as printed. The concrete discrepancy is of order 2^(-n), so an additional bound may fit within the existing negligible-error guarantee; the witness does not refute the claimed asymptotic consistency or indifferentiability.",
+  "limitations": [
+    "The witness uses n>=1, at least two h_1 inputs, and only legal quantum oracle queries.",
+    "The positive p_3-p_2 calculation uses query-boundary checks; the internal-check alternative instead exposes the later exact-cancellation failure.",
+    "No construction insecurity, secret recovery, or non-negligible distinguisher is claimed."
+  ],
+  "conclusion": "The consistency proof must account for transient collisions and the disturbance of any checks used to exclude them; its exact-equality argument does not do so."
+}

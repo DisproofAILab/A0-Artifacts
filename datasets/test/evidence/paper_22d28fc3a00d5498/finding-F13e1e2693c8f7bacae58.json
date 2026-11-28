@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-002",
+  "title": "The KEM security experiment reveals the real key before testing it",
+  "taxonomy": {
+    "id": "3e",
+    "bucket": "definition issue",
+    "label": "excessive leakage to the adversary",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "KEM IND-CPA experiment; Lake and Ouroboros-R KEM security",
+  "affected_claim_or_component": "Appendix A.4 experiment steps 3-4, Definition A.8, Theorem 5.2's Lake claim and Theorem 5.3",
+  "issue_core_idea": "The experiment first sends the adversary (c,K) and then the same c with either K or an independent random key, allowing direct equality testing.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Follow the experiment in order: Step 3 returns the actual encapsulation pair (c,K) to the adversary. This is not an independent adversarial encapsulation query; Step 4 explicitly reuses the same c and K for the challenge.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000905-L000906, Appendix A.4",
+          "start_line": 905,
+          "end_line": 906,
+          "explanation": "The two consecutive steps expose and then test the same real encapsulated key.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Define a legal PPT adversary that stores K from Step 3, receives K* at Step 4, and outputs b=0 if K*=K and b=1 otherwise. It needs no oracle, secret key, decoding computation or extra interaction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000906-L000907, challenge and winning condition",
+          "start_line": 906,
+          "end_line": 907,
+          "explanation": "Equality testing produces exactly the bit type and winning predicate required by the game.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Let N=|Kspace|. In branch b*=0, K*=K and the adversary succeeds with probability 1. In branch b*=1, K* is independently uniform, so equality occurs with probability 1/N and the adversary succeeds with probability 1-1/N. With equal branch probabilities, success is 1-1/(2N).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000906, challenge sampling",
+          "start_line": 906,
+          "end_line": 906,
+          "explanation": "Uniform test-key sampling gives the exact 1/N collision probability.",
+          "pdf_page": 38,
+          "pdf_end_page": 38
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Definition A.8 measures distance of success probability from 1/2. The adversary's advantage is therefore 1/2-1/(2N), at least 1/4 for every nontrivial key space N>=2. This is not negligible, regardless of the rank-decoding assumptions or random-oracle behavior.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Definition A.8, advantage equation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The explicit constant advantage violates the paper's negligible-advantage requirement."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Apply the same adversary separately to Lake in Theorem 5.2 and Ouroboros-R in Theorem 5.3: both are KEMs with the experiment's Encap interface. Do not apply it to Locker or RQC PKE, whose separate Appendix A.5 game does not expose an encryption mask or real challenge key.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "Theorems 5.2 and 5.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The Lake theorem explicitly claims the KEM property defined in Appendix A.4."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "Theorem 5.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same formal-game failure also reaches the separately stated Ouroboros KEM claim."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local repair is to compute (c,K) internally at Step 3 without returning K, and release only (c,K*) at Step 4. The equality attack then lacks its reference value; the calculation above does not establish insecurity under that repaired experiment.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 38, KEM experiment steps 3-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms that the offending release is printed, rather than an OCR artifact."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "No KEM with at least two possible keys can meet the printed Definition A.8, because the challenger supplies the very value that its later challenge asks the adversary to recognize. The claimed KEM security results cannot be justified under that experiment.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 38, complete KEM IND-CPA experiment and Definition A.8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The real branch tests the already released real key."
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "theorem",
+      "location": "Theorems 5.2-5.3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These KEM claims are governed by the malformed experiment."
+    }
+  ],
+  "impact": "The formal KEM definition is trivially distinguishable with constant advantage, so the stated Lake and Ouroboros KEM guarantees do not hold under the paper's own written game.",
+  "limitations": [
+    "The witness exploits the experiment's explicit release, not the algebra of either KEM.",
+    "Removing the real-key release repairs this particular defect; no attack on that repaired KEM game is established here."
+  ],
+  "conclusion": "Keep the real encapsulated key hidden until the real-or-random test; otherwise the defined KEM security goal is unattainable."
+}

@@ -1,0 +1,188 @@
+{
+  "issue_id": "A0-006",
+  "title": "The endemic-OT functionality leaves required outputs undefined in its corruption branches",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-5: Endemic OT-extension functionality",
+  "affected_claim_or_component": "Functionality 5.1, its use by Protocol 5.2, and the corruption-specific simulators supporting Theorem 6.1",
+  "issue_core_idea": "Both adversarial branches are guarded by 'Alice is corrupt', so the corrupt-Bob case assigns none of its output variables. The honest branch never assigns gamma, and the second Alice branch assigns the entire gamma vector to one OT-message coordinate.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the declared types before following the branches. Bob supplies beta in {0,1}^{ell_OT}; each alpha^0 and alpha^1 is an array in X^{ell_OT}, and gamma is also an array in X^{ell_OT}. The functionality must return two alpha arrays to Alice and a well-defined selected-message array gamma to Bob. Protocol 5.2 instantiates X=Z_q^{ell+rho} and ell_OT=xi, so each individual alpha_i must be one field vector, not an array of xi such vectors.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000933-L000950",
+          "start_line": 933,
+          "end_line": 950,
+          "explanation": "The declared interface and actual caller establish the coordinate and array types.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the no-corruption branch. It samples alpha^0 and alpha^1, but no instruction assigns gamma before the unconditional (chosen,sid,gamma) output. Unlike merely omitting a repeated convention, this omits the selected-message computation needed to define an emitted field.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 41, Functionality 5.1 honest branch and final output, printed page 39",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only the alpha arrays are sampled in this branch; the final output still includes gamma."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the corrupt-Bob case without an abort. Both first and second branches say 'If Alice is corrupt', so neither executes. The neither-party-corrupt branch is also false. There is therefore no bob-message input, no gamma assignment, and no alpha assignment before the final send. The abort branch is conditional on receiving abort and cannot define a normal non-aborting result.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 41, Functionality 5.1 first two bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The repeated guard is present in the normative PDF, not just in OCR."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000941-L000944",
+          "start_line": 941,
+          "end_line": 944,
+          "explanation": "The remaining branches do not initialize the values used by the unconditional outputs.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The corrupt-Alice branch is also inconsistent as printed: both adversarial guards hold, so after taking Alice's arrays the functionality also asks for a bob-message gamma array. It then assigns alpha_i^{beta_i}:=gamma, placing an X^{ell_OT} value into an X-valued coordinate, rather than using gamma_i. This is a separate manifestation of the same malformed branch/output definition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000939-L000940",
+          "start_line": 939,
+          "end_line": 940,
+          "explanation": "The printed assignment uses the entire array, not a selected coordinate.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute the actual caller and proof requirements. Bob's Protocol 5.2 step 4 reads gamma_{j,i} and gamma_{j,ell+k}; these terms cannot be produced by the undefined/type-inconsistent normal outputs above. Simulator 6.12 explicitly receives bob-message when Bob is corrupt, and the proof later requires gamma_{j,i}=alpha^{beta_j}_{j,i}. Those requirements describe the intended repaired oracle, not the one defined by the printed guards and assignments.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000986",
+          "start_line": 980,
+          "end_line": 986,
+          "explanation": "The construction consumes the missing selected-message coordinates.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=55 L001434-L001434",
+          "start_line": 1434,
+          "end_line": 1434,
+          "explanation": "The corruption-specific simulator expects precisely the missing Bob branch.",
+          "pdf_page": 55,
+          "pdf_end_page": 55
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001510-L001510",
+          "start_line": 1510,
+          "end_line": 1510,
+          "explanation": "The proof states the selection relation that the definition needs to implement.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "A natural repair is to change the second guard to 'Bob is corrupt', assign alpha_i^{beta_i}:=gamma_i there, and define gamma_i:=alpha_i^{beta_i} on the honest and corrupt-Alice paths. The surrounding standard-OT discussion makes this intent plausible, but does not provide an alternative formal definition that overrides the displayed instructions. Fixing these branches does not fix the independent VOLE challenge-coefficient mismatch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=40 L000927-L000927",
+          "start_line": 927,
+          "end_line": 927,
+          "explanation": "The paper chooses this displayed object as its model, rather than explicitly importing a different complete oracle definition.",
+          "pdf_page": 40,
+          "pdf_end_page": 40
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000933-L000944",
+          "start_line": 933,
+          "end_line": 944,
+          "explanation": "The errors occur within the actual named functionality used by the theorem.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 6.1 is stated in a hybrid model whose named functionality does not define the normal responses its construction and simulators require. The issue is a concrete failure to specify a total, correctly typed security-facing oracle. It does not show insecurity of conventional endemic OT after the obvious repairs.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 41, Functionality 5.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The repeated adversarial guard prevents the corrupt-Bob execution."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000940-L000944",
+      "start_line": 940,
+      "end_line": 944,
+      "explanation": "The coordinate assignment and unconditional outputs expose the missing/malformed values.",
+      "pdf_page": 41,
+      "pdf_end_page": 41
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000986",
+      "start_line": 980,
+      "end_line": 986,
+      "explanation": "The caller consumes those outputs in actual arithmetic.",
+      "pdf_page": 42,
+      "pdf_end_page": 42
+    }
+  ],
+  "impact": "The printed OT-based VOLE security statement has a malformed hybrid premise. Its corruption cases cannot be executed as defined, so a corrected oracle specification is required before the construction and simulations can be checked literally.",
+  "limitations": [
+    "The intended standard endemic-OT repair is straightforward; this finding is limited to the formal functionality as supplied, not to an attack on standard OT.",
+    "No behavior is invented for an unassigned gamma. In particular, the undefined output is not treated as a secret-leaking or chosen-value response.",
+    "The abort-on-corruption rule in this functionality is well defined; the issue concerns its normal output branches."
+  ],
+  "conclusion": "Functionality 5.1 must correct its corruption guards and explicitly compute the selected-message outputs used by the VOLE proof."
+}

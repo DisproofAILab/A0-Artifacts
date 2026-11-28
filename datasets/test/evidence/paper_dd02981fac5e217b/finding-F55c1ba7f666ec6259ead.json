@@ -1,0 +1,164 @@
+{
+  "issue_id": "A0-004",
+  "title": "Honest sender and receiver hash different key-ciphertext tuple shapes",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Honest correctness and fairness of key delivery",
+  "affected_claim_or_component": "Procedure 1 ReEncrypt_AesKey; Procedure 3 Decrypt_AesKey; Procedure 4 Verify_KeyHash",
+  "issue_core_idea": "The printed fog procedure commits a hash of the two-coordinate intermediate c'' before redefining and sending c'' with a third coordinate c2, but the honest recipient hashes the received three-coordinate tuple.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Execute the honest fog procedure in printed order, as confirmed by the PDF: it first assigns c''=<a,b>, where a=rk^(1/t) and b=c1^t; it next stores h3=H(c''), before its Send instruction constructs c''=<a,b,c2>.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "The OCR preserves the two-versus-three field order; the normative PDF page 6 confirms the second coordinate is c1^t.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "pdf_page",
+          "location": "page 6, Procedure 1, ReEncrypt_AesKey",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms that hashing precedes assignment of the sent three-coordinate value."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The honest client receives <a,b,c2> and hashes that entire c''. The controller compares this new h3' directly with the fog's stored h3, without specifying a projection onto the first two coordinates.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000414",
+          "start_line": 410,
+          "end_line": 414,
+          "explanation": "Receiver's actual hash input has three fields.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "The contract requires exact hash equality.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Under ordinary unambiguous tuple serialization, H(<a,b>) and H(<a,b,c2>) are hashes of distinct inputs. Equality on honestly generated parameters would be a readily found hash collision; it cannot be the protocol's expected success path under its collision-resistance premise.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000164-L000166",
+          "start_line": 164,
+          "end_line": 166,
+          "explanation": "The stated collision-resistance rationale excludes routinely equal hashes of distinct, efficiently generated encodings.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "Supplies the two distinct hashed representations.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Follow the actual recipient branch on hash inequality: S seizes the honest fog's P4, the client aborts, and the subsequent algebraically correct computation of K_F is not reached. This contradicts the claimed honest key delivery and fair treatment of the fog.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "The failed comparison dominates decryption and penalizes an honest participant.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000168-L000171",
+          "start_line": 168,
+          "end_line": 171,
+          "explanation": "Identifies the claimed successful honest outcome.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Hashing the full triple only after it is formed would correct this honest-input mismatch; it would not validate that a malicious fog's self-committed triple contains the correct key, the separate failure in A0-002.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "Moving the hash after construction of the delivered object removes this specific shape mismatch.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For the printed honest execution, the contract's equality test rejects because the parties hash different objects; honest key recovery and fair payment therefore fail before the correct pairing formula can be used.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "pdf_page",
+      "location": "page 6, Procedure 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Normative assignment, hash and send order."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000410-L000420",
+      "start_line": 410,
+      "end_line": 420,
+      "explanation": "Normative receiver's expected input shape and observable abort.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "As written, ordinary authorized retrieval aborts and the honest fog is penalized; this is a correctness and fairness failure, not an adversarial cryptanalysis of the pairing.",
+  "limitations": [
+    "This finding reads the literal pseudocode assignments as distinct tuple values; an unstated convention that h3 hashes only a two-field projection, or a correction that constructs the triple before hashing, would change the conclusion.",
+    "The OCR obscures some superscripts, so the assignment order and tuple arity were checked in https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798 page 6.",
+    "The paper does not define tuple serialization explicitly; the conclusion assumes the usual unambiguous serialization needed to hash structured ciphertexts."
+  ],
+  "conclusion": "The printed commitment and comparison disagree on the hashed object even when both parties are honest."
+}

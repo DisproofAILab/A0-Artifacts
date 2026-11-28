@@ -1,0 +1,117 @@
+{
+  "issue_id": "A0-006",
+  "title": "The soundness experiment never creates the CRS or fixes its dimensions",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Soundness definition, Figure 2 experiment, and Theorem 3.2",
+  "affected_claim_or_component": "Definition 2 and Figure 2's Soundness experiment",
+  "issue_core_idea": "The scheme's protocols require a GGen-generated CRS and fixed t,m, but Figure 2 initializes none of them, takes only lambda, and lets each query choose its own m, while Definition 2 calls a different parameterized interface.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The scheme syntax says Setup takes lambda,m,t, outputs crs and all secret keys, and makes crs an implicit input to every other algorithm and protocol.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000118-L000122",
+          "start_line": 118,
+          "end_line": 122,
+          "explanation": "Soundness cannot execute Enc or Dec without a group/CRS of the required distribution.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 2's experiment header takes only lambda and initializes only Queries and its oracle set; it never runs Setup or GGen and never defines crs or t.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000357-L000364",
+          "start_line": 357,
+          "end_line": 364,
+          "explanation": "No initialization step supplies the implicit inputs required by the invoked protocols.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "EncO and DecO accept m and an m-long list of malicious rate-limiter programs on each call, so even the system dimension is not globally bound across the two records being compared.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000381-L000398",
+          "start_line": 381,
+          "end_line": 398,
+          "explanation": "The oracles do not inherit a fixed dimension from the game.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Definition 2 instead invokes a superscripted Soundness^0 on lambda,m,t, an interface that does not match Figure 2's header and is not otherwise defined.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000185-L000188",
+          "start_line": 185,
+          "end_line": 188,
+          "explanation": "The formal definition and normative experiment have different argument lists.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3.2 nevertheless relies on a GGen-distributed group and generalized-Schnorr extraction in that group, so the missing setup is material to the claimed reduction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000886-L000904",
+          "start_line": 886,
+          "end_line": 904,
+          "explanation": "The proof needs precisely the group distribution that the game never samples.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As printed, the experiment cannot call the construction's protocols or define the distribution to which the discrete-logarithm and extraction arguments apply. The mismatch also prevents the Definition 2 probability from unambiguously referring to Figure 2.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000357-L000398",
+      "start_line": 357,
+      "end_line": 398,
+      "explanation": "The complete game shown in Figure 2 contains no omitted setup preamble.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    }
+  ],
+  "impact": "Definition 2 and Theorem 3.2 lack a well-defined global group, proof system, threshold, and participant set.",
+  "limitations": [
+    "This is a formal game defect; the obvious repair is to generate an honest CRS and fix t,m while preserving the intended adversarial server key and random-tape interface.",
+    "A0-002 remains a valid soundness attack after that obvious repair, so the two issues are causally independent."
+  ],
+  "conclusion": "Figure 2 must generate and expose an honestly distributed CRS, fix t and m for the experiment, constrain all queries to those values, and match Definition 2's invocation."
+}

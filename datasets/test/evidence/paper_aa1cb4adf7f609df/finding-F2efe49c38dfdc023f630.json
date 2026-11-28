@@ -1,0 +1,132 @@
+{
+  "issue_id": "A0-002",
+  "title": "A free Dory witness coordinate lets compressed verification attest the wrong signed message",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Compressed multi-message BBS signature, Figure 2b",
+  "affected_claim_or_component": "VfyCSig in Figure 2b, Equation (2), Definition 5.2 and Theorem 6.1's message-binding premise",
+  "issue_core_idea": "The last public Dory generator is the identity, so its relation never checks that the last first-group witness coordinate is the required identity; that coordinate can cancel a change of signed message.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In Figure 2b use M=1. Its public Dory vectors are Γ'=(Γ,P1), Λ'=(Λ,1_G2), while the claimed Ω=(H,1_G1) and Θ=(G2^m,G2^r_m) must make D0,D1,D2 correspond to the same message commitment.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000423-L000426",
+          "start_line": 423,
+          "end_line": 426,
+          "explanation": "The final second-group generator is the identity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000454-L000463",
+          "start_line": 454,
+          "end_line": 463,
+          "explanation": "D1 is supposed to constrain the first-group witness to H'.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Given a genuine signature σ on message 0, pick nonzero r_m and announce Cm=Γ·P1^r_m, a commitment to message 1. Supply the well-typed Dory private witness Ω=(H,H^(−1/r_m)) and Θ=(G2,G2^r_m). All these group elements are efficiently computed from public values and chosen r_m.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000423-L000435",
+          "start_line": 423,
+          "end_line": 435,
+          "explanation": "This is the target commitment and the verification interface.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute into all three Dory equations: D1=e(H,Λ)e(H^(−1/r_m),1)=e(H,Λ); D2=e(Γ,G2)e(P1,G2^r_m)=e(Cm,G2); D0=e(H,G2)e(H^(−1/r_m),G2^r_m)Q^r_D=Q^r_D, the pairing term for the signed message 0. Thus a sound Dory proof of its stated aggregate relation does not certify Ω_last=1.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000230-L000243",
+          "start_line": 230,
+          "end_line": 243,
+          "explanation": "Equation (1) checks aggregate pairings, not equality of individual witness coordinates.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000454-L000463",
+          "start_line": 454,
+          "end_line": 463,
+          "explanation": "The advertised relation is meant to link D0 and the committed message.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose R=Q^r_R and r'=r_D+Hash(Cm,D0,R,π')·r_R. Figure 2b's main equality reduces to the genuine BBS check on 0, while Dory sees a valid witness for all three announced inputs. The public verifier therefore certifies a commitment to 1 with σ signed on 0 under a working Dory protocol.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000428-L000435",
+          "start_line": 428,
+          "end_line": 435,
+          "explanation": "The final equality removes the masks and tests the old signed message rather than the new commitment.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The Dory relation is true for an alternate witness whose last coordinate is not the paper's H' coordinate. Its successful proof cannot establish that the BBS signature covers the message inside Cm, the specific semantic requirement of compressed signature verification.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "L000279-L000282",
+      "start_line": 279,
+      "end_line": 282,
+      "explanation": "The verifier's required signed-message semantics.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "L000423-L000435",
+      "start_line": 423,
+      "end_line": 435,
+      "explanation": "This identity generator leaves the decisive coordinate unchecked.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "A compressed certificate can attest a different committed message from the one covered by its displayed signature, even though the verifier's declared Dory equations hold.",
+  "limitations": [
+    "This reuses an already obtained signature and does not satisfy Definition D.3's requirement that the entire signature be new; no formal D.3 forgery is claimed.",
+    "A usable Dory argument is required: Appendix B's printed prover has independent errors. The malicious verifier input is not required to follow Figure 2b's separately ill-typed honest Compress call.",
+    "Figure 7 samples a fresh nonidentity final Λ coordinate, so this particular substitution does not carry to the multi-message ring referral."
+  ],
+  "conclusion": "The compressed-signature verifier needs a binding of the final Dory first-group coordinate to 1_G1, or an equivalent independent constraint."
+}

@@ -1,0 +1,220 @@
+{
+  "issue_id": "A0-001",
+  "title": "Algorithm 5 needs key bits absent from the stated 104-bit guess space",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Four-round differential-linear key recovery",
+  "affected_claim_or_component": "Appendix F, Algorithm 5 and its 61-bit initial-key guess; Fig. 5; the 2^104 FWHT calculation",
+  "issue_core_idea": "The partial key supplied to Algorithm 5 does not determine its partner plaintext; even all 104 advertised guessed coordinates omit key bits that change the required difference.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Appendix F collects one complete 61-bit plaintext structure, guesses 61 initial-key bits, and computes p'=D(E(p XOR k) XOR delta_in) XOR k before applying FWHT. Fig. 5 makes this initial E a substitution layer followed by the public column shift.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "This identifies the partial-key computation used by the claimed attack.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000591-L000598",
+          "start_line": 591,
+          "end_line": 598,
+          "explanation": "The algorithm's input and partner expression specify which key information it receives.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Fig. 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The initial boundary is S_2^0 -> SB -> S_3^0 -> SC -> S_4^0."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The structure varies nine rows on mask 011011 (27) and five on mask 111011 (59): 9*4+5*5=61 bits. Direct substitution evaluation uses all six input bits in each of these fourteen S-boxes, i.e. 84 initial-key coordinates; the fixed plaintext coordinates do not make their secret-key offsets known.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Fig. 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The nine mask-27 rows are 1,9,10,14,19,23,27,30,31; the five mask-59 rows are 13,15,16,17,26."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The nonlinear inverse-partner map depends on the fixed-coordinate key offsets, as the next witness demonstrates."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In row 1 the required difference before SC is 4. With guessed active-key part zero and p=0, the printed zero completion gives p'=S^{-1}(S(0) XOR 4)=S^{-1}(12)=8. Both 0 and 8 belong to the collected mask-27 structure.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Table 3 gives S(0)=8 and S(8)=12."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Fig. 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Row 1 has input mask 27 and target S_3^0 difference 000100."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Now change only the unguessed most significant key bit of row 1, making the true row key 32. The same pair (0,8) produces S(32) XOR S(40)=2 XOR 10=8, not 4. Thus a pair actually appended under the correct guessed active bits does not reach the intended distinguisher input. This counterexample already passes a structure-membership check.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Table 3 gives S(32)=2 and S(40)=10."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000596-L000601",
+          "start_line": 596,
+          "end_line": 601,
+          "explanation": "The computed pair is inserted into the distinguisher data set; SC only permutes the incorrect difference.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The omitted bit is master-key position 6. Applying the stated key permutation five times maps it to final-key position 155, row 25, column 5, outside Fig. 5's 72 final guessed bits. Therefore the all-zero key and the key differing only at position 6 agree on the entire advertised 104-bit guess, not merely its initial 61-bit part.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000094-L000094",
+          "start_line": 94,
+          "end_line": 94,
+          "explanation": "This is the exact bit permutation used in the coordinate calculation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Fig. 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The final guessed rows are 6,7,8,9,10,12,13,16,22,27,28,30; row 25 is absent."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The printed overlap is reproduced by actual coordinate substitution: 61 initial plus 72 final bits overlap in 29 positions, giving 104. Supplying all 84 initial-row coordinates instead gives overlap 35 and union 121, leaving 17 needed coordinates outside the stated guess. A repair must supply this information or give a different partner/transform algorithm; merely adding a membership guard cannot resolve the same-view counterexample.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 24, Fig. 5, initial and final state grids",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The two explicit key-coordinate unions give 61+72-29=104 and 84+72-35=121."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000573-L000573",
+          "start_line": 573,
+          "end_line": 573,
+          "explanation": "The claimed resource calculation uses the smaller domain.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "This is an invalid partial-key input to a cryptographic computation, rather than just an unproved probability estimate. The counterexample changes the actual difference consumed by the distinguisher while leaving every advertised guess unchanged.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000592-L000593",
+          "start_line": 592,
+          "end_line": 593,
+          "explanation": "The returned pair set is required to meet exactly the condition the witness violates.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated key guess cannot determine Algorithm 5's output, so the described 104-bit recovery procedure does not construct the data required by its distinguisher. Its 2^105 cost and success claim are not justified by that procedure.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000571-L000573",
+      "start_line": 571,
+      "end_line": 573,
+      "explanation": "This is the insufficient initial-key interface.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 24, Fig. 5, initial and final state grids",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The actual initial/final coordinates and PB^5 exclude the decisive key bit."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 21, Appendix A, Table 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Exact table entries give the in-structure wrong-difference witness."
+    }
+  ],
+  "impact": "The four-round differential-linear attack needs additional key information or a new method before its pairing step and advertised transform domain are valid.",
+  "limitations": [
+    "The 121-bit union is the direct full-coordinate repair, not a lower bound on every possible optimized attack.",
+    "The witness establishes an incorrect algorithm interface; it does not establish a new attack on SPEEDY or an upper bound on every repaired attack's success.",
+    "Fig. 5 explicitly uses a shifted four-round window; no stronger standard-prefix claim is assumed."
+  ],
+  "conclusion": "The advertised 104-bit guess space is insufficient for the printed partner computation."
+}

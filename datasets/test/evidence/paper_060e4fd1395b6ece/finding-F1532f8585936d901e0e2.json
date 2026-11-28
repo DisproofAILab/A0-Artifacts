@@ -1,0 +1,180 @@
+{
+  "issue_id": "A0-002",
+  "title": "Unrestricted VOLE aborts allow failures in an all-honest signing set",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-2: Random VOLE ideal functionality; component-1: Statistical threshold ECDSA realization",
+  "affected_claim_or_component": "Functionality 3.5 abort permission, Protocol 3.6 step 8, Functionality 3.1 signing outputs, and the all-honest signing hybrid H3",
+  "issue_core_idea": "The multiplication functionality lets the adversary abort any instance without requiring a corrupt endpoint, but the signing functionality allows a failed signature only when the active signing set contains a corrupt party.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the actual subroutine contract, rather than replacing it by a conventional OT/VOLE idealization. Functionality 3.5 expressly says the ideal adversary can instruct it to abort at any time. That permission is not conditioned on Alice or Bob being corrupt. Its later corruption-dependent multiplication branches do not qualify this separate permission.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 17, Functionality 3.5 preamble",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is an affirmative adversarial capability in the named hybrid functionality."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose n=3,t=2 with only party 3 statically corrupt. Complete setup and activate the honest signing set P={1,2} on the same message under a fresh sigid. The theorem permits this corruption pattern, and the active subgroup need not contain the corrupt party.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000226-L000230",
+          "start_line": 226,
+          "end_line": 230,
+          "explanation": "Signing groups vary independently of which parties are corrupt.",
+          "pdf_page": 14,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000551-L000558",
+          "start_line": 551,
+          "end_line": 558,
+          "explanation": "One corruption with threshold two is legal.",
+          "pdf_page": 27,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "After parties 1 and 2 instantiate one of their directed VOLE sessions, let the adversary exercise the stated abort permission before completion. No malformed input, leaked secret, or corrupted signer is needed. The paper does not give a separate abort-message handler, but it both grants this operation in Functionality 3.5 and explicitly consumes its abort outcome in the signing protocol.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000377-L000381",
+          "start_line": 377,
+          "end_line": 381,
+          "explanation": "The honest signers create the targeted session.",
+          "pdf_page": 20,
+          "pdf_end_page": 20
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=17 L000294-L000294",
+          "start_line": 294,
+          "end_line": 294,
+          "explanation": "The named permission covers the session regardless of its honest endpoints.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the printed abort branch of Protocol 3.6 step 8. An honest party whose shared VOLE instance aborts outputs (failure,sid,sigid), informs the other signers, and stops before step 10. Deliver the relevant messages so the environment observes this explicit failure. The outcome is specified by the protocol; it is not inferred from an undefined arithmetic operation or from mere nontermination.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000454-L000456",
+          "start_line": 454,
+          "end_line": 456,
+          "explanation": "The protocol maps a subroutine abort to an observable signing failure.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare Functionality 3.1 on the identical active set. Its failure permission during signing applies only when a party indexed by P is corrupt. Here P={1,2} is entirely honest, so step 8 delivers the sampled signature. No simulator command permits an explicit failure in this session. An environment that outputs 1 upon the honest failure therefore has real probability one in the scheduled abort execution and ideal probability zero; delaying an ideal signature cannot create the missing failure event.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000230-L000243",
+          "start_line": 230,
+          "end_line": 243,
+          "explanation": "The ideal all-honest branch is distinct from the corruption-dependent fail/proceed branches.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The proof's H3 replacement assumes an exclusively honest signing group always succeeds and replaces its execution by local ECDSASign. That assumption does not hold for all behaviors authorized by the actual VOLE functionality. Restricting the VOLE abort instruction to instances with a corrupt participant removes this witness; the paper already uses precisely such a condition for aborts in Functionality 5.1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=35 L000789-L000807",
+          "start_line": 789,
+          "end_line": 807,
+          "explanation": "The all-honest hybrid overlooks the authorized abort path.",
+          "pdf_page": 35,
+          "pdf_end_page": 35
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000941-L000941",
+          "start_line": 941,
+          "end_line": 941,
+          "explanation": "The OT functionality demonstrates an explicit corruption guard that is absent from Functionality 3.5.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The main hybrid realization must handle every behavior its ideal subroutines grant the adversary. Here such a behavior produces an explicit honest failure that the target signing functionality cannot reproduce. The gap is in the formal abort domain, not in an assumed guarantee of termination.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 17, Functionality 3.5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The subroutine grants the unqualified capability."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000454-L000454",
+      "start_line": 454,
+      "end_line": 454,
+      "explanation": "The construction explicitly propagates the abort as a failure.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000241-L000243",
+      "start_line": 241,
+      "end_line": 243,
+      "explanation": "The target functionality restricts the corresponding failure permission.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    }
+  ],
+  "impact": "Theorem 4.1 is not supported for Functionality 3.5 as written, even before considering signature algebra: an adversary outside an all-honest signing subgroup can cause an output unavailable in the ideal world.",
+  "limitations": [
+    "The finding uses the explicit abort semantics granted by the Functionality 3.5 preamble and consumed by Protocol 3.6; the exact syntax of the adversary's abort message is not separately specified.",
+    "If 'at any time' was intended to mean only while an endpoint is corrupt, that missing restriction must be made explicit. With that repaired contract, this particular contradiction disappears.",
+    "This does not claim an adversary can make a correctly implemented, honest-honest VOLE abort when its actual ideal contract includes a corruption guard."
+  ],
+  "conclusion": "The VOLE abort interface needs a corrupted-endpoint condition to compose with the stated all-honest signing guarantee."
+}

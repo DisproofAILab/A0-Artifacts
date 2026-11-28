@@ -1,0 +1,98 @@
+{
+  "issue_id": "A0-008",
+  "title": "CTok's string extension assigns incompatible per-bit lengths",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "CTok string commitment used by ExtTok",
+  "affected_claim_or_component": "The bit-to-string extension preceding Fig. 3 and ExtTok's ComResp call",
+  "issue_core_idea": "For an ell-bit string the extension makes every y_i a 3 ell n-bit value but then invokes unchanged CTok instances whose y_i, r_i, and c_i are 3n bits, so the defining XOR and checks are not typed for ell greater than one.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The extension embeds ell pairs and requires each y_i to have length 3 ell n, then says to execute CTok independently for each bit.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=15 L000268-L000300",
+          "start_line": 268,
+          "end_line": 300,
+          "explanation": "This is the caller's stated per-coordinate size.",
+          "pdf_page": 15,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Fig. 3's per-bit CTok samples y and r in {0,1}^{3n} and computes c by XORing those equal-length values.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000319-L000329",
+          "start_line": 319,
+          "end_line": 329,
+          "explanation": "This is the callee's actual domain and operation.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substituting the extension's y_i into the unchanged bit algorithm attempts to XOR a 3 ell n-bit y_i with a 3n-bit masked r_i and later compare values of different lengths. With ell outputs of length 3 ell n, the token payload is also quadratic in ell, contrary to the stated linear growth.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=16 L000300-L000300",
+          "start_line": 300,
+          "end_line": 300,
+          "explanation": "The length formula contradicts both the per-bit operation and the claimed growth.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "ExtTok uses CTok to commit to the multi-bit MAC response, so its ComResp subroutine depends on this malformed extension. Setting each y_i to 3n bits would make the total payload 3 ell n and restore the per-bit types.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17 L000349-L000366",
+          "start_line": 349,
+          "end_line": 366,
+          "explanation": "The response is a string, making the extension a direct Theorem 3 dependency.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper does not define a type-correct CTok commitment for the strings that ExtTok supplies. Therefore the ComResp subroutine and Theorem 3 are not instantiated as written.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6 pages 15-16, string-extension paragraph and Fig. 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both conflicting exponents."
+    }
+  ],
+  "impact": "The printed stateless-token string commitment is undefined for nontrivial strings and cannot support ExtTok's response commitment.",
+  "limitations": [
+    "The likely repair is a local parameter correction to y_i in {0,1}^{3n}; this issue does not claim that the corrected parallel extension is insecure."
+  ],
+  "conclusion": "Each per-bit CTok instance needs 3n-bit y_i, r_i, and c_i, or the entire instance must be consistently reparameterized."
+}

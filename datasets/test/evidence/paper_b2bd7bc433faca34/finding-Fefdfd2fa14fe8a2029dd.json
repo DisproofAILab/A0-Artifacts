@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-003",
+  "title": "Figure 10 feeds signature tuples to vector maps and misreads PROV's salt",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Figure 10 multivariate verification and PROV signature layout",
+  "affected_claim_or_component": "Figure 10 Verify/Target for UOV, MAYO, and PROV; PROV correctness and the positive full-BUFF analysis",
+  "issue_core_idea": "The common verifier evaluates a vector-only public map on an entire signature tuple; moreover its salt extraction assumes salt is last, whereas PROV puts salt first.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The multivariate map has vector input in the stated domain; for MAYO the expanded map takes k vectors. Figure 10 instead calls P(sig), without extracting the signing vector or vectors from sig.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000669-L000670 and L000695-L000701",
+          "start_line": 695,
+          "end_line": 701,
+          "explanation": "The printed acceptance test supplies the whole signature, not an element of the map's defined vector domain.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute the paper's actual signature layouts: UOV uses (s,salt), MAYO uses (s1,…,sk,salt), and PROV uses (salt,s). Every full tuple contains a salt and is not the vector input expected by P or P*. Thus the literal map call is wrong-typed; it has no stated accept/reject result.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000745",
+          "start_line": 745,
+          "end_line": 745,
+          "explanation": "UOV explicitly separates a vector from a salt.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000777",
+          "start_line": 777,
+          "end_line": 777,
+          "explanation": "MAYO's tuple contains k vectors followed by salt.",
+          "pdf_page": 31,
+          "pdf_end_page": 31
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000805",
+          "start_line": 805,
+          "end_line": 805,
+          "explanation": "PROV's tuple places salt before its vector.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Separately repair only the map argument, replacing P(sig) by P(s), or P*(s1,…,sk) for MAYO. Figure 10's Target still executes its printed `(·, salt) ← sig`; when PROV's actual (salt,s) is substituted, the variable named salt receives s. Its PROV hash input becomes the vector s in the salt position rather than the independently supplied signature salt.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000703-L000708",
+          "start_line": 703,
+          "end_line": 708,
+          "explanation": "The extraction uses the final field as salt, a role that PROV assigns to its first field.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000805-L000807",
+          "start_line": 805,
+          "end_line": 807,
+          "explanation": "The PROV signature declaration gives the field order for substitution.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The PROV analysis relies on a target binding the actual salt, message, and public key. The repaired map path instead compares P(s) to a target binding s in place of salt; the two expressions are different random-oracle inputs absent an exceptional equality. The printed path itself is undefined at P(sig), so this consequence is expressly conditional on the narrow map repair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000809-L000813",
+          "start_line": 809,
+          "end_line": 813,
+          "explanation": "The PROV security argument uses a specific public-key/message/salt target, not a target containing the signing vector in the salt slot.",
+          "pdf_page": 32,
+          "pdf_end_page": 32
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal verifier does not define the acceptance operation used in the multivariate games. Fixing that single call does not fix PROV: its target routine consumes the wrong signature field, so the positive proof and described verification no longer share a target equation.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000695-L000708",
+      "start_line": 695,
+      "end_line": 708,
+      "explanation": "The final test takes the wrong type, while Target unconditionally extracts the last signature field as salt.",
+      "pdf_page": 29,
+      "pdf_end_page": 29
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000805-L000813",
+      "start_line": 805,
+      "end_line": 813,
+      "explanation": "PROV's salt-first layout and positive hash argument supply the contradictory caller and proof premises.",
+      "pdf_page": 32,
+      "pdf_end_page": 32
+    }
+  ],
+  "impact": "As printed, the common UOV/MAYO/PROV verifier is incomplete; after its obvious map-input repair, PROV still requires a separate salt-position correction before its stated correctness and BUFF analysis can apply.",
+  "limitations": [
+    "Figure 10 is a simplified paper presentation; this does not establish a flaw in external scheme specifications or implementations.",
+    "The paper does not supply PROV signing pseudocode, so the salt-position finding is a mismatch of the stated verification and proof equations, not a measured implementation failure."
+  ],
+  "conclusion": "Type the map input by extracting the signing vector(s), and give PROV its own salt-first signature unpacking."
+}

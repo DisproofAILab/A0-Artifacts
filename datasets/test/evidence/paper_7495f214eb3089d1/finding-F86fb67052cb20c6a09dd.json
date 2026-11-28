@@ -1,0 +1,167 @@
+{
+  "issue_id": "A0-006",
+  "title": "The SigMA compiler does not abort on KEM decapsulation failure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "SigMA compiler in Figure 8 and Theorem 5",
+  "affected_claim_or_component": "Alice's KEM-to-KDF transition in Figure 8 under active Send queries",
+  "issue_core_idea": "An active adversary can deliver a ciphertext whose KEM decapsulation returns bottom, but Figure 8 immediately passes that value to the KDF and specifies no abort or rejected-state transition.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The KEM supplied to the compiler has the paper-defined Decaps interface that may return bottom.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The compiler must define behavior for the rejection branch of any admitted KEM.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The BR adversary controls network delivery and Send executes the next protocol step on the adversary-supplied message, so Alice can receive a ciphertext outside honest Encaps output.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=14 L000456-L000464",
+          "start_line": 456,
+          "end_line": 464,
+          "explanation": "A rejecting ciphertext is in the active interface tested by Theorem 5.",
+          "pdf_page": 14,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 8 assigns k from Decaps and immediately derives K_mac from KDF(k,...) without testing k.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=17 L000531-L000545",
+          "start_line": 531,
+          "end_line": 545,
+          "explanation": "Bottom reaches the KDF before either authentication check.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 17, Fig. 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative protocol figure confirms that there is no intervening failure branch."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The only explicit aborts in the figure are later signature and MAC verification failures, and the final session KDF also consumes k. No line sets the execution state to rejected when Decaps fails.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=17 L000561-L000576",
+          "start_line": 561,
+          "end_line": 576,
+          "explanation": "The defined abort conditions do not cover KEM rejection.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The path is reachable for a theorem-admissible IND-CPA KEM: prefix honest ciphertexts by 0 and preserve the base algorithms on that branch, while returning bottom on prefix 1. IND-CPA exposes no decapsulation oracle, so the honest challenge interface is unchanged; an active network adversary can replace the prefix with 1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000104 and L000506-L000516",
+          "start_line": 104,
+          "end_line": 516,
+          "explanation": "IND-CPA security does not remove the paper-defined bottom return on adversarial ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The literal execution therefore reaches KDF on a value outside the KEM key space, and the experiment supplies neither acceptance, rejection, nor an outgoing message for that branch. Without a defined observation, this is a malformed protocol path rather than a completed BR attack.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=15 L000464 and L000541-L000576",
+          "start_line": 464,
+          "end_line": 576,
+          "explanation": "Send requires a defined transition, but Figure 8 does not provide one for decapsulation failure.",
+          "pdf_page": 15,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The local repair is to abort and set the session state to rejected immediately when Decaps returns bottom, before either KDF call. Theorem 5 and its proofs must refer to that repaired compiler.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=18 L000582-L000590",
+          "start_line": 582,
+          "end_line": 590,
+          "explanation": "The theorem consumes the complete active protocol, including rejection paths.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 5 is stated for active BR adversaries and arbitrary admitted IND-CPA KEMs, but the printed compiler does not define an active input branch permitted by those interfaces. The BR experiment cannot execute the protocol as written on that branch.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=14 L000456-L000464",
+      "start_line": 456,
+      "end_line": 464,
+      "explanation": "This establishes adversarial control of the ciphertext delivered to Alice.",
+      "pdf_page": 14,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=17 L000541-L000576",
+      "start_line": 541,
+      "end_line": 576,
+      "explanation": "This is the missing rejection-to-abort transition.",
+      "pdf_page": 17,
+      "pdf_end_page": 17
+    }
+  ],
+  "impact": "The printed compiler and Theorem 5 experiment are partial on a legal active input. The finding does not establish key compromise or distinguishability for the natural early-abort repair.",
+  "limitations": [
+    "A conventional implementation would likely abort on decapsulation failure, but that transition is not stated in the supplied protocol.",
+    "The detailed Key Secrecy and Match Security proofs are deferred and cannot serve as evidence that the printed figure includes an unstated abort."
+  ],
+  "conclusion": "Figure 8 needs an explicit Decaps-bottom check and rejected-state transition before KDF use."
+}

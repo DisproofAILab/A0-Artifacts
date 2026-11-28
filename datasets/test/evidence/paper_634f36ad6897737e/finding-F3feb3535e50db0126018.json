@@ -1,0 +1,170 @@
+{
+  "issue_id": "A0-002",
+  "title": "UpdEnc's public validity equation accepts a ciphertext that matches every keyword and index label",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PAUKS encryption, update, and public matching equations",
+  "affected_claim_or_component": "UpdEnc tamper validation, UpdTest correctness, EqualityTest classification, and the secure inverted-index claim",
+  "issue_core_idea": "UpdEnc lacks a sender-bound well-formedness or authentication check; its public pairing equation is forgeable and can be made to output C_4=C_6=1, which every trapdoor and index label accepts.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The construction presents Equation (1) as the check that rejects ciphertexts tampered with by adversaries before the proxy updates them.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000318-L000324",
+          "start_line": 318,
+          "end_line": 324,
+          "explanation": "This identifies the security-facing validation obligation.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The check is publicly forgeable. For any chosen rho and public A,B,D, set C_1=A, C_2=g^rho, C_3=B, C_4=D, and C_5=H(A,g^rho,B,D)^rho. Bilinearity gives e(H(...),C_2)=e(C_5,g) without any sender secret.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000318-L000322",
+          "start_line": 318,
+          "end_line": 322,
+          "explanation": "The validation equation contains no sender key and is satisfied by the stated public construction.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Instantiate a legal malicious sender from the paper's threat model. The sender computes T=pk_R1^sk_S and u=H_3(T), then submits C_1=1, C_2=g, C_3=g^u, C_4=1, C_5=H(1,g,g^u,1). The check accepts with rho=1, and the honest proxy uses that sender's ordinary update key.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=6 L000203-L000205",
+          "start_line": 203,
+          "end_line": 205,
+          "explanation": "A malicious certified sender is inside the stated adversary model.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000309-L000315",
+          "start_line": 309,
+          "end_line": 315,
+          "explanation": "The sender can compute the same Diffie-Hellman hash as uk_S,1 from sk_S and pk_R1.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "UpdEnc computes C_6=(C_3/C_2^u)^uk2=(g^u/g^u)^uk2=1. Since the submitted C_4 is also 1, the accepted updated ciphertext has the decisive pair (C_4,C_6)=(1,1) without the sender knowing uk2.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000324-L000327",
+          "start_line": 324,
+          "end_line": 327,
+          "explanation": "Direct substitution yields the identity output.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For every constant trapdoor (T_1,T_2), UpdTest on this ciphertext compares e(1,T_1) with e(1,T_2), so it always returns 1 regardless of the keyword.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000338-L000348",
+          "start_line": 338,
+          "end_line": 348,
+          "explanation": "Both sides equal the identity in the target group when C_4=C_6=1.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Against every honest updated ciphertext X, EqualityTest also returns 1 because e(1,X_6)=1=e(X_4,1). The forged object is therefore classified as equal to every index label and can collapse or poison keyword classes.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000350-L000358",
+          "start_line": 350,
+          "end_line": 358,
+          "explanation": "The identity pair satisfies the public equality relation with every other pair.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Rejecting only the all-identity tuple is not a sufficient repair: the accepted witness above has C_2=g. A robust repair must bind all ciphertext coordinates to the sender secret and honest Enc equations and must handle zero/nonidentity boundary conditions.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000287-L000327",
+          "start_line": 287,
+          "end_line": 327,
+          "explanation": "Comparing honest generation with Equation (1) shows that the check verifies only a public exponent relation, not honest sender formation.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The only printed tamper check accepts ciphertexts not produced by Enc, and the resulting accepted object defeats the claimed if-and-only-if matching behavior and index classification. This is a construction failure independent of the broken index loop guards.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=8 L000318-L000358",
+      "start_line": 318,
+      "end_line": 358,
+      "explanation": "These are the complete validation, update, matching, and classification equations used by the witness.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9961215#page=3 L000069-L000086",
+      "start_line": 69,
+      "end_line": 86,
+      "explanation": "The accepted malformed ciphertext reaches the exact threat and claim emphasized by the paper.",
+      "pdf_page": 3,
+      "pdf_end_page": 4
+    }
+  ],
+  "impact": "A malicious certified sender can submit a ciphertext that the proxy accepts and updates into a universal match. It produces false search results and causes EqualityTest to group the object with every keyword class; more generally, Equation (1) provides no sender authentication.",
+  "limitations": [
+    "Games 1-3 do not model adversarial insertion into UpdEnc, so this issue establishes a construction and secure-index failure rather than a separate win in those games.",
+    "The literal FastSearch algorithm is already nonfunctional under A0-003; this witness remains valid for UpdTest and EqualityTest themselves and survives repair of the loop guards.",
+    "Negligible honest zero-randomness and zero-denominator branches were treated as repair boundaries rather than separate report issues."
+  ],
+  "conclusion": "UpdEnc does not validate sender-formed ciphertexts, and an accepted forged ciphertext becomes a universal keyword and index match."
+}

@@ -1,0 +1,294 @@
+{
+  "issue_id": "A0-001",
+  "title": "Exposed state differences permit a constant-query PRF distinguisher",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and Lemma 3",
+  "affected_claim_or_component": "Algorithm 1 full-state absorption and summation outputs; the universal PRF bound in Theorem 1, including the explicitly recommended r=0 mode",
+  "issue_core_idea": "An output reveals the XOR needed to make a new message repeat an earlier permutation input, forcing a predictable response on a distinct message.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate a padding allowed by the paper: pad_b(M)=M||1||0^a, where a is the smallest nonnegative integer making the length a multiple of b. Removing trailing zeros and the final 1 recovers M, and every final block is nonzero. Take one user and the explicitly admitted r=0, c=b mode. Set M=0^(b-1), whose padded form is the single block A=0^(b-1)||1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000087-L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The only stated padding requirements are injectivity, reversibility into b-bit blocks, and a nonzero final block; the explicit 10* padding used below satisfies them.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000159-L000161",
+          "start_line": 159,
+          "end_line": 161,
+          "explanation": "The paper explicitly includes the full-state-difference mode r=0 and presents it as optimal.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write X=K||IV, U=P(X), and V=P(U XOR A). Execute Algorithm 1 at output length b. Its last absorption stores Y_R=U and ends at V. With no outer part, the returned output is d=U XOR V. The adversary learns d but neither absolute state.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000197-L000202",
+          "start_line": 197,
+          "end_line": 202,
+          "explanation": "Before each full-state message XOR, Algorithm 1 records the previous state's inner part and then applies the permutation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "The algorithm appends outer parts to one string and consecutive inner differences to another, concatenates those strings, and truncates to n bits.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute N=A XOR d. If N=0^b, output 0 and stop. Otherwise let j be the position of N's last 1 and choose the new raw message M'=A||N[1:j-1]. Its padding is exactly A||N; its final block is nonzero and its raw length is at least b, so M' differs from the original length-(b-1) message. No arbitrary padded string outside the chosen padding's image is submitted.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000087-L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The only stated padding requirements are injectivity, reversibility into b-bit blocks, and a nonzero final block; the explicit 10* padding used below satisfies them.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000099-L000115",
+          "start_line": 99,
+          "end_line": 115,
+          "explanation": "The adversary distinguishes construction instances from independent per-user random oracles; no restriction forbids adaptive messages or repeated output lengths.",
+          "pdf_page": 5,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Query M' at output length b. Absorbing A again reaches V. The next permutation input is V XOR N=V XOR A XOR U XOR V=U XOR A, exactly the earlier input. Hence the final state is again V. The printed algorithm stored Y_R=V before this last absorption, so the returned value is V XOR V=0^b. Output 1 precisely when that response is zero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000197-L000202",
+          "start_line": 197,
+          "end_line": 202,
+          "explanation": "Before each full-state message XOR, Algorithm 1 records the previous state's inner part and then applies the permutation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "The algorithm appends outer parts to one string and consecutive inner differences to another, concatenates those strings, and truncates to n bits.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Let D=2^b. The skipped event N=0 is V=U XOR A, namely a fixed point at Z=U XOR A. For fixed X, the event Z=X has probability 1/D and makes the fixed point impossible because A is nonzero. Otherwise, conditional on U, P(Z) is uniform over the D-1 outputs other than U; since Z differs from U, P(Z)=Z has probability 1/(D-1). Therefore Pr[N=0]=1/D, and the real output-1 probability is 1-1/D. In the ideal world d is uniform, so N is uniform; conditional on N!=0, the fresh M' has an independent uniform b-bit response. Its output-1 probability is (1-1/D)/D, giving exact advantage (1-1/D)^2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000165-L000165",
+          "start_line": 165,
+          "end_line": 165,
+          "explanation": "The fixed-point probability is derived under the paper's uniform random-permutation experiment.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000087-L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "For each message the ideal outputs are prefixes of one random stream; distinct messages have independent streams.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The attack uses two construction queries, no public permutation queries, and linear-time XOR/padding computations. Even counting repeated initialization and the unused final squeeze call literally, fewer than ten permutation evaluations suffice. Set the resource budgets M=10, L=10 and N=0. For b=c=256, k=128 and one user, Theorem 1 gives at most 10/2^128+250/2^256, whereas the achieved advantage is (1-2^-256)^2. Thus this is a false theorem instance, not only a missing proof detail.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000165-L000177",
+          "start_line": 165,
+          "end_line": 177,
+          "explanation": "M counts necessary construction evaluations, and L counts children of nodes whose outer parts were output.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000228-L000231",
+          "start_line": 228,
+          "end_line": 231,
+          "explanation": "Theorem 1 bounds every allowed adversary by explicit key-, capacity-, and primitive-query terms.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The defect also reaches positive r and survives interleaving the outputs. From one message padded as A, request 3b bits and write its squeeze states as V, W=P(V), T=P(W). The response exposes O1=outer(V), O2=outer(W), O3=outer(T), D2=inner(V) XOR inner(W), and D3=inner(W) XOR inner(T). Hence Delta=(O1 XOR O2)||D2 equals the full V XOR W. When Delta is nonzero, submit the distinct message padded A||Delta. Its final state is P(V XOR Delta)=P(W)=T, so its b-bit response is the publicly predicted O3||(D2 XOR D3). The excluded event V=W has probability 2^-b by the same fixed-point calculation. This extension does not rely on comparing two output lengths for the same message.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000197-L000202",
+          "start_line": 197,
+          "end_line": 202,
+          "explanation": "Before each full-state message XOR, Algorithm 1 records the previous state's inner part and then applies the permutation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "The algorithm appends outer parts to one string and consecutive inner differences to another, concatenates those strings, and truncates to n bits.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Resolve the first-mask disagreement before drawing the conclusion: Fig. 1 and equation (10) use the post-message-XOR state as the first summation base, unlike Algorithm 1. Under that natural repair, the r=0 first output becomes d=U XOR A XOR V; choosing N=d makes the new response equal d instead of zero. In the positive-r execution, only the predicted second response changes to O3||D3. The steering still works. Likewise, replacing P by the RS primitives retains the repeated-input identity, so Lemma 3's binom(M,2)/2^c bound cannot hold after the isolated Algorithm 2 accumulator typo is corrected. The independent-state and good-transcript arguments cannot ignore this forced input repetition.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000440-L000445",
+          "start_line": 440,
+          "end_line": 445,
+          "explanation": "Equation (10) includes the last message block in the first summation base.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=8",
+          "location_type": "artifact_local",
+          "location": "Fig. 1, first inner_c tap before the final absorbing permutation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The tap is after the last message XOR, confirming the alternate first-base convention."
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "L000309-L000312",
+          "start_line": 309,
+          "end_line": 312,
+          "explanation": "Lemma 3 claims distance at most binom(M,2)/2^c even without public permutation access.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 is contradicted by an admissible efficient adversary with essentially unit advantage and constant query cost. The same root invalidates the claimed RS-to-RO bound: revealing relative states permits adaptive absorption inputs that are not independent of previously evaluated permutation inputs.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "L000087-L000087",
+      "start_line": 87,
+      "end_line": 87,
+      "explanation": "The only stated padding requirements are injectivity, reversibility into b-bit blocks, and a nonzero final block; the explicit 10* padding used below satisfies them.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "L000197-L000202",
+      "start_line": 197,
+      "end_line": 202,
+      "explanation": "Before each full-state message XOR, Algorithm 1 records the previous state's inner part and then applies the permutation.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "L000205-L000212",
+      "start_line": 205,
+      "end_line": 212,
+      "explanation": "The algorithm appends outer parts to one string and consecutive inner differences to another, concatenates those strings, and truncates to n bits.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "L000228-L000231",
+      "start_line": 228,
+      "end_line": 231,
+      "explanation": "Theorem 1 bounds every allowed adversary by explicit key-, capacity-, and primitive-query terms.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "L000309-L000312",
+      "start_line": 309,
+      "end_line": 312,
+      "explanation": "Lemma 3 claims distance at most binom(M,2)/2^c even without public permutation access.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "A new message can have its output predicted with constant construction-query effort under the permitted 10* padding, including r=0 and positive-r modes. This defeats the stated PRF guarantee without key recovery, public permutation queries, or an output-ordering error.",
+  "limitations": [
+    "The explicit message-extension witnesses use the specified admissible 10* padding. The paper does not require every padding to have this extension property; this counterexample refutes the theorem under its stated general padding requirements, not every imaginable strengthened padding rule.",
+    "The zero-output witness follows Algorithm 1 literally; the figure/equation convention has a separately executed, equally successful replay-output witness.",
+    "No key-recovery or authenticated-encryption attack is asserted."
+  ],
+  "conclusion": "Full-state output relations permit state steering back into an already evaluated absorption input, falsifying the stated generic PRF theorem for an allowed padding."
+}

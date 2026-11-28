@@ -1,0 +1,123 @@
+{
+  "issue_id": "A0-011",
+  "title": "Malicious nonce dealers can choose out-of-range constants without detection",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-TEE and TALUS-MPC malicious preprocessing and identifiable abort",
+  "affected_claim_or_component": "Protocols 6, 9, 13, 16, and 19 and Theorem 20",
+  "issue_core_idea": "Both preprocessing protocols prescribe a small interval for every dealer's nonce constant but contain no range check or proof, so a malicious dealer can commit consistently to a large constant and force signing failure without violating any printed consistency equation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The MPC threat model permits a corrupted signer to deviate arbitrarily in transmitted messages and promises to identify a corrupt party whenever its deviation causes protocol failure.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000783-L000787",
+          "start_line": 783,
+          "end_line": 787,
+          "quote": "may instruct them to ... deviate arbitrarily ... Whenever a corrupted party causes a protocol failure ... Blame(i)",
+          "explanation": "An out-of-range but algebraically consistent nonce contribution is within the stated malicious model."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocols 6 and 13 prescribe that each dealer sample its constant from the interval scaled by the signing-set size, but the TEE receives only the chosen constant and MPC recipients receive evaluations and linear commitments; neither protocol asks for a range proof or performs a range check.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000678-L000688",
+          "start_line": 678,
+          "end_line": 688,
+          "quote": "y_h sampled from [-gamma_1/|S|+1, gamma_1/|S|] ... sends g_h(0)=y_h to the coordinator's TEE",
+          "explanation": "The TEE protocol states the honest sampling rule without an enforcement step."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000936-L000970",
+          "start_line": 936,
+          "end_line": 970,
+          "quote": "y-hat_h sampled from [-gamma_1/|S|+1, gamma_1/|S|] ... A g_h(i') = sum Phi_{h,k} i'^k",
+          "explanation": "The MPC check proves polynomial consistency only, not that the constant lies in the prescribed interval."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A corrupt dealer can choose one centered coefficient near q/2, construct an otherwise consistent degree-(T-1) polynomial, and send the prescribed responses. Honest contributions total less than gamma_1 and |c s1| is bounded, so that coefficient of aggregate z remains far outside the required z range; all linear A-times-share checks still pass because the dealer used one consistent polynomial.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001091-L001114",
+          "start_line": 1091,
+          "end_line": 1114,
+          "quote": "A z_i ?= A y-hat_i + c A s_{1,i} ... z-bound check: abort",
+          "explanation": "Consistency and boundedness are separate obligations, but only the former is attributed to a party."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The MPC z-bound abort occurs before mandatory Verify, whereas Protocol 19 is triggered only when per-party checks pass and the aggregate signature later has Verify=0. The TEE blame check likewise tests only the response equation. Therefore this permitted malicious failure has no printed attribution path.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001113-L001125",
+          "start_line": 1113,
+          "end_line": 1125,
+          "quote": "z-bound check: abort ... Mandatory pre-output verification",
+          "explanation": "The range-induced abort precedes the trigger used by the blame protocol."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001223-L001225",
+          "start_line": 1223,
+          "end_line": 1225,
+          "quote": "Trigger ... Step 3 ... found no culprit, yet ... Verify = 0",
+          "explanation": "Protocol 19 does not cover the earlier z-bound branch."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000755-L000759",
+          "start_line": 755,
+          "end_line": 759,
+          "quote": "verify z_i = y_i + c s_{1,i}",
+          "explanation": "A response consistent with an out-of-range dealer polynomial passes the TEE's stated linear blame test."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated malicious model allows the deviation, but neither profile enforces the sampling range needed for the z bound and neither blame path identifies a dealer whose polynomial is consistent but out of range. This falsifies the exhaustive identifiable-abort reasoning for maliciously caused failures.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001244-L001252",
+      "start_line": 1244,
+      "end_line": 1252,
+      "quote": "The three failure modes are exhaustive",
+      "explanation": "An out-of-range consistent dealer is a fourth failure mode not covered by the list."
+    }
+  ],
+  "impact": "A corrupted signer can cause persistent signing aborts without being identified, defeating the advertised malicious identifiable-abort availability guarantee. This issue does not by itself produce a forgery.",
+  "limitations": [
+    "The attack targets malicious security and identifiable abort; honest dealers following the prescribed interval are unaffected.",
+    "A TEE could range-check constants it receives, but that check is absent from Protocol 6 and would not by itself repair distributed MPC preprocessing."
+  ],
+  "conclusion": "The TEE must enforce each dealer's constant range, and MPC needs a sound bounded-DKG or range-proof mechanism plus blame coverage for pre-Verify range aborts."
+}

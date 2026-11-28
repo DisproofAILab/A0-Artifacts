@@ -1,0 +1,150 @@
+{
+  "issue_id": "A0-003",
+  "title": "A single related-ciphertext query recovers the challenge plaintext in both CCA games",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Game I and Game II IND-CCA2 security",
+  "affected_claim_or_component": "Decrypt, Definition 1, Lemmas 1 and 2, and Theorem 1",
+  "issue_core_idea": "Decrypt performs no ciphertext-integrity check, so changing only c1 in the challenge yields a permitted distinct ciphertext whose decryption reveals the mask and hence M_b.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Both games allow phase-2 decryption for DU* and prohibit only the exact pair (DU*,CT*); neither game prohibits a different ciphertext that reuses c2* and c3*.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "artifact_local",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=7 L000238-L000244 and L000266-L000272",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same exact-challenge exclusion appears in both games."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Receive CT*=(c1,c2,c3)=(M_b*pk^t,g^t,H1(DU*)^t), choose the public nonidentity Delta=e(g,g), and query CT'=(Delta*c1,c2,c3). Delta makes CT' distinct from CT*.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "artifact_local",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=8 L000284-L000284 and L000338-L000340",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The construction exposes independent multiplication of the message coordinate."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "CT' remains in the honest ciphertext image for the same receiver and randomness t: it is exactly Encrypt(PK_DU*,Delta*M_b;t). Thus the games' wording that CT be generated for DU does not exclude this tuple.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000334-L000340",
+          "start_line": 334,
+          "end_line": 340,
+          "explanation": "Because the message domain is all G_T, multiplying c1 by Delta corresponds to another valid group message.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Under printed equation (3), let R=e(sk1,c2)/e(sk2,c3)=pk^t. The oracle returns d=Delta*c1*R, so the adversary computes R=d/(Delta*c1).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf page 9, equation (3)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Decrypt applies the same multiplicative ratio to every supplied first component and performs no validation."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Recover M_b=c1/R, compare it with distinct challenge messages, and output b. One decryption query and constant group work give success probability 1 and advantage 1/2 in each game.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "artifact_local",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=7 L000240-L000249 and L000268-L000277",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Exact plaintext recovery closes the games' printed winning conditions."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The attack is independent of A0-001. If equation (3) is repaired to use the reciprocal ratio, Decrypt(CT') returns Delta*M_b directly, so division by Delta still recovers the challenge message.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=10 L000398-L000405",
+          "start_line": 398,
+          "end_line": 405,
+          "explanation": "Applying the paper's own corrected ratio to Delta*c1 returns the modified plaintext rather than rejecting it.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The missing operation is a binding or integrity validation over all ciphertext components before plaintext release; changing only the pairing order cannot supply CCA security.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000342-L000350",
+          "start_line": 342,
+          "end_line": 350,
+          "explanation": "Decrypt contains only the algebraic expression and no tag, re-encryption, consistency, or rejection check.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The witness is legal in both printed games, is distinct from the forbidden challenge, remains in the honest ciphertext image, and wins with the maximum possible advantage. It directly falsifies the construction-level IND-CCA2 conclusion.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=8 L000280-L000280",
+      "start_line": 280,
+      "end_line": 280,
+      "explanation": "Definition 1 is the exact claim defeated by the one-query executions.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000334-L000350",
+      "start_line": 334,
+      "end_line": 350,
+      "explanation": "The complete encryption and decryption interface supplies the mask-recovery equation.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "Any party with the decryption-oracle access explicitly granted by either game can recover the challenge plaintext in one query, so both Type-I and Type-II CCA2 guarantees and Theorem 1 are false for the printed construction.",
+  "limitations": [
+    "The games also use the awkward phrase that a queried ciphertext must be 'generated for' DU. The witness is in the honest Encrypt image for DU and differs from CT*, so it satisfies the natural validity reading. If the phrase instead requires recorded honest provenance, Definition 1 does not grant genuine chosen-ciphertext access and cannot support the claimed CCA2 name."
+  ],
+  "conclusion": "Decrypt lacks ciphertext integrity; a challenge-related valid ciphertext exposes the mask and breaks both games with certainty."
+}

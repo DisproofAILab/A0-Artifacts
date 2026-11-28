@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-007",
+  "title": "The Lemma 6 extractor uses height counts for depth-indexed node sets",
+  "taxonomy": {
+    "id": "5b",
+    "bucket": "proof issue",
+    "label": "alphanumeric typos",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lemma 6 extractor and its reuse by Theorem 1",
+  "affected_claim_or_component": "Lemma 6 extractor step 2, internal-node set range",
+  "issue_core_idea": "The extractor enumerates N/2^e nodes at depth e instead of 2^e, omitting sets that its next equations and copaths require.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The extractor starts with leaf sets S_(d,i) and defines S_(e,i) using child sets S_(e+1,2i-1) and S_(e+1,2i). The accompanying explanation explicitly calls S_(e,i) a depth-e set. Depth e of the paper's binary tree contains 2^e positions.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Lemma 6, extractor steps 1-2 and depth interpretation",
+          "start_line": 449,
+          "end_line": 477,
+          "explanation": "The child recurrence and the prose both establish depth indexing; e is not a height counter that could justify N/2^e.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Step 2 nevertheless iterates i in [N/2^e]. Take N=8,d=3 and, to avoid any ordering objection, attempt evaluation bottom-up. At e=2 it defines only S_(2,1) and S_(2,2), omitting the genuine depth-two sets S_(2,3) and S_(2,4).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Page 14, Lemma 6, extractor step 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative text confirms the inverted node count."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "At e=1,i=2 the formula for S_(1,2) reads the missing S_(2,3) and S_(2,4). The same range additionally enumerates nonexistent depth-one positions 3 and 4. A copath can also directly need an omitted depth-two set, for example the sibling set S_(2,3) when leaf 8 is hidden. Thus the printed extractor is undefined, rather than merely slower or overinclusive.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Lemma 6, child-set formula and copath sets",
+          "start_line": 455,
+          "end_line": 467,
+          "explanation": "Substitution of N=8,d=3 into these exact dependencies exposes the absent sets.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This remains after correcting Commit's separate parent loop. Replacing the extractor's range by i in [2^e], and evaluating the set dependencies from leaves upward, repairs this particular error. With those repaired sets, the intended proof can apply its no-internal-collision and leaf-multiplicity premises to obtain |S|<=(N/2)nu^2=u.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Lemma 6 cardinality argument",
+          "start_line": 500,
+          "end_line": 519,
+          "explanation": "The theorem's list-size calculation consumes the internal sets that the printed algorithm failed to construct.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The explicitly supplied extractor cannot support the semi-binding proof or its later oracle-handler use on allowed N=8 trees until its depth range is corrected.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Page 14, Lemma 6, extractor step 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The erroneous expression belongs to the proof's actual extraction algorithm."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "Section 3.2, extractor reuse",
+      "start_line": 337,
+      "end_line": 337,
+      "explanation": "The paper explicitly identifies the downstream proof dependency.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    }
+  ],
+  "impact": "The written extraction procedure is not defined for some ordinary tree sizes, leaving its asserted coverage and downstream reduction unsupported as written.",
+  "limitations": [
+    "The correction is a local depth/height indexing repair; no attack against the corrected extractor or IC-VSC is established.",
+    "This is separate from the construction's wrong parent-loop bound: fixing either one alone leaves the other unchanged."
+  ],
+  "conclusion": "The extractor must enumerate depth-e positions using 2^e, not N/2^e."
+}

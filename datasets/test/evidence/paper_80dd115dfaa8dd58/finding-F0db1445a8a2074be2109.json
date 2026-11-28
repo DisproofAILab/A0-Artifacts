@@ -1,0 +1,225 @@
+{
+  "issue_id": "A0-001",
+  "title": "Consecutive squeeze outputs enable an adaptive state-recycling distinguisher",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and Algorithm 1's full-state squeezing",
+  "affected_claim_or_component": "Algorithm 1 absorption/squeezing recurrence; Theorem 1 PRF bound; consequently the RS/RO obligation in Lemma 3 after its local specification repair",
+  "issue_core_idea": "The output reveals almost the entire XOR of two consecutive squeeze states; feeding that difference back as the next message block makes a distinct message's output predictable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Instantiate parameters explicitly permitted by Theorem 1: b=256, r=1, c=255, k=128, one user, and an arbitrary public IV. Choose the injective, reversible padding pad_b(M)=M||1||0^t with the shortest t making a whole number of b-bit blocks; its last block is nonzero. The first message M='0' pads to one block W=01||0^254. The information-theoretic adversary can make adaptive construction queries.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000085-L000091",
+          "start_line": 85,
+          "end_line": 91,
+          "explanation": "The selected standard padding meets the paper's stated requirements and the adversary model has no computational restriction.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000228-L000231",
+          "start_line": 228,
+          "end_line": 231,
+          "explanation": "The chosen positive parameters are in the theorem's quantified domain.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use the paper's literal extraction definition: for a 256-bit state, inner_255(S)=S[2:255] has 254 bits and outer_1(S) has one bit. Request n=765=3*255 on M: Algorithm 1 performs ceil(765/256)=3 squeezing iterations and builds exactly 765 output bits, so this particular request has a defined return despite the separate extraction defect.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000085-L000087",
+          "start_line": 85,
+          "end_line": 87,
+          "explanation": "This is the literal 254-bit projection used in the witness.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "Three iterations emit three one-bit outer values and three 254-bit inner differences.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Write I=P(K||IV), V=P(I xor W), Q=P(V), and R=P(Q). The first response parses unambiguously as X0||X1||X2||B0||B1||B2, where X0,X1,X2 are the first bits of V,Q,R and B1=V[2:255] xor Q[2:255], B2=Q[2:255] xor R[2:255]. Therefore D=(X0 xor X1)||B1 is the known first 255 bits of Delta=V xor Q; only its final bit is unknown.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000197-L000212",
+          "start_line": 197,
+          "end_line": 212,
+          "explanation": "Substitution of one absorbed block and three squeeze iterations gives the displayed state lineage and inner differences.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Try both Delta_t=D||t, t in {0,1}, skipping zero. For every nonzero candidate, construct a distinct second raw message M_t by taking W followed by all bits of Delta_t preceding its rightmost one. The selected padding gives pad_b(M_t)=W||Delta_t: neither a padding preimage nor an oracle query is assumed without construction. Ask for n=255 on each candidate; each one-iteration response has exactly 255 bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000085-L000087",
+          "start_line": 85,
+          "end_line": 87,
+          "explanation": "The constructed second padded block is nonzero and has an explicit preimage under the selected permitted padding.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000195-L000212",
+          "start_line": 195,
+          "end_line": 212,
+          "explanation": "The fresh messages and the n=255 output-length requests fit the construction's interface.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For the true guessed bit the second query absorbs W and reaches V, then absorbs Delta=V xor Q and reaches P(V xor Delta)=P(Q)=R. Its Y_R is set to inner_255(V) immediately before this second absorption. Thus its returned 255 bits are exactly X2||(B1 xor B2), a value computed from the first response. Output one if either candidate's response equals this prediction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000197-L000212",
+          "start_line": 197,
+          "end_line": 212,
+          "explanation": "The order of assignment and second absorption makes the predicted inner result inner(R) xor inner(V)=B1 xor B2.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For a uniform random permutation, Delta=0 occurs with probability 2^-256: it requires a fixed point at the absorption output, accounting for the already sampled initial permutation value. Hence real-world success is at least 1-2^-256. All queried M_t are distinct from M and each other; conditional on the first ideal answer, each ideal RO(M_t,255) is fresh and uniform. A union bound makes ideal-world success at most 2/2^255=2^-254. The resulting distinguishing advantage is at least 1-2^-256-2^-254.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=5 L000085-L000095",
+          "start_line": 85,
+          "end_line": 95,
+          "explanation": "The ideal oracle uses a separate random infinite string for each distinct message, and the paper defines advantage as a difference of probabilities.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=7 L000163-L000165",
+          "start_line": 163,
+          "end_line": 165,
+          "explanation": "The random-permutation model provides the fixed-point calculation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "At most five printed permutation calls serve the first request and four each serve the two subsequent requests. Conservative bounds M=L=16 and N=1 cover the schedule, even though the adversary never queries P directly. Substitution into Theorem 1 gives 17/2^128+1418/2^256<2^-123, contradicting the preceding near-unit advantage. This is a construction computation defect, not merely an unproved proof step.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=7 L000163-L000177",
+          "start_line": 163,
+          "end_line": 177,
+          "explanation": "The stated resource counts are upper bounds on the attack's construction calls.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000220-L000231",
+          "start_line": 220,
+          "end_line": 231,
+          "explanation": "The displayed bound is negligible on the permitted attack budget.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "A local repair of the inner slice supplies the full state difference in the first response and removes the need to try the last bit; interleaving rather than concatenating outer and inner output also leaves the full three-block response and the state-recycling equality intact. The proof's inner-collision test does not exclude the forced repeat of a permutation input S1 xor (S1 xor S2)=S2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=16 L000477-L000485",
+          "start_line": 477,
+          "end_line": 485,
+          "explanation": "The stated bad-transcript predicate checks output inner collisions, not this chosen repeat of a permutation input.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A permitted three-query, constant-work distinguisher achieves near-unit advantage where Theorem 1 gives a bound below 2^-123. The identical absorb/squeeze relation also defeats the repaired RS/RO comparison underlying Lemma 3; the missing safeguard is not supplied by reordering the output or correcting the inner projection.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000197-L000212",
+      "start_line": 197,
+      "end_line": 212,
+      "explanation": "The consecutive-state difference is released and later recreates a chosen state through absorption.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf#page=9 L000228-L000231",
+      "start_line": 228,
+      "end_line": 231,
+      "explanation": "The displayed claimed bound is incompatible with the explicit permitted distinguisher.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "The main PRF theorem fails even for one user and no direct permutation queries; full-state squeeze outputs allow prediction of a new message's response.",
+  "limitations": [
+    "The attack instantiates a standard 10* padding that meets the paper's stated padding conditions; an additional unprinted restriction excluding this padding would change its scope.",
+    "The constant-query literal witness uses r=1,c=255,b=256. At the paper's r=56,c=200 example, enumerating the 56 unexposed state bits still gives a valid but larger permitted query schedule."
+  ],
+  "conclusion": "The claimed quantitative PRF security is false for an admitted padding and parameter choice because squeezing leaks a reusable state difference."
+}

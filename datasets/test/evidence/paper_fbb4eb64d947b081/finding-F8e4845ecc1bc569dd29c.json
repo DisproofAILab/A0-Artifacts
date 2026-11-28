@@ -1,0 +1,167 @@
+{
+  "issue_id": "A0-005",
+  "title": "Algorithm 7 reuses updated key counts in later guards and outputs",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-counting",
+  "affected_claim_or_component": "Algorithm 7 SECOND branch, lines 11–16, and its asserted computation of Table 4",
+  "issue_core_idea": "The routine overwrites N_k before multiplying by the entry count and reevaluates a second independent guard using modified state.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the contract. Algorithm 7 receives remaining-pair count N_p, remaining-key count N_k and filtering probability p, then returns updated counts for Table 4. Its SECOND branch tests N_k*p≥1 and subsequently tests N_k*p<1 using a separate if statement.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Algorithm 7, lines 9–17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the low-survival input at Table 4 position 16. Its entry state is N_p=2^153, N_k=8 and p=2^-5.54. The first guard fails. The low branch sets N_k←1 before assigning N_p←N_p*N_k*p, so the literal output is N_p=2^147.46.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Algorithm 7, lines 9–17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Table 4, positions 15–16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The entry state is N_p=2^153, N_k=8; filtering probability is 2^-5.54 and the table's next pair count is 2^150.46."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compare the actual claimed output. Position 16 instead lists N_p=2^150.46, corresponding to 2^153*8*2^-5.54. The lost factor eight is exactly the entry key count overwritten before multiplication.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Table 4, positions 15–16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The entry state is N_p=2^153, N_k=8; filtering probability is 2^-5.54 and the table's next pair count is 2^150.46."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Algorithm 7, lines 9–17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the threshold boundary separately. At position 49, entry N_k=64 and p=1/64. The first if succeeds, assigns N_k←1 and leaves N_p unchanged. The second if now sees 1/64<1 and executes as well, dividing N_p by 64. Table 4 instead leaves N_p=2^135.46 unchanged.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Algorithm 7, lines 9–17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 31, Table 4 continuation, positions 48–49",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The entry key count is 64, filtering probability is 1/64, and the table leaves the pair count 2^135.46 unchanged."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Test a local repair. Saving the entry N_k for multiplication and choosing an exclusive branch from the entry product removes these two failures. Merely swapping the low-branch assignments does not prevent the threshold double execution. Both failures concern input-state versus modified-state usage.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Algorithm 7, lines 9–17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Limit the conclusion. Table 4's independently printed values need not be wrong because the generating pseudocode fails. Its FIRST branch also disagrees with position 9's initial multiplicity, so repairing these two SECOND cases must not be claimed to regenerate the entire table without further reconciliation.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "pages 29–30, Algorithm 7 FIRST branch and Table 4 positions 5 and 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "With entry N_k=4, I_k=4 and p=1/16, the printed FIRST branch returns (N_p/4,4), unlike the table's (N_p,1)."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 29, Algorithm 7, lines 9–17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 7 fails to compute its claimed outputs on the paper's own inputs. Literal execution can undercount surviving pairs and thereby change subsequent work estimates.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 29, Algorithm 7, lines 9–17",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The SECOND branch overwrites N_k before updating N_p, and uses two independent if statements."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 30, Table 4, positions 15–16",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The entry state is N_p=2^153, N_k=8; filtering probability is 2^-5.54 and the table's next pair count is 2^150.46."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 31, Table 4 continuation, positions 48–49",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The entry key count is 64, filtering probability is 1/64, and the table leaves the pair count 2^135.46 unchanged."
+    }
+  ],
+  "impact": "The accounting subroutine is not reproducible as printed and requires correction and reconciliation with Table 4 before regenerating attack costs.",
+  "limitations": [
+    "This does not by itself disprove Table 4's independently supplied numbers or the 2^187.39 full-round attack total.",
+    "Saving input state and making SECOND branches exclusive repairs the exhibited cases, not necessarily all branches or statistical approximations."
+  ],
+  "conclusion": "Modified-state reuse makes Algorithm 7's stated Table 4 computation incorrect."
+}

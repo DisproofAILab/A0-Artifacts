@@ -1,0 +1,200 @@
+{
+  "issue_id": "A0-001",
+  "title": "The ASIC-ZKPoCK verifier reverses the elapsed-time subtraction",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK timed construction and CK-soundness analysis",
+  "affected_claim_or_component": "Figure 3 verifier algorithm, the per-round time-bound check, and the CK-soundness argument in Section 6.3",
+  "issue_core_idea": "The verifier checks t - t' <= tau even though t is sampled before the response and t' afterward, so every nonnegative response delay satisfies the check and the protocol does not enforce the time bound needed for CK-soundness.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the proof obligation created by the construction: ASIC-ZKPoCK must accept each round only if the prover returns its proof-of-work response within tau, because the construction distinguishes an eavesdroppable ASIC from slower witness-hiding computation by speed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=9 L000477-L000483",
+          "start_line": 477,
+          "end_line": 483,
+          "explanation": "The paper makes timely completion the mechanism that forces use of the eavesdroppable resource.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000539-L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "This is the intended verifier behavior against which Figure 3 is checked.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the actual verifier order in Figure 3: after generating the challenge, V records t; after receiving pi_i, V records t'. Thus, under the ordinary nondecreasing-clock semantics of a response-time measurement, t' is at least t.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, verifier column between challenge generation and response verification",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original protocol figure fixes the temporal order of the two clock readings."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000604-L000620",
+          "start_line": 604,
+          "end_line": 620,
+          "explanation": "The extracted figure text independently records the same order.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Evaluate the specified response-time predicate. Figure 3 checks t - t' <= tau. Since t' >= t, its left side is nonpositive; since tau is a time bound and therefore nonnegative, the predicate is true for every response delay, including delays greater than tau.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "PDF page 11, Figure 3, line labeled 'Check response time'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The typeset paper confirms that the subtraction is reversed; this is not an OCR ambiguity."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, verifier column under 'Check response time'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure gives the exact malformed predicate."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Establish that this is security-critical rather than an unused check. The CK-soundness analysis explicitly treats execution inside an enclave as the attack to exclude and bounds a TEE/CPU adversary by the number of hashes it can perform during tau.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000569-L000585",
+          "start_line": 569,
+          "end_line": 585,
+          "explanation": "The proof's adversarial success bound is derived from the amount of work possible within the intended deadline.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Construct the violating strategy enabled by the malformed check. A prover can keep the witness inside an SGX-like enclave, generate valid Sigma-protocol transcripts there, and perform the proof-of-work on its slower CPU. The paper itself says such enclave mining is possible in principle and rejects it only as too slow relative to an ASIC.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=9 L000499-L000510",
+          "start_line": 499,
+          "end_line": 510,
+          "explanation": "This directly supplies the witness-hiding computation that the time limit is meant to rule out.",
+          "pdf_page": 9,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Without an effective deadline, the enclave can keep trying valid transcript/puzzle candidates until it obtains valid solutions in enough rounds. The verifier can still validate the Sigma transcripts and proof-of-work, while the reversed inequality accepts however long the computation took. No plaintext query to an external ASIC is forced, so the eavesdropper need not obtain the witness.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000518-L000525",
+          "start_line": 518,
+          "end_line": 525,
+          "explanation": "The paper's own reasoning makes the limited period the only reason slow hidden computation cannot eventually satisfy the ordinary proof checks.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000583-L000587",
+          "start_line": 583,
+          "end_line": 587,
+          "explanation": "This claimed soundness conclusion uses probabilities parameterized by a finite round duration and does not apply when the verifier accepts unbounded delays.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as an invalid computation in the construction: the necessary variables and comparison are present, but the elapsed-time expression uses them in the wrong order. The resulting algorithm does not implement the paper's stated acceptance condition and defeats the construction's soundness premise.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, verifier response-time check",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The central defect is the malformed elapsed-time computation in the published algorithm."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "ASIC-ZKPoCK's forced-revelation claim depends on a finite tau separating fast, externally visible ASIC work from slower computation that can remain inside a TEE. As written, the verifier places no upper bound on computation time. The paper's probability bound for a TEE/CPU adversary counts only the hashes possible during tau, so that bound no longer describes the accepted executions. A prover can therefore obtain acceptance without being forced to expose two transcripts to the ASIC-side eavesdropper, contradicting the claimed CK-soundness of the specified protocol.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "pdf_page",
+      "location": "PDF page 11, Figure 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The final typeset protocol contains the reversed time check."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=10 L000539-L000539",
+      "start_line": 539,
+      "end_line": 539,
+      "explanation": "The prose states the acceptance rule that the displayed algorithm fails to implement.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11 L000569-L000587",
+      "start_line": 569,
+      "end_line": 587,
+      "explanation": "The soundness argument explicitly relies on the deadline to exclude hidden TEE/CPU computation.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The ASIC-ZKPoCK protocol as published does not force timely ASIC use. Consequently, its claimed forced-revelation/CK-soundness guarantee and the CPU-versus-ASIC parameter bounds in Section 6.3 do not follow for the specified verifier, and applications relying on an accepted ASIC-ZKPoCK as evidence of witness exposure can accept a proof generated while the witness remains confined to a TEE.",
+  "limitations": [
+    "The surrounding prose and the Figure 3 caption describe the intended check correctly, so the reversed subtraction may be a typographical specification error; the issue nevertheless applies to the explicit algorithm as published.",
+    "The clean artifacts do not include implementation source code or the deferred full proof, so this audit does not claim that deployed code repeats the reversed comparison.",
+    "This issue is specific to ASIC-ZKPoCK and does not by itself invalidate the separate SGX-PoCK construction or the abstract forced-revelation definition."
+  ],
+  "conclusion": "Figure 3 must measure t' - t, not t - t'. Until the verifier and the corresponding soundness analysis enforce the intended per-round deadline, the stated ASIC-ZKPoCK CK-soundness result is unsupported."
+}

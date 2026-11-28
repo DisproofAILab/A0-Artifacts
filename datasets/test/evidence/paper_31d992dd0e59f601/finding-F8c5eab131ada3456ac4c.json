@@ -1,0 +1,134 @@
+{
+  "issue_id": "A0-003",
+  "title": "A legal cross-receiver query forces Theorem 2's reduction to abort",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 2's labelled-oracle reduction for Game 2",
+  "affected_claim_or_component": "The claim that any nonnegligible Game 2 advantage transfers to nonnegligible mDBDHv advantage",
+  "issue_core_idea": "The reduction's abort labels are global to keywords, but Game 2's constant-trapdoor restrictions are specific to the challenge receiver; a permitted reference at another receiver leaves no surviving label assignment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use an allowed multi-receiver instance with R1 != R2 and honest sender S*. Choose distinct w0,w1. Query H(w0), then request a constant trapdoor Q_const(w0,R2), and later challenge on w0,w1,S*,R1. Game 2's intended keyword restrictions, confirmed by Theorem 2's Phase 2, exclude constant trapdoors on w0,w1 only for the challenge receiver R1. The query at R2 is therefore legal; no secret-key or updated-ciphertext query is used.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000243-L000258, Game 2",
+          "start_line": 243,
+          "end_line": 258,
+          "explanation": "The restrictions are attached to the target receiver, not to all receivers.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000624-L000627, clarified keyword exclusions",
+          "start_line": 624,
+          "end_line": 627,
+          "explanation": "The reduction explicitly writes the intended constant-trapdoor exclusions as keyword/target-receiver pairs, resolving Game 2's mixed ciphertext notation.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The simulator assigns one persistent label lbl_w to each keyword in its H oracle. Its ordinary constant-trapdoor oracle aborts whenever lbl_w=1, without checking the receiver. In contrast, its challenge aborts unless both challenge-word labels are 1. These are executable guards, not merely an omitted probability calculation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000570-L000573, keyword labels",
+          "start_line": 570,
+          "end_line": 573,
+          "explanation": "The label is indexed by keyword alone.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000606 and L000618, abort conditions",
+          "start_line": 606,
+          "end_line": 618,
+          "explanation": "The ordinary handler excludes label 1 globally, whereas the challenge requires it.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute the schedule through the printed guards. If lbl_w0=1, Q_const(w0,R2) immediately aborts. If lbl_w0=0, that particular guard permits the query, but the later challenge immediately aborts because one challenge label is 0. These two cases exhaust the label space, regardless of lbl_w1 or any other coins. Thus Pr[the reduction reaches and answers this challenge]=0.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "pdf_page",
+          "location": "Page 12, constant-trapdoor oracle and Challenge guards",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Direct PDF extraction confirms the challenge condition is the complement of the earlier query's required label for the same word."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This schedule can be added to a putative Game 2 breaker without changing its real-game distinguishing advantage: after it selects challenge keywords and R1, request the otherwise unused reference at R2 immediately before submitting the challenge. The real game answers this legal dummy query. The reduction instead aborts for every label assignment, so it cannot invoke the breaker's challenge advantage on this augmented legal adversary. Its asserted advantage transfer is therefore unjustified; there is no positive survival factor to insert into the displayed bound.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000631-L000637, advantage-transfer claim",
+          "start_line": 631,
+          "end_line": 637,
+          "explanation": "The conclusion treats the adversary's real advantage as available to the reduction, which the legal zero-survival schedule prevents.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Correcting the missing receiver factor in A0-004 changes a challenge coordinate but not either abort guard, so the zero-survival argument remains. A repair needs a different embedding or receiver-aware oracle programming, or a narrower game excluding these cross-receiver queries. The failed statement is the reduction's general advantage claim; this transcript alone does not distinguish a real Game 2 challenge or prove the underlying scheme insecure.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "line_range",
+          "location": "L000606-L000627, guards and challenge output",
+          "start_line": 606,
+          "end_line": 627,
+          "explanation": "The guards precede the returned challenge coordinates, so a local coordinate correction cannot repair this independent control-flow failure.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated reduction must handle all legal Game 2 adversaries. A legal adversary can make its survival probability exactly zero while preserving any real-game advantage. Consequently, the displayed transfer to mDBDHv advantage does not establish Theorem 2, even after local equation corrections.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "pdf_page",
+      "location": "Pages 11-12, Theorem 2 keyword-label programming, constant-trapdoor guard, challenge guard and final advantage claim",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Persistent keyword programming and the source-confirmed guards produce the incompatibility, not an OCR-induced reinterpretation."
+    }
+  ],
+  "impact": "The printed proof does not establish updated-trapdoor security in the stated multi-receiver model. A missing polynomial loss estimate is insufficient because a permitted query schedule has no surviving challenge branch.",
+  "limitations": [
+    "The witness requires at least two receivers, which the multi-receiver setup explicitly permits; it does not demonstrate this abort problem in a separately restricted single-receiver game.",
+    "This is a failure of the presented reduction, not an explicit construction attack or a refutation of the independently assumed mDBDHv problem.",
+    "The analysis uses the intended keyword-based constant-trapdoor restriction explicitly written in Theorem 2, not the malformed ciphertext-versus-keyword notation in Game 2."
+  ],
+  "conclusion": "Theorem 2's claimed advantage transfer fails for a legal cross-receiver transcript."
+}

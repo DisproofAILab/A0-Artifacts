@@ -1,0 +1,132 @@
+{
+  "issue_id": "A0-011",
+  "title": "The OWF reduction needs an unstated lambda-bit secret-key restriction",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 reduction to one-wayness of KeyGen",
+  "affected_claim_or_component": "The longer-secret-key branch of rBN++ and the Bad2 OWF bound",
+  "issue_core_idea": "The construction permits secret keys longer than lambda but commits only their lambda-bit prefix, while the reduction treats that prefix as a complete KeyGen preimage.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The rBN++ description says roots equal sk for lambda-bit keys but expressly permits longer secret keys by placing only msb_lambda(sk) in the roots.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000543-L000546",
+          "start_line": 543,
+          "end_line": 546,
+          "explanation": "This creates a paper-visible longer-key construction branch.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Theorem 1 assumes one-wayness of KeyGen but does not restrict its input domain or the secret-key length to lambda.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=17 L000566-L000579",
+          "start_line": 566,
+          "end_line": 579,
+          "explanation": "No key-length premise accompanies the theorem or reduction statement.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The proof reconstructs only root=msb_lambda(sum_i m_i), which is exactly the lambda-bit value correlated into the VSC tree.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000615-L000619",
+          "start_line": 615,
+          "end_line": 619,
+          "explanation": "This is the only proposed KeyGen preimage recovered by the simulator.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a longer key, the recovered root lacks sk[lambda+1:], so it is not an input from the full secret-key domain and cannot be output as a KeyGen preimage of pk.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=21 L000721-L000725",
+          "start_line": 721,
+          "end_line": 725,
+          "explanation": "The OWF bound assumes the lambda-bit root is the complete preimage.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The omitted suffix remains meaningful elsewhere because salt generation is described as H3(sk,mu,rho), using the full sk rather than only its prefix.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000549-L000554",
+          "start_line": 549,
+          "end_line": 554,
+          "explanation": "The paper does not define the longer-key suffix as irrelevant or reconstructible from the prefix.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The later statement that an efficiency table assumes a lambda-bit secret key does not repair the theorem, because it is expressly a table assumption rather than a security precondition.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=25 L000894-L000896",
+          "start_line": 894,
+          "end_line": 896,
+          "explanation": "This narrows only the efficiency comparison, not Theorem 1's stated scope.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For |sk|>lambda, the reduction never obtains a complete input to KeyGen, so Bad2 cannot be bounded by a KeyGen one-wayness adversary using the recovered root. The theorem is therefore unsupported for a variant the construction explicitly permits.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 16-18 and 21",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The construction branch and the prefix-only reduction are both visible in the normative paper."
+    }
+  ],
+  "impact": "The OWF term in Theorem 1, and any Theorem 2 use that discharges EUF-KO through Theorem 1, covers only lambda-bit secret keys unless the construction and reduction are extended.",
+  "limitations": [
+    "Adding sk in {0,1}^lambda and KeyGen:{0,1}^lambda to the theorem premises repairs the scope mismatch for the short-key variant.",
+    "Supporting longer keys instead requires correlating and extracting the entire key and revising the size and proof accounting.",
+    "This issue does not assert that the lambda-bit-key theorem is false."
+  ],
+  "conclusion": "The claimed OWF reduction silently assumes that the lambda-bit root is the whole secret key, contrary to the construction's explicit longer-key option."
+}

@@ -1,0 +1,174 @@
+{
+  "issue_id": "A0-003",
+  "title": "MEDS S-CEO probabilities count one fewer challenge value than the key contains",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "MEDS S-CEO challenge-coverage calculation",
+  "affected_claim_or_component": "Section 3.2 occupancy bounds and Table 2 S-CEO parameter estimates",
+  "issue_core_idea": "MEDS defines s+1 indexed public matrices and challenge values 0 through s, but its occupancy analysis counts only s indices and reverses the event named A_ell.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The declared MEDS key is G0,...,Gs and each challenge coordinate lies in {0,...,s}. A verifier uses the selected G_{h_i}; a signature permits changing an index never selected by any coordinate.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000268-L000278",
+          "start_line": 268,
+          "end_line": 278,
+          "explanation": "The challenge range and public-key indexing imply s+1 possible choices.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000276-L000278",
+          "start_line": 276,
+          "end_line": 278,
+          "explanation": "This is the paper's explicit accepting key-change criterion.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a fixed j in the actual (s+1)-element challenge domain and t independently uniform coordinates, Pr[j is not selected]=(s/(s+1))^t. The paper instead models maps into {0,...,s−1} and uses ((s−1)/s)^t, which is a different experiment.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000280-L000280",
+          "start_line": 280,
+          "end_line": 280,
+          "explanation": "This contradicts the declared challenge range.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000287-L000293",
+          "start_line": 287,
+          "end_line": 293,
+          "explanation": "The wrong domain is carried into both displayed bounds and query estimates.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For ell independent signing samples, the probability that this one fixed j is absent at least once equals 1−(1−(s/(s+1))^t)^ell; finding any absent index has at least this probability. The paper calls A_ell the event that no such challenge appeared, but writes bounds for finding one, another event-complement error in the same calculation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000278-L000284",
+          "start_line": 278,
+          "end_line": 284,
+          "explanation": "A_ell is declared to be the complement of success.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000287-L000299",
+          "start_line": 287,
+          "end_line": 299,
+          "explanation": "The displayed lower bound grows from zero with the number of opportunities, describing success instead.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "At the published level-III set s=4,t=608 and ell=2^64, this conservative fixed-index attack probability is approximately 2^(64+608 log2(4/5))=2^-131.7, while Table 2 reports about 2^-186. This is a discrepancy of over 54 bits in the reported attack probability, even without taking the union over all missing indices.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=13",
+          "location_type": "artifact_local",
+          "location": "Table 2, row 'Success probability after 2^64 queries'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Table 2's level-III s=4,t=608 success entry is the affected claim."
+        },
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000282-L000282",
+          "start_line": 282,
+          "end_line": 282,
+          "explanation": "The comparison uses the paper's own query budget.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The corrected probability still tends to be small for this parameter choice, so the calculation does not alone show an efficient decisive break; it invalidates the specific concrete bound used to support MEDS parameter conclusions.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000296-L000302",
+          "start_line": 296,
+          "end_line": 302,
+          "explanation": "The bound is used to declare residual parameter sets secure.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The probability in the theorem-style parameter analysis is computed for a different number of available key indices from the one MEDS actually signs over. Therefore Table 2 does not give the advertised security margin, and the mislabeled complement event cannot justify its displayed bound as written.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000268-L000278",
+      "start_line": 268,
+      "end_line": 278,
+      "explanation": "The key/challenge interface defining s+1 bins.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf",
+      "location_type": "line_range",
+      "location": "L000280-L000299",
+      "start_line": 280,
+      "end_line": 299,
+      "explanation": "The incompatible counting and its repeated quantitative use.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://opencryptology.org/2024/591/versions/20260428T172000Z.pdf#page=13",
+      "location_type": "artifact_local",
+      "location": "Table 2, row 'Success probability after 2^64 queries'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The published level-III numeric result."
+    }
+  ],
+  "impact": "For s=4,t=608, a single missing-index event already occurs with probability about 2^-132 after the stated query budget, not the advertised 2^-186; the security margin is materially overstated.",
+  "limitations": [
+    "The signature paragraph also describes h as binary, inconsistent with the declared {0,...,s} challenge and indexing. If that passage is literal, the challenge domain must be reconciled anew; it does not validate the s-bin calculation.",
+    "This finding corrects the reported probability and does not claim that MEDS becomes efficiently breakable or that the unaffected parameter sets change classification.",
+    "The repeated-query expression uses the paper's uniform independent challenge-sampling assumption; the one-query bin-count contradiction does not require repetition."
+  ],
+  "conclusion": "The MEDS S-CEO calculation and Table 2 need recomputation for the actual s+1 indexed challenge values."
+}

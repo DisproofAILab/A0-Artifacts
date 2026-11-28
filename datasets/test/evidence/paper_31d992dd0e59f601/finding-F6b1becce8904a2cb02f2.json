@@ -1,0 +1,101 @@
+{
+  "issue_id": "A0-005",
+  "title": "The security proofs memoize encryption queries that should be randomized",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and Theorem 2 oracle simulations",
+  "affected_claim_or_component": "Theorem 1 Phase 1 and Theorem 2 Phase 1 repeated-query simulation claims",
+  "issue_core_idea": "Both proof descriptions say identical queries to any oracle return the same response, even though the real encryption oracle runs PEKS with fresh randomness on every call.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Real Game 1 offers Q_C(w,S,R), inherited by Game 2. Select any nonchallenge tuple and call Q_C twice with identical inputs; no challenge restriction excludes this pair of queries.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "artifact_local",
+          "location": "L219-L224, L241-L244",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same encryption-oracle query may be made twice outside the challenge tuples."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "PEKS selects independent fresh r1,r2 at each invocation. The first field of each real response is g^{r1}, so two such fields agree with probability exactly 1/p, because g has order p.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "artifact_local",
+          "location": "L92-L96, L295-L312",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Fresh uniform coins and the generator determine the exact repeat probability."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Theorem 1's proof explicitly says identical queries to an oracle yield the same response; Theorem 2 repeats that any two same queries to an oracle receive the same answer. Each oracle list includes the randomized ciphertext oracle, so their stated rule forces repeated C1 fields to agree with probability one.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "artifact_local",
+          "location": "L491-L505, L568-L587",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The rule is unqualified and encompasses the subsequent encryption oracle in both proof simulations."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The public equality event on two C1 fields separates the proof transcripts from the real games by 1−1/p, before any challenge or bad-event reasoning. Memoizing deterministic hash/key oracles while independently resampling probabilistic encryption/trapdoor oracles would repair this stated simulation rule; it does not itself demonstrate a break of a corrected scheme.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+          "location_type": "artifact_local",
+          "location": "L306-L312, L491-L505, L568-L587",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The second proof repeats the same claim in conflict with the encryption algorithm's independent coins."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A reduction cannot identify the adversary's real-game advantage with its simulation when a legal, efficient pre-challenge test distinguishes the two transcripts almost perfectly.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "artifact_local",
+      "location": "L491-L496, L568-L584",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Both proofs state global response memoization."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11146881",
+      "location_type": "line_range",
+      "location": "L306-L312",
+      "start_line": 306,
+      "end_line": 312,
+      "explanation": "The real randomized ciphertext first coordinate is a public witness to fresh sampling.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "Theorem 1 and Theorem 2 simulations do not reproduce the full response distribution for repeat queries, even if their challenge-query rules are separately repaired.",
+  "limitations": [
+    "The result concerns the proofs' explicit unqualified memoization statement; interpreting it as applying only to deterministic random-oracle and key queries would avoid this particular error but would require qualifying the text.",
+    "A distinguishable proof simulation does not by itself show the corrected construction is insecure."
+  ],
+  "conclusion": "Both stated reduction transcripts fail an elementary repeated-encryption-query check."
+}

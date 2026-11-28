@@ -1,0 +1,197 @@
+{
+  "issue_id": "A0-003",
+  "title": "Algorithm 7 does not generate the complexity table it is claimed to compute",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round 7-round differential key-recovery attack",
+  "affected_claim_or_component": "Algorithm 7, Table 4, and the derivation of the 70 times 2^155 SubBox key-recovery estimate used in the final 2^187.39 time claim",
+  "issue_core_idea": "Algorithm 7's update rules lose the current multiplicity of keys when converting expected keys per pair into surviving pairs, and direct substitution yields values that contradict Table 4 at positions 9 and 16.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the claimed relationship: Appendix H says the remaining-pair and remaining-key columns in Table 4 are calculated by Algorithm 7.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000684-L000690",
+          "start_line": 684,
+          "end_line": 690,
+          "explanation": "This makes reproduction of Table 4 a stated proof obligation of Algorithm 7.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the FirstSboxSieve recurrence: it branches only on I_k times p. When that product is below one, it leaves N_k unchanged and multiplies N_p only by I_k times p, without using the pre-existing N_k multiplicity.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000698-L000714",
+          "start_line": 698,
+          "end_line": 714,
+          "explanation": "These are the exact updates that can be evaluated against the first table row after initialization.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute Table 4's position-5 state and position-9 parameters: before position 9, N_p=2^155 and N_k=4; position 9 has I_k=4 and p=2^-4. Since I_k p=1/4, Algorithm 7's low-product branch outputs N_p=2^153 and N_k=4.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf page 30, Table 4 positions 5 and 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These table inputs combined with Algorithm 7 determine the stated 2^153, 4 output."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare that output with the published row: position 9 instead reports N_p=2^155 and N_k=1. Thus the table does not follow the FirstSboxSieve recurrence that allegedly calculated it.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, row Position 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is incompatible with Algorithm 7's result from the immediately preceding table state."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Read the SecondSboxSieve low-product branch: it first overwrites N_k with one and then updates N_p using N_k times p. Sequential execution therefore uses the new value one and discards the old key multiplicity that should determine how many pairs survive.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000715-L000723",
+          "start_line": 715,
+          "end_line": 723,
+          "explanation": "Because N_k is reassigned before it is used, the prior number of candidate keys is absent from the pair-survival update.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Substitute the second concrete case: before position 16, Table 4 position 15 has N_p=2^153 and N_k=2^3; position 16 has p=2^-5.54. The branch is taken, sets N_k=1, and then yields N_p=2^(153-5.54)=2^147.46.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf page 30, Table 4 positions 15 and 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are the inputs for a direct execution of the stated low-product branch."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The table instead reports N_p=2^150.46 and N_k=1 at position 16, which corresponds to multiplying by the old N_k=8 before setting the per-pair count to one. This confirms that the table used a different recurrence from the printed algorithm.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, row Position 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The 2^150.46 value differs by a factor of eight from sequential execution of Algorithm 7."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Trace the consequence to the attack claim: the paper sums Table 4 to obtain about 68.8 times 2^155 SubBox operations, rounds this to 70 times 2^155, and inserts that value into the final 2^187.39 encryption-time estimate. Since the stated recurrence does not generate the table, this resource derivation is not valid as written.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000688-L000690",
+          "start_line": 688,
+          "end_line": 690,
+          "explanation": "This is the intermediate resource bound derived from the inconsistent table calculation.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000408-L000410",
+          "start_line": 408,
+          "end_line": 410,
+          "explanation": "This is the final attack cost that cites Appendix H's accounting.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Classify the issue as faulty computational-resource accounting because the recurrence offered as the derivation of the remaining work and candidate multiplicities fails its own numerical examples.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/612.pdf pages 29-30, Algorithm 7 and Table 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the asserted algorithm-to-table dependency and the contradictory values."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper presents Algorithm 7 as the derivation of the surviving-pair and candidate-key counts in Table 4, but the printed recurrence provably produces different values. Because those table values feed the summed SubBox work and final attack cost, the resource proof is internally inconsistent. The table may reflect an intended corrected recurrence, but that recurrence is not the one stated or validated in the paper.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf page 29, Algorithm 7",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This update discards the old N_k before it is used."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf page 30, Table 4 positions 9 and 16",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Neither row is reproduced by the corresponding printed branch."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000684-L000690",
+      "start_line": 684,
+      "end_line": 690,
+      "explanation": "This links the inconsistent recurrence to the resource estimate.",
+      "pdf_page": 28,
+      "pdf_end_page": 28
+    }
+  ],
+  "impact": "The 7-round differential attack's remaining-pair counts, per-pair key counts, and summed key-recovery work cannot be reproduced from the stated accounting algorithm. This weakens the support for the claimed 2^187.39 time and 79.15% success parameters.",
+  "limitations": [
+    "Table 4's two checked rows are consistent with using the old N_k multiplicity before normalizing N_k to one, so a small recurrence repair may reproduce the table; the audit does not establish that every table value or the final numerical estimate is false.",
+    "The issue is that the supplied proof of the accounting is internally inconsistent, not that a corrected analysis must exceed exhaustive search."
+  ],
+  "conclusion": "Algorithm 7 and Table 4 implement different multiplicity updates, so the paper's stated derivation of the 7-round key-recovery complexity is invalid as written."
+}

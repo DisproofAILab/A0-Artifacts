@@ -1,0 +1,126 @@
+{
+  "issue_id": "A0-001",
+  "title": "The tree-expansion loop reads a parent node that does not exist",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-1",
+  "affected_claim_or_component": "Figure 3, IC-VSC Commit step 2, and the correlated-tree construction used by the security claims",
+  "issue_core_idea": "The loop at level e ranges over 2^e parents although the preceding level has only 2^(e-1) nodes, so it immediately invokes the ideal cipher on an undefined parent.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the paper's one-based index convention and the initial tree state: [n] starts at 1, and Commit initially defines only node_(0,1) as root.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000084-L000090, section 2.1",
+          "start_line": 84,
+          "end_line": 90,
+          "explanation": "Fixes the range of the loop's index.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000371-L000375, Fig. 3 Commit",
+          "start_line": 371,
+          "end_line": 375,
+          "explanation": "The only root-level node supplied by the algorithm is node_(0,1).",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "At e=1, the published range i in [2^e] includes i=2, and both child formulas then require node_(0,2). Neither the input nor step 1 assigns node_(0,2).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000373-L000381, Fig. 3 Commit steps 1-2",
+          "start_line": 373,
+          "end_line": 381,
+          "explanation": "Substituting e=1 and i=2 exposes the undefined parent read.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same range creates 2^(e+1) child indices at level e, rather than the 2^e nodes of a binary tree rooted at one node. In particular e=d purports to produce indices through 2N while step 3 treats node_(d,i) for i in [N] as the N party seeds.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000375-L000405, Fig. 3 Commit steps 2-4",
+          "start_line": 375,
+          "end_line": 405,
+          "explanation": "The child-index formulas and subsequent seed range cannot describe the same N-leaf tree with the printed loop bound.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Because Commit cannot evaluate every iteration, its seed vector and commitment vector are not defined as written; consequently the correlation property and the lemmas about this exact construction do not follow from the printed algorithm. This is a malformed construction computation (4d), independent of whether the intended loop bound is evident.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000215-L000221, Definition 2",
+          "start_line": 215,
+          "end_line": 221,
+          "explanation": "The claimed correlated property requires a defined N-leaf output.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 13, Fig. 3, Commit step 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms that the problematic range is printed in the source PDF, not introduced by OCR."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For every nontrivial tree (N at least 2), the semi-commitment's own Commit algorithm has no output on its printed instructions, so the stated correctness/correlation of that algorithm and security statements about the construction cannot be applied literally.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "L000371-L000381, Fig. 3 Commit steps 1-2",
+      "start_line": 371,
+      "end_line": 381,
+      "explanation": "The loop calls the child formulas at e=1, i=2 despite having initialized only node_(0,1).",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 13, Fig. 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Direct PDF confirmation of the loop range."
+    }
+  ],
+  "impact": "Even the first tree expansion is undefined for every advertised parameter set with N at least 2; Figure 3 cannot serve as an executable construction or a literal subject of the stated security proofs at those settings.",
+  "limitations": [
+    "This establishes a defect in the printed specification, not that a version using the intended 2^(e-1) parents is insecure."
+  ],
+  "conclusion": "The IC-VSC tree loop must specify its actual parent range before its outputs and claims about them are well-defined."
+}

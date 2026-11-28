@@ -1,0 +1,564 @@
+{
+  "issue_id": "A0-001",
+  "title": "Correlated generators let four corrupted ring members create five unlinked signatures",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "LLRing-DL and LLRing-P prefix linkability (PSC-1, PSC-2, PSC-3)",
+  "affected_claim_or_component": "Section 5 generator redefinition and Figure 4; Section 6/Figure 5 generator and Dory instantiation; the prefix-linkability conjuncts of Theorems 1 and 2.",
+  "issue_core_idea": "The generators G_i=pk_i R^{Hash(pk_i)} have efficiently computable relations after permitted key corruption, allowing non-ring secret exponents to pass the membership checks and generate more distinct same-prefix tags than there are ring members.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the paper's actual linkability game. Set n=4, a permitted power of two, and query CO on the four honestly generated ring keys. Write their secrets as s_i, public keys as P^{s_i}, and public scalar hashes as h_i. Work with four distinct keys and a prime p>9. Definition 5 does not exclude corrupting every ring member. The adversary will choose five distinct scalars k outside {s_i}; these choices are not additional ring corruptions. For vector notation below, G^v means ∏_i G_i^{v_i}, all scalar operations are modulo p, and 1 denotes the all-ones vector.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "definition",
+          "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Definition 1 releases generated secret keys; Definition 5 permits CO and SO and requires n+1 valid, pairwise unlinked signatures."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "section",
+          "location": "PDF pages 4 and 7, ring-signature notation and algorithm interfaces",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Keys are powers of the same prime-order generator, and a ring is a set of public keys."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Both schemes instantiate G_i=P^{s_i}R^{h_i}. Consequently the adversary knows a two-row coefficient description V_i=(s_i,h_i) of every generator. Any field relation ∑_i u_i V_i=0 gives G^u=1, and any coefficient representation V_i=∑_j λ_{ji}V_j gives G_i=∏_j G_j^{λ_{ji}}. Gaussian elimination finds these relations without computing log_P(R) or any other discrete logarithm. Hashing the public keys into h_i does not remove these known relations. This directly defeats the generator protection discussed in Section 5.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF page 12, Section 5, paragraph '2. Re-defining Generators'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The scalar hashes h_i=Hash[pk_i] define G_i=pk_i R^{h_i}; no separate unknown generator is used for each coordinate."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, precomputation (68)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "LLRing-P uses the same generator construction as LLRing-DL, with R_i=R^{h_i}."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF page 11, Section 5, footnote 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper itself identifies absence of known coordinate relations as necessary to the unit-vector proof."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "First execute LLRing-P. Choose indices J forming a column basis of the 2×4 matrix V, so |J|≤2. Select two distinct indices I={a,b} outside J. Since the four keys are distinct, s_a≠s_b. Compute λ_{ji} for i∈I such that V_i=∑_{j∈J}λ_{ji}V_j. For any desired k, set t=(k−s_b)/(s_a−s_b), c_a=t, c_b=1−t and c_i=0 otherwise. Thus ∑c_i=1 and ∑s_i c_i=k. Because k is outside the ring-secret set, c is not a unit vector. Define m=∑h_i c_i. This works for every vector of scalar-hash outputs, including rank-one V; there is no extra hash-rank assumption.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, precomputation (68)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "LLRing-P uses the same generator construction as LLRing-DL, with R_i=R^{h_i}."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "section",
+          "location": "PDF pages 4 and 7, ring-signature notation and algorithm interfaces",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Keys are powers of the same prime-order generator, and a ring is a set of public keys."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 15, equation (64) and its witness-domain paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Dory checks three pairing relations for arbitrary group-vector witnesses Ω∈G₁ⁿ and Θ∈G₂ⁿ; their honest scalar-exponent form is not an additional public input."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Send cm=e(P,L)^k Q^{r_cm}, Â=e(R,L)^m Q^{r_hat}, and B=(∏_i e(G_i,H_i)^{c_i})Q^{r_B}, choosing the printed blinding scalars and setting r_A=r_cm+r_hat. The verifier derives A=cm·Â=(∏_i e(G_i,L)^{c_i})Q^{r_A}. Figure 3 accepts the known auxiliary opening m: with fresh commitment C=Cm^R[d;r_C], responses d'=d+ρm and r'=r_C+ρr_hat satisfy Cm^R[d';r']=C·Â^ρ. This proof does not test m∈{h_i}. In the pairing context the paper's generic commitment notation means Cm^R[m;r]=e(R,L)^m Q^r.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, equations (71)-(74)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first call checks the sum-one relation and the commitment A through the printed pairing statements."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 12, Figure 3, equations (28)-(32)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is a proof of knowledge of an arbitrary scalar opening m, not a public test that m equals one of the ring hashes."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "section",
+          "location": "PDF page 6, Section 3, generic commitment definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "In the pairing setting, the generic commitment notation uses the pairing base, so the same homomorphic Schnorr equality applies."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The first Dory call, equation (74), has a genuine witness: Ω'_i=L' for every i, Θ'_i=L^{c_i}, with masks (0,0,r_A). Its first relation is ∏e(L',L^{c_i})=e(L',L) because ∑c_i=1. Its second is the fixed precomputed ∏e(L',H_i). Its third is ∏e(G_i,L^{c_i})Q^{r_A}=A. Hence this call accepts the nonbinary c just constructed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 15, equation (64) and its witness-domain paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Dory checks three pairing relations for arbitrary group-vector witnesses Ω∈G₁ⁿ and Θ∈G₂ⁿ; their honest scalar-exponent form is not an additional public input."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, equations (71)-(74)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first call checks the sum-one relation and the commitment A through the printed pairing statements."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For equation (75), use different, legal group-vector witnesses. Set Ω_i=G_i^{c_i} for i∈I and Ω_i=1 otherwise. Set Θ_i=H_i for i∈I; for each basis index j∈J set Θ_j=∏_{i∈I}H_i^{λ_{ji}(c_i−1)}; set all remaining coordinates to the identity. All these elements are efficiently computable from known group elements and scalars. Use mask r_B for all three relations. Equation (64) quantifies arbitrary group-vector witnesses; the private input displayed for an honest prover in Figure 5 is not an additional public test requiring Θ_i=H_i^{c_i}.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 15, equation (64) and its witness-domain paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Dory checks three pairing relations for arbitrary group-vector witnesses Ω∈G₁ⁿ and Θ∈G₂ⁿ; their honest scalar-exponent form is not an additional public input."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, equation (75); PDF page 15, equation (66)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The second call accepts any known group witnesses satisfying the three commitments B; the attack explicitly satisfies all three."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Let E=∏_{i∈I}e(G_i,H_i)^{c_i}, so B=E Q^{r_B}. Since Ω is the identity at every basis index, both e(Ω,Θ) and e(Ω,H) equal E. For the remaining relation, e(G,Θ)=∏_{i∈I}e(G_i,H_i) · ∏_{i∈I}e(∏_{j∈J}G_j^{λ_{ji}},H_i)^{c_i−1}=∏_{i∈I}e(G_i,H_i)^{c_i}=E. After the common mask, all three outputs are exactly B. Thus the second Dory call proves true statements even though c is not binary; no failure of Dory's own soundness is assumed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, equation (75); PDF page 15, equation (66)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The second call accepts any known group witnesses satisfying the three commitments B; the attack explicitly satisfies all three."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 15, equation (64) and its witness-domain paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Dory checks three pairing relations for arbitrary group-vector witnesses Ω∈G₁ⁿ and Θ∈G₂ⁿ; their honest scalar-exponent form is not an additional public input."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, precomputation (68)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "LLRing-P uses the same generator construction as LLRing-DL, with R_i=R^{h_i}."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Equation (76) also has a genuine witness: Ω'''=G^{∘c}, Θ'''=(L,…,L), with masks (r_A,r_B,0). Its outputs are respectively A, B and the fixed e(G,(L,…,L)). Together with the previous steps, all nine pairing equalities pass. Any complete Dory prover can prove these true statements using the known witnesses, and batching their verification does not restore the missing unit-vector implication.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, equations (76)-(77)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The third call is meant to link the vectors and is followed by the tag proof. The normative mask tuple is r_A,r_B,0."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 15, equation (64) and its witness-domain paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Dory checks three pairing relations for arbitrary group-vector witnesses Ω∈G₁ⁿ and Θ∈G₂ⁿ; their honest scalar-exponent form is not an additional public input."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Finish with the honest tag proof for the known exponent k and opening r_cm. For H_f=Hash[f], send tag=H_f^k and use responses a'=a+ρk, r'=r_B'+ρr_cm. The two Figure 1 checks become H_f^{a'}=H_f^a tag^ρ and Cm[a';r']=Cm[a;r_B'] cm^ρ. Repeat the construction for five chosen distinct k. Whenever H_f has order p, the five tags are pairwise distinct and the paper's Link method returns zero for every pair. All five P signatures verify for every verifier challenge, from only four legal corruption queries and no signing queries. This is precisely Definition 5's winning event.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "section",
+          "location": "PDF pages 7-8, tag schema and Figure 1, equations (2)-(7)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Linking uses same-prefix tags; the proof only ties a known tag exponent to the secret-key commitment."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 16, Figure 5, equations (76)-(77)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The third call is meant to link the vectors and is followed by the tag proof. The normative mask tuple is r_A,r_B,0."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "definition",
+          "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Definition 1 releases generated secret keys; Definition 5 permits CO and SO and requires n+1 valid, pairwise unlinked signatures."
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "Independently execute LLRing-DL, where the same generator relation permits adaptive reopening. Compute a nonzero u∈ker(V); such a vector always exists because V has at most two rows and four columns. Choose v with u_v≠0, and j with s_j≠0. For desired k, choose c=(k/s_j)e_j and c'=c−1. Send cm=P^k Q^{r_cm}, Â=R^{h·c}Q^{r_hat}, A=G^c Q^{r_A}, B=G^{c'}Q^{r_B}, with r_A=r_cm+r_hat. Then A=cm·Â and the auxiliary Schnorr proof is valid for m=h·c.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF page 12, Section 5, paragraph '2. Re-defining Generators'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The scalar hashes h_i=Hash[pk_i] define G_i=pk_i R^{h_i}; no separate unknown generator is used for each coordinate."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (33)-(38)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover sends the commitments and mask commitments before receiving y,z; H=G in this construction."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 12, Figure 3, equations (28)-(32)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is a proof of knowledge of an arbitrary scalar opening m, not a public test that m equals one of the ring hashes."
+        }
+      ]
+    },
+    {
+      "step_number": 11,
+      "description": "Before y,z, choose malicious mask vectors s₁=0 and s₂=e_v, and send S₁=Q^{r_S1}, S₂=G_v Q^{r_S2}. These are choices by the adversary, not claims about the honest nonzero-mask sampler; no verifier check enforces those private samples. After receiving y,z, put Y=(1,y,…,y³), t₁=(c_v−z)Y_v and t₂=0. Send T₁=F^{t₁}Q^{τ₁}, T₂=Q^{τ₂}, exactly before x is chosen. These are the printed polynomial coefficients for the chosen masks, so the attack respects the entire commitment/challenge order.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (33)-(38)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover sends the commitments and mask commitments before receiving y,z; H=G in this construction."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 11, equations (26) and definition of δ; PDF page 13, equations (39)-(46)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations determine the checked inner-product polynomial, its announced coefficients, and the timing of x."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF page 7, Section 3, interactive-protocol convention",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper audits its interactive protocols and describes the intended Fiat-Shamir conversion; the attacks respect the printed message/challenge order."
+        }
+      ]
+    },
+    {
+      "step_number": 12,
+      "description": "After x, define l₀=c−z1, r₀=Y⊙(c−1+z1+x e_v)+z²1 and t₀=⟨c−z1, Y⊙(c−1+z1)+z²1⟩. Then ⟨l₀,r₀⟩=t₀+x t₁. Announce t̂=δ(y,z)+x t₁, τ_x=xτ₁+x²τ₂, r_W1=r_A+xr_S1, r_W2=r_B+xr_S2, W₁=G^{l₀}, and W₂=(G^{∘Y^{-1}})^{r₀}. Here δ is the exact polynomial in the paper, not the generally different constant t₀.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 11, equations (26) and definition of δ; PDF page 13, equations (39)-(46)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations determine the checked inner-product polynomial, its announced coefficients, and the timing of x."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (47)-(49)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Equation (47) also checks A=cm·Â and both W openings; equation (48) receives the claimed inner-product witness."
+        }
+      ]
+    },
+    {
+      "step_number": 13,
+      "description": "All four outer checks (47) accept these announced values. First A=cm·Â as above. Second F^{t̂}Q^{τ_x}=F^{δ}T₁^xT₂^{x²} by construction. Third W₁Q^{r_W1}=A S₁^x G^{−z1}. Fourth W₂Q^{r_W2}=B S₂^x (G^{∘Y^{-1}})^{zY+z²1}; the extra xY_v in r₀ contributes exactly G_v^x, matching S₂^x. These are full substitutions through every printed guard, not just a claim that the commitments can be opened.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (47)-(49)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Equation (47) also checks A=cm·Â and both W openings; equation (48) receives the claimed inner-product witness."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (33)-(38)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prover sends the commitments and mask commitments before receiving y,z; H=G in this construction."
+        }
+      ]
+    },
+    {
+      "step_number": 14,
+      "description": "The inner-product proof is made valid as follows. Let D=⟨u,r₀⟩. If D≠0, set β=(δ−t₀)/D and l=l₀+βu, r=r₀. Because G^u=1, G^l=W₁ remains unchanged. Meanwhile ⟨l,r⟩=t₀+x t₁+βD=δ+x t₁=t̂. Thus equation (48) receives a genuine witness for both of its required commitments: G^l=W₁ and (G^{∘Y^{-1}})^r K^{⟨l,r⟩}=W₂K^{t̂}. No early commitment or challenge is changed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (47)-(49)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Equation (47) also checks A=cm·Â and both W openings; equation (48) receives the claimed inner-product witness."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF page 12, Section 5, paragraph '2. Re-defining Generators'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The scalar hashes h_i=Hash[pk_i] define G_i=pk_i R^{h_i}; no separate unknown generator is used for each coordinate."
+        }
+      ]
+    },
+    {
+      "step_number": 15,
+      "description": "Run the printed segregated Bulletproofs prover on that genuine witness. The normative equation (59) uses L₁^{α²} and L₂^{α²}, so each fold preserves the two commitments for n=4→2→1. At n=1 its final equality G^{lθ}H^r K^{lr}=Z₁^θ Z₂ holds for every θ. The attack therefore passes the entire recursive verifier, including its private random combination; it does not depend on the missing α² in the OCR or on guessing θ.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(b), equations (50)-(60)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative recursion contains α², unlike the OCR. It preserves true inner-product statements and ends with a private-θ equality."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 13, Figure 4(a), equations (47)-(49)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Equation (47) also checks A=cm·Â and both W openings; equation (48) receives the claimed inner-product witness."
+        }
+      ]
+    },
+    {
+      "step_number": 16,
+      "description": "For fixed earlier y,z, D is affine in x with nonzero coefficient u_vY_v. Since x is uniform in Z_p*, at most one x makes D=0. A DL signature therefore succeeds with probability at least 1−1/(p−1), and five attempts succeed together with probability at least 1−5/(p−1) by a union bound. Finish each accepted transcript with the valid tag proof under its chosen k. The five distinct tags again win Definition 5. Both attack algorithms use field linear algebra and ordinary group operations, not discrete-log recovery, chosen hash preimages, or an exponential search.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "equation",
+          "location": "PDF page 11, equations (26) and definition of δ; PDF page 13, equations (39)-(46)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations determine the checked inner-product polynomial, its announced coefficients, and the timing of x."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "section",
+          "location": "PDF pages 7-8, tag schema and Figure 1, equations (2)-(7)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Linking uses same-prefix tags; the proof only ties a known tag exponent to the secret-key commitment."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "definition",
+          "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Definition 1 releases generated secret keys; Definition 5 permits CO and SO and requires n+1 valid, pairwise unlinked signatures."
+        }
+      ]
+    },
+    {
+      "step_number": 17,
+      "description": "The common defect is the construction's use of known-correlated generator parameters to support a binding unit-vector inference. This is taxonomy 4d, invalid or malformed computation: the generator instantiation supplies unsuitable parameters to the membership arguments. The accepted transcripts contradict the prefix-linkability conjuncts of Theorems 1 and 2. Correcting OCR symbols, using the normative Dory masks, or strengthening compression does not repair the issue. A repair must restore a sound, jointly bound unit-vector/ring-membership proof for the actual key-derived parameters. The detailed theorem proofs are deferred, so no separate absent-proof finding is asserted, and the all-corrupted-ring witnesses do not establish attacks under the different restrictions of Definitions 4, 6 or 7.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF page 11, Section 5, footnote 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper itself identifies absence of known coordinate relations as necessary to the unit-vector proof."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "theorem",
+          "location": "PDF page 12, Theorem 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Prefix linkability is an explicit conjunct of the main DL theorem."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "theorem",
+          "location": "PDF page 16, Theorem 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Prefix linkability is an explicit conjunct of the main pairing theorem."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "definition",
+          "location": "PDF page 19, Appendix A, Definitions 4, 6 and 7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other security games have different corruption and freshness restrictions, preventing automatic transfer of the attack."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "paragraph",
+          "location": "PDF pages 12 and 16, immediately after Theorems 1 and 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Full proofs are explicitly deferred; the finding is based on printed algorithms and games, not the absence of those proofs."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Definition 5 explicitly allows corruption of all n ring keys but requires that n+1 valid signatures cannot have pairwise different same-prefix tags. For n=4, the constructed P witnesses satisfy every one of the nine Dory equations for any five chosen exponents, while the DL kernel correction satisfies every outer guard and the complete recursive proof except for a quantified negligible denominator event. The auxiliary and tag proofs are genuine proofs for those known exponents. Thus the verifier does not enforce that a tag exponent belongs to the ring, defeating the exact advertised linkability property rather than a stronger unstated goal.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "paragraph",
+      "location": "PDF page 12, Section 5, paragraph '2. Re-defining Generators'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The scalar hashes h_i=Hash[pk_i] define G_i=pk_i R^{h_i}; no separate unknown generator is used for each coordinate."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "equation",
+      "location": "PDF page 16, Figure 5, precomputation (68)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "LLRing-P uses the same generator construction as LLRing-DL, with R_i=R^{h_i}."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "paragraph",
+      "location": "PDF page 11, Section 5, footnote 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The paper itself identifies absence of known coordinate relations as necessary to the unit-vector proof."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "equation",
+      "location": "PDF page 15, equation (64) and its witness-domain paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Dory checks three pairing relations for arbitrary group-vector witnesses Ω∈G₁ⁿ and Θ∈G₂ⁿ; their honest scalar-exponent form is not an additional public input."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "equation",
+      "location": "PDF page 16, Figure 5, equation (75); PDF page 15, equation (66)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The second call accepts any known group witnesses satisfying the three commitments B; the attack explicitly satisfies all three."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "equation",
+      "location": "PDF page 13, Figure 4(a), equations (47)-(49)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Equation (47) also checks A=cm·Â and both W openings; equation (48) receives the claimed inner-product witness."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "definition",
+      "location": "PDF page 19, Appendix A, Definitions 1 and 5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Definition 1 releases generated secret keys; Definition 5 permits CO and SO and requires n+1 valid, pairwise unlinked signatures."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "theorem",
+      "location": "PDF page 12, Theorem 1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Prefix linkability is an explicit conjunct of the main DL theorem."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "theorem",
+      "location": "PDF page 16, Theorem 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Prefix linkability is an explicit conjunct of the main pairing theorem."
+    }
+  ],
+  "impact": "A coalition controlling four ring keys can submit at least five valid, mutually unlinked signatures under one prefix, and can repeat the attack with further distinct exponents. The tag-based duplicate-prevention guarantee advertised for e-voting and confidential transactions is therefore not established by either construction as printed. The P attack proves true pairing statements and survives an ideal Dory checker; the DL attack supplies a true final inner-product witness. The result does not require breaking the underlying discrete-log problem.",
+  "limitations": [
+    "The witnesses use a four-member ring of distinct well-formed keys, p>9, and a prefix whose tag base has order p. For a nonidentity base in the stated prime-order setting, distinct chosen exponents give distinct tags. Duplicate-key or identity-base cases are not needed.",
+    "The DL probability bound is for the paper's uniform interactive challenge x. The P witness satisfies the stated relations for every challenge; neither attack requires rewriting earlier commitments. Detailed noninteractive serialization and a separate implementation were not supplied or audited.",
+    "The full theorem proofs, the detailed Dory protocol, and batching proofs are explicitly deferred. The conclusion uses the printed verifier equations and Dory's stated group-witness relation, including an ideal complete checker, not an audit of unavailable reduction code.",
+    "No anonymity, unforgeability, or non-slanderability attack is established: those games have different corruption/freshness restrictions. No failure is claimed for generic Bulletproofs or Dory with suitably independent generators.",
+    "The DL and P executions are grouped because they exploit the same generator computation. Earlier rank-qualified P witnesses are superseded by the basis/complement witness and are not separate findings."
+  ],
+  "conclusion": "Both printed LLRing constructions fail the stated prefix-linkability goal: legal corruption of four ring keys suffices to produce five accepted signatures with different tags."
+}

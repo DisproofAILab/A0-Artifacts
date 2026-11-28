@@ -1,0 +1,240 @@
+{
+  "issue_id": "A0-007",
+  "title": "The aggregation fold includes the first core twice",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Concrete parallel LPZK; Generic secure parallel execution",
+  "affected_claim_or_component": "Figure 14 aggregate and Section 4.3's instantiation of Theorem 4.1",
+  "issue_core_idea": "Aggregation seeds its accumulator with core 0's commitment and then folds a list starting at core 0, producing an extra copy and addition node instead of the intended reconstructed commitment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The generic theorem requires aggregate on completed split-circuit states to produce the same output as sequential evaluation. For LPZK that output includes a commitment tree; Section 4.3 says the original commitment is reconstructed by combining the cores' z structures with addition gates.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000476–L000493",
+          "start_line": 476,
+          "end_line": 493,
+          "explanation": "The generic theorem requires exact correctly-aggregated output; its proof also says stepS executes all cores.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000499–L000523",
+          "start_line": 499,
+          "end_line": 523,
+          "explanation": "Core outputs are commitment trees and aggregation is intended to reconstruct the sequential commitment.",
+          "pdf_page": 10,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute aggregate on a completed state, so has_output is true. Figure 14 sets c_0 to core 0's tree, builds reorganize from iota_ 0 nprocesses, and starts foldl with accumulator (id,c_0). The first list item therefore supplies the very tree already in the seed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For one core holding tree c0, the seed is (g,c0) and the single fold step returns (g+1,AdditionZ(g,zero_record,c0,c0)). The final output is that addition tree, not c0. This is unequal as an inductive z_t value even when its circuit happens to evaluate to zero.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000249–L000254",
+          "start_line": 249,
+          "end_line": 254,
+          "explanation": "The commitment is an inductive tree, so an extra constructor and child are observable differences.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For two cores, the first step produces Add(g,c0,c0) and the second produces Add(g+1,Add(g,c0,c0),c1), rather than the intended Add(g,c0,c1). In general the fold contributes core 0 twice and every other core once, with n addition nodes instead of n-1. The same duplication occurs at the paper's larger positive core counts.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000094–L000107",
+          "start_line": 94,
+          "end_line": 107,
+          "explanation": "The framework is advertised for arbitrary core counts, not only a special representation with a duplicated first output.",
+          "pdf_page": 2,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The paper's restriction to zero-evaluating circuits does not repair this output-equivalence failure. Zero plus zero may preserve the arithmetic result, but it does not identify different serialized commitment trees or their gate identifiers. The generic correctly-aggregate premise requires the same output, not merely the same numerical circuit value.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000499–L000523",
+          "start_line": 499,
+          "end_line": 523,
+          "explanation": "Core outputs are commitment trees and aggregation is intended to reconstruct the sequential commitment.",
+          "pdf_page": 10,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000476–L000493",
+          "start_line": 476,
+          "end_line": 493,
+          "explanation": "The generic theorem requires exact correctly-aggregated output; its proof also says stepS executes all cores.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000132–L000132",
+          "start_line": 132,
+          "end_line": 132,
+          "explanation": "The concrete parallelization claims message equality, not only equal final arithmetic values.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The defect is reachable independently of stepS: advance each ready core with stepP, or simply supply the completed states required by aggregate's own contract. Before completion the displayed false guard returns None, but after completion no guard removes the duplicated first index. Fixing the synchronous loop or the tuple schema does not change this fold.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000446–L000451",
+          "start_line": 446,
+          "end_line": 451,
+          "explanation": "stepP updates only the selected core state and returns whether that core could advance.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Keeping c0 as the seed and folding only over indices 1 through n-1 yields c0 for one core and Add(g,c0,c1) for two, removing the exact duplication. Without such a correction, the concrete LPZK aggregate does not generally satisfy the output-equality premise needed to apply Theorem 4.1. This is a failure of the stated instantiation, not a refutation of the conditional generic theorem.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000528–L000536",
+          "start_line": 528,
+          "end_line": 536,
+          "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "L000476–L000493",
+          "start_line": 476,
+          "end_line": 493,
+          "explanation": "The generic theorem requires exact correctly-aggregated output; its proof also says stepS executes all cores.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The actual fold's caller-supplied seed overlaps its input range, producing a different commitment tree from reconstruction using each split output once. Thus arithmetic-zero reasoning alone cannot establish the required same-output or same-message property.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000528–L000536",
+      "start_line": 528,
+      "end_line": 536,
+      "explanation": "Aggregation seeds the fold with core 0 and folds a list containing indices starting at 0.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000499–L000523",
+      "start_line": 499,
+      "end_line": 523,
+      "explanation": "Core outputs are commitment trees and aggregation is intended to reconstruct the sequential commitment.",
+      "pdf_page": 10,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "L000476–L000493",
+      "start_line": 476,
+      "end_line": 493,
+      "explanation": "The generic theorem requires exact correctly-aggregated output; its proof also says stepS executes all cores.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "The displayed parallel commitment aggregator does not generally reconstruct the intended sequential transcript, leaving the claimed behavior/security-preserving concrete instantiation unsupported.",
+  "limitations": [
+    "The full split_circuit and aggregate_circuit implementations are not supplied. This finding establishes the duplicate contribution and its incompatibility with the described once-per-output reconstruction; it does not assert a tested failure of external code.",
+    "No independent soundness attack is inferred merely from summing zero-output circuits, because the full relation and split semantics are not printed.",
+    "The generic Theorem 4.1 remains conditional on correct aggregation; the counterexample concerns this concrete aggregate's satisfaction of that premise."
+  ],
+  "conclusion": "Exclude core 0 from the folded range when it is already the initial accumulator."
+}

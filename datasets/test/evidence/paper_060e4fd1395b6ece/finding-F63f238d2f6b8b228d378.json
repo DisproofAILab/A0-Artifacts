@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-003",
+  "title": "Alice's RVOLE check computation uses unbound and transposed indices",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random vector OLE protocol pi_RVOLE",
+  "affected_claim_or_component": "Protocol 5.2, Alice's step 3 consistency-check computation, and Theorem 6.1",
+  "issue_core_idea": "Protocol 5.2 uses hat a_i in a set indexed by k and uses theta_{k,i} after declaring theta as an ell-by-rho matrix, while Bob and the later proof use theta_{i,k}; Alice's specified message is therefore not the message checked or analyzed later.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the declared dimensions. Alice samples hat a in Z_q^rho and obtains theta in Z_q^{ell x rho}, so valid coordinates are hat a_k for k in [rho] and theta_{i,k} for i in [ell], k in [rho].",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000964-L000972",
+          "start_line": 964,
+          "end_line": 972,
+          "explanation": "The declarations and eta formula establish the intended domains and index order.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Inspect the check portion of tilde a. It is a set indexed by k in [rho], but its last term is hat a_i. The symbol i is not the index of that set, so the protocol does not specify which check-vector coordinate to place there.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000969-L000970",
+          "start_line": 969,
+          "end_line": 970,
+          "explanation": "The expression's free i conflicts with its explicit k index.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect Alice's mu computation. The sum ranges over i in [ell] and the output coordinate is k in [rho], but the formula uses theta_{k,i}, transposing the declared ell-by-rho indexing and potentially requesting nonexistent coordinates.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000971-L000975",
+          "start_line": 971,
+          "end_line": 975,
+          "explanation": "The matrix declaration and subsequent access use opposite index orders.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare Alice's formula with Bob's verification formula. Bob computes mu' using theta_{i,k}, so even when both index orders happen to be numerically in range, Bob hashes a different linear combination from the one Alice is instructed to hash.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob uses the declared row-column order, which does not match Alice's stated computation.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Check which version the proof analyzes. The corrupt-Bob proof rewrites tilde a with hat a_k and defines the real-world mu with theta_{i,k}; it therefore proves properties of the apparent corrected formulas, not of Alice's literal step 3.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001478-L001501",
+          "start_line": 1478,
+          "end_line": 1501,
+          "explanation": "The proof silently uses different, well-indexed expressions.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Classify the issue as a malformed construction: the displayed algorithm calls vector and matrix entries under incompatible indices, and the receiver verifies a different expression.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000964-L000996",
+          "start_line": 964,
+          "end_line": 996,
+          "explanation": "The conflicting uses all occur within the executable protocol specification.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem concerns Protocol 5.2 as specified, but Alice's specified check message is not a defined function of her sampled vector and matrix, and it does not match Bob's check. The later proof consistently reasons about corrected indices without stating a protocol change. Thus the proof does not establish correctness or security of the literal construction.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000969-L000975",
+      "start_line": 969,
+      "end_line": 975,
+      "explanation": "These are the malformed terms in Alice's protocol step.",
+      "pdf_page": 42,
+      "pdf_end_page": 42
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001478-L001501",
+      "start_line": 1478,
+      "end_line": 1501,
+      "explanation": "These are the different terms actually used by the proof.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    }
+  ],
+  "impact": "An implementation following Protocol 5.2 literally cannot form the specified check vectors in general, and a proof reader cannot identify the theorem's real protocol without inferring unstated corrections.",
+  "limitations": [
+    "The later proof makes the likely intended substitutions unambiguous: hat a_k and theta_{i,k}.",
+    "This finding establishes a construction/proof mismatch in the supplied paper; it does not claim that the naturally corrected protocol is insecure."
+  ],
+  "conclusion": "Protocol 5.2 is malformed as printed, while Theorem 6.1 analyzes silently corrected formulas."
+}

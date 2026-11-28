@@ -1,0 +1,189 @@
+{
+  "issue_id": "A0-001",
+  "title": "A rushing signer can choose the sign of the accepted ECDSA scalar",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA construction and Theorem 4.1",
+  "affected_claim_or_component": "Protocol 3.6 step 10, Algorithm 2.3, Simulator 4.2 step 17, Theorem 4.1, and the shared finalizer of Theorem 9.1",
+  "issue_core_idea": "The finalizer lacks a canonical-representative check, so a rushing corrupt signer can transform a valid output s into -s without failing ECDSAVerify, while the ideal functionality does not permit that choice.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Normalize the printed verifier: for a signature (s,r_x), it computes R'=(SHA2(m)G+r_x pk)/s and checks only the x-coordinate of R'.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000212-L000218",
+          "start_line": 212,
+          "end_line": 218,
+          "explanation": "The verifier imposes no canonicality rule on s.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Replacing s by -s replaces R' by -R'. Elliptic-curve point negation preserves the x-coordinate, so every accepted nonzero (s,r_x) has an accepted partner (-s,r_x).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000214-L000218",
+          "start_line": 214,
+          "end_line": 218,
+          "explanation": "This equation gives the sign-negation relation directly.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute a legal t=2 signing with one rushing corrupt signer. After receiving the honest fragment (w_H,u_H), the corrupt signer computes its honest-following fragment (w_C,u_C), the total W=w_H+w_C, U=u_H+u_C, and s=W/U.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=21 L000441-L000459",
+          "start_line": 441,
+          "end_line": 459,
+          "explanation": "Protocol 3.6 reveals fragments before each recipient forms the quotient and verifies it.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "The communication model permits the corrupt signer to schedule its fragment after observing the honest one.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The corrupt signer keeps u_C but sends w_C'=-2w_H-w_C. The honest recipient's numerator becomes -W while its denominator stays U, so its reconstructed scalar is -s; all earlier checks are unchanged and the final verifier accepts by step 2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000454-L000459",
+          "start_line": 454,
+          "end_line": 459,
+          "explanation": "The only check after fragment substitution is the sign-malleable verifier.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In Functionality 3.1 the signature is sampled internally and the ideal adversary can only fail or proceed for a recipient. It cannot replace the sampled signature by its negative.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000243",
+          "start_line": 239,
+          "end_line": 243,
+          "explanation": "These are the ideal adversary's complete signature-delivery controls.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Nonce values r and -r induce the same r_x and opposite nonzero s values. A real adversary can therefore force a public canonical sign representative with probability one, whereas the ideal internally sampled representative is canonical with probability about one half; success versus failure also distinguishes. This yields a constant-gap environment outside the theorem's negligible terms.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000210",
+          "start_line": 204,
+          "end_line": 210,
+          "explanation": "The signing equation pairs r and -r with equal r_x and opposite s.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=33 L000743-L000749",
+          "start_line": 743,
+          "end_line": 749,
+          "explanation": "The simulator rejects the -s branch even though the real verifier accepts it.",
+          "pdf_page": 33,
+          "pdf_end_page": 33
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The proof's stated uniqueness premise is exactly the failed obligation, and the honest-majority sketch repeats the same claim that final verification perfectly detects offsets.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=36 L000823-L000825",
+          "start_line": 823,
+          "end_line": 825,
+          "explanation": "The accepted pair (s,-s) falsifies this proof premise.",
+          "pdf_page": 36,
+          "pdf_end_page": 36
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=70 L001895-L001897",
+          "start_line": 1895,
+          "end_line": 1897,
+          "explanation": "The same accepted offset reaches the provisional honest-majority claim.",
+          "pdf_page": 70,
+          "pdf_end_page": 70
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The real protocol gives a rushing corrupt signer an output-selection power absent from Functionality 3.1. The canonical-representative experiment distinguishes the real and ideal executions with constant advantage, contradicting the statistical UC relation in Theorem 4.1; the same verifier premise also leaves Theorem 9.1 unsupported.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000218",
+      "start_line": 204,
+      "end_line": 218,
+      "explanation": "The signing and verification equations establish the two accepted representatives.",
+      "pdf_page": 14,
+      "pdf_end_page": 14
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=27 L000551-L000559",
+      "start_line": 551,
+      "end_line": 559,
+      "explanation": "This is the theorem contradicted by the constant-gap distinguisher.",
+      "pdf_page": 27,
+      "pdf_end_page": 28
+    }
+  ],
+  "impact": "A corrupt participant can bias which valid ECDSA encoding honest parties receive, and the main claimed statistical UC realization does not hold for the printed algorithms and functionality.",
+  "limitations": [
+    "The witness is stated for well-defined nonzero quotients; zero cases are addressed separately in A0-010.",
+    "Theorem 9.1 is explicitly informal and provisional, so the issue there is an unsupported shared proof premise rather than a separate formal contradiction."
+  ],
+  "conclusion": "Protocol 3.6 needs a canonical-s computation and matching ideal rule, or the ideal functionality must explicitly permit adversarial representative selection."
+}

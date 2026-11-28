@@ -1,0 +1,122 @@
+{
+  "issue_id": "A0-004",
+  "title": "The ledger protocol passes a session identifier rejected by its key-generation subroutine",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C3: Theorem 3",
+  "affected_claim_or_component": "Figure 12 account generation and Figure 9 key generation; Figure 11 ideal account generation",
+  "issue_core_idea": "Figure 12 places the base session identifier before the two party identities, whereas its required adaptor-signature subroutine accepts only identifiers beginning with the identities of the calling parties.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For two distinct honest parties A and B, let the ordinary outer session identifier be s. Figure 12 has A create s'=(s,A,B); both parties invoke F_AdaptSig(keygen,s') and expect a verification key to continue.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000761-L000765, Figure 12",
+          "start_line": 761,
+          "end_line": 765,
+          "quote": "$sid' := (\\text{sid}, P, P')$",
+          "explanation": "The first tuple component is the outer sid, not the first requesting party."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 9's key-generation guard requires the received identifier to equal (P0,P1,inner-sid) for the two requesting parties. The tuple (s,A,B) cannot meet the required (A,B,inner-sid) shape when s differs from A, so the functionality ignores both requests and never provides the verification key awaited by Figure 12.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000529-L000531, Figure 9",
+          "start_line": 529,
+          "end_line": 531,
+          "quote": "$sid = (P_0, P_1, sid')$",
+          "explanation": "This is the callee's explicit guard and rejection behavior."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The ideal ledger instead finishes account creation after the owners consent and the simulator supplies an AccountId; it has no contradictory keygen tuple requirement. An environment can distinguish the absent real-world account result from the ideal one.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000671-L000675, Figure 11",
+          "start_line": 671,
+          "end_line": 675,
+          "quote": "return (create-account, sid, AccountId)",
+          "explanation": "This is the promised ideal account-generation result."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Changing only the tuple order does not complete the printed path: Figure 12 waits for a reply tagged with outer sid although Figure 9 returns the called sid', and in authorization and locking its P1 signer must parse (s,P0,P1) as (s,P1,P0). Subsequent verification also uses outer sid rather than the registered subroutine session. These are related session-routing problems; downstream effects are assessed only after expressly repairing earlier blockers.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000763-L000783, Figure 12",
+          "start_line": 763,
+          "end_line": 783,
+          "quote": "Parse $sid' := (\\text{sid}, P_b, P_{1-b})$",
+          "explanation": "The P1 parse reverses the fixed ordered pair that Figure 12 sent to both signers."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Validate Predicate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The later verifier uses the outer session, not the signing session."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Even with consenting honest owners, the literal construction cannot obtain an account key or proceed to the ledger operations that the ideal functionality offers, contrary to Theorem 3.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000531, Figure 9 keygen guard",
+      "start_line": 531,
+      "end_line": 531,
+      "quote": "If not, ignore the request",
+      "explanation": "A mismatched session identifier produces no key."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000763-L000765, Figure 12 account generation",
+      "start_line": 763,
+      "end_line": 765,
+      "quote": "(keygen, $sid'$)",
+      "explanation": "This is the incompatible actual subroutine call."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000740-L000742, Theorem 3",
+      "start_line": 740,
+      "end_line": 742,
+      "quote": "UC-realizes",
+      "explanation": "Account creation is inside the realization claim."
+    }
+  ],
+  "impact": "Honest account generation fails as written, and the security theorem's subsequent authorization, locking, and submission path cannot be executed literally.",
+  "limitations": [
+    "Choose an ordinary outer session identifier distinct from both participant identities; the result does not rely on corruption or a cryptographic attack.",
+    "Later signer-order and verifier-session effects are separate counterfactual executions after fixing the initial keygen and reply-tag mismatch; they are not claimed to run after the literal stalled keygen."
+  ],
+  "conclusion": "Theorem 3's printed hybrid construction fails at the key-generation caller/callee boundary."
+}

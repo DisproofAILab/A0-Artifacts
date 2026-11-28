@@ -1,0 +1,115 @@
+{
+  "issue_id": "A0-005",
+  "title": "FO decryption does not handle rejection by the underlying PKE",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Fujisaki-Okamoto quantum CCA security",
+  "affected_claim_or_component": "Dec_FO^{G,H}, the quantum CCA oracle on non-challenge ciphertexts, and Theorem 6",
+  "issue_core_idea": "Dec_P is allowed to return bottom, but Dec_FO has no guard and immediately uses bottom as a random-oracle input and as the PKE plaintext in reencryption.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The underlying PKE decryption interface expressly permits rejection.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=51 L001528-L001532",
+          "start_line": 1528,
+          "end_line": 1532,
+          "explanation": "Bottom is a reachable return shape within the theorem's construction interface.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "FO decryption assigns delta'=Dec_P(sk,c) and contains no conditional return for delta'=bottom.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The reencryption computation dominates any rejection and is reached immediately.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The construction's valid delta values are n-bit strings. Bottom is not such a message, so G(bottom,d) and Enc_P(pk,bottom;...) are outside the stated inputs rather than a defined rejection path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001595-L001601",
+          "start_line": 1595,
+          "end_line": 1601,
+          "explanation": "This anchors the domain that the bottom symbol does not satisfy.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The CCA oracle permits adversarial non-challenge ciphertext queries and calls Dec on them, so the rejecting base-PKE branch is security-facing and cannot be ignored as an honest-only corner case.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001581-L001587",
+          "start_line": 1581,
+          "end_line": 1587,
+          "explanation": "Arbitrary non-challenge inputs reach the decoder through the formal experiment.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The natural repair is to return bottom immediately when Dec_P returns bottom, before evaluating either G or Enc_P. This defect remains if the missing-pk issue is fixed, and the missing-pk issue remains if this guard is added.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf#page=53 L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The algorithm already has a later rejection branch; the absent earlier guard is a distinct missing step.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written decryption and CCA oracle are partial on an input class explicitly admitted by the base scheme interface. The proof therefore reasons about a total CCA function that the construction has not defined.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2018/276.pdf pages 51 and 53",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative pages confirm both the permitted base rejection and the missing FO guard."
+    }
+  ],
+  "impact": "The transformed scheme and its quantum decryption oracle are undefined on permitted rejecting PKE ciphertexts, leaving Theorem 6's experiment malformed as written.",
+  "limitations": [
+    "The paper artifacts do not establish a confidentiality attack from this undefined branch.",
+    "The issue applies to admitted underlying PKEs with rejecting ciphertexts; the definition permits such behavior but does not require every ciphertext space to contain one."
+  ],
+  "conclusion": "Dec_FO needs an explicit delta'=bottom rejection before any oracle or reencryption call."
+}

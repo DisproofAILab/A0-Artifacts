@@ -1,0 +1,155 @@
+{
+  "issue_id": "A0-001",
+  "title": "The four-round differential uses extension probabilities for the wrong fixed difference",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C4: four-round differential probability and attack parameters",
+  "affected_claim_or_component": "Figure 7 prefix probabilities, section 4.1 Model Two, and section 5.3 probability 2^-59.35",
+  "issue_core_idea": "Figure 7 fixes the output difference of the prefix S-boxes to 000010, but two displayed probabilities match the different value 010000 used in Figure 3. Recomputing the displayed path gives a table-product probability about 2^-60.0098, not 2^-59.35.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the consumed quantity: section 5.3 explicitly uses probability 2^-59.35 to justify two 60-bit structures and then states data 2^61 and success 94.17 percent.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.19, section 5.3, final paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The disputed probability is part of the attack justification, not an unrelated illustration."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the actual Figure 7 prefix. At S2^0, rows 12, 22 and 30 have allowed-difference masks 110111, 111100 and 011111, respectively. Their S3^0 differences are all 000010. The printed losses are approximately 0.54, 1.67 and 0.83 bits.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=33",
+          "location_type": "artifact_local",
+          "location": "Figure 7, top row, S2^0 to S3^0, rows 12,22,30",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The colored and gray cells specify the three masks and fixed difference; the adjacent labels specify their claimed probabilities."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For a bijective S-box S, define DDT[a,b] as the number of x with S(x) xor S(x xor a)=b. The inverse transition from fixed difference d into submask set M has probability B(d,M)=sum_{a subset M} DDT[a,d]/64. This follows by substituting y=S(x) in the inverse-S-box experiment.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "pp.4,8-9, S-box bijectivity and truncated table definitions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bijectivity supplies the change of variables, and the table definitions supply the differential counts."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Enumerate the paper's Table 3 for d=2. The three sums are 36, 20 and 28, so the correct prefix factors are 36/64, 20/64 and 28/64. Their losses are 0.830074999, 1.678071905 and 1.192645078, totaling 3.700791982 bits.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.21, Table 3, all 64 S-box entries",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete printed permutation permits exhaustive verification of all three counts."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The printed first and third factors instead match d=16: the corresponding sums are 44 and 36. Those are the prefix values used by Figure 3. Reusing them for d=2 accounts for the discrepancy; correcting the separate forward-normalization error in equation (2) would not change these wrong column choices.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=15",
+          "location_type": "artifact_local",
+          "location": "Figure 3, first-round constrained prefix transitions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 3 has fixed difference 010000 and legitimately uses these other inverse probabilities."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Execute the remaining Figure 7 transitions separately. Its four interior S-box-layer losses are 6, 4, 21 and 21 bits, totaling 52. Its nontrivial terminal truncated factors multiply to (46/64)^2 times (20/64)^2, with loss 4.309019898. All displayed SC and MC transitions preserve the corresponding differences.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=33",
+          "location_type": "artifact_local",
+          "location": "Figure 7, two-round interior and final S0^3 to S1^3 transitions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure specifies the remaining exact and truncated transitions needed to complete the path calculation."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Substitute the corrected prefix into the complete table-product estimate: the total loss is 52+3.700791982+4.309019898=60.009811880 bits. The advertised 59.35-bit estimate therefore overstates this selected path's probability by approximately a factor of 1.58.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.13, section 4.1 Model Two; p.19, section 5.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both locations identify 2^-59.35 as the probability of the selected four-round differential used by the attack."
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The natural repair is to replace the two incorrect prefix labels and recompute the data/success calculation with the corrected characteristic estimate. This is a false quantitative claim about the selected path; it is not an upper bound on a larger endpoint differential that might include other paths.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "p.19, section 5.3, probability-to-data argument",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated success conclusion depends on a probability that the displayed path does not reproduce."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The actual S-box transitions do not support the probability used in section 5.3. Consequently the printed path and the stated data/success justification are quantitatively inconsistent.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=33",
+      "location_type": "artifact_local",
+      "location": "Figure 7, S2^0 to S3^0 and complete extended path",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These two labels disagree with the figure's fixed difference 000010 and Table 3."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "p.19, section 5.3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This paragraph consumes the erroneous 2^-59.35 estimate."
+    }
+  ],
+  "impact": "The selected four-round characteristic is less probable than advertised under the paper's own table-product calculation. The associated data and success parameters require recalculation.",
+  "limitations": [
+    "This calculation checks the stated characteristic estimate; it does not bound the complete endpoint differential or prove the corrected attack's actual success rate.",
+    "The seven-round Figure 3 uses a different fixed difference and its corresponding table-product probability was reproduced."
+  ],
+  "conclusion": "The four-round attack's displayed path does not support the probability used to justify its advertised parameters."
+}

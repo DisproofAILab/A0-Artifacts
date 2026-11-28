@@ -1,0 +1,290 @@
+{
+  "issue_id": "A0-005",
+  "title": "The DDH simulator requires absolute discrete logarithms that its proofs do not provide",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3.1 DDH reduction for critical decryption queries",
+  "affected_claim_or_component": "Section 3.3.1 Case 1, extraction of tilde u and tilde u' used to compute T0,T0'",
+  "issue_core_idea": "The reduction claims to extract log_G(Ũ), but the actual proof witnesses are rerandomization exponents relative to U, which itself contains the unknown DDH exponent beta.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "In Case 1 the server is honest and the rate-limiters may all be corrupted. The reduction installs K0=G^alpha from its DDH instance and sets the critical query's U0=G^beta. It then explicitly invokes the NIZK extractor to obtain tilde u with Ũ=G^{tilde u}, using it to compute T0=(G^alpha)^{tilde u}.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000730-L000736",
+          "start_line": 730,
+          "end_line": 736,
+          "explanation": "Case 1 embeds an unknown exponent from the DDH instance in the aggregate encryption base.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000734-L000734",
+          "start_line": 734,
+          "end_line": 734,
+          "explanation": "The written reduction explicitly requires absolute logarithms of the aggregate rerandomized group elements.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Use the legal smallest instance t=m=1,I={1}, and let the corrupted rate-limiter choose first-phase r1=0 and unprimed mask exponent a1=0, supplying proofs with its known legitimate s1 and zero randomness. Then U=U0=G^beta. The honest server chooses its own mask a0, so Ũ=U^{a0}=G^{beta a0}; a0 is nonzero with probability 1-1/p.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, first phase, ElGamal encryption and aggregation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The aggregate encrypts Z under K; for correct password, Z=I and V=K^r."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, second phase, both columns",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The aggregate checking exponent is the sum of individual exponents; the primed branch additionally carries H1(pw,n) and X1^{sbar}."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000156-L000167",
+          "start_line": 156,
+          "end_line": 167,
+          "explanation": "The semi-adaptive model permits malicious protocol code for currently corrupted parties and a new corruption set after an honest rotation.",
+          "pdf_page": 3,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Inspect the actual proof interfaces. The rate-limiter's second-phase proof has witness a1 relative to U,V, and the honest server's proof has witness a0 relative to U. These provide a0 and a1, not beta or beta a0. The first-phase server proof would have witness beta, but the reduction set U0 from the DDH challenge without knowing beta and simulates that proof; extraction from its own simulated proof is not furnished by the stated proof-of-knowledge guarantee.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, second-phase proof statements and witness arguments",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These proofs reveal rerandomization exponents relative to U and V, not logarithms of U or aggregate Ũ relative to G."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000321-L000327",
+          "start_line": 321,
+          "end_line": 327,
+          "explanation": "The GDL relation fixes the equations that must share one extracted witness.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000730-L000736",
+          "start_line": 730,
+          "end_line": 736,
+          "explanation": "Case 1 embeds an unknown exponent from the DDH instance in the aggregate encryption base.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If the claimed extractor nevertheless returned tilde u=beta a0, then for a0!=0 the reduction would recover the DDH input's discrete logarithm beta=tilde u/a0 mod p. More generally, with nonzero r1 the formula is beta=tilde u/(a0+a1)-r1. No proof statement in the construction supplies this absolute logarithm. Thus the asserted PPT simulation requires an additional hard computation rather than the advertised witness extraction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000734-L000734",
+          "start_line": 734,
+          "end_line": 734,
+          "explanation": "The written reduction explicitly requires absolute logarithms of the aggregate rerandomized group elements.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, second-phase proof statements and witness arguments",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These proofs reveal rerandomization exponents relative to U and V, not logarithms of U or aggregate Ũ relative to G."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L001082-L001088",
+          "start_line": 1082,
+          "end_line": 1088,
+          "explanation": "The paper's extractor is tied to witnesses satisfying the particular proved relation, with random-oracle/prover access; it is not a general discrete-log oracle.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The obvious use of the DDH fourth element does not implement the claimed random hybrid. Write E=G^gamma/G^{alpha beta}. At the chosen query, the aggregate has V=K^beta Z E. The true total decryption share leaves Ṽ/T=(Z E)^{a0}. Replacing the missing server share by (G^gamma)^{a0} inserts E^{a0} into T as well, cancelling the very DDH random factor and instead leaving Z^{a0}. Hence this substitution is not the perfect random-DDH simulation asserted in the proof.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000730-L000736",
+          "start_line": 730,
+          "end_line": 736,
+          "explanation": "Case 1 embeds an unknown exponent from the DDH instance in the aggregate encryption base.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000736-L000736",
+          "start_line": 736,
+          "end_line": 736,
+          "explanation": "The claimed perfect random-DDH simulation depends on correctly computing the decryption shares.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, first phase, ElGamal encryption and aggregation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The aggregate encrypts Z under K; for correct password, Z=I and V=K^r."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, joint decryption, final server guard and output",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Acceptance checks the randomized password equation and then divides by the primed plaintext mask."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This failed obligation remains after repairing the extra generator, validating the fine-grained server proof, rejecting planted zero keys, or changing the soundness coin convention: none changes the relative-base witness relation in this critical-query reduction. It is therefore independent of the concrete construction findings.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, second-phase proof statements and witness arguments",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These proofs reveal rerandomization exponents relative to U and V, not logarithms of U or aggregate Ũ relative to G."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000734-L000734",
+          "start_line": 734,
+          "end_line": 734,
+          "explanation": "The written reduction explicitly requires absolute logarithms of the aggregate rerandomized group elements.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The conclusion is limited to the written reduction. In the coarse-grained protocol T0 is private, so a different simulator might avoid computing it and simulate only the externally visible output; the paper does not give that replacement here. The fine-grained protocol actually transmits T0 and its proof, making the joint-transcript obligation explicit. An alternative proof is not ruled out.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, joint decryption, final server guard and output",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Acceptance checks the randomized password equation and then divides by the primed plaintext mask."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 8, server proof and final outgoing message",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fine-grained variant exposes the server share that the reduction is unable to compute as written."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000434-L000438",
+          "start_line": 434,
+          "end_line": 438,
+          "explanation": "Theorem 3.1 claims hiding under DDH and CCA security of SKE.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The critical-query hybrid step depends on a simulator declared polynomial time but requires an absolute discrete logarithm not extractable from any of the provided proof witnesses. Consequently the presented DDH reduction does not establish its claimed hybrid simulation.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "L000734-L000734",
+      "start_line": 734,
+      "end_line": 734,
+      "explanation": "The written reduction explicitly requires absolute logarithms of the aggregate rerandomized group elements.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+      "location_type": "artifact_local",
+      "location": "Figure 4, second-phase proof statements and witness arguments",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These proofs reveal rerandomization exponents relative to U and V, not logarithms of U or aggregate Ũ relative to G."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "L000730-L000736",
+      "start_line": 730,
+      "end_line": 736,
+      "explanation": "Case 1 embeds an unknown exponent from the DDH instance in the aggregate encryption base.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "L000736-L000736",
+      "start_line": 736,
+      "end_line": 736,
+      "explanation": "The claimed perfect random-DDH simulation depends on correctly computing the decryption shares.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "Even after the independent construction defects are repaired, the supplied argument has an unimplemented hard-computation step. A new efficient simulator or a different hybrid proof is needed to support the repaired hiding claim.",
+  "limitations": [
+    "This finding is a proof/computational-resource gap, not an additional demonstrated attack on a corrected scheme.",
+    "The possibility of bypassing a private internal computation in the coarse-grained variant is left open; doing so requires a complete replacement simulation.",
+    "The paper presents a proof sketch, but this finding concerns an explicit incorrect extractor call and required witness type, not the mere absence of a full proof."
+  ],
+  "conclusion": "The written DDH simulator exceeds the computational capability justified by the stated proof-of-knowledge interface."
+}

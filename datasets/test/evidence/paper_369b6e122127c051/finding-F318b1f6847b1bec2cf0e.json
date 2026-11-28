@@ -1,0 +1,186 @@
+{
+  "issue_id": "A0-002",
+  "title": "Accepted replacement keys expose challenge messages without any secret-key query",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Public-key authentication and Type I IND-CCA2",
+  "affected_claim_or_component": "Section 4.4 PKVerify, Section 4.5 Encrypt, Game I, Lemma 1, and Theorem 1",
+  "issue_core_idea": "PKVerify has no check establishing that an accepted key is authorized for the target identity; its public equation admits attacker-chosen keys whose encryption masks are publicly recoverable.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Game I allows the adversary to submit a replacement public-key tuple for a chosen identity. Choose victim DU* without any partial-key or full-key query. The challenge restrictions forbid the target full-key query, but do not forbid this replacement. No master key or decryption query is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Game I, L000232-L000242",
+          "start_line": 232,
+          "end_line": 242,
+          "explanation": "Explicitly grants the replacement used by the attack while identifying target-key restrictions.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write the submitted tuple as (P,R,s) and d=H2(DU*,R,PP). PKVerify accepts exactly when mpk^s=P^d R. In particular, the hash is evaluated without P, and neither the equation nor Encrypt checks an identity-authorized credential or any relation to a partial secret key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Sections 4.3-4.5, L000322-L000336",
+          "start_line": 322,
+          "end_line": 336,
+          "explanation": "Gives the full acceptance test and the sole verification gate before encryption.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The smallest unconditional witness is (P,R,s)=(1,mpk^gamma,gamma) for any chosen gamma. For every H2 output, P^d R=mpk^gamma=mpk^s. Encrypt therefore continues and produces c1=M_b P^t=M_b. Comparing c1 with two distinct chosen messages wins Game I with probability 1 and advantage 1/2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Section 4.4 acceptance and Section 4.5 output, L000328-L000340",
+          "start_line": 328,
+          "end_line": 340,
+          "explanation": "The accepted identity key reaches the message-masking equation; no nonidentity check intervenes.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The failure is not confined to identity keys. Assume mpk!=1 and set E=e(g,g), which has order p. In branch A, choose v uniformly from Z_p excluding 0, set R=E^v and compute d. If d!=0, set P=E^(-v/d), s=0. Then P and R are nonidentity and P^d R=1=mpk^s. The adversary knows x=-v/d such that P=E^x.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Bilinear-group definition L000284 and PKVerify L000328",
+          "start_line": 284,
+          "end_line": 328,
+          "explanation": "Nondegeneracy in the cyclic prime-order source group makes E a generator; the public verification equation permits this direct substitution.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In complementary branch B, choose v uniformly nonzero, set R=mpk^v, and compute d. If d=0, set P=E and s=v. Again both group elements are nonidentity, and P^d R=R=mpk^s. Here the adversary knows x=1 such that P=E^x.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Hash codomain L000304 and verification equation L000328",
+          "start_line": 304,
+          "end_line": 328,
+          "explanation": "Zero is in the specified hash codomain, and substituting it gives the second accepting equation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Choose the branch by a fair coin before sampling v. Since mpk and E both generate GT, R is uniform on GT excluding 1 in either branch. For any fixed H2, let f be the fraction of these R values for which d!=0. A succeeds with probability f and B with probability 1-f, so a trial succeeds with probability exactly 1/2. This argument does not model H2 as a random oracle or require programming it.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Section 4 group definition and setup, L000284-L000308",
+          "start_line": 284,
+          "end_line": 308,
+          "explanation": "The two bases have the same uniform nonidentity output distribution, establishing the complementary-branch probability for the paper's fixed public hash.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "On either successful nonidentity branch, submit the tuple and obtain CT*=(c1,c2,c3). Since P=E^x with known nonzero x and c2=g^t, compute P^t=e(c2,g)^x and recover M_b=c1/e(c2,g)^x. On a failed trial, leave the key unchanged and guess randomly after the challenge. One trial therefore wins with probability 3/4 and advantage 1/4 when mpk!=1. If mpk=1, honest public keys already equal 1 and c1=M_b. Repeating k independent local trials reduces failure to 2^(-k).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Section 4.5, L000334-L000340, and Game I advantage L000244-L000249",
+          "start_line": 334,
+          "end_line": 340,
+          "explanation": "The actual ciphertext contains g^t and multiplies M by P^t, enabling recovery using only public operations.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The proof says replaced keys do not pass PKVerify, but both explicit substitutions do pass it. The attack reaches the real Encrypt path and directly contradicts that proof premise. It survives correcting the decryption ratio, adding ciphertext authentication, or rejecting identity-valued P and R. A repair must establish the intended identity/key authorization, not merely retain this equality.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "Lemma 1 encryption query, L000469",
+          "start_line": 469,
+          "end_line": 469,
+          "explanation": "This is the precise proof assertion contradicted by the accepted replacements.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An admissible Type I adversary obtains a plaintext-revealing challenge without any target secret information. This directly falsifies the claimed replacement resistance and Type I ciphertext indistinguishability, and invalidates Lemma 1's automatic-rejection premise.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "Contribution 1, L000083",
+      "start_line": 83,
+      "end_line": 83,
+      "explanation": "States the security property broken by accepted rogue keys.",
+      "pdf_page": 3,
+      "pdf_end_page": 3
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "Section 4.4, L000328-L000330",
+      "start_line": 328,
+      "end_line": 330,
+      "explanation": "The acceptor assigns authenticity to tuples that an attacker can construct.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "line_range",
+      "location": "Lemma 1, L000414",
+      "start_line": 414,
+      "end_line": 414,
+      "explanation": "Identifies the formal security claim contradicted by the complete Game I witness.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "A network attacker with the explicitly allowed replacement capability can read ciphertexts sent to the victim. The robust nonidentity attack needs only a constant expected number of public hash evaluations and group operations, one replacement, and no decryption query.",
+  "limitations": [
+    "This replacement attack applies to Type I; Type II forbids public-key replacement.",
+    "The nonidentity construction separately handles hash-zero and hash-nonzero outcomes; no distribution assumption about H2 is used.",
+    "The finding does not claim that merely adding P to the hash would establish identity authorization or repair the complete scheme."
+  ],
+  "conclusion": "The verification gate accepts efficiently generated plaintext-revealing replacement keys, contradicting the paper's authentication and Type I security claims."
+}

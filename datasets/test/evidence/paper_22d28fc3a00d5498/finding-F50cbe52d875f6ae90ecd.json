@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-002",
+  "title": "The decoding-failure proof assumes independence among subspaces derived from one syndrome",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Proposition 4.3, its Appendix C.9 argument, and the Theorem 4.4 failure estimate",
+  "affected_claim_or_component": "Proposition 4.3's intersection probability and its use in the decoding-failure bound",
+  "issue_core_idea": "The proof applies an independent-random-subspaces bound to spaces f_{ji}^{-1}S that are deterministic rescalings of the same syndrome space S.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the actual algorithm: for fixed key-support basis elements f_{ji}, every subspace S_{ji} is obtained by scaling the same computed syndrome space S.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000493-L000501, Algorithm 1 steps 1-2",
+          "start_line": 493,
+          "end_line": 501,
+          "explanation": "Identifies the common input S shared by every subspace in an intersection.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For two nonzero basis members f_{j1}, f_{j2}, algebra gives S_{j2} = (f_{j1}/f_{j2}) S_{j1}. Conditional on the key basis and S_{j1}, the entire S_{j2} is fixed, rather than freshly sampled as an independent uniform subspace containing E_j.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000498-L000501, Algorithm 1 step 2",
+          "start_line": 498,
+          "end_line": 501,
+          "explanation": "The relation between any two S_{ji} follows directly by eliminating their shared S.",
+          "pdf_page": 21,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Appendix C.9 nevertheless asserts that these spaces can be viewed as independent and random, and applies Lemma C.3, whose hypothesis explicitly requires independently chosen subspaces. The hypothesis does not describe Algorithm 1's joint distribution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001208-L001212, Lemma C.3 and proof of Proposition 4.3",
+          "start_line": 1208,
+          "end_line": 1212,
+          "explanation": "The proof transfers a lemma's independence premise to the algorithm without establishing it.",
+          "pdf_page": 48,
+          "pdf_end_page": 48
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001208-L001210, Lemma C.3",
+          "start_line": 1208,
+          "end_line": 1210,
+          "explanation": "States the independent-sampling premise required by the lemma being applied.",
+          "pdf_page": 48,
+          "pdf_end_page": 48
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Proposition 4.3 presents the resulting probability as a bound for the algorithm's intersection event, and Theorem 4.4 adds it to the other failure event. Because the actual intersections are correlated, the displayed calculation does not establish that bound for the real decoder; Section 5 then uses that theorem to select decoding-failure parameters.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000541-L000549, Propositions 4.2-4.3 and Theorem 4.4",
+          "start_line": 541,
+          "end_line": 549,
+          "explanation": "The intersection estimate feeds the published decoder failure formula.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000686-L000690, Section 5.5",
+          "start_line": 686,
+          "end_line": 690,
+          "explanation": "The paper explicitly uses the estimate in its cryptographic parameter selection.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Lemma C.3's independent-subspace probability cannot be directly substituted for the intersection probability of deterministic transforms of one S. The stated DFR therefore remains unproved for the actual algorithm even if it holds in an idealized independent-subspace model.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000498-L000501, Algorithm 1",
+      "start_line": 498,
+      "end_line": 501,
+      "explanation": "Shows the correlation built into the actual computation.",
+      "pdf_page": 21,
+      "pdf_end_page": 21
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001208-L001212, Appendix C.9",
+      "start_line": 1208,
+      "end_line": 1212,
+      "explanation": "Shows the assumption used to prove the intersection bound.",
+      "pdf_page": 48,
+      "pdf_end_page": 48
+    }
+  ],
+  "impact": "The claimed small decryption-failure rate is conditional on an idealized distribution that the defined decoder does not generate, so the parameter-level correctness guarantee needs a different analysis.",
+  "limitations": [
+    "Theorem 4.4 explicitly states an independence assumption; this finding challenges its application to Algorithm 1, not the abstract bound under genuinely independent sampling.",
+    "Correlation alone does not give a numerical counterexample to the paper's concrete failure-rate estimates."
+  ],
+  "conclusion": "Proposition 4.3's independence step is invalid for the decoder as specified; its actual intersection-failure probability has not been established by this proof."
+}

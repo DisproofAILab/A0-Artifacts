@@ -1,0 +1,203 @@
+{
+  "issue_id": "A0-001",
+  "title": "Reversed timestamp subtraction makes the ASIC proof's time limit ineffective",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ASIC-ZKPoCK verifier and CK-soundness argument",
+  "affected_claim_or_component": "Figure 3 response-time check and Section 6.3 forced-revelation proof",
+  "issue_core_idea": "The verifier checks challenge time minus response time, rather than elapsed response time, and therefore cannot enforce the round deadline needed to rule out witness-hiding CPU mining.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the security obligation: for the timed ASIC construction, an accepting proof must expose an extractable witness to the resource eavesdropper; the scheme relies on completing each mining round within tau to require fast, observable ASIC hardware.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000375-L000379, Section 4.2",
+          "start_line": 375,
+          "end_line": 379,
+          "explanation": "The formal forced-revelation requirement applies to accepting adversarial provers.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000518-L000525 and L000539, Section 6.2",
+          "start_line": 518,
+          "end_line": 525,
+          "explanation": "The construction explicitly depends on a round-time restriction.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the verifier's actual timestamp operations: it records t upon issuing the challenge, records t′ on receiving the prover's answer, and tests t − t′ ≤ tau. This ordering and inequality also appear in the source PDF, so they are not an OCR substitution.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 3, verifier column",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The timestamps and their subtraction are visible together in the original protocol figure."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For an answer arriving after its challenge, t′ ≥ t. Hence t − t′ ≤ 0 ≤ tau, regardless of how long the prover took. The stated comparison therefore accepts an arbitrarily late response instead of enforcing t′ − t ≤ tau.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000604-L000625, Figure 3 OCR",
+          "start_line": 604,
+          "end_line": 625,
+          "explanation": "The protocol's timestamp sequence gives the sign of the expression for a delayed answer.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare this verifier behavior with the proof's CPU bound: the claimed adversarial per-round success probability uses Q_adv times tau hash evaluations, and the negligible-success conclusion assumes that this timed probability is below y/n. Once the verifier permits unlimited elapsed time, the Q_adv times tau bound does not apply to accepted executions.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000561-L000565, Lemma 6.2",
+          "start_line": 561,
+          "end_line": 565,
+          "explanation": "The probability bound is explicitly conditional on only tau time for hashing.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000585-L000587, Section 6.3",
+          "start_line": 585,
+          "end_line": 587,
+          "explanation": "The soundness conclusion excludes TEE CPU mining using the timed success probability.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Construct a witness-hiding strategy: a prover that keeps w inside a TEE first sends each commitment a_i, then uses w and the received r_i to generate successive valid Sigma responses for distinct B[1] values and hashes their candidate headers and nonces inside the TEE until it obtains a valid puzzle. It sends a valid transcript in every round and can wait as long as needed to achieve more than y puzzle successes; none of these computations needs an eavesdroppable ASIC query.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000531-L000537, Section 6.2",
+          "start_line": 531,
+          "end_line": 537,
+          "explanation": "Describes how candidate puzzles and their valid responses are generated.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000569-L000575, Section 6.3",
+          "start_line": 569,
+          "end_line": 575,
+          "explanation": "The paper identifies this precise witness-hiding route as one that must be ruled out.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Under the paper's asymptotic setting d and beta are constant in lambda and n is Theta(lambda). A fresh header/nonce candidate has positive constant success probability; trying a polynomial number of independent candidates per round makes puzzle failure negligible, even on a CPU, when there is no enforced deadline. Successful transcript checks do not expose w because the TEE need not query the modeled eavesdroppable resource.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000565-L000565, Section 6.3, setting parameters",
+          "start_line": 565,
+          "end_line": 565,
+          "explanation": "Fixes the parameter scaling used to derive polynomial-time high-probability success without a deadline.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000497-L000497, Section 6.1",
+          "start_line": 497,
+          "end_line": 497,
+          "explanation": "Justifies amplification by repeated fresh hash evaluations.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Consequently the verifier can accept with overwhelming probability while the eavesdropper receives no resource queries from which to recover w. This contradicts the claimed forced-revelation guarantee for the verifier as written. The defect is the malformed time computation in the construction, not merely a loose proof estimate.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 3, response-time comparison",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The invalid operation permits arbitrarily late proof responses."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "L000383-L000383, Section 4.2",
+          "start_line": 383,
+          "end_line": 383,
+          "explanation": "The accepted no-resource strategy is expressly excluded by the stated forced-revelation property.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof's bound on mining inside a witness-hiding TEE assumes that each accepted round allows at most tau seconds of CPU work. Figure 3 enforces no such bound. A TEE can therefore generate accepted proofs while making no eavesdroppable ASIC queries, contrary to the construction's claimed forced revelation.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "pdf_page",
+      "location": "page 11, Figure 3, verifier column",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Shows the incorrectly ordered subtraction in the operative verification procedure."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "L000569-L000587, Section 6.3",
+      "start_line": 569,
+      "end_line": 587,
+      "explanation": "The claimed security depends on excluding exactly the slow, witness-hiding computation that the verifier now permits.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "The ASIC-based protocol as specified does not establish CK-soundness: timely ASIC use is not required, and a TEE-only prover can obtain acceptance without giving the eavesdropper the witness.",
+  "limitations": [
+    "This finding concerns the verifier algorithm printed in Figure 3 and its stated proof; an implementation with the subtraction corrected would require a separate audit.",
+    "The argument uses the paper's modeled ability to carry out hash computations inside a TEE and its stated constant-difficulty asymptotic parameters; it does not estimate the real-world cost of running a particular TEE for an arbitrarily long time."
+  ],
+  "conclusion": "As written, the reversed timestamp subtraction makes the deadline vacuous and defeats the ASIC construction's forced-revelation claim."
+}

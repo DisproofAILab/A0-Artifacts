@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-003",
+  "title": "Conflicting honest messages make the ideal signer send both failure and signature",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA ideal functionality (Functionality 3.1)",
+  "affected_claim_or_component": "Functionality 3.1 signing steps 5, 8 and 9, and the comparison in Theorem 4.1",
+  "issue_core_idea": "The mismatch-failure step does not stop the ideal functionality from immediately executing its unconditional all-honest signature-output step.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Set n=t=2, both signers honest with a fresh common signing identifier, and let their messages have different SHA2 images. The functionality first samples sigma on the first signer's message once both requests arrive.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000224-L000239",
+          "start_line": 224,
+          "end_line": 239,
+          "explanation": "This is an admitted all-honest signing instance with one sampled ideal signature.",
+          "pdf_page": 14,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The differing hashes satisfy step 5, which sends a failure to each signer. Step 5 has no return, abort, completed-state update or else clause.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15 (printed page 13), Functionality 3.1 step 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the branch and the absence of a termination instruction."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Because no signer is corrupt, step 8 independently sends the already sampled signature to both signers. Step 9 only ignores future messages after outputs; it does not retract or suppress the signature in the current execution. Each honest signer therefore receives both outputs for the same sigid.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000239-L000244",
+          "start_line": 239,
+          "end_line": 244,
+          "explanation": "Step 8 remains true after the mismatch and step 9 cannot erase a delivered message.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In real Protocol 3.6 the honest parties instead assemble a single s and execute one final verifier branch, outputting either one signature or one failure. In the differing-hash execution their aggregate numerator generally matches neither message's required numerator, so they fail except for exceptional mask values.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000443-L000459",
+          "start_line": 443,
+          "end_line": 459,
+          "explanation": "The printed real protocol gives mutually exclusive final outputs.",
+          "pdf_page": 21,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The proof's conflicting-message hybrid explicitly assumes the honest parties fail when message hashes differ. Making step 5 terminal, or making subsequent steps conditional on matching hashes, removes this particular ideal/real transcript mismatch; this is separate from the accepted s-to-minus-s manipulation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000809-L000825",
+          "start_line": 809,
+          "end_line": 825,
+          "explanation": "The proof's ideal comparison requires a single failure where the printed functionality also emits a signature.",
+          "pdf_page": 35,
+          "pdf_end_page": 36
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For a legal all-honest mismatch, the ideal functionality produces an extra observable signature absent from the real protocol; the claimed real/ideal equivalence cannot be deduced from the printed definition.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000239-L000244",
+      "start_line": 239,
+      "end_line": 244,
+      "explanation": "The two independent conditions both apply to the same all-honest mismatch.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000457-L000459",
+      "start_line": 457,
+      "end_line": 459,
+      "explanation": "The construction emits only one of the two outputs.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    }
+  ],
+  "impact": "The stated ideal signing game and its proof's conflict-handling hybrid disagree even without corruptions; this affects the formal realization claim rather than ECDSA unforgeability.",
+  "limitations": [
+    "The paper assumes asynchronous delivery and does not guarantee termination; this witness concerns the completed execution in which all honest signing requests have arrived, not a liveness promise.",
+    "A small missing terminal condition in the ideal functionality fixes this issue but does not address the separate low-s construction attack."
+  ],
+  "conclusion": "As printed, the ideal functionality cannot serve as the claimed one-output reference for conflicting honest messages."
+}

@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-005",
+  "title": "The key-generation theorem admits party indices that collide in its Shamir field",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 7.2 and Protocol 7.1 relaxed key generation",
+  "affected_claim_or_component": "Theorem 7.2's every-group/every-n quantifier and Protocol 7.1 step 4 honest interpolation",
+  "issue_core_idea": "The perfect-security theorem does not require distinct nonzero party indices in Z_q, yet its real protocol divides by a Lagrange coefficient that is undefined when indices collide modulo q.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the theorem's scope literally: it claims perfect equality for every described group and every n>1 and t∈[2,n], without a q>n restriction. The ideal functionality samples and evaluates a field polynomial, which remains meaningful even if two named party indices denote the same field element.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001631-L001635",
+          "start_line": 1631,
+          "end_line": 1635,
+          "explanation": "The theorem includes q small relative to n.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000262-L000268",
+          "start_line": 262,
+          "end_line": 268,
+          "explanation": "The ideal functionality has a defined evaluation output for each party label.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Instantiate the theorem with prime-order group q=2, n=3 and t=2, all parties honest. An elliptic-curve example is y²=x³+2x over F₅: it is nonsingular and its only points are infinity and (0,0), so (0,0) generates a group of order two. Protocol 7.1 samples degree-one polynomials and party 3 reaches its 'otherwise' branch, which invokes lagrange([t−1]∪{3},3,0)=lagrange({1,3},3,0).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001594-L001620",
+          "start_line": 1594,
+          "end_line": 1620,
+          "explanation": "This is the exact interpolation coefficient evaluated by honest party 3.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In Z₂ the indices 1 and 3 both equal 1. The coefficient's denominator includes 3−1=0 modulo 2, so lagrange({1,3},3,0) and the displayed division by it are undefined. No honest party-3 ok/failure decision or key-pair output follows from the printed step, while the ideal functionality can still compute P(0) and p(3).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001617-L001625",
+          "start_line": 1617,
+          "end_line": 1625,
+          "explanation": "The invalid inverse is a dominating part of the honest acceptance/output path.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000264-L000268",
+          "start_line": 264,
+          "end_line": 268,
+          "explanation": "The ideal key-generation path does not need an inverse between two distinct party labels.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "This discrepancy survives the obvious separate notation repair in Protocol 7.1's success output, p(i):=Σ_j p_j(i). Adding a domain guard such as q>n (or explicitly selecting n distinct nonzero field evaluation points) would remove this counterinstance without claiming a failure in the intended large-curve-order, polynomial-party regime.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001611-L001625",
+          "start_line": 1611,
+          "end_line": 1625,
+          "explanation": "An output-name correction does not affect the earlier undefined Lagrange operation.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "On the theorem's stated full parameter domain, the all-honest real computation has an undefined inverse while the ideal functionality can release key shares. Thus the asserted perfect equality is not established, and its quantifiers need a field-size/evaluation-point constraint.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001631-L001635",
+      "start_line": 1631,
+      "end_line": 1635,
+      "explanation": "No group-order-to-party-count condition narrows the theorem.",
+      "pdf_page": 62,
+      "pdf_end_page": 62
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001619-L001620",
+      "start_line": 1619,
+      "end_line": 1620,
+      "explanation": "The concrete counterexample makes this coefficient undefined.",
+      "pdf_page": 61,
+      "pdf_end_page": 61
+    }
+  ],
+  "impact": "The standalone perfect key-generation statement is too broad: the printed algorithm cannot be executed for all group sizes and party counts it quantifies over.",
+  "limitations": [
+    "The preliminaries discuss discrete-log-hard curve generation for ECDSA; the q=2 example is outside intended large-order signing parameters. Theorem 7.2, unlike that ECDSA security discussion, expressly says every group and claims perfect rather than discrete-log-based realization.",
+    "Other local variable-name slips in Protocol 7.1 can be corrected independently and are not the basis of this finding."
+  ],
+  "conclusion": "Theorem 7.2 needs a distinct-evaluation-point condition, for example q>n, to cover its honest protocol."
+}

@@ -1,0 +1,186 @@
+{
+  "issue_id": "A0-001",
+  "title": "LLRing-DL accepts a zero-key signature outside a four-key ring",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and LLRing-DL protocol",
+  "affected_claim_or_component": "Theorem 1 prefix linkability; Figure 4(a), equations (33)-(49)",
+  "issue_core_idea": "The verifier does not bind the committed vectors to one another before its challenge; a prover knowing four ring keys can adaptively open its earlier commitment as a vector that passes the polynomial check while tagging a secret key absent from the ring.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Take the smallest relevant power-of-two ring, n=4. Definition 5 allows corruption-oracle access and asks whether an adversary can output five valid, pairwise unlinked signatures under one prefix; it does not exclude corrupting all four keys.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000723-L000726",
+          "start_line": 723,
+          "end_line": 726,
+          "explanation": "Gives the precise winning predicate and access to the corruption oracle.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000083",
+          "start_line": 83,
+          "end_line": 83,
+          "explanation": "A four-key ring is within the stated length convention.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "After corrupting all keys, write s_i=sk_i and h_i=Hash(pk_i). Precomputation makes G_i=H_i=P^{s_i}R^{h_i}; hence for every scalar vector c, G^c=P^{Σs_i c_i}R^{Σh_i c_i}, an opening computable from the corrupted keys and public hashes.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000396-L000396",
+          "start_line": 396,
+          "end_line": 396,
+          "explanation": "Identifies the precomputed generators and their public hash-derived R factors.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 4(a), PRECOMP and equations (33)-(37)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Shows the two known scalar coordinates of each generator after corruption."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Before y,z are issued, choose the artificial key sk*=0. Set cm=Q^u, Â=Q^v, A=Q^{u+v}, B=Q^b, and send S1=G^{s1}Q^{b1}, S2=H^{s2}Q^{b2} with chosen legal masks. The Schnorr check on Â has the known opening (0,v). These sent values are fixed before y,z; B has the fixed opening c′=0, but no printed check yet requires c′=c−1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 4(a), equations (34)-(38) and (47)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Fixes the order of commitments and challenges and the later equality that these values pass."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000409-L000430",
+          "start_line": 409,
+          "end_line": 430,
+          "explanation": "Figure 3 checks knowledge of an opening, without checking that its scalar is one of the ring hashes.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Once y,z∈Z_p* are known, put Y_i=y^{i−1}, w_i=Y_i+z, and T=Σ_iY_i+z. Find v0 in the kernel of the two known rows (s_i) and (h_i) such that w·v0≠0, and choose c=(T/(w·v0))v0. Then Σs_i c_i=Σh_i c_i=0, w·c=T, and therefore G^c=1 so A=G^c Q^{u+v}. The kernel has dimension at least two. For every fixed z, w fails to leave the row span for at most three y∈Z_p*: an annihilating row with a nonzero coordinate among indices 2,3,4 gives a nonzero polynomial in y of degree at most three. Thus the linear solve works with probability at least 1−3/(p−1), without assuming random hash outputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000450-L000468",
+          "start_line": 450,
+          "end_line": 468,
+          "explanation": "Shows the challenge timing and the later polynomial/commitment checks into which c is substituted.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "With c′=0, the constant term of the Figure 4 polynomial is t0=⟨c−z1, zY+z²1⟩=zΣ_iY_i c_i+z²Σ_i c_i−z²Σ_iY_i−4z³. The equation w·c=T makes this equal δ(y,z)=z²+(z−z²)Σ_iY_i−4z³. Compute the printed t1,t2 after y,z, then the printed l,r,W1,W2 after x. The second check of (47) now holds by t0=δ; its first check holds by A=cmÂ, and its third and fourth hold by the actual openings A=G^cQ^{u+v} and B=H^{c′}Q^b. The recursive check (48) receives true inner-product relations and accepts through its n=2 and n=1 branches.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000369-L000372",
+          "start_line": 369,
+          "end_line": 372,
+          "explanation": "Supplies the exact constant against which the calculated polynomial is compared.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 4(a)-(b), equations (39)-(60)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Identifies the remaining verifier call and its correct PDF folding equations, including the alpha-squared factors."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The tag proof uses the actual known opening sk*=0 of cm=Q^u and produces Tag(f,0)=1. The adversary also signs once with each of the four corrupted genuine keys. If these keys are distinct and nonzero and Hash(f) is nonidentity in the intended order-p tag group, the four ordinary tags are distinct and none equals 1. All five signatures verify and every pair fails Link, so the Definition 5 winning condition holds with probability at least 1−3/(p−1) over the y challenge on this ring.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000194-L000202",
+          "start_line": 194,
+          "end_line": 202,
+          "explanation": "Shows why the forged zero key has a new tag and why the genuine tags differ.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "L000723-L000726",
+          "start_line": 723,
+          "end_line": 726,
+          "explanation": "Connects the five accepted tags to the exact prefix-linkability win.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 asserts negligible probability of five pairwise unlinked valid signatures from four ring keys, but the verifier accepts an efficiently constructed fifth signature whose tag comes from no ring key. The failed obligation is binding the vector that opens A to the vector opening B and to a one-hot ring-key choice before challenge-dependent checks.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "page 13, Figure 4(a), equations (33)-(49)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The constructed witness passes through the complete main protocol and its tag consumer."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "line_range",
+      "location": "L000723-L000726",
+      "start_line": 723,
+      "end_line": 726,
+      "explanation": "Identifies the contradicted security game.",
+      "pdf_page": 19,
+      "pdf_end_page": 19
+    }
+  ],
+  "impact": "A four-key ring with distinct nonzero keys admits a fifth accepted, unlinked signature after corruption of those four keys; the construction violates its stated prefix-linkability guarantee on this permitted game path.",
+  "limitations": [
+    "The attack targets prefix linkability. The anonymity, unforgeability and non-slanderability games have different corruption or timing conditions and are not broken by this witness alone.",
+    "The five-tag conclusion requires a nonidentity prefix hash and four distinct nonzero ring keys. These are the ordinary nondegenerate instances, not a claim about every degenerate parameter choice.",
+    "The PDF, not OCR, gives alpha-squared factors in Figure 4(b), equation (59); the recurrence itself is not the defect."
+  ],
+  "conclusion": "Figure 4 accepts a challenge-adapted zero-key proof, yielding a concrete four-key prefix-linkability attack."
+}

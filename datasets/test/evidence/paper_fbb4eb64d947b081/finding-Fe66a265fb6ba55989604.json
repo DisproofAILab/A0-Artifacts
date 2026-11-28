@@ -1,0 +1,185 @@
+{
+  "issue_id": "A0-005",
+  "title": "The second S-box sieve cannot join its supplied row lists",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Seven-round chosen-plaintext and chosen-ciphertext differential key recovery",
+  "affected_claim_or_component": "Algorithm 4 SecondSboxSieve and Appendix G Algorithm 6 calls",
+  "issue_core_idea": "The second sieve declares a four-argument function but is called with a list and difference, then reads L_i twice instead of joining all rows needed by its S-box input.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 4 documents inputs [L_i,...,L_{i+n−1}] and δ_out yet declares a four-argument function (m_0^i,m_1^i,Δ_k,δ_out). Appendix G passes only a list and δ_in^11, leaving its declared arguments incompatible with its own list-using body.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000383",
+          "start_line": 375,
+          "end_line": 383,
+          "explanation": "Exposes the callee signature mismatch.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000631",
+          "start_line": 624,
+          "end_line": 631,
+          "explanation": "Exposes the actual caller.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Even granting the intended list signature, Algorithm 4's outer loop reads row i entries from L_i and its next loop also reads L_i while labeling its entries row i+n−1. At n=2, the supplied L_{i+1} is not read, so the combined S-box input and appended key cannot contain that row's actual data.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000382-L000390",
+          "start_line": 382,
+          "end_line": 390,
+          "explanation": "Shows repeated producer and intended row combination.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "PDF confirms both operands."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The first Appendix G call supplies six lists L_11 through L_16. Merely replacing the inner L_i by L_{i+5} would still omit four intermediate row choices, though COMACTBIT and key concatenation require the complete six-row tuple.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000631",
+          "start_line": 624,
+          "end_line": 631,
+          "explanation": "A concrete six-row caller.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000384-L000394",
+          "start_line": 384,
+          "end_line": 394,
+          "explanation": "The consumer needs all row positions.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The final Appendix G invocation passes the key/state list L_21 as its output difference, with an unmatched bracket; Section 5.1 says the sieve target is δ_in^21. This fails even after fixing the earlier function signature.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000400-L000400",
+          "start_line": 400,
+          "end_line": 400,
+          "explanation": "The intended difference target.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=27 L000670-L000678",
+          "start_line": 670,
+          "end_line": 678,
+          "explanation": "The actual last call.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "These failures remain after correcting the distinct last-round m-versus-c operand. The natural repair requires a two-argument list/difference signature, iteration over all supplied row lists, and δ_in^21 in the final call; the printed 180-bit key-candidate counts do not follow without it.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000402-L000406",
+          "start_line": 402,
+          "end_line": 406,
+          "explanation": "The advertised output depends on assembling the row keys.",
+          "pdf_page": 17,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000398",
+          "start_line": 375,
+          "end_line": 398,
+          "explanation": "Defines what the sieve must return.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The key-sieving code cannot assemble the partial master-key candidates whose counts and brute-force phase underpin the seven-round attacks.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=17 L000375-L000390",
+      "start_line": 375,
+      "end_line": 390,
+      "explanation": "Malformed interface and row iteration.",
+      "pdf_page": 17,
+      "pdf_end_page": 17
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=26 L000624-L000631",
+      "start_line": 624,
+      "end_line": 631,
+      "explanation": "Actual incompatible call.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=27 L000670-L000678",
+      "start_line": 670,
+      "end_line": 678,
+      "explanation": "Malformed last call.",
+      "pdf_page": 27,
+      "pdf_end_page": 27
+    }
+  ],
+  "impact": "The paper's seven-round key-recovery procedure and its per-pair candidate analysis are not executable as specified.",
+  "limitations": [
+    "Prose describes some intended behavior, and a corrected implementation may work.",
+    "The finding concerns the printed construction, not the underlying cipher's security."
+  ],
+  "conclusion": "Algorithm 4 and its callers fail a direct row-list substitution independently of the wrong last-round key operand."
+}

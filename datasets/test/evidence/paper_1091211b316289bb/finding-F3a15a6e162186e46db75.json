@@ -1,0 +1,97 @@
+{
+  "issue_id": "A0-005",
+  "title": "Both hiding decryption handlers call honest rate limiters with an undefined nonce",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Semi-adaptive hiding definition, Figure 1 experiment, and Theorem 3.1",
+  "affected_claim_or_component": "Figure 1 DecO and DecChO",
+  "issue_core_idea": "Figure 1 passes an unassigned variable n to every honest rate limiter in both decryption handlers, although the published Dec interface gives rate limiters no nonce argument and obtains the nonce from the server in-band.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "DecO has an input named n0 but constructs each honest rate limiter as R_i(DEC,sk_i,n); n is neither a handler input nor assigned before this line.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000247-L000253",
+          "start_line": 247,
+          "end_line": 253,
+          "explanation": "The ordinary decryption handler reaches a free variable whenever a rate limiter is honest.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "DecChO has no nonce parameter at all, uses n* for the honest server, and repeats the same R_i(DEC,sk_i,n) call.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000260-L000266",
+          "start_line": 260,
+          "end_line": 266,
+          "explanation": "The same undefined symbol occurs independently on the challenge-decryption path.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The abstract syntax and Figure 4 both define the rate-limiter interface as R_i(DEC,sk_i) only; Figure 4 has the server send n during the protocol.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000130-L000134 and L000560-L000570",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "There is no published third input that could receive the free n from Figure 1."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The only general implicit-input convention concerns crs, while the notation convention for omitted values concerns randomness. Neither convention binds an arbitrary free nonce variable.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "artifact_local",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000112 and L000122",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper gives no convention under which n could be supplied implicitly to the rate limiter."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal hiding query containing any honest rate limiter reaches an undefined procedure call, so the experiment does not determine a transcript, output, or probability on central DecO and DecChO paths.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000247-L000266",
+      "start_line": 247,
+      "end_line": 266,
+      "explanation": "Both affected security-game handlers contain the same unbound argument.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    }
+  ],
+  "impact": "Definition 1 and Theorem 3.1 are not executable as written on ordinary and challenge decryption paths with honest rate limiters.",
+  "limitations": [
+    "The intended local correction is unusually clear from the abstract syntax and Figure 4, so this issue does not demonstrate an attack on the corrected construction.",
+    "It is independent of A0-004: binding the initial corruption set still leaves both calls undefined."
+  ],
+  "conclusion": "The extraneous n argument should be deleted from both Figure 1 rate-limiter calls so that they match the published Dec interface."
+}

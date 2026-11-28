@@ -1,0 +1,201 @@
+{
+  "issue_id": "A0-003",
+  "title": "The ledger wrapper sends session tuples rejected by the adaptor-signature subroutine",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger and Theorem 3 (component-4)",
+  "affected_claim_or_component": "Figure 12 Account Generation, Authorize TX, and Lock TX calling Figure 9",
+  "issue_core_idea": "The caller constructs (sid,P_0,P_1), but the callee requires (P_0,P_1,sid'), so ordinary honest requests are discarded before key generation or signing.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 3 describes a construction in the adaptor-signature/ledger hybrid model. Section 7 states that ledger accounts obtain their verification keys by calling the adaptor-signature key-generation interface, so a successful call is a prerequisite for using the advertised accounts.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000738-L000742",
+          "start_line": 738,
+          "end_line": 742,
+          "quote": "The protocol $\\Pi_{\\text{LedgerLocks}}$ UC-realizes",
+          "explanation": "Theorem 3 states realization of the lock-enabling ledger in the adaptor-signature/ledger hybrid model."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000660-L000664",
+          "start_line": 660,
+          "end_line": 664,
+          "quote": "parties obtain verification keys by making calls to the key generation interface",
+          "explanation": "The ledger construction depends on obtaining adaptor-signature verification keys to create usable accounts."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the callee's exact input condition. For requests received from P_0 and P_1, Figure 9 requires the session identifier to equal (P_0,P_1,t) for some suffix t. If it fails this check, it ignores the request before asking the simulator for a key. Its signing interface uses the same format check.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both subroutine interfaces require the identities of the two participating parties in the first two tuple positions and reject malformed session identifiers."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Read the caller's exact construction. Figure 12 instead sets sid'=(sid,P,P'), passes (keygen,sid') from P and P', and then waits for a verification-key response. This is not the party-prefix format required by Figure 9.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, both party steps",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The caller puts the outer session identifier before the party identities, contrary to Figure 9, then waits for a verification key."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Instantiate distinct honest parties Alice and Bob and an ordinary outer session label s distinct from both party identifiers. The actual session is (s,Alice,Bob), whose first two fields are (s,Alice). It matches neither required party prefix (Alice,Bob) nor the reversed prefix (Bob,Alice). The callee therefore ignores both honest requests.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, both party steps",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The caller puts the outer session identifier before the party identities, contrary to Figure 9, then waits for a verification key."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both subroutine interfaces require the identities of the two participating parties in the first two tuple positions and reject malformed session identifiers."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Follow the resulting execution. No verification-key callback is reached, neither party obtains a key, and the following storage of a usable (peer,vk) account entry cannot execute. This happens even when the network and simulator cooperate; the failure is the subroutine's explicit syntactic check.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, both party steps",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The caller puts the outer session identifier before the party identities, contrary to Figure 9, then waits for a verification key."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both subroutine interfaces require the identities of the two participating parties in the first two tuple positions and reject malformed session identifiers."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check that the inconsistency is not isolated to one displayed label. Authorize TX and Lock TX likewise compute sid'=(sid,P_0,P_1) before invoking the signing interface, which enforces the incompatible party-prefix convention. The same caller/callee error therefore also affects those operations.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Authorize TX and Lock TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Signing and pre-signing repeat the same incompatible tuple convention."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both subroutine interfaces require the identities of the two participating parties in the first two tuple positions and reject malformed session identifiers."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the failure as malformed computation: the cryptographic subroutine is called with a session parameter of the wrong format. It prevents the supplied construction from performing honest account setup and signing; no computational hardness assumption addresses that input mismatch.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Account Generation, both party steps",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The caller puts the outer session identifier before the party identities, contrary to Figure 9, then waits for a verification key."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Authorize TX and Lock TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Signing and pre-signing repeat the same incompatible tuple convention."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The specified hybrid construction cannot obtain the account keys on which its authorization and locking operations depend for ordinary valid session labels. This is a deterministic correctness failure of the published construction. Because the ideal account interface permits simulator delay, this observation alone is not asserted to refute UC indistinguishability; it shows that the stated construction does not provide the usable honest execution described in Section 7.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Both subroutine interfaces require the identities of the two participating parties in the first two tuple positions and reject malformed session identifiers."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Account Generation, both party steps",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The caller puts the outer session identifier before the party identities, contrary to Figure 9, then waits for a verification key."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Authorize TX and Lock TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Signing and pre-signing repeat the same incompatible tuple convention."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000660-L000664",
+      "start_line": 660,
+      "end_line": 664,
+      "quote": "parties obtain verification keys by making calls to the key generation interface",
+      "explanation": "The ledger construction depends on obtaining adaptor-signature verification keys to create usable accounts."
+    }
+  ],
+  "impact": "Implementing the printed protocol literally leaves honest parties waiting during account generation, and the same malformed tuple convention prevents the documented signing and pre-signing calls from succeeding.",
+  "limitations": [
+    "The error may be a tuple-order transcription mistake; the finding concerns the supplied specifications rather than an unseen implementation.",
+    "Figure 11 waits for a simulator reply during ideal account generation. Consequently nontermination alone is not a simulator-independent distinguishing attack against Theorem 3.",
+    "Correcting the tuple order would remove this immediate rejection, but consistent session routing throughout verification, release, and extraction would still need to be checked."
+  ],
+  "conclusion": "The ledger-to-adaptor-signature interface is incorrectly wired as printed: its session tuples fail the subroutine's explicit party-prefix checks."
+}

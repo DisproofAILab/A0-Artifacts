@@ -1,0 +1,137 @@
+{
+  "issue_id": "A0-002",
+  "title": "The advertised 256-party setting has no defined 8-bit party counter",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-3",
+  "affected_claim_or_component": "Figure 3 IC-VSC Commit step 3, applied to Table 1's rBN++ choice N=256 and the section 4 security claims",
+  "issue_core_idea": "IC-VSC encodes the one-based party number i in exactly eight bits, but its advertised N=256 parameter choice requires encoding i=256, for which the paper defines no eight-bit representation.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The notation fixes [N] as 1 through N and defines the eight-bit encoding only for integers 0 through 255.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000084-L000090, section 2.1 Notations",
+          "start_line": 84,
+          "end_line": 90,
+          "explanation": "Establishes both the allowed domain and the byte length of the encoding.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 3 loops over every i in [N] and places the eight-bit encoding of i into each commitment counter and tape counter before calling the lambda-bit-input ideal cipher.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000384-L000400, Fig. 3 Commit step 3",
+          "start_line": 384,
+          "end_line": 400,
+          "explanation": "The party number is encoded inside the ideal-cipher input, not merely displayed as a label.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Table 1 explicitly chooses N=256 for rBN++, so the loop includes i=256. That value lies outside the encoding domain; writing it in nine bits instead would make the specified lambda-bit ideal-cipher input one bit too long.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000903-L000924, Table 1",
+          "start_line": 903,
+          "end_line": 924,
+          "explanation": "Identifies the affected advertised parameter set.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "PDF page 26, Table 1, rBN++ second row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms N=256 against the source PDF."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Because neither com_256 nor tape_256 has the specified counter input, Commit cannot produce the N=256 vector, and Open/Recon/Verify cannot operate on that vector as specified. The flaw is a counter-computation/domain mismatch (4d), not a claim that every smaller N fails for this reason.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000384-L000405, Fig. 3 Commit steps 3-4",
+          "start_line": 384,
+          "end_line": 405,
+          "explanation": "The construction promises an entry for every index, including 256.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "L000539-L000547, section 4.1",
+          "start_line": 539,
+          "end_line": 547,
+          "explanation": "Makes the parameter inconsistency relevant to the stated signature construction.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A security claim about rBN++ at the explicitly listed 256-party setting presupposes a defined signing and verification construction; the specified IC-VSC does not define the required last party's ideal-cipher calls.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "L000084-L000086, section 2.1",
+      "start_line": 84,
+      "end_line": 86,
+      "explanation": "One-based party numbering conflicts with the encoding domain at N=256.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "L000384-L000400, Fig. 3",
+      "start_line": 384,
+      "end_line": 400,
+      "explanation": "The algorithm actually uses that restricted encoding.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 26, Table 1, rBN++ second row",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Documents the affected advertised choice of N."
+    }
+  ],
+  "impact": "The published N=256 rBN++ parameter set is undefined at party 256; its stated correctness and security cannot be inferred for the printed counter construction.",
+  "limitations": [
+    "This issue specifically affects N at least 256 under the paper's one-based encoding; a separately specified zero-based or wider counter could address it, but is not the printed construction.",
+    "No claim is made here that the published N=16 parameter set has this particular counter-domain problem."
+  ],
+  "conclusion": "The party-counter encoding and the 256-party parameter choice are incompatible as specified."
+}

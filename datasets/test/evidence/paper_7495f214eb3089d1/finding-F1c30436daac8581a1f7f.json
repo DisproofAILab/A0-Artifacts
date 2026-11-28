@@ -1,0 +1,221 @@
+{
+  "issue_id": "A0-001",
+  "title": "The combined decapsulation algorithms do not propagate component-KEM failure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "XtM, dualPRF, and nested dual-PRF KEM constructions and their robustness theorems",
+  "affected_claim_or_component": "Figures 3, 4, and 6 together with Theorems 1, 2, and 3",
+  "issue_core_idea": "Each component Decaps call may return ⊥, but none of the three combined decapsulation algorithms checks for that result before parsing it or passing it to a key-only function, so the combined KEM is undefined on permitted decapsulation inputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the component interface: the paper expressly defines a KEM decapsulation algorithm to return either a key in its key space or the failure symbol ⊥.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The displayed combiner algorithms must therefore define behavior for both possible component outputs.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Establish that failure-producing inputs are relevant to the claimed IND-CCA result: the decapsulation oracle invokes Decaps on every ciphertext other than the exact challenge, rather than only on valid encapsulations.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "A CCA adversary may submit malformed or component-invalid non-challenge ciphertexts, so combined Decaps needs a defined response to component failure.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In XtM, the algorithm immediately parses each component Decaps result as two key substrings, computes their XOR, and forms a MAC key. Parsing ⊥ as a concatenated key is not defined, and the only explicit ⊥ return occurs later after MAC verification.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8 L000224-L000248",
+          "start_line": 224,
+          "end_line": 248,
+          "explanation": "The component outputs are parsed and used before the sole displayed failure return, with no test for a component ⊥ value.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 8 (printed page 213), Figure 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF rendering confirms that Figure 3 contains no component-failure check omitted by OCR."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The dual-PRF and nested dual-PRF algorithms likewise feed the two component outputs directly into Ext or dPRF. If either output is ⊥, those calls are outside the key-space domains stated in Theorems 2 and 3.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "Figure 4 contains no branch between component decapsulation and the dPRF call.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "Figure 6 also has no component-failure branch before its derivation calls.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=11 L000294-L000296",
+          "start_line": 294,
+          "end_line": 296,
+          "explanation": "The stated dPRF domain consists of component key spaces and does not include the failure symbol.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "No global convention in the supplied construction text states that ⊥ automatically propagates through tuple parsing, XOR, Ext, dPRF, PRF, or MAC verification. The algorithms therefore fail to define a return value for an interface case the paper explicitly allows.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000166-L000168",
+          "start_line": 166,
+          "end_line": 168,
+          "explanation": "The shared construction conventions specify combined key generation and the adversary scope but do not add failure-propagation semantics for combined decapsulation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The only stated generic behavior makes ⊥ a separate result, not a member of the key space.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Consequently, the displayed combined KEMs are not total decapsulation algorithms on the ciphertext domain used by their own IND-CCA game. An explicit check that returns ⊥ when either component returns ⊥ is a missing computation, and the robustness theorems do not apply to the constructions as written until this behavior is specified and accounted for.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=9 L000254-L000264",
+          "start_line": 254,
+          "end_line": 264,
+          "explanation": "Theorem 1 ties the security claim to the displayed algorithm whose failure branch is missing.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=11 L000292-L000296",
+          "start_line": 292,
+          "end_line": 296,
+          "explanation": "Theorem 2 similarly claims security for the incomplete displayed decapsulation procedure.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000385-L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "Theorem 3 supplies the same kind of robustness claim for the nested construction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "IND-CCA security is defined through an oracle that must answer arbitrary non-challenge ciphertexts. Because the displayed combined Decaps procedures have no defined result when a component rejects, the corresponding experiment and the theorem's claimed construction are not fully specified. A proof for an implicitly repaired algorithm does not by itself establish the theorem for the algorithm as displayed.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "This establishes the unhandled component output.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8 L000224-L000248",
+      "start_line": 224,
+      "end_line": 248,
+      "explanation": "This shows the missing check in XtM.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000311-L000315",
+      "start_line": 311,
+      "end_line": 315,
+      "explanation": "This shows the missing check in dualPRF.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+      "start_line": 372,
+      "end_line": 377,
+      "explanation": "This shows the missing check in the nested combiner.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "As written, implementations and the formal CCA oracle have no prescribed behavior for component-invalid ciphertexts. Different ad hoc behaviors can change the oracle being proved secure, while literal evaluation attempts to parse ⊥ as key material or applies primitives outside their domains.",
+  "limitations": [
+    "The issue does not show an attack on a repaired construction that explicitly returns ⊥ whenever either component decapsulation fails.",
+    "A reader might infer an unstated automatic ⊥-propagation convention, but the supplied paper defines ⊥ as a distinct Decaps result and gives no such convention for the combiner pseudocode."
+  ],
+  "conclusion": "Figures 3, 4, and 6 each need an explicit component-failure branch; without it, the displayed robust KEM constructions and their IND-CCA claims are not fully defined."
+}

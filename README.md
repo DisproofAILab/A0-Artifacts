@@ -1,9 +1,12 @@
-# A0 Artifacts
+# Can AI Agents Find Flaws in Cryptographic Proofs?
 
-Artifacts for *Can AI Agents Find Flaws in Cryptographic Proofs?*: benchmark
-dataset, human-aligned Answerbook, auditing playbook, and evaluation materials.
+Benchmark data and tools for auditing cryptographic proofs with AI agents.
 
-Release in preparation.
+[Read the paper on arXiv](https://arxiv.org/abs/2611.38656)
 
-The potential-issue index is not live yet. Its planned address is
-[A0 Potential-Issue Index](https://disproofailab.github.io/A0-Artifacts/).
+- [KF42 benchmark](datasets/test/README.md) — 42 reference cases and PDF availability.
+- [Production index](datasets/production/README.md) — Opaque paper IDs and redacted potential issues.
+- [Auditor playbook](playbook/README.md) and [setup guide](playbook/CODEX.md).
+- [Grader guide](grader/README.md) — Prepare and validate grading workspaces.
+
+[Sources and scope](SOURCES.md) · [Third-party notices](NOTICE.md) · [Verify the package](grader/README.md#check-the-package-offline)

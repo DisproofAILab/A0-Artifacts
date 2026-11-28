@@ -1,0 +1,167 @@
+{
+  "issue_id": "A0-005",
+  "title": "Ideal extraction fails on a correctly adapted pair computed locally",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-party adaptor-signature functionality",
+  "affected_claim_or_component": "Figure 9 Extraction versus Definition 2 and the stated witness-extractability property",
+  "issue_core_idea": "The extractor is a completed-history lookup, so it returns bottom for an honest pair adapted by the public algorithm outside the ideal Adaptation interface.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Definition 2 provides public deterministic adaptation and extraction. For an honest pre-signature h and valid witness y, pre-signature correctness requires extraction from σ=Adapt(v,h,y) and h to recover a valid witness.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 4, Definition 2 and pre-signature correctness",
+          "start_line": null,
+          "end_line": null,
+          "quote": "Adapt(apk,hatσ,y) ... is a DPT algorithm",
+          "explanation": "Adaptation is a public deterministic computation on its explicit inputs; honest adaptation supports valid extraction."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 4, Definition 2, Ext and pre-signature correctness",
+          "start_line": null,
+          "end_line": null,
+          "quote": "outputs a witness y s.t. (Y,y) ∈ R, or ⊥",
+          "explanation": "For an honestly produced pre-signature and its correctly adapted signature, correctness requires successful witness recovery."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Register (Y,y), generate a valid key v, and obtain one honest pre-signature h on m,Y. The functionality now stores (m,h,⊥,v,Y,⊥,1); pre-signature generation has not filled the full-signature or witness fields.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the exact record after pre-signing."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The holder computes σ=f_adapt(h,y) locally, without an Adaptation call. This is explicitly the same public relation that section 6 says the functionality must preserve, including for parties knowing y.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 6, paragraph beginning 'The parametrization with f_adapt'",
+          "start_line": null,
+          "end_line": null,
+          "quote": "σ = f_adapt(hatσ,y) are distinctly connected",
+          "explanation": "The external algebraic adaptation is an expressly recognized interface behavior."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Submit the correct (σ,h,v) directly to Extraction under the proper session. Figure 9 seeks an exact completed record (m,h,σ,v,Y,y,1). The only record still contains bottom in the signature and witness positions, so it returns bottom.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Extraction",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Extraction only looks for a completed exact record (m,hatσ,σ,v,Y,y,1); there is no recovery computation or simulator callback."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "There is no simulator callback in this extraction handler and no intervening verification query in the witness. The valid pair is therefore not recovered by any printed operation. Returning cached signatures on repeated Adaptation calls would not repair this external-pair case.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Extraction",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Extraction only looks for a completed exact record (m,hatσ,σ,v,Y,y,1); there is no recovery computation or simulator callback."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Adaptation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only an unadapted stored record is eligible; a successful call replaces its bottom fields with the signature and witness."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The demonstrated defect is in the visible functionality's claim that any valid signature/pre-signature pair permits witness extraction. The wrapper and proof are deferred, so no undocumented wrapper implementation is assumed.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 6, paragraph beginning 'The functionality captures'",
+          "start_line": null,
+          "end_line": null,
+          "quote": "it captures completeness and consistency, along with (two-party) unforgeability and witness extractability",
+          "explanation": "These properties are expressly attributed to the visible ideal functionality."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 6, paragraph beginning 'Two-party adaptor signature protocol and security'",
+          "start_line": null,
+          "end_line": null,
+          "quote": "We describe ... Pi_AdaptSig in the full version",
+          "explanation": "The unavailable wrapper and proof cannot be assumed to implement additional undocumented behavior."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The ideal interface lacks a computation that recognizes and extracts from externally adapted valid pairs. Its own exact-history condition is strictly narrower than the advertised extraction contract.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "section",
+      "location": "section 4, Definition 2, Ext and pre-signature correctness",
+      "start_line": null,
+      "end_line": null,
+      "quote": "outputs a witness y s.t. (Y,y) ∈ R, or ⊥",
+      "explanation": "For an honestly produced pre-signature and its correctly adapted signature, correctness requires successful witness recovery."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Extraction",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Extraction only looks for a completed exact record (m,hatσ,σ,v,Y,y,1); there is no recovery computation or simulator callback."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "section",
+      "location": "section 6, paragraph beginning 'The functionality captures'",
+      "start_line": null,
+      "end_line": null,
+      "quote": "it captures completeness and consistency, along with (two-party) unforgeability and witness extractability",
+      "explanation": "These properties are expressly attributed to the visible ideal functionality."
+    }
+  ],
+  "impact": "The functionality does not faithfully expose native witness extraction for public locally adapted pairs, leaving a concrete contract mismatch in the claimed abstraction.",
+  "limitations": [
+    "The witness uses a correctly adapted honest pair, not an unrelated signature or a forged pre-signature.",
+    "No unconditional claim about the unavailable Pi_AdaptSig wrapper's code is made; a wrapper that intentionally refused such pairs would itself expose the narrower history-only interface.",
+    "A verify-first experiment is not used because verification notifies the simulator and may permit additional intervention."
+  ],
+  "conclusion": "Extraction needs to support the public valid-pair contract or explicitly narrow the property being claimed."
+}

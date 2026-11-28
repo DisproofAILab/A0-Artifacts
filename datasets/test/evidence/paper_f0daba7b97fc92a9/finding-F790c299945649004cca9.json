@@ -1,0 +1,183 @@
+{
+  "issue_id": "A0-002",
+  "title": "The FO oracle output types are reversed relative to their uses",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: the FO construction covered by Theorems 5 and 6",
+  "affected_claim_or_component": "Section 6 and Appendix F.1, declarations of G,H and Enc_FO/Dec_FO",
+  "issue_core_idea": "G is declared to output symmetric keys and H public-key encryption coins, but encryption and decryption use H as the key oracle and G as the coin oracle.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The symmetric component accepts a lambda-bit key. The construction independently declares G to output those keys and H to output the random coins used by Enc_P. Consequently, if the PKE coin length is rho, the declarations give G lambda-bit outputs and H rho-bit outputs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001505-L001508",
+          "start_line": 1505,
+          "end_line": 1508,
+          "explanation": "The symmetric-key input type is explicit.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001591-L001593",
+          "start_line": 1591,
+          "end_line": 1593,
+          "explanation": "This fixes the declared output roles.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Theorem 6 does not require rho=lambda. Unequal widths remain admissible even starting from an admissible PKE with coin length rho0: extend its random tape to rho0+lambda+1 bits and ignore the extra bits. This leaves the encryption distribution, correctness, one-wayness and spread unchanged, while ensuring rho>lambda.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001541-L001560",
+          "start_line": 1541,
+          "end_line": 1560,
+          "explanation": "The stated spread and one-way requirements constrain the encryption law, not equality of these widths.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001615-L001617",
+          "start_line": 1615,
+          "end_line": 1617,
+          "explanation": "The theorem imposes no key/coin length equality that would exclude this parameter choice.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute these declared output types into the actual honest encryption calls. Enc_S(H(delta),m) receives a rho-bit value where a lambda-bit key is required, while Enc_P(pk,delta;G(delta,d)) receives a lambda-bit value where rho random bits are required. The printed construction therefore has undefined or wrong-typed honest calls for this permitted component profile; the problem arises before any CCA attack.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001595-L001603",
+          "start_line": 1595,
+          "end_line": 1603,
+          "explanation": "H is passed in the key position.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001599-L001601",
+          "start_line": 1599,
+          "end_line": 1601,
+          "explanation": "G is passed in the random-coin position.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Decryption repeats the same reversal: the re-encryption check uses G as coins and the symmetric decryption uses H as a key. This is not an isolated OCR error: the declaration and calls are repeated in Section 6, and the PDF confirms them.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001605-L001611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The corresponding decryption interface has the same type mismatch.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L000738-L000742",
+          "start_line": 738,
+          "end_line": 742,
+          "explanation": "The main-text specification repeats the reversal.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "page 53",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The executable key role is confirmed in the PDF."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The natural repair is to change the declaration so that H outputs symmetric keys and G outputs PKE coins. The proof itself uses those intended roles when it sets H(delta*)=k* and G(delta*,d*)=r*. Under that repair, honest PKE correctness recovers delta, the repeated G call passes re-encryption, and symmetric correctness recovers m. Thus this is a malformed construction specification, not an attack on the repaired transform.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001701-L001706",
+          "start_line": 1701,
+          "end_line": 1706,
+          "explanation": "The proof identifies the intended output roles.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "L001509-L001512",
+          "start_line": 1509,
+          "end_line": 1512,
+          "explanation": "Symmetric correctness completes the repaired round trip.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The generic transformation theorem permits component schemes whose key and random-coin types differ. With the declared oracle codomains, the printed algorithms do not define a transformation for all such components, so the theorem cannot literally apply to that specification.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "L001593-L001601",
+      "start_line": 1593,
+      "end_line": 1601,
+      "explanation": "The declaration and actual calls are inconsistent.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    },
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "page 27",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The same mismatch is present in the main-text PDF."
+    }
+  ],
+  "impact": "An implementation or formalization following the declarations can fail even honest encryption. The generic theorem requires corrected oracle types.",
+  "limitations": [
+    "If the two output spaces happen to be identical, the length-based counterexecution does not arise.",
+    "Swapping the declaration resolves the exhibited defect; no insecurity of that corrected FO scheme is established."
+  ],
+  "conclusion": "The oracle codomains must be swapped to match the printed FO algorithms and proof."
+}

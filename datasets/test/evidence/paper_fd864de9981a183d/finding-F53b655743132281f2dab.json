@@ -1,0 +1,204 @@
+{
+  "issue_id": "A0-004",
+  "title": "Two temporary-nonce disclosures recover a reused long-term key",
+  "taxonomy": {
+    "id": "4z",
+    "bucket": "construction issue",
+    "label": "outlier construction issue",
+    "outlier": true,
+    "outlier_scope": "bucket",
+    "outlier_label": "linear key recovery from repeated temporary-secret exposure",
+    "outlier_rationale": "Two well-formed authentication outputs expose a solvable linear system in reused long-term secrets when the permitted nonces are revealed. This is an algebraic leakage defect rather than a missing algorithm step or incorrectly typed computation."
+  },
+  "provable_security_component": "Known session-specific temporary information security",
+  "affected_claim_or_component": "III.C.7 KSSTIS; V.B repeated authentication under one registration; VI.E",
+  "issue_core_idea": "Two public authenticators and their disclosed session nonces solve for the reused long-term coefficients y_A and D_A, and hence x_A.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Consider two honest sessions of the same registered Alice under unchanged (x_A,D_A,y_A). Reveal their temporary a_1,a_2, but do not externally disclose any long-term key. This is repeated use of the printed registration/authentication interface; no one-session lifetime, key refresh, or single-exposure budget is specified.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000108-L000108",
+          "start_line": 108,
+          "end_line": 108,
+          "explanation": "The security goal permits temporary-information exposure without initial long-term leakage.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000240-L000256",
+          "start_line": 240,
+          "end_line": 256,
+          "explanation": "Registration fixes the secrets that later authentications reuse.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000328-L000328",
+          "start_line": 328,
+          "end_line": 328,
+          "explanation": "Revealing only the two Alice nonces is no stronger than also revealing the corresponding Bob nonces.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each session j compute public h_j from its exact H3 tuple and observe public xi_j. Since D_A=x_A y_A, the actual signing equation becomes xi_j=y_A h_j+D_A a_j. There are now two known scalar equations in the same two unknown scalars y_A,D_A.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000242-L000242",
+          "start_line": 242,
+          "end_line": 242,
+          "explanation": "This identifies the fixed relationship between the two secret coefficients.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Expanding this expression yields the two-row linear system.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Compute the observable determinant Delta=h_1 a_2-h_2 a_1. For Delta nonzero, solve y_A=(xi_1 a_2-xi_2 a_1)/Delta and D_A=(h_1 xi_2-h_2 xi_1)/Delta. Then x_A=D_A/y_A. These are the exact registered values; all operations are on known scalars and the nonzero recovered y_A.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000149-L000150",
+          "start_line": 149,
+          "end_line": 150,
+          "explanation": "A well-defined registered y_A is nonzero and x_A=D_A/y_A is valid.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000256-L000256",
+          "start_line": 256,
+          "end_line": 256,
+          "explanation": "Direct substitution into both rows verifies the recovered values.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For either exposed session compute its exact key as H4(a_j x_A T_Bj,h_Aj,h_Bj). Alternatively the recovered long-term key permits the A0-003 recovery formula on other recorded sessions. No Bob secret, key-replacement query, or issuing-KGC state is required.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000265-L000270",
+          "start_line": 265,
+          "end_line": 270,
+          "explanation": "The recovered x_A and exposed a_j supply the secret KDF argument.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The attack is deterministic for every observed pair with Delta nonzero, and Delta is directly testable. Under an H3 random-oracle idealization for two independent same-peer sessions, equal a values occur with probability 1/(q-1); conditioned on distinct a, distinct T values give independent nonzero h values and Delta is zero with probability 1/(q-1). Thus the two-session success probability is (1-1/(q-1))^2 in that idealization. The protocol does not explicitly state an H3 random-oracle theorem, so this probability is conditional rather than an attributed paper assumption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238-L000238",
+          "start_line": 238,
+          "end_line": 238,
+          "explanation": "H3 has nonzero scalar outputs and includes T among its inputs.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000246",
+          "start_line": 246,
+          "end_line": 246,
+          "explanation": "Fresh nonce sampling gives the stated distinctness calculation.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "VI.E treats x_A,x_B as unavailable after temporary leakage and invokes ECDHP for the key point. The repeated transcript instead recovers x_A outright. The premise that long-term keys are not leaked is respected at input: their recovery is the result of the attack, not an additional compromise. This is distinct from A0-003, which begins with a long-term-key disclosure.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000328-L000328",
+          "start_line": 328,
+          "end_line": 328,
+          "explanation": "This missing-secret premise fails under the repeated-session linear system.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The protocol's reused secret coefficients can be solved from two permitted temporary disclosures, after which protected session keys are computable. VI.E's single-session CDH reasoning does not cover the actual repeated-use interface.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000108-L000108",
+      "start_line": 108,
+      "end_line": 108,
+      "explanation": "The witness starts without externally leaked long-term keys.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000242-L000256",
+      "start_line": 242,
+      "end_line": 256,
+      "explanation": "Fixed D_A/x_A and D_A multiply known h and disclosed a in every session.",
+      "pdf_page": 6,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000328-L000328",
+      "start_line": 328,
+      "end_line": 328,
+      "explanation": "The stated protection does not include a one-exposure restriction.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Two nondegenerate temporary disclosures for the same user recover that user's full long-term key and the exposed sessions' keys, with constant scalar algebra after the two transcripts.",
+  "limitations": [
+    "This requires two sessions under the same long-term key; it does not establish that one isolated disclosed pair a,b suffices.",
+    "The exact success condition is Delta nonzero. The negligible-singularity estimate assumes H3 is idealized as a random oracle; no concrete H3 implementation is supplied.",
+    "A model explicitly limited to one exposed session for each independently refreshed long-term key would exclude this witness, but that restriction and refresh procedure are absent here."
+  ],
+  "conclusion": "The repeated-use KSSTIS claim fails because temporary leakage turns the authentication equations into long-term-key recovery."
+}

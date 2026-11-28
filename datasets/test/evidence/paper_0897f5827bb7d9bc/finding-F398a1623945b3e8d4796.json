@@ -1,0 +1,225 @@
+{
+  "issue_id": "A0-004",
+  "title": "The adaptor-signature hybrid leaks witnesses to miners with no corrupted owner",
+  "taxonomy": {
+    "id": "3e",
+    "bucket": "definition issue",
+    "label": "excessive leakage to the adversary",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Lock-enabling ledger hybrid",
+  "affected_claim_or_component": "Figure 9 signing callbacks versus Figure 11 witness leakage and Theorem 3",
+  "issue_core_idea": "The hybrid adversary knows every pre-signature and can extract the witness from its public adapted signature, while the ledger ideal withholds that witness when all owners are honest.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Figure 9 lets the adversary provide both verification keys and pre-signatures. Thus it necessarily knows the pre-signature h used by the honest account owners; it may supply genuine cryptographic values, not merely malformed tokens.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary supplies, and therefore knows, each pre-signature; it also supplies the verification key."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose a genuine two-party adaptor-signature instance. The hybrid adversary locally runs the named key-generation/aggregation and pre-signing algorithms using its own generated shares, then supplies the resulting valid v and h at those callbacks. These are allowed replies even though neither logical account owner is corrupted.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary supplies, and therefore knows, each pre-signature; it also supplies the verification key."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 4, Definition 2",
+          "start_line": null,
+          "end_line": null,
+          "quote": "Σ_2 = (Setup,KGen,Pi_Sig,KAgg,Vf)",
+          "explanation": "The public algorithmic interface supplies the key and pre-signature generation procedures needed to construct valid replies."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The environment privately samples a fresh DLOG witness y, registers Y=g^y through an honest party, and gives y to an honest releasing owner. Registration reveals Y, not y, to the adversary. Honest adaptation produces σ=f_adapt(h,y).",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Individual Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A valid pair may be individually registered, regardless of how its statement is later presented."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, Adaptation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only an unadapted stored record is eligible; a successful call replaces its bottom fields with the signature and witness."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On the intended release path, the adapted signature is attached to the base-ledger transaction and becomes visible to the miner/network adversary. The adversary already has h, so it locally computes Ext(v,σ,h,Y), recovering y by honest pre-signature correctness. It need not invoke the ideal Extraction handler.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The released adapted signature is sent to the underlying ledger; the handler does not assemble other account signatures."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 2, paragraph beginning 'The resulting transaction execution model'",
+          "start_line": null,
+          "end_line": null,
+          "quote": "transactions are already public before their inclusion in the blockchain",
+          "explanation": "A miner/network adversary can see the submitted full signature attached to a transaction."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 4, Definition 2, Ext and pre-signature correctness",
+          "start_line": null,
+          "end_line": null,
+          "quote": "outputs a witness y s.t. (Y,y) ∈ R, or ⊥",
+          "explanation": "For an honestly produced pre-signature and its correctly adapted signature, correctness requires successful witness recovery."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "In the corresponding Figure 11 ideal execution, no account owner is corrupt, so Release sends no y to the simulator. A nonowner cannot use Signal Witness. Condition registration and opening reveal only Y and an answer bit. For fresh DLOG Y, recovering the private witness from that view is negligible under the paper's hardness assumption.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Release TX and Signal Witness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ledger ideal sends the witness to the adversary only when an account owner is corrupt; signaling also rejects nonowners."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Open Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Opening depends on recorded history and returns an already determined bit to the party and simulator."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 4, Definition 1",
+          "start_line": null,
+          "end_line": null,
+          "quote": "Pr[(Y,y*) ∈ R] ≤ negl(λ)",
+          "explanation": "This is the stated hardness of recovering a witness for a freshly sampled statement."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is a mismatch in the hybrid's knowledge guarantees, not a complaint that Figure 9 disclaims privacy. That disclaimer does not supply the stricter leakage behavior encoded in Figure 11. Consistent session addressing and correct bookkeeping do not hide h from the signing callback.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 6, 'Modeling privacy of adaptor signatures in UC'",
+          "start_line": null,
+          "end_line": null,
+          "quote": "does not model any privacy property",
+          "explanation": "This disclosure limits the adaptor functionality; it does not reconcile the stricter ledger witness-release interface."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 11, Release TX and Signal Witness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ledger ideal sends the witness to the adversary only when an account owner is corrupt; signaling also rejects nonowners."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "section",
+          "location": "section 7, Theorem 3",
+          "start_line": null,
+          "end_line": null,
+          "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+          "explanation": "The claim relies on the printed adaptor-signature hybrid and matching ledger interfaces."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The ledger abstraction restricts which adversaries learn the witness, but its selected adaptor-signature hybrid exposes exactly the pair from which the public extractor recovers it. Theorem 3 therefore needs a different hybrid interface or a ledger ideal with matching leakage.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 9, Key Generation and (Pre-)Signature Generation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The adversary supplies, and therefore knows, each pre-signature; it also supplies the verification key."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "section",
+      "location": "section 2, paragraph beginning 'The resulting transaction execution model'",
+      "start_line": null,
+      "end_line": null,
+      "quote": "transactions are already public before their inclusion in the blockchain",
+      "explanation": "A miner/network adversary can see the submitted full signature attached to a transaction."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "section",
+      "location": "section 4, Definition 2, Ext and pre-signature correctness",
+      "start_line": null,
+      "end_line": null,
+      "quote": "outputs a witness y s.t. (Y,y) ∈ R, or ⊥",
+      "explanation": "For an honestly produced pre-signature and its correctly adapted signature, correctness requires successful witness recovery."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0011_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 11, Release TX and Signal Witness",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ledger ideal sends the witness to the adversary only when an account owner is corrupt; signaling also rejects nonowners."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "section",
+      "location": "section 7, Theorem 3",
+      "start_line": null,
+      "end_line": null,
+      "quote": "Pi_LedgerLocks UC-realizes G_LedgerLocks",
+      "explanation": "The claim relies on the printed adaptor-signature hybrid and matching ledger interfaces."
+    }
+  ],
+  "impact": "A miner-only hybrid adversary can recover a fresh released witness with the signature scheme's correctness probability, whereas the all-honest-owner ledger ideal gives no such capability. This invalidates the claimed witness-leakage abstraction.",
+  "limitations": [
+    "The printed ledger protocol has the separate session error in A0-007. The complete downstream execution here is expressly evaluated after session consistency is repaired; it is not attributed to the stalled literal path.",
+    "This does not show that concrete adaptor signatures leak witnesses to outsiders who never see pre-signatures. The excess disclosure is in the ideal hybrid interface.",
+    "The scenario requires ledger observation, not corruption of an account owner. It does not assume the deferred game-based privacy definitions."
+  ],
+  "conclusion": "The hybrid's pre-signature disclosure is incompatible with the ledger ideal's owner-dependent witness leakage."
+}

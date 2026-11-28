@@ -1,0 +1,189 @@
+{
+  "issue_id": "A0-002",
+  "title": "Theorem 1 applies a set average to a fixed inverse S-box difference",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and its use in the full-round differential key-recovery analysis",
+  "affected_claim_or_component": "Appendix C, Theorem 1; Section 3.1 inverse FTDDT probability; Section 5.1 key-recovery count",
+  "issue_core_idea": "Theorem 1 gives FTDDT[delta_in][Delta_out]/2^(N+N_a) for a fixed output difference, although that expression is only the unweighted average across all differences allowed by Delta_out, not the probability for the fixed one.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the theorem's target: a fixed output difference delta_out from a truncated output set is inverted to delta_in. The theorem assigns it FTDDT[delta_in][Delta_out]/2^(N+N_a), and its proof obtains that value by dividing the total count over the set by the number of allowed outputs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000485-L000493, Appendix C, Theorem 1 and proof",
+          "start_line": 485,
+          "end_line": 493,
+          "explanation": "The proof replaces the stated fixed difference with a uniform average over a set.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Recover the correct fixed-difference probability from the paper's DDT convention: for a bijective 6-bit S-box, a specific delta_in to a specific delta_out has DDT[delta_in][delta_out]/64 forward and inverse probability. Adding DDT counts for several outputs and dividing by their number gives their arithmetic mean, which equals each fixed probability only if those counts coincide.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000166-L000176, Section 3.1, truncated-difference probability",
+          "start_line": 166,
+          "end_line": 176,
+          "explanation": "The FTDDT-style normalization uses the count divided by the 2^N possible inputs.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000487-L000493, Appendix C",
+          "start_line": 487,
+          "end_line": 493,
+          "explanation": "Bijectivity permits comparing the fixed forward and inverse difference counts.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use a case the paper itself places in its key-recovery trail: delta_in = 0b000010 and Delta_out = 0b*0*000. This set consists of 0x00, 0x08, 0x20, and 0x28, so N_a = 2. The paper states that only output differences 0x08 and 0x20 have nonzero probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000692-L000692, Appendix H, actual key-recovery transitions",
+          "start_line": 692,
+          "end_line": 692,
+          "explanation": "The chosen fixed input and truncated output occur in the reported attack.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000725-L000730, Appendix H",
+          "start_line": 725,
+          "end_line": 730,
+          "explanation": "The paper itself rules out two of the four fixed outputs.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Enumerate the S-box entries in Table 3 for the input difference 0x02: DDT[0x02][0x08] = 8 (inputs 0x08, 0x0a, 0x18, 0x1a, 0x30, 0x31, 0x32, 0x33), while DDT[0x02][0x20] = 4 (inputs 0x11, 0x13, 0x15, 0x17). The other two permitted outputs have count zero, so FTDDT[0x02][0x28] = 12.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "Table 3, complete 6-bit S-box lookup table",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Enumerating S(x) XOR S(x XOR 0x02) from this table gives the stated DDT counts."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000727-L000728, Appendix H",
+          "start_line": 727,
+          "end_line": 728,
+          "explanation": "The paper independently identifies the two possible nonzero outputs for this set.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substitute the actual counts: Theorem 1's set average is 12/(64 times 4) = 3/64. For the fixed observed output 0x08 the true inverse probability is 8/64, while for 0x20 it is 4/64; for the other two fixed outputs it is zero. None of these equals 3/64.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000487-L000493, Theorem 1",
+          "start_line": 487,
+          "end_line": 493,
+          "explanation": "The quoted formula yields the 3/64 average for this set.",
+          "pdf_page": 22,
+          "pdf_end_page": 22
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=21",
+          "location_type": "artifact_local",
+          "location": "Table 3, S-box entries for input difference 0x02",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The S-box provides the unequal individual fixed-output probabilities."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Trace the affected claim: Section 5.1 uses the inverse FTDDT probability to calculate how many 36-bit last-round key guesses survive for each ciphertext pair, and Appendix H analyzes the same two possible transitions. Without an assumption that the fixed observed outputs are sampled uniformly from all four set elements, the theorem's set average cannot justify a per-output transition or filtering probability.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000369-L000369, Section 5.1",
+          "start_line": 369,
+          "end_line": 369,
+          "explanation": "The key-recovery accounting explicitly invokes the disputed probability.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000692-L000694, Appendix H",
+          "start_line": 692,
+          "end_line": 694,
+          "explanation": "The output set is used to estimate surviving last-round-key candidates.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem does not establish the inverse transition probability for an observed fixed output difference. The paper's own 6-bit S-box and an output set used in the attack disprove that interpretation, leaving any key-filtering calculation that treats the set average as the fixed probability without the needed distribution argument unsupported.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000487-L000493, Appendix C, Theorem 1",
+      "start_line": 487,
+      "end_line": 493,
+      "explanation": "The theorem's fixed-output premise and its set-average proof are different claims.",
+      "pdf_page": 22,
+      "pdf_end_page": 22
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000725-L000730, Appendix H",
+      "start_line": 725,
+      "end_line": 730,
+      "explanation": "Even the actual key-recovery output set has nonuniform fixed-difference probabilities.",
+      "pdf_page": 29,
+      "pdf_end_page": 29
+    }
+  ],
+  "impact": "Theorem 1 cannot supply the fixed-difference probability asserted for last-round key filtering; the quantitative candidate-count and time estimates need a distribution-aware derivation. The concrete example gives 8/64 or 4/64 rather than the theorem's 3/64.",
+  "limitations": [
+    "The expression 3/64 is correct as an unweighted average over all four allowed outputs; the problem is applying it to a fixed output or to a nonuniformly distributed observed output.",
+    "The paper does not supply enough per-output pair and key distributions to infer a corrected total complexity or conclude that the seven-round attack fails."
+  ],
+  "conclusion": "The fixed-difference reading of Theorem 1 is false for an S-box transition actually used in the attack; only a carefully qualified set average is justified."
+}

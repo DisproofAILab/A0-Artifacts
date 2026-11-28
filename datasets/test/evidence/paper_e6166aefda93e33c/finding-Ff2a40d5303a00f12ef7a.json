@@ -1,0 +1,154 @@
+{
+  "issue_id": "A0-001",
+  "title": "Public tags permit offline plaintext tests despite the claimed semantic security and query limit",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "SED-tag-consistency; SED-attack-resistance; complete SED confidentiality",
+  "affected_claim_or_component": "Theorem 5.2's tag-security claim, Section 2.3 confidentiality, and Sections 5.4.1/5.4.4 guessing and collusion arguments",
+  "issue_core_idea": "For the public tag (A, B) = (g^r, g^{rH(m)}), any observer can test a candidate m_i locally by checking B = A^{H(m_i)}; server-side query limits do not constrain this test.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Take the paper's honest-but-curious CSP. It legitimately receives the stored tuple T = (τ, k, C), so inspecting τ requires neither a channel attack nor a deviation from cloud protocol execution. Write τ = (A, B), h = H(m), A = g^r and B = A^h, with r nonzero and group order p prime.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 3, Section 2.2, Inside adversary",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary can inspect the stored tuple without gaining an unauthorized network capability."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 5, Section 4.2.2, tag generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The two public coordinates contain the candidate-testing relation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each candidate file m_i, compute h_i = H(m_i) and A^{h_i}. Because A has order p, B = A^{h_i} holds exactly when r(h_i − h) = 0 modulo p, hence exactly when h_i = h. This needs one hash and one exponentiation per candidate, not recovery of r or a discrete logarithm.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 4, Table 1, hash codomain; page 5, setup and tag generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The hash and nonzero exponent domains justify cancellation in the prime-order group."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose two known files with distinct hashes. Given a tag for one of them, test the first file's hash: equality identifies the selected file with certainty. For two distinct random-oracle inputs, the only exceptional equal-hash event has probability 1/(p − 1). Thus randomized r does not provide the claimed unrestricted tag indistinguishability.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "line_range",
+          "location": "L000088-L000090",
+          "start_line": 88,
+          "end_line": 90,
+          "explanation": "The stated confidentiality criterion is stronger than merely making a uniformly unpredictable file difficult to guess.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "With the complete stored tuple, a successful hash guess also gives the actual wrapping key K = k ⊕ g^h. Compute R = C2/e(K, g^α), then decrypt C1 under f(R). Substituting C2 = e(K, g^α)R cancels the mask exactly. The attack does not require the private scalar α, the user's s, or an access request.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 5, Equations (1)-(3); page 6, Equation (4)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The auxiliary value and public pairing key turn a verified plaintext guess into complete key reconstruction."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "An n-entry dictionary costs O(n) local tests and zero CSP access queries. The paper's q-requests-per-interval defense therefore does not constrain the attack, including its explicitly discussed predictable-data case. Fresh r, R, or s does not change B = A^{H(m_i)}. Colluding CSPs can run the same attack, but collusion is unnecessary.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 7, Section 5.4.1, final paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The advertised defense counts server interactions rather than the local public-tag computations used here."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 8, Section 5.4.4, Case (1)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For guessable files, the public tag supplies a test for precisely the information this argument assumes remains unavailable."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Theorem 5.2 argues from difficulty of recovering g^h to tag security, but candidate testing never recovers an unknown exponent. Its DDH justification also cannot hold in the stated symmetric pairing group: e(g^a, g^b) = e(g, Z) decides whether Z = g^{ab}. These observations explain why the proof does not exclude the explicit test; they are part of the same contradicted tag-security claim.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 7, Theorem 5.2 proof",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof invokes DDH while the public operations of the specified group expose a decisional test."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+          "location_type": "pdf_page",
+          "location": "Page 3, Definition 3.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The efficient symmetric bilinear map permits the displayed DDH equality test."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A permitted CSP can distinguish known candidate files and recover dictionary-contained plaintexts using only local operations on the printed tuple. This contradicts unrestricted tag semantic security and the claimed query-limit protection for predictable files. Hardness of recovering a uniformly unknown hash does not establish resistance to testing known candidates.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "Page 5, tag generation and Equations (1)-(3)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This relation is sufficient for the offline distinguisher and subsequent key reconstruction."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9435990",
+      "location_type": "pdf_page",
+      "location": "Page 7, Section 5.4.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The offline schedule directly defeats the stated predictable-data defense."
+    }
+  ],
+  "impact": "A cloud observing a tag can confirm plaintext guesses offline. With the stored auxiliary tuple it can recover files from a feasible dictionary, without a private cloud key or any rate-limited request.",
+  "limitations": [
+    "This does not efficiently recover an arbitrary high-entropy file absent a feasible candidate set. The chosen-file tag distinction is nevertheless exact for distinct hashes.",
+    "Theorem 5.1's printed challenge selects R values rather than file plaintexts; this issue is not presented as a direct win in that differently parameterized C2-only game.",
+    "Stored-tuple analysis follows the paper's declared storage interface. It persists after independently correcting the authentication and Algorithm 1 failures reported below."
+  ],
+  "conclusion": "The public tag defeats the claimed tag privacy and predictable-data guessing defense; limiting access requests does not repair an offline equality test."
+}

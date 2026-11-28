@@ -1,0 +1,108 @@
+{
+  "issue_id": "A0-008",
+  "title": "Simulator 6.12 is not executable and its output-share equation has the wrong sign",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "PSC-3 OT-based randomized VOLE realization",
+  "affected_claim_or_component": "Simulator 6.12, equations (7) and (10), Lemma 6.11, and the corrupt-Bob case of Theorem 6.1",
+  "issue_core_idea": "The corrupt-Bob simulator samples the wrong-shaped object, uses theta before defining it, and the subsequent proof substitutes the ideal share with the opposite sign on the tilde-a term.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Simulator 6.12 samples tilde a from Z_q^{xi+rho}, a vector, then indexes it as tilde a_{j,i} for j in [xi] and i in [ell+rho]. The real object and every subsequent formula require an xi-by-(ell+rho) matrix.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator 6.12 step 3, lines L001438-L001453",
+          "start_line": 1438,
+          "end_line": 1453,
+          "explanation": "The sampled type is incompatible with the immediately following two-dimensional accesses.",
+          "pdf_page": 55,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The same step computes mu with theta_{i,k} but never queries or assigns theta. The proof prose only later says theta is the random-oracle output on tilde a.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Simulator and proof prose, lines L001449-L001466",
+          "start_line": 1449,
+          "end_line": 1466,
+          "explanation": "The required assignment appears only after the simulator's use of theta.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Direct ideal substitution gives c_i=a_i b-d_i, with b=sum_j g_j beta_j and d_i=sum_j g_j(gamma_{j,i}+beta_j tilde a_{j,i}). Therefore c_i=sum_j g_j(beta_j a_i-gamma_{j,i}-beta_j tilde a_{j,i}). Equation (10) prints a plus sign before beta_j tilde a instead.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Functionality 3.5 multiplication, lines L000302-L000308",
+          "start_line": 302,
+          "end_line": 308,
+          "explanation": "This defining relation fixes the sign obtained by direct substitution.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Equation (10), lines L001526-L001530",
+          "start_line": 1526,
+          "end_line": 1530,
+          "explanation": "The printed sign contradicts the defining c=ab-d relation.",
+          "pdf_page": 58,
+          "pdf_end_page": 58
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Equation (7) also uses gamma_{j,k} and tilde a_{j,k} inside a sum over i, although the summand must use coordinate i. With the dimension, oracle, index, and sign repairs, the honest identity reduces to c=-sum_j g_j alpha^0_{j,i}; the printed derivation does not establish it.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "Equations (7)-(9), lines L001486-L001524",
+          "start_line": 1486,
+          "end_line": 1524,
+          "explanation": "The repeated k coordinate is incompatible with the i-indexed sum used before and after.",
+          "pdf_page": 57,
+          "pdf_end_page": 58
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed simulator cannot be run, and the proof's central ideal-output equality is algebraically false. Lemma 6.11 therefore does not establish the corrupt-Bob half of Theorem 6.1 as written.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "printed pages 53-56",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the simulator dimension, missing assignment, index, and sign text."
+    }
+  ],
+  "impact": "The corrupt-Bob simulation and its claimed identical joint distribution are not proved by the stated algorithm and equations.",
+  "limitations": [
+    "The coordinated local repairs make the inspected full substitution agree; no independent attack on the repaired VOLE construction was established from this defect."
+  ],
+  "conclusion": "Simulator 6.12 and its derivation require a matrix sample, an explicit theta query, corrected indices, and the correct minus sign."
+}

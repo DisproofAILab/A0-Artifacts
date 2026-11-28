@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-004",
+  "title": "Endemic OT never defines the chosen output on honest execution",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization, Theorem 6.1",
+  "affected_claim_or_component": "Functionality 5.1 OT-extension branches and Protocol 5.2's OT-result consumers",
+  "issue_core_idea": "The specified OT functionality samples both message vectors for honest parties but never assigns Bob's selected vector γ, and its purported corrupt-Bob branch instead repeats the corrupt-Alice condition.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For honest Alice and Bob, Bob makes a valid choice β. The only applicable branch samples α⁰ and α¹; no applicable step assigns γ_j=α^{β_j}_{j} before the unconditional send (chosen,sid,γ) to Bob.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 5.1, L000937-L000945",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The honest branch lacks any selected-output computation before the final callback."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "If Bob is corrupt and Alice honest, neither of the two consecutive branches guarded 'If Alice is corrupt' applies, nor does the neither-corrupt branch. Thus α⁰,α¹ and γ are all unassigned; the second guarded branch also assigns the whole vector γ to a scalar coordinate α_i^{β_i}, which is ill typed.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "page 41, Functionality 5.1 OT Extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms that the second condition is repeated, not an OCR misreading."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 5.1, L000939-L000944",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed assignment uses a vector where a component is required."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Protocol 5.2 needs Alice's choice-made callback before she forms its multiplication message and Bob's chosen γ before he checks it. Simulator 6.12 separately waits for a corrupt Bob's bob-message γ, a callback that the printed second branch cannot solicit. No downstream check is executable on the literal missing-output path.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Protocol 5.2 steps 2-4, L000958-L000996; Simulator 6.12, L001429-L001434",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These consumers require well-defined OT results and the missing corrupt-Bob message."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Changing the second guard to 'Bob is corrupt', assigning α_i^{β_i}=γ_i in that branch, and computing γ_i=α_i^{β_i} in the honest branch would define the intended callbacks. These local corrections do not correct Protocol 5.2's independent μ-coefficient mismatch.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 5.1, L000937-L000945; Protocol 5.2, L000980-L000996",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The required output shape and the recipient's later use specify the narrow local repair."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The hybrid primitive called by the VOLE has no complete output contract in the honest or corrupt-Bob cases. The printed protocol and its Bob-corruption simulation cannot be evaluated as their proof requires.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Functionality 5.1, L000937-L000945",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The unconditional output uses a value never assigned on the honest branch."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "page 41, Functionality 5.1",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The second purported corruption case is source-confirmed as the wrong condition."
+    }
+  ],
+  "impact": "The proposed ideal-OT hybrid and the VOLE algorithm depending on it are malformed as printed, independently of security assumptions on OT.",
+  "limitations": [
+    "This is a literal specification/realization gap, not evidence of an exploit against a naturally corrected OT functionality.",
+    "The later VOLE check failure in A0-002 is analyzed only after this OT output receives its evident local repair."
+  ],
+  "conclusion": "Functionality 5.1 must supply a componentwise chosen γ in every permitted branch and a genuine corrupt-Bob branch before it can support the stated VOLE proof."
+}

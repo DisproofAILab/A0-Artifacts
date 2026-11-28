@@ -1,0 +1,156 @@
+{
+  "issue_id": "A0-015",
+  "title": "Blame disclosure exposes the nonce after the online signing response",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: MPC malicious signing privacy and identifiable abort",
+  "affected_claim_or_component": "Protocols 13, 16 and 19; Theorems 20, 25–26 and Remark 28",
+  "issue_core_idea": "A malicious signer can induce final verification failure after honest online responses, causing the blame protocol to reveal the nonce that masks those responses and hence the signing secret.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use the permitted T=3,N=5 profile with S={1,2,3} and only party 3 corrupted; two active honest signers remain. During Protocol 13 party 3 changes one coordinate of its own masked high-bit broadcast by +4 modulo 16 but sends consistent nonce-polynomial data and performs all other protocol steps honestly. No preprocessing check compares that masked value with its nonce before signing.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000783-L000796",
+          "start_line": 783,
+          "end_line": 796,
+          "quote": "$|S| = T$",
+          "explanation": "The attack uses an allowed active set with fewer than T corruptions."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000955-L000973",
+          "start_line": 955,
+          "end_line": 973,
+          "quote": "\\tilde{H}_h = (H_h + \\mathbf{mask}_h^H) \\mod 16",
+          "explanation": "The altered broadcast is separate from the polynomial-consistency check."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The carry correction is computed from low-bit masks, so the changed high-bit broadcast offsets the assembled w1 by +4 in that coordinate. Each response still has z_i=y_i+c s1,i and passes Protocol 16's independent linear IA check. On an ordinary BCC-passing nonce with passing z and hint-weight bounds, the one-bit hint cannot reconcile a high-part error of four, so mandatory Verify=0 invokes Protocol 19.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001002-L001012",
+          "start_line": 1002,
+          "end_line": 1012,
+          "quote": "\\mathbf{w}_1 = \\left( \\sum_{h \\in S} \\tilde{H}_h",
+          "explanation": "An offset to one high-bit summand propagates into the nonce commitment."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001099-L001126",
+          "start_line": 1099,
+          "end_line": 1126,
+          "quote": "Run ML-DSA. Verify(pk, $\\mu, \\sigma$)",
+          "explanation": "Shows the response-only linear check and the later verification-failure trigger."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001223-L001225",
+          "start_line": 1223,
+          "end_line": 1225,
+          "quote": "the aggregated signature fails (Verify = 0)",
+          "explanation": "Identifies the precise entry condition for blame."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Protocol 19's very first step makes every signer broadcast its nonce constant and remaining nonce-polynomial coefficients; only subsequent steps identify party 3's altered masked broadcast. Thus the cheater learns all honest nonce contributions for the very session whose public online responses it has just observed.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001227-L001241",
+          "start_line": 1227,
+          "end_line": 1241,
+          "quote": "Each party $h \\in S$ broadcasts an opening:",
+          "explanation": "Reveal precedes the masked-broadcast consistency check and blame decision."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Add the disclosed nonce constants to obtain aggregate y, or evaluate disclosed polynomials to obtain every y_i. The already broadcast z_i gives c s1,i=z_i-y_i. For the paper's overwhelmingly probable invertible challenge c, invert it and interpolate T shares to recover the intended long-term s1. The party is blamed only after this disclosure; discarding the nonce cannot undo the exposure of s1.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001090-L001113",
+          "start_line": 1090,
+          "end_line": 1113,
+          "quote": "\\mathbf{z}_i = \\hat{\\mathbf{y}}_i + c \\cdot \\mathbf{s}_{1,i}.",
+          "explanation": "Supplies the public masked-key response whose mask is revealed in blame."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L002268-L002274",
+          "start_line": 2268,
+          "end_line": 2274,
+          "quote": "Since $c$ is invertible over $R_q$ with overwhelming probability",
+          "explanation": "The paper itself supplies the final inversion premise."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This disclosure remains after concealing the earlier public A-images and repairing the pairwise masks: the one-corruption witness has two honest signers and Protocol 19 directly releases the nonce. It also remains after correcting the separate unweighted public-key sum; against the still-misassembled printed MPC key, the immediate established effect is long-term secret disclosure, not an unconditional valid forgery.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001252-L001254",
+          "start_line": 1252,
+          "end_line": 1254,
+          "quote": "The revealed $\\hat{\\mathbf{y}}_h$ is the nonce constant term for that session",
+          "explanation": "The paper calls the reveal safe because the nonce is discarded, ignoring the preceding response."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Blame broadcasts the randomness masking already observed signing responses, yielding an explicit inversion of the signing shares; identifying the cheater afterward cannot restore their secrecy.",
+  "evidence": [
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v2",
+      "location_type": "pdf_page",
+      "location": "pages 31–32 and 34–35, Protocols 16 and 19",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms the online-response then blame-reveal order."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L001252-L001254",
+      "start_line": 1252,
+      "end_line": 1254,
+      "quote": "the nonce is discarded after the failed session",
+      "explanation": "States the mistaken security justification for revealing a nonce already used in public responses."
+    }
+  ],
+  "impact": "A single maliciously failed MPC session can reveal the intended long-term signing key even if previously reported public linear commitments and mask leakage are repaired.",
+  "limitations": [
+    "The witness uses an invertible challenge, asserted overwhelmingly likely by the paper, and a nonce satisfying the ordinary z and hint-weight guards.",
+    "Against Protocol 11's uncorrected public key, recovering its intended Shamir secret alone does not establish a valid fresh-message signature; correcting A0-002 would make this exposure actionable for fresh signing.",
+    "The witness does not assume corrupted access to an honest-honest pairwise masking seed."
+  ],
+  "conclusion": "Revealing nonce polynomials after the online response makes failed-session blame a long-term secret-disclosure path."
+}

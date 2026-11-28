@@ -1,0 +1,147 @@
+{
+  "issue_id": "A0-005",
+  "title": "Two leaked session nonces reveal the reusable long-term key",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "LCLMA-BS known session-specific temporary information security",
+  "affected_claim_or_component": "Section III.C KSSTIS goal, Section V.B authentication scalar, Section VI.E KSSTIS analysis",
+  "issue_core_idea": "With the same user's key across two sessions, two public authentication scalars and their leaked temporary nonces form an invertible linear system for the user's full private key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use two ordinary sessions initiated by the same enrolled Alice with unchanged SK_A=(x_A,D_A), public (ξ_j,T_j) for j=1,2, and side-channel exposures of just her two temporary a_j values; initially neither party's long-term private key is disclosed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000108",
+          "start_line": 108,
+          "end_line": 108,
+          "explanation": "States the relevant temporary-leak capability and long-term-key condition.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000242-L000256",
+          "start_line": 242,
+          "end_line": 256,
+          "explanation": "Registration reuses the key and the request publishes the signature scalar.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For each session compute the public h_j=H3(ID_A,ID_B,T_j,P_A,R_A,Ppub). Writing y_A=D_A/x_A, the transmitted value is ξ_j=D_A(h_j/x_A+a_j)=y_A h_j+D_A a_j; these are two equations in the two fixed unknown scalars y_A and D_A.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000246-L000256",
+          "start_line": 246,
+          "end_line": 256,
+          "explanation": "Fixes the coefficients and observations in each of the two sessions.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Let Δ=h1 a2−h2 a1. If Δ≠0, solve exactly y_A=(ξ1 a2−ξ2 a1)/Δ and D_A=(h1 ξ2−h2 ξ1)/Δ, then x_A=D_A/y_A. Distinct nonces give distinct H3 inputs; for independently sampled nonzero nonces and random-oracle outputs, Δ≠0 except with approximately O(1/q) probability.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000238, L000246-L000256",
+          "start_line": 238,
+          "end_line": 256,
+          "explanation": "Supports the nonzero field arithmetic and independent-session hash inputs.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "With recovered x_A and the leaked a1, multiply public Bob response T_B,1 by a1 x_A, then compute H4((a1 x_A)T_B,1,h1,h_B,1): this is the exact key of the first honest session. The recovered full SK also suffices to construct later authenticators and signatures.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000262-L000270",
+          "start_line": 262,
+          "end_line": 270,
+          "explanation": "Identifies the public responder point and attacked key computation.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This is a repeated-session failure of the construction, not a claim that a single isolated exposure of a,b immediately solves CDH. Section VI.E argues only from absence of known x_A,x_B but never accounts for the two public linear equations revealing x_A after repeated admitted temporary leakage.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000326-L000328",
+          "start_line": 326,
+          "end_line": 328,
+          "explanation": "The proof's long-term-secret premise is not preserved across two leaked sessions.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "In a repeated-session reading of KSSTIS, two side-channel nonce exposures that reveal no long-term private key initially recover Alice's entire long-term key and the claimed protected session key using only public authentication traffic.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000108",
+      "start_line": 108,
+      "end_line": 108,
+      "explanation": "The claimed exposure model includes ephemeral secrets.",
+      "pdf_page": 4,
+      "pdf_end_page": 4
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000256",
+      "start_line": 256,
+      "end_line": 256,
+      "explanation": "The public authentication tag contains two reusable secret coefficients.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000326-L000328",
+      "start_line": 326,
+      "end_line": 328,
+      "explanation": "Identifies the claimed temporary-information security property.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Two compromised session-specific nonces can expose a persistent full private key, past and future authentication, and a recorded negotiated key.",
+  "limitations": [
+    "Requires temporary a values from two distinct sessions under the same registered key and a nonzero determinant; the exceptional determinant event is negligible under the stated random-oracle/nonzero-nonce choices.",
+    "The text discusses leakage of a and b in a single authentication process and supplies no formal multi-session leakage game. If KSSTIS is intentionally limited to exactly one isolated session with no other leaks, this particular witness is outside that narrower scope."
+  ],
+  "conclusion": "The repeated-use authenticator is not secure against two session-specific temporary exposures."
+}

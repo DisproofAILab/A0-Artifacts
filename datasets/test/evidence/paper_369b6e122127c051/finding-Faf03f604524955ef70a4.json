@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-007",
+  "title": "The Type-II simulator cannot produce the full public-key signature tuple it promises",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Type-II DBDH reduction and combined theorem",
+  "affected_claim_or_component": "Lemma 2's public-key and secret-key query simulation and its claim of an indistinguishable key pair",
+  "issue_core_idea": "The simulator represents the user exponent as a·beta but knows only g^a, so it cannot compute sigma2=(a beta)H2+gamma for the required public-key tuple under the paper's fixed standard-model H2.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The real SKeyGen output is a three-component tuple with sigma1=mpk^gamma and sigma2=beta·H2(ID,sigma1,PP)+gamma.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000318-L000322",
+          "start_line": 318,
+          "end_line": 322,
+          "explanation": "This is the output shape every public-key query must reproduce.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Lemma 2's embedding computes only pk=mpk^(a beta), whose corresponding real secret exponent is x=a·beta.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=14 L000530-L000538",
+          "start_line": 530,
+          "end_line": 538,
+          "explanation": "The proof claims to store the full tuple after computing only its first coordinate.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "To complete that tuple by the printed algorithm, the simulator must output sigma2=(a beta)·H2(ID,sigma1,PP)+gamma as a scalar modulo p. The DBDH input supplies g^a, not the scalar a, so this computation is unavailable.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=13 L000510-L000514",
+          "start_line": 510,
+          "end_line": 514,
+          "explanation": "The reduction receives a group encoding of a rather than a.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The paper selects H2 as a public hash and claims the standard model; it gives no programmable-random-oracle step or alternate standard-model signature simulator that could form a transcript without x.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=9 L000302-L000308",
+          "start_line": 302,
+          "end_line": 308,
+          "explanation": "H2 is fixed in Setup, not programmed by the reduction.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=11 L000414-L000418",
+          "start_line": 414,
+          "end_line": 418,
+          "explanation": "The proof expressly places itself outside a programmable random-oracle model.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Consequently an allowed public-key query cannot receive the construction's actual output type and distribution, and later PKVerify and Encrypt calls lack a consistent tuple. The claim that the simulated key pair is indistinguishable is unsupported.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf#page=14 L000528-L000540",
+          "start_line": 528,
+          "end_line": 540,
+          "explanation": "These are the response and distribution claims that the missing coordinates prevent.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A reduction must answer every permitted oracle query with the same typed distribution as the real game. Lemma 2 cannot construct the full public key required by its public-key oracle or by the verifier, so its simulation and theorem dependency are incomplete.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/s10791-025-09626-x.pdf pages 9 and 14",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The two pages expose the missing output coordinates under the embedded exponent."
+    }
+  ],
+  "impact": "The Type-II adversary's public view cannot be generated by the presented reduction, independently of the challenge-mask error in A0-006.",
+  "limitations": [
+    "A different signature construction or a redesigned embedding might permit a proof, but no such mechanism appears in the supplied paper.",
+    "This is a proof-simulation failure, not a claim that computing a from g^a is easy."
+  ],
+  "conclusion": "Lemma 2 needs a computable standard-model simulation of the complete public-key tuple consistent with its embedded secret exponent."
+}

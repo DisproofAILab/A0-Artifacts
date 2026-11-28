@@ -1,0 +1,125 @@
+{
+  "issue_id": "A0-002",
+  "title": "The synchronous PRAM procedure never advances its processor index",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Generic PRAM MapReduce execution and Theorem 4.1",
+  "affected_claim_or_component": "Figure 11 stepS procedure and the synchronous branch of the ParallelGame used in Theorem 4.1",
+  "issue_core_idea": "The stepS loop tests i < nprocesses but neither initializes nor increments i, so it cannot implement the claimed synchronous execution of every processor.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the required behavior: the paper defines stepS as the interface for advancing all parallel cores synchronously, and the adversary may invoke it in the real world.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000394-L000415",
+          "start_line": 394,
+          "end_line": 415,
+          "explanation": "This states the semantic obligation of the procedure.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the complete displayed loop body. It calls stepP(i) and rewrites the state associated with i, but contains no assignment that initializes i and no assignment of the form i = i + 1.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000443-L000459",
+          "start_line": 443,
+          "end_line": 459,
+          "explanation": "The loop guard variable is unchanged by every statement shown in the loop.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Derive the control-flow consequence. If i initially satisfies the guard, the same processor identifier is selected forever and the guard remains true; after that processor has output, stepP merely returns false and the outer loop still does not advance. If i initially fails the guard, no processor is stepped before aggregation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000446-L000458",
+          "start_line": 446,
+          "end_line": 458,
+          "explanation": "stepP changes a processor state but does not change the stepS loop variable; its false return is also ignored by stepS.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare this execution with the proof obligation. Theorem 4.1 quantifies over all adversaries, while the proof says a stepS request executes the entire set of cores before advancing the sequential machine. Figure 11 does not realize that transition.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000478-L000491",
+          "start_line": 478,
+          "end_line": 491,
+          "explanation": "The proof assumes the all-core behavior missing from the actual displayed procedure.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Conclude that the synchronous real-world execution is either nonterminating or aggregates without stepping all cores, depending on an unstated initial i. Consequently, the claimed game equality is not established for adversaries that use stepS.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=10 L000480-L000485",
+          "start_line": 480,
+          "end_line": 485,
+          "explanation": "The universal claim includes adversaries that exercise the defective synchronous interface.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The real-world procedure used by the theorem does not implement the synchronous state transition assumed by the simulation proof. Nontermination prevents a game result, while skipping cores can produce a different aggregate; either behavior defeats the claimed equality for the advertised stepS interface.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583#page=9 L000437-L000464",
+      "start_line": 437,
+      "end_line": 464,
+      "explanation": "The prose claim and the displayed loop can be directly compared in this range.",
+      "pdf_page": 9,
+      "pdf_end_page": 10
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583 page 10, Figure 11",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms that no index update appears in the loop."
+    }
+  ],
+  "impact": "The paper's generic parallel execution construction is incomplete for its synchronous interface, and Theorem 4.1 does not follow for the full adversarial interface the paper advertises.",
+  "limitations": [
+    "The EasyCrypt source is not included in the supplied artifacts; an omitted source-level index initialization and increment could repair the implementation, but Figure 11 itself does not contain them.",
+    "This finding concerns the synchronous stepS path. It does not by itself show that a sequence using only valid stepP calls is incorrect."
+  ],
+  "conclusion": "Figure 11 is missing the loop-progress computation required to execute all cores synchronously, leaving the corresponding branch of the secure parallel theorem unsupported."
+}

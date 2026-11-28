@@ -1,0 +1,273 @@
+{
+  "issue_id": "A0-001",
+  "title": "Game 2 changes a public support condition that its finite divergence bound omits",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C4 — Bounded EUF-CMA game sequence and Rényi certificate",
+  "affected_claim_or_component": "Appendix D Game 2 and its stated joint-measure bound; Theorems 4 and 6.",
+  "issue_core_idea": "Replacing the response by the BCC-filtered nonce while retaining the rest of the protocol forces BCC(Az) in the ideal world, although accepted real signatures need not satisfy that publicly testable condition.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the exact comparison. Appendix D defines P0 as the joint signing transcript and P2 as the same protocol with z′=y. Both retain BCC filtering of y, the commitment to HighBits(Ay), and the printed verification path; the text expressly disclaims random-oracle programming at this step.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000505–L000508",
+          "start_line": 505,
+          "end_line": 508,
+          "quote": "each response replaced by $\\mathbf{z}' = \\mathbf{y}$",
+          "explanation": "Defines the actual joint measures being compared, while retaining the other protocol operations."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000517–L000519",
+          "start_line": 517,
+          "end_line": 519,
+          "quote": "No random-oracle programming is needed at this step",
+          "explanation": "Explicitly retains the commitment/order and claims a response-only change; this is not an unspecified programmable simulator."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Let F be the event that an emitted response fails BCC(Az). Any observer can compute F from public A and z. In P2, z′=y and y passed BCC, so P2(F)=0. Any additional norm, hint, or self-verification rejection can only restrict this support; conditioning on emission cannot create F.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000142–L000148",
+          "start_line": 142,
+          "end_line": 148,
+          "quote": "The nonce satisfies BCC if",
+          "explanation": "BCC constrains the low bits of A times the nonce, not of the response."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000505–L000508",
+          "start_line": 505,
+          "end_line": 508,
+          "quote": "each response replaced by $\\mathbf{z}' = \\mathbf{y}$",
+          "explanation": "Defines the actual joint measures being compared, while retaining the other protocol operations."
+        },
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v4",
+          "location_type": "pdf_page",
+          "location": "page 11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Algorithm 2 computes the public hint, enforces response and hint bounds, then self-verifies before returning."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Instantiate the paper's uniform-matrix algebraic domain at ML-DSA-65. Choose the first column of A to be (gamma2,0,…,0), and complete the other columns to an injective rectangular matrix. Let s1=(1,0,…,0), s2=0, and all nonce contributions be zero. These secret and nonce choices are in their specified supports. Then y=0 passes BCC and w1=0. The key has t1=(32,0,…,0), t0=(-256,0,…,0), since gamma2=261888=32·8192−256.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000060–L000070",
+          "start_line": 60,
+          "end_line": 70,
+          "quote": "hence $\\beta = \\tau\\eta = 196$",
+          "explanation": "Defines the ring, key relation, ML-DSA-65 parameters, and centered decomposition used in the substitutions."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000433–L000448",
+          "start_line": 433,
+          "end_line": 448,
+          "quote": "open $B \\leftarrow \\sum_h (r_{0,h} + \\rho_h)$",
+          "explanation": "Specifies the restricted nonce ranges, full-stripe masks, aggregate integer opening, BCC filter, and commitment creation."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000404–L000404",
+          "start_line": 404,
+          "end_line": 404,
+          "quote": "$\\mathbf{A} \\leftarrow_s R_q^{k \\times \\ell}$",
+          "explanation": "The stated assumption uses the uniform-matrix domain in which this algebraic support witness lies."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For any legal weight-49 challenge c returned on the message and w1=0, the real response is z=(c,0,…,0), with norm 1. The verifier input is Az−c·t1·8192=(-256c,0,…,0). Both this vector and the target after adding −ct0 have high bits zero, so MakeHint returns h=0. The hint weight is zero, UseHint recovers w1=0, and the same hash challenge passes self-verification. This is an accepted real signature, not an execution that stops at a rejected branch.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000060–L000070",
+          "start_line": 60,
+          "end_line": 70,
+          "quote": "hence $\\beta = \\tau\\eta = 196$",
+          "explanation": "Defines the ring, key relation, ML-DSA-65 parameters, and centered decomposition used in the substitutions."
+        },
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v4",
+          "location_type": "pdf_page",
+          "location": "page 11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Algorithm 2 computes the public hint, enforces response and hint bounds, then self-verifies before returning."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000078–L000086",
+          "start_line": 78,
+          "end_line": 86,
+          "quote": "The signature is $(c, \\mathbf{z}, \\mathbf{h})$",
+          "explanation": "Supplies the response, hint, and verifier relations used in the full substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "However, Az=(gamma2·c,0,…,0). Its nonzero coefficients lie at a rounding boundary, with centered low-part magnitude gamma2 or gamma2−1 under the FIPS wrap convention. Both exceed gamma2−beta. Thus this accepted real signature satisfies F. The declared discrete samplers assign positive probability to the witness, while P2(F)=0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000142–L000148",
+          "start_line": 142,
+          "end_line": 148,
+          "quote": "The nonce satisfies BCC if",
+          "explanation": "BCC constrains the low bits of A times the nonce, not of the response."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000060–L000070",
+          "start_line": 60,
+          "end_line": 70,
+          "quote": "hence $\\beta = \\tau\\eta = 196$",
+          "explanation": "Defines the ring, key relation, ML-DSA-65 parameters, and centered decomposition used in the substitutions."
+        },
+        {
+          "file": "https://arxiv.org/pdf/2603.22109v4",
+          "location_type": "pdf_page",
+          "location": "page 11",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Algorithm 2 computes the public hint, enforces response and hint bounds, then self-verifies before returning."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "For every Rényi order r>1, positive real mass on a zero-ideal-mass event gives D_r(P0||P2)=infinity. A finite scalar response-density shift cost therefore cannot be the claimed full-transcript divergence. This also prevents the printed Game 2 from establishing the ideal signing view needed by Game 3; straight-line extraction from a final forgery does not repair the invalid preceding transition.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000505–L000508",
+          "start_line": 505,
+          "end_line": 508,
+          "quote": "each response replaced by $\\mathbf{z}' = \\mathbf{y}$",
+          "explanation": "Defines the actual joint measures being compared, while retaining the other protocol operations."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000503–L000508",
+          "start_line": 503,
+          "end_line": 508,
+          "quote": "D_\\alpha = q_s \\cdot R_\\alpha^{\\text{sess}}",
+          "explanation": "The reduction equates the full-measure divergence with the scalar/session cost before invoking extraction."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "A repair must construct a consistent joint signing simulation, including BCC selection, w1, challenge/hash relations, hints, and rejection behavior. Merely normalizing the scalar density, changing the Rényi order, keeping w1 secret until the message, or repairing the CEF masks does not remove this support discrepancy in the printed P2.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000517–L000519",
+          "start_line": 517,
+          "end_line": 519,
+          "quote": "No random-oracle programming is needed at this step",
+          "explanation": "Explicitly retains the commitment/order and claims a response-only change; this is not an unspecified programmable simulator."
+        },
+        {
+          "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000320–L000326",
+          "start_line": 320,
+          "end_line": 326,
+          "quote": "via the reduction of Appendix D",
+          "explanation": "Theorem 4 depends on this game sequence for both profiles and the stated per-view certificates."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The probability-preservation inequality cannot use the asserted finite divergence for these joint measures. Consequently the presented game sequence does not establish Theorem 4 or transfer the numerical certificate of Theorem 6 to the real accepted-transcript view.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000505–L000508",
+      "start_line": 505,
+      "end_line": 508,
+      "quote": "each response replaced by $\\mathbf{z}' = \\mathbf{y}$",
+      "explanation": "Defines the actual joint measures being compared, while retaining the other protocol operations."
+    },
+    {
+      "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000517–L000519",
+      "start_line": 517,
+      "end_line": 519,
+      "quote": "No random-oracle programming is needed at this step",
+      "explanation": "Explicitly retains the commitment/order and claims a response-only change; this is not an unspecified programmable simulator."
+    },
+    {
+      "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000142–L000148",
+      "start_line": 142,
+      "end_line": 148,
+      "quote": "The nonce satisfies BCC if",
+      "explanation": "BCC constrains the low bits of A times the nonce, not of the response."
+    },
+    {
+      "file": "https://arxiv.org/pdf/2603.22109v4",
+      "location_type": "pdf_page",
+      "location": "page 11",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Algorithm 2 computes the public hint, enforces response and hint bounds, then self-verifies before returning."
+    },
+    {
+      "file": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_f996ba8a359dc47e/victim/ocr.md L000320–L000326",
+      "start_line": 320,
+      "end_line": 326,
+      "quote": "via the reduction of Appendix D",
+      "explanation": "Theorem 4 depends on this game sequence for both profiles and the stated per-view certificates."
+    }
+  ],
+  "impact": "The claimed bounded standard-assumption reduction, including the external-view certificate, is unsupported by the written Game 2 even before the separate numerical and insider problems are considered.",
+  "limitations": [
+    "This is a counterexample to the stated change of measure, not a fresh-message forgery against the construction.",
+    "The explicit matrix is a support witness in the paper's uniform-A assumption/analytic domain. No concrete ExpandA seed producing that matrix was found or claimed.",
+    "The witness need only have positive mass to refute the asserted finite divergence; its rarity is not presented as a practical attack probability."
+  ],
+  "conclusion": "The finite marginal IH shift calculation does not justify the full signing-transcript transition printed in Appendix D."
+}

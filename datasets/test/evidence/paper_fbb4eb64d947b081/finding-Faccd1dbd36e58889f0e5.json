@@ -1,0 +1,208 @@
+{
+  "issue_id": "A0-006",
+  "title": "Figure 7 uses prefix probabilities for the wrong fixed difference",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-differential-4",
+  "affected_claim_or_component": "Figure 7's initial inverse-S-box extension and Section 5.3's stated probability 2^-59.35",
+  "issue_core_idea": "The displayed path fixes output difference 000010, but two prefix weights match the S-box counts for 010000 instead.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the actual path, not just its labels. Figure 7 places the nonzero S_3^0 differences in column 4, meaning 000010=2 under the paper's MSB-first state convention. Its partially constrained S_2^0 rows 12, 22 and 30 have masks 110111=55, 111100=60 and 011111=31. Their printed weights are 0.54, 1.67 and 0.83.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, top S_2^0 to S_3^0 extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The colored output differences are 000010. The three partially constrained input masks and printed weights can be read directly from the displayed grids."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Section 2.1, Initialization",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The state convention fixes the interpretation of the six columns."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Substitute those values into the actual inverse transition. With DDT_S[a][b]=#{x:S(x) xor S(x xor a)=b}, the probability that inverse input difference b yields a difference inside mask M is sum_(a subset M) DDT_S[a][b]/64. Here b=2; no uniform average over 32 forward input differences is being taken.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 9, Section 3.1, FTDDT propagation probability",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For a fixed difference, the relevant FTDDT count is divided by the 64 S-box inputs; the same rule applies to the inverse permutation."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete supplied permutation determines the exact inverse-transition counts."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, top S_2^0 to S_3^0 extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The colored output differences are 000010. The three partially constrained input masks and printed weights can be read directly from the displayed grids."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Enumerate Table 3 for the three required masks at b=2. The restricted counts are respectively 36, 20 and 28, so the weights are -log2(36/64)=0.830074999, -log2(20/64)=1.678071905 and -log2(28/64)=1.192645078. The correct prefix sum is 3.700791982, rather than the approximately 3.04 printed beside this extension.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete supplied permutation determines the exact inverse-transition counts."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, top S_2^0 to S_3^0 extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The colored output differences are 000010. The three partially constrained input masks and printed weights can be read directly from the displayed grids."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Locate the source of the copied numbers. Repeating exactly the same sums at b=16 gives 44, 20 and 36, whose weights are 0.540568381, 1.678071905 and 0.830074999. These reproduce the figure's labels but describe a different fixed difference. This discrepancy remains when Equation (2)'s separate forward-normalization error is repaired.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete supplied permutation determines the exact inverse-transition counts."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, top S_2^0 to S_3^0 extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The colored output differences are 000010. The three partially constrained input masks and printed weights can be read directly from the displayed grids."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Propagate through the unchanged selected trail. Direct DDT substitution in its two central rounds gives 6+4+21+21=52. The final truncated extension contributes 4.309019898. Thus the product of the displayed path's actual local probabilities has weight 3.700791982+52+4.309019898=60.009811880, not 59.35. The difference is much larger than rounding the local weights.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, central two rounds and final extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unchanged central DDT transitions have total weight 52; the final truncated extension has weight 4.309019898."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete supplied permutation determines the exact inverse-transition counts."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 19, Section 5.3, probability and data-collection paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated differential probability is used in choosing the data structures and announcing the attack parameters."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test the natural repairs and limit the consequence. Replacing the initial fixed difference by 16 makes its SC/MC propagation disagree with the printed central trail, so it is not merely a harmless relabeling. Keeping the path and recomputing its weights is a local repair. Section 5.3 must then revisit its use of the selected-trail probability in data and success calculations; this computation alone does not determine the whole differential hull or a replacement success rate.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, top S_2^0 to S_3^0 extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The colored output differences are 000010. The three partially constrained input masks and printed weights can be read directly from the displayed grids."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 33, Figure 7, central two rounds and final extension",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unchanged central DDT transitions have total weight 52; the final truncated extension has weight 4.309019898."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 19, Section 5.3, probability and data-collection paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated differential probability is used in choosing the data structures and announcing the attack parameters."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed probability is not the product obtained from the paper's own S-box table and displayed trail. Its use as the quantitative premise for Section 5.3's parameter and success analysis is therefore unsupported as written.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 33, Figure 7, top S_2^0 to S_3^0 extension",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The colored output differences are 000010. The three partially constrained input masks and printed weights can be read directly from the displayed grids."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 21, Appendix A, Table 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The complete supplied permutation determines the exact inverse-transition counts."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 19, Section 5.3, probability and data-collection paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The stated differential probability is used in choosing the data structures and announcing the attack parameters."
+    }
+  ],
+  "impact": "The reduced-round differential attack's selected-trail probability must be corrected and its dependent statistical analysis reconsidered. This finding is independent of the earlier Equation (2) normalization error.",
+  "limitations": [
+    "The calculation concerns the displayed selected path under the paper's local transition model, not an exact total over every possible differential trail.",
+    "It does not prove that the attack is impossible, that its resource bounds are necessarily false, or that 94.17% can be replaced by a specific success probability without further analysis.",
+    "Small rounding differences in the correctly evaluated central and final weights are not separate findings."
+  ],
+  "conclusion": "Figure 7's initial weights use the wrong fixed difference, so its stated 2^-59.35 selected-path probability requires correction."
+}

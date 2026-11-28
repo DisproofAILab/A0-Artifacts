@@ -1,0 +1,658 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Generic MAC concatenation does not provide the required strong robustness",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Strong two-key MAC combiner and its proposed XtM instantiation",
+      "affected_claim_or_component": "Section 3.1, Instantiating the MAC: the claim that concatenating two MACs builds the required strong known-other-key MAC combiner",
+      "issue_core_idea": "Even individually strongly unforgeable randomized MACs can have multiple valid tags for a message. Knowing one component key lets an adversary replace just that component's tag, producing a new accepted combined tag without forging the unknown-key component.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The required property is stronger than ordinary message unforgeability. The adversary may know/choose one of the two MAC keys, and a different valid tag on the original message must still count as a forgery. It is enough to test this property while keeping the adversarially known key fixed, so no ambiguity about changing keys between queries is needed.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, Security of MACs",
+              "start_line": 184,
+              "end_line": 186,
+              "explanation": "Establishes the known-key capability together with the explicitly stated same-message strong novelty rule.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "The proposed generic construction concatenates the two tags and verifies both component tags. The sentence making this claim does not require deterministic or unique-tag component MACs. The following sentence imposes deterministic recomputation only for the separate XOR optimization.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, Instantiating the MAC",
+              "start_line": 266,
+              "end_line": 266,
+              "explanation": "This is the unrestricted instantiation claim being tested, not a claim about the later deterministic special case.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Construct a valid randomized component MAC from a secure PRF F with n-bit output. On message m, sample r in {0,1}^n and return T_k(m;r)=(r,F_k(enc(m,r))), using an injective tuple encoding. Verify by recomputing F_k(enc(m,r)). After one tag, any different valid message-tag pair either uses a fresh PRF input, whose tag must be predicted, or uses the same input and hence the identical tag, which is not a forgery. Replacing F by a random function bounds q attempted fresh forgeries by q/2^n; adding the PRF distinguishing advantage proves one-time strong unforgeability. Thus randomization does not make the component MAC violate the required underlying security property.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, one-time strong MAC requirement; Section 3.2, PRF-based primitives",
+              "start_line": 184,
+              "end_line": 186,
+              "explanation": "Fixes the component security task. The fresh-input argument explicitly checks this task for the counterexample rather than assuming that an insecure component is allowed.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Let k1 be unknown and let the adversary choose and know k2. Obtain the concatenated challenge tag tau=tau1||tau2 on m, where tau2=(r2,F_k2(enc(m,r2))). Choose r2' different from r2, for example by flipping its first bit, and compute tau2'=(r2',F_k2(enc(m,r2'))). Keep tau1 unchanged. All changed fields are efficiently computable from the known key; no information about k1 is needed.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, adversarially chosen MAC-key component",
+              "start_line": 186,
+              "end_line": 186,
+              "explanation": "The key-control condition permits exactly the known k2 used in this execution.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Verification under (k1,k2) accepts tau1 because it is unchanged and accepts tau2' because it was correctly computed under k2. The combined tag differs because r2' differs. Therefore (m,tau1||tau2') is a fresh valid same-message pair under the same full key. The adversary succeeds with probability one using one fresh component-tag computation, contradicting the generic strong-combiner claim.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, strong freshness condition and concatenation proposal",
+              "start_line": 184,
+              "end_line": 186,
+              "explanation": "This makes the accepted changed full tag a forgery rather than an excluded replay.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, Instantiating the MAC",
+              "start_line": 266,
+              "end_line": 266,
+              "explanation": "The construction fails the precise security property that this sentence claims it supplies.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The same freedom defeats the intended XtM robustness for this instantiation when the other KEM exposes its MAC-key half. A concrete broken but correct KEM2 may output its sampled key as its ciphertext and decapsulate by reading it. Given the XtM challenge ((c1*,c2*),tau), keep both ciphertext components and tau1 fixed and replace tau2 as above. The outer ciphertext is distinct because its tag changes. Figure 3 decapsulates the same component keys, accepts both valid tags, and returns the real challenge key k_kem,1* XOR k_kem,2*. In the intended Figure 2 game, with its key-order typo separately corrected, one legal classical decapsulation query therefore recovers the real key. For an l-bit combined key, equality-testing the supplied challenge key against that answer has success 1-2^(-l-1) and advantage (1-2^(-l))/2.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 8, Figure 3, decapsulation lines 1-6",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "After successful tag verification the same underlying ciphertext pair releases the same XOR key."
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Figure 2, exact-ciphertext challenge exclusion",
+              "start_line": 145,
+              "end_line": 147,
+              "explanation": "A changed outer tag makes this query distinct from the complete challenge ciphertext. Mathematical symbols in this quote are normalized to plain text.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "This does not refute Theorem 1 under its stated strong robust-MAC assumption: the concatenated randomized construction fails that assumption. It refutes the claim that generic concatenation supplies the assumption. The local repair is to restrict both component MACs to unique valid tags for each fixed key/message, as with deterministic recomputation; then the known-key tag cannot be changed while retaining acceptance on the same message.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Theorem 1 strong-MAC premise and deterministic special case",
+              "start_line": 256,
+              "end_line": 266,
+              "explanation": "The paper already describes the special behavior that blocks this counterexample, but does not require it for generic concatenation.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 8,
+          "description": "The technical error is the false security claim about the suggested instantiation, rather than an attack on every MAC satisfying Theorem 1. It is classified as an incorrect claim because a fully specified admissible component family and a probability-one forgery contradict the stated generic implication.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 3.1, Instantiating the MAC",
+              "start_line": 266,
+              "end_line": 266,
+              "explanation": "Identifies the precise false implication and supports the selected taxonomy.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Strong unforgeability of the unknown component prevents a fresh tag for that component; it does not prevent the adversary from leaving that tag intact while retagging the known component. Consequently the suggested generic concatenation does not establish the strong two-key premise needed to reject same-ciphertext/new-tag XtM queries.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 3.1, Security of MACs",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "The required property includes the exact retagging event demonstrated above.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 3.1, Instantiating the MAC",
+          "start_line": 266,
+          "end_line": 266,
+          "explanation": "This construction does not preserve the required property for the component family given above.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ],
+      "impact": "Following the generic concatenation suggestion with randomized strongly unforgeable MACs can produce an XtM instantiation that is not robust when the other KEM is broken. Deterministic unique-tag instantiations are not broken by this witness, and the conditional statement of Theorem 1 is not disproved.",
+      "limitations": [
+        "The formal two-key MAC experiment is deferred, but the witness keeps the chosen key fixed and uses the paper's explicit same-message strong novelty rule; it does not depend on an interpretation of key changes.",
+        "The direct XtM consequence uses an insecure component KEM in the advertised robustness setting. It is not asserted to satisfy every literal component premise of Theorem 1, whose MAC premise already excludes this instantiation.",
+        "The displayed deterministic universal-hash MAC proposals and other genuinely unique-tag implementations are not affected by this particular attack."
+      ],
+      "conclusion": "The generic concatenation claim needs a unique-tag restriction or a different construction; individual strong unforgeability alone is insufficient."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "The three combiners do not propagate component decapsulation failures",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "XtM, dualPRF and nested KEM decapsulation under chosen-ciphertext queries",
+      "affected_claim_or_component": "Figures 3, 4 and 6; their required KEM interface and Theorems 1-3",
+      "issue_core_idea": "A component is expressly allowed to return bottom, but the combined algorithms do not reject before splitting that failure symbol or using it as a PRF key/input outside the declared domains.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The component contract permits Decaps_i(sk_i,c_i) to return either a key in K_i or the distinguished failure symbol bottom. Correctness on honest encapsulations therefore does not imply that every adversarial ciphertext yields a key that the combiner can split or pass to its symmetric primitives.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2, KEM algorithm interface",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "The omitted mathematical terms are K and bottom; the text explicitly includes rejection in the component interface.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "A rejecting ciphertext is compatible with the theorem's secure-component premises. From any secure KEM, define Encaps_bar(pk) to prefix every ciphertext with 0; define Decaps_bar(sk,0||c)=Decaps(sk,c) and Decaps_bar(sk,1||c)=bottom. KeyGen and keys are unchanged. Honest correctness is unchanged. IND-CCA security transfers by forwarding prefix-0 nonchallenge queries to the original oracle and answering prefix-1 queries with bottom; the wrapper reveals no additional key information.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2, correctness and chosen-ciphertext interface",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "The printed contract admits this wrapper and exposes its rejecting ciphertexts to the security experiment.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The wrapped challenge has first component c1*=0||d1*. Submit a combined ciphertext with first component 1||d1*, preserving the second challenge component and, for XtM, any tag such as the original tag. It differs from the complete challenge, so Figure 2's exclusion does not block it. This query is classical and already legal in the weakest adversary class; no superposition or extra capability is needed.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Figure 2, decapsulation oracle",
+              "start_line": 145,
+              "end_line": 159,
+              "explanation": "Every distinct complete ciphertext reaches the combined decapsulation algorithm, including this rejecting-component query.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Execute dualPRF first, which has no variable ambiguity: line 1 assigns k1'=bottom; line 2 returns the honest second key k2*. Line 3 then calls dPRF(bottom,k2*). Theorem 2 declares dPRF only on K1 x K2, so this call is outside its domain. Figure 4 has no intervening test or specified error return. The second-component rejection branch fails analogously in the second dPRF coordinate.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Figure 4, decapsulation lines 1-4",
+              "start_line": 311,
+              "end_line": 315,
+              "explanation": "The returned component values are consumed directly, with no failure guard; subscripts/primes are normalized in the quote.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Theorem 2, dPRF domain",
+              "start_line": 294,
+              "end_line": 294,
+              "explanation": "The declared keyspace product does not include the distinguished failure symbol; mathematical typography is normalized.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The same missing failure propagation reaches the other combiners. Figure 3 tries to split bottom into KEM/MAC halves and then XOR the KEM half before its tag check. Figure 6 is independently malformed by A0-003; only after explicitly applying that separate prime correction does the failure branch reach Ext(0,bottom), outside its K1 coordinate, or dPRF(k_e',bottom) when component 2 fails. These are separate literal and repaired-path observations, not an assumption that the original nested algorithm reaches its return.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 8, Figure 3, decapsulation lines 1-5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The component return is immediately parsed into halves; no bottom branch precedes parsing or XOR."
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6 and Theorem 3",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "After the separately named variable repair, a component failure still falls outside Ext's declared secret-key coordinate."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Section 2's failure allowance, the surrounding construction prose, and the printed figures provide no general automatic-abort convention that defines these operations. A natural local repair is to return bottom immediately when either component returns bottom, before splitting or invoking Ext/dPRF. That guard resolves this issue but does not correct Figure 6's unassigned successful-path variables.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 12, Figure 4, complete Decaps_dualPRF algorithm",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The complete four-line procedure passes component results straight through the symmetric calls and contains no failure return."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The established consequence is an undefined combined decapsulation on a legal CCA input, hence a missing algorithm step in the printed KEM specifications and their game instantiations. No defined oracle output or observable rejection is supplied at the invalid call, so this execution is not evidence of a distinguishing or key-recovery attack.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Theorem 2, security of the Figure 4 construction",
+              "start_line": 294,
+              "end_line": 296,
+              "explanation": "The security claim names the printed construction, whose decapsulation lacks a defined result on the permitted wrapper input.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "A KEM's decapsulation and its CCA oracle must have a specified key-or-failure result on admitted ciphertexts. Secure components can reject ciphertexts, so their security does not justify feeding failure symbols into operations defined only for keys. The printed constructions therefore do not fully instantiate the KEM interface consumed by Theorems 1-3.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2, allowed component failure",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "Component rejection is expressly allowed, not excluded by a theorem premise.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Pages 8, 12 and 13, Figures 3, 4 and 6 decapsulation algorithms",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "All three printed consumers omit the component-failure branch before key-only computations."
+        }
+      ],
+      "impact": "Legal chosen-ciphertext queries can make the printed combined decapsulation and consequently its security experiment undefined. Explicit failure propagation is needed before the claimed security results apply to general KEMs with rejecting decapsulation.",
+      "limitations": [
+        "This is a specification-totality defect, not an established attack on a version that conventionally propagates bottom or explicitly adds the guards.",
+        "Components with total, always-key-returning decapsulation do not trigger this branch.",
+        "Figure 8 also does not show a KEM-failure branch, but its full KDF domain is unavailable; no additional AKE attack is inferred from that omission."
+      ],
+      "conclusion": "All three combiners need an explicit component-failure return before their key-only operations."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "Nested decapsulation reads two unassigned component-key variables",
+      "taxonomy": {
+        "id": "4c",
+        "bucket": "construction issue",
+        "label": "incorrect variable usage",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Nested dual-PRF combiner algorithm and Theorem 3",
+      "affected_claim_or_component": "Figure 6, Decaps_N lines 3-4",
+      "issue_core_idea": "The receiver assigns k1' and k2' but then uses unprimed k1 and k2, which are neither its arguments nor its local variables.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The encapsulator privately obtains k1 and k2 and returns only the combined ciphertext (c1,c2) and the combined session key. The decapsulator receives sk1,sk2,c1,c2; it is not given the sender's private component keys.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, encapsulation return and decapsulation input signature",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The displayed argument list excludes both unprimed component keys; mathematical subscripts are normalized."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "On an honest ciphertext with correct components, receiver line 1 assigns k1'=Decaps1(sk1,c1)=k1 and line 2 assigns k2'=Decaps2(sk2,c2)=k2. These equalities relate separate sender and receiver values; they do not create receiver variables with the unprimed names.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Figure 6, decapsulation assignments",
+              "start_line": 372,
+              "end_line": 374,
+              "explanation": "Lines 1-2 bind only primed keys. The short quote normalizes the OCR's HTML subscripts and assignment notation.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The next printed computation is k_e'=Ext(0,k1), not Ext(0,k1'). Thus even this successful honest path reads an unbound value and is undefined before the final key computation. If only that first reference is corrected, line 4 still reads unbound k2 in dPRF(k_e',k2). Both absent primes are present in the source PDF, so they are not OCR substitutions.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Decaps_N lines 3-4",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Both right-hand component-key references are unprimed in the normative figure; typography is normalized."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Correctness and the robustness theorem concern a KEM whose decapsulator can return the encapsulated key. Since this printed algorithm has no defined return even when both components succeed, the supplied Figure 6 does not realize that interface. This is not evidence that an adversary can recover a key; the honest computation itself is malformed.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2 correctness and Section 3.3 nested robustness claim",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "Correctness requires a receiver computation on its own inputs, not access to sender-local variables.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Theorem 3",
+              "start_line": 385,
+              "end_line": 387,
+              "explanation": "The printed nested construction is presented as the KEM governed by this security claim.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Apply the natural repair to both right-hand references: k_e'=Ext(0,k1') and k_d'=dPRF(k_e',k2'). For successful honest component decapsulation, substitution now gives k_e'=Ext(0,k1)=k_e, k_d'=dPRF(k_e,k2)=k_d, and PRF(k_d',(c1,c2))=PRF(k_d,(c1,c2)). Hence the repaired honest outputs agree exactly. This does not repair the independent component-failure issue A0-002.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, matching producer and receiver derivations",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The sender derivation identifies the unique local correction and lets the repaired receiver equality be checked explicitly."
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The proof paragraph about pseudorandomness of Ext(0,k1) concerns the sender's properly defined value and does not bind an absent receiver variable. Under the repaired receiver path, Theorem 3's type Ext:{0,1}* x K1 -> K' coherently places the secret key in the second coordinate; the fixed first argument 0 does not establish another PRF failure. The retained issue is therefore precisely incorrect variable usage in the receiver.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Theorem 3 Ext domain and proof paragraph",
+              "start_line": 385,
+              "end_line": 393,
+              "explanation": "This proof statement cannot supply receiver-local k1 or k2, but is coherent after the local variable repair and proper secret-coordinate interpretation.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The security claim names a nested KEM, but its printed decapsulator cannot evaluate the honest output equation with the variables it receives and assigns. The omission must be corrected before the construction can be treated as a well-defined KEM; it is not by itself a refutation of the naturally repaired security theorem.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N complete algorithm",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Normalized excerpt shows the mismatch between assigned names and consumed names in one procedure."
+        }
+      ],
+      "impact": "The literal Figure 6 decapsulator is undefined on honest successful executions. Correcting both references restores the intended honest derivation, while component rejection still requires A0-002's separate guard.",
+      "limitations": [
+        "Both errors have an evident local correction; no key-recovery attack or insecurity of the corrected nested combiner is established.",
+        "The full reduction is deferred. The available proof paragraph does not demonstrate a separate extraction-assumption defect."
+      ],
+      "conclusion": "Replace both unprimed receiver references by the primed keys returned by component decapsulation."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "The KEM experiment reverses the declared public and secret key outputs",
+      "taxonomy": {
+        "id": "4c",
+        "bucket": "construction issue",
+        "label": "incorrect variable usage",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Section 2 KEM correctness definition and Figure 2 two-stage IND-CCA experiment",
+      "affected_claim_or_component": "Figure 2 setup line 3 and Section 2 epsilon-correctness key-generation binding",
+      "issue_core_idea": "KeyGen is declared to return (pk,sk), but the correctness clause and security experiment assign its outputs to (sk,pk), feeding the secret output to Encaps and the public output to Decaps.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Section 2 fixes the algorithm contract: KeyGen returns the public key first and secret key second; Encaps takes a public key and Decaps takes a secret key. Name the actual produced values P and S, respectively, so KeyGen returns the ordered pair (P,S).",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2, KEM algorithm signatures",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "Establishes the output order that must be respected at callers; the mathematical pair is normalized to plain text.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Figure 2 line 3 instead binds (sk,pk) to KeyGen's return. Literal substitution gives sk=P and pk=S. Consequently line 4 calls Encaps(S), while the decapsulation oracle is parameterized by P. This is not merely renaming local symbols, because the consumers have already been assigned distinct public/secret argument roles.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, setup lines 3-4 and Decaps-bottom handler",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The source figure reverses the declared return order before the role-sensitive calls; the assignment arrow is normalized."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The paper imposes no requirement that public and secret key encodings be interchangeable. For example, a valid implementation can tag public encodings with 0 and secret encodings with 1 and let each algorithm accept its declared argument type. This preserves the intended KEM interface and security. On that permitted representation, Encaps(S) in the written experiment is outside its domain, so the experiment can become undefined before its adversary is invoked.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2, separate Encaps and Decaps input roles",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "No public/secret encoding-conversion operation or common-key-type premise is supplied to justify the swapped call.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "If later lines could be evaluated, the variable called pk supplied to the adversary would equal S, and the oracle would use P as its secret-key argument. However that later view is not asserted as an attack: the preceding malformed Encaps(S) need not return anything. The demonstrated defect is the incompatible setup binding, not a complete secret-key-recovery execution.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, adversary call line 7 and decapsulation oracle",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The adversary's public-key slot and the oracle's secret-key slot consume the incorrectly bound variables, but only after challenge creation."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The same reversed assignment appears in Section 2's epsilon-correctness sentence, so the inconsistency affects both the correctness test and the security experiment. Figure 8 independently uses (epk_A,esk_A)=KeyGen() and then Encaps(epk_A), Decaps(esk_A,c), agreeing with the original public-first contract. There is therefore no consistent paper-wide secret-first convention that resolves the printed bindings.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2 epsilon-correctness key generation",
+              "start_line": 104,
+              "end_line": 104,
+              "explanation": "The correctness clause repeats the reversed binding.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Figure 8 ephemeral KEM execution",
+              "start_line": 533,
+              "end_line": 541,
+              "explanation": "The AKE caller respects the declared public-first return order, ruling out a uniform alternative convention.",
+              "pdf_page": 17,
+              "pdf_end_page": 17
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Changing the two reversed key-generation bindings to (pk,sk) restores Encaps(P), Decaps(S,c) and public adversary input P. This repair leaves the intended two-stage capability inclusions intact. Because the error is an incorrect binding of existing variables in a security-facing algorithm, it is classified as incorrect variable usage, not as a proof that the intended security notions are insecure.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "Section 2 interface and Figure 2 setup",
+              "start_line": 137,
+              "end_line": 142,
+              "explanation": "Correcting the setup binding supplies this consumer with its declared public-key argument without changing any adversary capabilities.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The paper's formally named IND-CCA experiment is inconsistent with its own KEM output contract. Its challenge and oracle calls are not guaranteed to be defined for permitted KEM representations, and the epsilon-correctness clause has the same mismatch. Results invoking the experiment require the evident local ordering correction.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2 KeyGen output and correctness bindings",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The stated return roles differ from the subsequent reversed caller binding.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2 line 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms that the experiment contains the same reversal in the source PDF."
+        }
+      ],
+      "impact": "Taken literally, the central KEM correctness/security experiments may call algorithms on the wrong key type. This is a readily repairable specification inconsistency; it does not establish a break of the intended public-first experiments or their hierarchy.",
+      "limitations": [
+        "The intended key roles and correction are clear from context and Figure 8; readers who silently correct tuple order avoid this issue.",
+        "No adversary view or distinguishing advantage is claimed for an execution that already becomes undefined during challenge generation."
+      ],
+      "conclusion": "Use the declared public-first output order in the correctness clause and Figure 2 setup."
+    }
+  ],
+  "summary": "The audit established four independent issues. The suggested generic concatenation of two MACs need not satisfy the strong known-other-key unforgeability required by XtM: a valid randomized tag on the known-key side can be replaced without changing the message. Separately, all three KEM combiners omit handling of component decapsulation failures, the nested combiner reads unassigned key variables, and the KEM experiment reverses the declared public/secret output order. The latter three are defects in the printed specifications, not established attacks on their naturally corrected versions. Theorem 1 remains conditional on an actually secure strong MAC combiner. Several full proofs and auxiliary definitions are expressly deferred and were not available for audit.",
+  "limitations": [
+    "The supplied conference paper explicitly defers full theorem proofs, separation proofs and several auxiliary security definitions to a full version not present in the permitted artifacts. Their absence was not reported as a defect.",
+    "The malformed-algorithm findings concern the specifications as printed. Natural variable, tuple-order and failure-propagation corrections were evaluated separately and are not claimed insecure.",
+    "No independent break of the fixed-participant Figure 8 SigMA compiler was established under its stated oracle and corruption model. Formal KDF and BR-Match details remain outside the available evidence."
+  ]
+}

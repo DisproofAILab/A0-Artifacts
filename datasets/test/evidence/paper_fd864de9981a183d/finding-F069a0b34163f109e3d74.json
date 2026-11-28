@@ -1,0 +1,179 @@
+{
+  "issue_id": "A0-002",
+  "title": "An attacker-controlled entry cancels a forged entry in batch verification",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Batch signature verification and LCLMA-BS batch authentication",
+  "affected_claim_or_component": "Equation (1) and its accept-all step; equation (4) and its authenticate-all step",
+  "issue_core_idea": "The deterministic sum tests only whether verification errors cancel, omitting a sound check that every submitted signature or authentication request is individually valid.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For an individual purported signature i, define its verification error E_i=δ_iR_i-h_iP-T_i, with h_i=H_2(ID_i,ID_B,T_i,P_i,R_i,P_pub,m_i). Individual verification accepts exactly when E_i=0.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000154-L000163",
+          "start_line": 154,
+          "end_line": 163,
+          "explanation": "Defines the individual validity test from which the error term is derived.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Equation (1) checks only Σ_i E_i=0 and then accepts every message; this does not imply E_i=0 for each i. The correctness calculation in equation (3) establishes that individually valid signatures pass the sum, not the converse.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000167-L000171",
+          "start_line": 167,
+          "end_line": 171,
+          "explanation": "Specifies the unweighted aggregate equality and all-message acceptance.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000188-L000197",
+          "start_line": 188,
+          "end_line": 197,
+          "explanation": "Shows that the paper reasons from individual equations to a sum.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take a victim identity v and a fresh message m_v. Without its secret, choose any syntactically valid nonzero δ_v and point T_v, compute h_v from the public hash, and calculate the publicly known point E=δ_vR_v-h_vP-T_v. Choose again if E=0, so the victim's proposed signature is individually invalid.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000152-L000157",
+          "start_line": 152,
+          "end_line": 157,
+          "explanation": "All inputs needed to compute the victim's hash and verification error are public.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Register a distinct attacker identity a normally. Its device receives y_a and has R_a=y_a^{-1}P. Choose scalar t and form T_a=tP+E; only after T_a is fixed, calculate h_a=H_2(ID_a,ID_B,T_a,P_a,R_a,P_pub,m_a) and δ_a=y_a(t+h_a), retrying a negligible exceptional zero scalar if needed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000148-L000150",
+          "start_line": 148,
+          "end_line": 150,
+          "explanation": "An ordinarily registered attacker knows its own y_a and hence the point relation y_a R_a=P.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000165-L000167",
+          "start_line": 165,
+          "end_line": 167,
+          "explanation": "The construction uses two distinct identities as specified for batch verification.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The attacker entry's individual error is E_a=δ_aR_a-h_aP-T_a=(t+h_a)P-h_aP-(tP+E)=-E. Therefore E_v+E_a=0 even though E_v≠0 and E_a≠0; the victim's public key and its private key were neither replaced nor learned.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000149-L000150",
+          "start_line": 149,
+          "end_line": 150,
+          "explanation": "Supplies the exact y_a R_a=P identity used in the cancellation calculation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Submit these two entries together. The batch equation holds and Bob accepts the victim's fresh, individually invalid message as signed. This attack needs one legitimately registered attacker identity, not KGC control or public-key replacement.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000169-L000171",
+          "start_line": 169,
+          "end_line": 171,
+          "explanation": "The accept-all action converts aggregate cancellation into an accepted forged victim message.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The batch authentication equation (4) has the identical unweighted form with ξ and H_3 in place of δ and H_2. Applying the same two-error construction to authentication requests makes Bob mark an unauthenticated victim identity as authenticated.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "L000272-L000284",
+          "start_line": 272,
+          "end_line": 284,
+          "explanation": "The second aggregate checker has the same cancellation structure and all-user acceptance rule.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Aggregate equality is not an individual-validity test: the explicit construction yields two nonzero errors summing to zero. The batch algorithms can therefore accept a victim signature or authentication request that ordinary verification rejects.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000165-L000171",
+      "start_line": 165,
+      "end_line": 171,
+      "explanation": "The faulty aggregate acceptance rule for signatures.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "L000278-L000284",
+      "start_line": 278,
+      "end_line": 284,
+      "explanation": "The same faulty aggregate acceptance rule for identities.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "An ordinary registered malicious device can cause an honest user's fresh message to be accepted as signed and can cause an unauthenticated identity to be accepted in a batch, without compromising that user's key.",
+  "limitations": [
+    "This attack requires an attacker-controlled registered identity to be included in the same batch as the forged victim entry; it does not attack the individual verifier when used on its own.",
+    "The batch-authentication consequence establishes false identity acceptance; the paper does not specify enough subsequent per-user batch key exchange to claim that this batch attack alone yields a session key."
+  ],
+  "conclusion": "The batch checks accept cancelling invalid entries and do not establish the claimed authenticity of each participant."
+}

@@ -1,0 +1,113 @@
+{
+  "issue_id": "A0-006",
+  "title": "Two exposed session ephemerals recover the full static private key",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Forward security, backward security, and KSSTIS",
+  "affected_claim_or_component": "The authentication response computation and the known session-specific temporary information security claim",
+  "issue_core_idea": "Every exposed ephemeral creates a public linear equation in the same two static scalars y and D, so two session exposures solve the full private key and the allegedly protected session keys.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "For a fixed user write D=xy. In session j, the public authenticator is xi_j=D(h_jx^{-1}+a_j)=y h_j+D a_j.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 lines 240-256",
+          "start_line": 240,
+          "end_line": 256,
+          "explanation": "The printed formula is linear in the two static unknowns once a_j is exposed.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For two sessions whose temporary values a_1,a_2 are exposed, the adversary knows all entries of [h_1 a_1; h_2 a_2][y;D]=[xi_1;xi_2]. The h_j and xi_j values are public transcript scalars.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "artifact_local",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 lines 108 and 246-270",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The claimed leakage supplies a_j, while the protocol supplies each equation's remaining coefficients and result."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Let Delta=h_1a_2-h_2a_1. If Delta is nonzero, compute y=(xi_1a_2-xi_2a_1)/Delta, D=(h_1xi_2-h_2xi_1)/Delta, and x=D/y.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 lines 242-256",
+          "start_line": 242,
+          "end_line": 256,
+          "explanation": "Solving the two printed response equations yields both components of the full private key.",
+          "pdf_page": 6,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "With independently sampled nonzero ephemerals and random-oracle outputs, Delta=0 with probability 1/(q-1). Thus two exposures recover the key with probability 1-1/(q-1); another exposed session handles the exceptional relation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "line_range",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 lines 238-246",
+          "start_line": 238,
+          "end_line": 246,
+          "explanation": "Both determinant ratios range over the nonzero field under the stated sampling and ROM treatment.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The recovered x and an exposed a_j compute H4(a_j x T_B,j,h_A,j,h_B,j), revealing the target session key; x,D also allow future impersonation. No ECDHP computation remains.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+          "location_type": "artifact_local",
+          "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 lines 265-270 and 326-328",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The recovered static scalar closes the exact KDF that the KSSTIS analysis claims remains unavailable."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's single-session ECDHP argument does not compose across sessions. Reusing the same static coefficients in linear responses turns two permitted temporary-value exposures into full long-term-key recovery and exact session-key computation.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812",
+      "location_type": "line_range",
+      "location": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10500812 lines 326-328",
+      "start_line": 326,
+      "end_line": 328,
+      "explanation": "The claim states no one-session-only exposure cap and concludes protection across communication rounds.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    }
+  ],
+  "impact": "Two leaked ephemerals for the same participant reveal that participant's full private key, the affected session keys, and the ability to impersonate the participant later.",
+  "limitations": [
+    "The witness uses temporary-value exposure in two sessions of the same user. A narrowly defined one-session-only leakage property is not broken by this two-equation solve, but the paper supplies no such lifetime restriction or formal leakage game.",
+    "The determinant-zero event has probability 1/(q-1) under the stated ROM/nonzero-scalar sampling; an additional exposed session removes that exceptional case with overwhelming probability."
+  ],
+  "conclusion": "The linear authenticator is not resilient to repeated session-specific leakage: two exposed ephemerals recover y, D, x, and the session key."
+}

@@ -1,0 +1,137 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 7 does not reproduce the filtering states reported in Table 4",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "7-round differential attack complexity derivation",
+  "affected_claim_or_component": "Algorithm 7 and Table 4, which are used to derive the 70 times 2^155 SubBox-operation key-recovery estimate",
+  "issue_core_idea": "Algorithm 7 tests and updates the wrong quantities: applying its written first-branch rule to Table 4's initial values immediately yields different N_p and N_k values from the table, and its second branch overwrites N_k before using the old value to update N_p.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the claimed role of Algorithm 7: the appendix says it computes the remaining-pair count, remaining-key count, and time entries summarized in Table 4.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000682-L000690",
+          "start_line": 682,
+          "end_line": 690,
+          "explanation": "This makes Algorithm 7 the stated derivation rule for the table and final key-recovery cost.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take the first two relevant table rows: position 5 leaves N_p = 2^155 and N_k = 4; position 9 has I_k = 2^2 and filtering probability 2^-4, but the table reports N_p = 2^155 and N_k = 1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4 rows for positions 5 and 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These concrete values allow the written update rule to be checked directly."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Apply Algorithm 7 literally at position 9. Since I_k times p = 2^2 times 2^-4 = 2^-2 < 1, lines 6-8 select the second FIRSTSBOXSIEVE branch, retain N_k = 4, and reduce N_p to 2^153.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000706-L000714",
+          "start_line": 706,
+          "end_line": 714,
+          "explanation": "Substituting the preceding table values gives N_k = 4 and N_p = 2^153, not the next table row.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare the computed state with Table 4: Algorithm 7 gives (2^153, 4), whereas Table 4 gives (2^155, 1). The discrepancy occurs at the first update, so it cannot be attributed to rounding later in the derivation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, first two data rows",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original table image confirms that the mismatch is not introduced by OCR."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The SECONDSBOXSIEVE branch contains a second variable-use error: when N_k times p < 1, it first assigns N_k = 1 and then computes N_p using that overwritten value, losing the incoming expected-key factor that the table's reductions require.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000715-L000723",
+          "start_line": 715,
+          "end_line": 723,
+          "explanation": "The assignment order makes the N_p update use 1 rather than the pre-update N_k.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because the paper sums Table 4 to obtain about 68.8 times 2^155 SubBox calls and then rounds this to 70 times 2^155, a parameter-update algorithm that does not generate the table cannot serve as the claimed derivation of the full-round attack time.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000684-L000690",
+          "start_line": 684,
+          "end_line": 690,
+          "explanation": "The inconsistent algorithm is directly tied to the aggregate used in the attack's time bound.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The resource derivation is internally non-reproducible: the algorithm presented as the rule for Table 4 yields different states from the table itself. Consequently, the paper has not established the table and its summed key-recovery cost using the stated computation.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000698-L000723",
+      "start_line": 698,
+      "end_line": 723,
+      "explanation": "This algorithm's declared purpose and incorrect update rules establish the internal inconsistency.",
+      "pdf_page": 29,
+      "pdf_end_page": 29
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+      "location_type": "artifact_local",
+      "location": "Table 4, positions 5 and 9",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "These table values contradict the branch selected by Algorithm 7 as written."
+    }
+  ],
+  "impact": "A reader cannot reproduce the 7-round differential key-recovery accounting from the provided algorithm, so the 70 times 2^155 SubBox estimate and the downstream 2^187.39 total require a corrected recurrence and a fresh check of every table row.",
+  "limitations": [
+    "The table appears compatible with an intended rule based on the total expected number of keys per pair, so correcting Algorithm 7 may preserve some or all table values.",
+    "This finding establishes an internal derivation failure; it does not independently prove that every numerical entry in Table 4 is false."
+  ],
+  "conclusion": "Algorithm 7 uses N_k incorrectly and cannot produce the complexity table it is claimed to compute."
+}

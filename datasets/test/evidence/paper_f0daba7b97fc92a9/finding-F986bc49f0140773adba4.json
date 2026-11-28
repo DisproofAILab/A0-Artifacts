@@ -1,0 +1,144 @@
+{
+  "issue_id": "A0-003",
+  "title": "FO decryption uses a possible component rejection symbol as a plaintext",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "The FO decryption algorithm and quantum CCA experiment used by Theorems 5 and 6",
+  "affected_claim_or_component": "Section 6 decryption and Appendix F.1 Dec_FO, between component decryption and the re-encryption check",
+  "issue_core_idea": "The allowed public-key decoder can return the special rejection symbol, but Dec_FO immediately passes that value to the random oracle and public-key encryption as if it were the recovered n-bit plaintext. No rejection rule or extension defining those calls is supplied.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The component contract explicitly permits Dec_P to return either a message or the distinct rejection symbol bottom. The FO plaintext delta is an n-bit string. Its decoder sets delta'=Dec_P(sk,c), then immediately evaluates G(delta',d) and Enc_P(pk,delta';G(delta',d)) without checking whether delta' is a message.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, public-key decryption interface, L1532",
+          "start_line": 1532,
+          "end_line": 1532,
+          "explanation": "The callee is expressly allowed to return a non-message value.",
+          "pdf_page": 51,
+          "pdf_end_page": 51
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, Dec_FO, L1605-L1611",
+          "start_line": 1605,
+          "end_line": 1611,
+          "explanation": "The next printed step uses this result directly in re-encryption; no intervening bottom check is present.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Rejection is reachable for components satisfying the theorem's premises. Given any admitted base public-key scheme, prefix each encryption with bit 1; define the modified decoder to reject bitstrings beginning with 0 and otherwise run the base decoder after removing the tag. Keep plaintexts as bitstrings, excluding the special symbol bottom. Correctness is unchanged; removing or adding a fixed tag preserves every ciphertext point probability and transfers any one-way inverter directly to the base scheme. This wrapper introduces no new security assumption.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.2, Theorem 6 component premises, L1617",
+          "start_line": 1617,
+          "end_line": 1617,
+          "explanation": "The theorem requires these honest-encryption properties, not rejection-free decryption. The fixed-tag wrapper preserves both conditions exactly.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Before requesting a challenge, submit the basis-state CCA query (c=0,d), where d is any permitted bitstring of the symmetric-ciphertext input type. The quantum CCA interface includes basis queries and imposes no honest-ciphertext restriction. There is no previous challenge to replay; moreover every honest ciphertext of the wrapped component begins with 1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, quantum CCA oracle, L1581-L1587",
+          "start_line": 1581,
+          "end_line": 1587,
+          "explanation": "The printed function excludes previous challenge ciphertexts, not malformed or out-of-image ciphertexts. The proposed query is therefore admissible.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute the decoder in its printed order. The wrapped Dec_P returns bottom on c=0. The next step uses bottom as the recovered delta in G and Enc_P. In the allowed wrapper, bottom is not a plaintext, so Enc_P(pk,bottom;...) has no defined value; the re-encryption comparison cannot be evaluated. In particular, the later instruction to reject a failed comparison cannot repair an undefined call needed to form that comparison.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, re-encryption check, L1607-L1609",
+          "start_line": 1607,
+          "end_line": 1609,
+          "explanation": "This rejection is conditional on evaluating the re-encryption equality, not on the earlier component decryption returning bottom.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same missing case appears in Section 6, and no governing rejection-propagation convention is supplied. The issue is a malformed call on an allowed component output, classified as 4d. Its consequence is that the printed decryption function, and hence the CCA oracle defined using it, need not be total. No observable oracle response or attack advantage can be inferred from this undefined execution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 6, decryption summary, L742",
+          "start_line": 742,
+          "end_line": 742,
+          "explanation": "The main-text algorithm repeats the immediate re-encryption check rather than supplying an early rejection case absent from the appendix.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "An explicit rule 'if delta'=bottom, return bottom' before either hash or re-encryption call repairs this witness and leaves honest correctness unchanged. This domain problem remains even if the G/H output-role declarations are corrected to match their consistent uses in the algorithms. It is separate from the indifferentiability proof issues and does not show that the intended FO transformation is insecure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix F.1, complete FO algorithms, L1591-L1611",
+          "start_line": 1591,
+          "end_line": 1611,
+          "explanation": "Honest encryption always provides a genuine n-bit delta; the additional rejection rule only defines a case exposed by the broader decryption interface.",
+          "pdf_page": 53,
+          "pdf_end_page": 53
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem admits a component whose malformed-ciphertext rejection reaches an undefined outer computation. A quantum CCA proof requires a defined decryption function on all allowed query inputs; the printed construction does not provide one for this case.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix F.2, Theorem 6, L1617",
+      "start_line": 1617,
+      "end_line": 1617,
+      "explanation": "The claim is stated for all component schemes satisfying the listed premises, including the tag-preserving wrapper.",
+      "pdf_page": 53,
+      "pdf_end_page": 53
+    }
+  ],
+  "impact": "The construction and its CCA experiment need an explicit rejected-component-ciphertext branch. This is a specification-level gap on legal adversarial inputs, not a demonstrated chosen-ciphertext attack.",
+  "limitations": [
+    "The witness applies to admitted components that reject some malformed ciphertexts; it does not affect the honest encryption/decryption round trip.",
+    "A stated rejection-propagation convention or early return would remove the issue, but none is stated in the supplied artifacts.",
+    "Undefined behavior is not treated as an observable plaintext, rejection response, or security-game win."
+  ],
+  "conclusion": "Dec_FO must reject a component bottom result before using it as a hash input or public-key plaintext; the printed algorithm omits that domain case."
+}

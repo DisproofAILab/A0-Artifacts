@@ -1,0 +1,127 @@
+{
+  "issue_id": "A0-006",
+  "title": "Theorem 7.2 omits the distinct-evaluation-point condition",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed key-generation construction and Theorem 7.2",
+  "affected_claim_or_component": "Protocol 7.1 interpolation check and the parameter domain of Theorem 7.2",
+  "issue_core_idea": "The protocol uses integer party labels as field evaluation points but the theorem allows n at least q, causing colliding points and undefined Lagrange denominators.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 7.1 samples degree-(t-1) polynomials over Z_q and evaluates them at integer party labels from [n].",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=60 L001588-L001599",
+          "start_line": 1588,
+          "end_line": 1599,
+          "explanation": "The party indices are used directly as field points.",
+          "pdf_page": 60,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For i outside [t-1], the verification equation divides by lagrange([t-1] union {i},i,0), which requires all listed evaluation points to be distinct in Z_q.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001611-L001620",
+          "start_line": 1611,
+          "end_line": 1620,
+          "explanation": "A collision makes the Lagrange coefficient denominator zero or undefined.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Theorem 7.2 quantifies over every n greater than one and t in [2,n] for every group, without requiring n<q or specifying distinct nonzero field labels.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001631-L001635",
+          "start_line": 1631,
+          "end_line": 1635,
+          "explanation": "This domain includes parameter tuples with colliding field labels.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose q=2, n=3, t=2, and honest party i=3. In Z_2, label 3 equals interpolation label 1, so [t-1] union {i} contains two representations of the same field point and the relevant denominator contains 3-1=0 modulo 2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=13 L000178-L000180",
+          "start_line": 178,
+          "end_line": 180,
+          "explanation": "This fixes the concrete labels used in the witness.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001617-L001623",
+          "start_line": 1617,
+          "end_line": 1623,
+          "explanation": "The witness reaches the printed division before any defined ok/abort result.",
+          "pdf_page": 61,
+          "pdf_end_page": 61
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Thus the real experiment is not defined on a theorem-permitted tuple and cannot be perfectly equal to the ideal experiment there. More generally, n at least q creates repeated Shamir evaluation points and can also identify a party label with the reserved point zero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001631-L001635",
+          "start_line": 1631,
+          "end_line": 1635,
+          "explanation": "Exact equality cannot hold when the real-side interpolation is undefined.",
+          "pdf_page": 62,
+          "pdf_end_page": 62
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 7.2 is false as a total statement over its printed domain because Protocol 7.1 does not define an execution for some allowed group and party-count choices.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=61 L001594-L001620",
+      "start_line": 1594,
+      "end_line": 1620,
+      "explanation": "These lines expose the unguarded distinct-point requirement.",
+      "pdf_page": 61,
+      "pdf_end_page": 61
+    }
+  ],
+  "impact": "The key-generation theorem needs an unstated domain restriction; without it, interpolation, consistency checks, and the claimed exact distribution are undefined.",
+  "limitations": [
+    "Typical ECDSA groups have q far larger than the number of parties, so this is principally a formal theorem-domain defect.",
+    "This finding is independent of A0-004 and remains after its identifier repairs."
+  ],
+  "conclusion": "The protocol and theorem must require distinct field evaluation points, for example n<q with zero reserved for the joint key."
+}

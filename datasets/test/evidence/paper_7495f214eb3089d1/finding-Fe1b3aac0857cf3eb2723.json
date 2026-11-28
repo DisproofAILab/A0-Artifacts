@@ -1,0 +1,173 @@
+{
+  "issue_id": "A0-001",
+  "title": "Nested-combiner decapsulation uses undefined, unprimed component keys",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Figure 6 nested dual-PRF KEM and Theorem 3",
+  "affected_claim_or_component": "Figure 6, Decaps_N lines 3-4; correctness of the KEM used in Theorem 3",
+  "issue_core_idea": "Decaps_N obtains k'_1 and k'_2 but subsequently calls Ext and dPRF with k_1 and k_2, which are not defined within the decapsulation algorithm.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the correctness obligation: for an honest encapsulation producing (c, k), decapsulation of c under the corresponding secret key must return that same k, except with the stated correctness error.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104, section 2, KEM definition",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The KEM correctness definition compares the decapsulated value with the encapsulated key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Trace encapsulation in Figure 6: it obtains k_1 and k_2, computes k_e = Ext(0, k_1), then k_d = dPRF(k_e, k_2), and returns the key PRF(k_d, (c_1, c_2)).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000364-L000371, Figure 6, Encaps_N lines 1-7",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "These are the intermediate values from which the sender derives its output key.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Trace the receiver's available values: its only component-key assignments are k'_1 = Decaps_1(sk_1, c_1) and k'_2 = Decaps_2(sk_2, c_2). The inputs sk_1, sk_2, c_1, c_2 do not include k_1 or k_2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000374, Figure 6, Decaps_N header and lines 1-2",
+          "start_line": 372,
+          "end_line": 374,
+          "explanation": "The primed keys are the locally defined outputs available to the receiver.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare those assignments with the next two printed instructions: Ext receives unprimed k_1, and dPRF receives unprimed k_2. Neither has been assigned in Decaps_N; the PDF confirms this is not an OCR error in prime marks.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N lines 1-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed figure distinguishes primed component outputs from the unprimed, undefined inputs of its later operations."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Consequently, even on an honestly generated ciphertext, the written receiver cannot evaluate k'_e or k'_d from its defined inputs, so its final PRF call has no specified key. Honesty of the component KEMs would make k'_i equal k_i, but that mathematical equality does not assign the unprimed variables in the receiver's algorithm.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000377, Figure 6, Decaps_N lines 1-5",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "The returned key depends on k'_d, whose stated calculation requires unavailable k_2 and k_1.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Theorem 3 claims IND-atk security for this nested combiner, but that claim needs a defined, correct KEM. Its reference to Figure 4 does not supply the missing nested decapsulation: Figure 4 instead defines the distinct, non-nested dual-PRF combiner.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385-L000385, Theorem 3",
+          "start_line": 385,
+          "end_line": 385,
+          "explanation": "The theorem identifies the nested combiner while pointing to a different figure.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000303-L000318, Figure 4",
+          "start_line": 303,
+          "end_line": 318,
+          "explanation": "Figure 4 is the earlier dual-PRF scheme, not a definition of the nested combiner.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as incorrect variable usage in the construction: it is the unprimed operands of two receiver-side computations, rather than a disputed security assumption or an unproved asymptotic bound, that block the stated KEM operation.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "PDF page 13 (printed page 218), Figure 6, Decaps_N lines 1-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The specific incorrect variable references determine both the technical fault and its taxonomy classification."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The algorithm printed for the nested combiner is not an executable decapsulation algorithm with the stated inputs, so its correctness cannot follow from the component KEMs. Theorem 3's security statement, as applied to this printed KEM, presupposes a well-defined construction that the figure does not actually specify.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000364-L000377, Figure 6",
+      "start_line": 364,
+      "end_line": 377,
+      "explanation": "The nested encapsulation defines unprimed keys, but the separate decapsulation assigns only primed component keys before using the unprimed ones.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "PDF page 13 (printed page 218), Figure 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original figure confirms what the receiver computes and rules out a missing OCR prime as the source of the discrepancy."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000385-L000393, Theorem 3",
+      "start_line": 385,
+      "end_line": 393,
+      "explanation": "The claim depends on the nested construction being a defined KEM.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    }
+  ],
+  "impact": "An implementer following Figure 6 cannot derive the advertised shared key, and the theorem does not establish security of the printed algorithm as a valid KEM.",
+  "limitations": [
+    "Replacing both unprimed component-key references in Decaps_N with the corresponding primed values is the apparent intended correction; this finding does not show that the corrected construction is insecure.",
+    "The full-version proofs referenced by the paper are not among the supplied paper artifacts, so the audit does not assess their treatment of a corrected algorithm."
+  ],
+  "conclusion": "Figure 6's receiver uses k_1 and k_2 where only k'_1 and k'_2 are defined; as published, the nested combiner's decapsulation and the correctness needed for Theorem 3 are not established."
+}

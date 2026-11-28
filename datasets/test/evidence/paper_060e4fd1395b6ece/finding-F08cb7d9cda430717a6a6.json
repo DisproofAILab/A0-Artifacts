@@ -1,0 +1,144 @@
+{
+  "issue_id": "A0-001",
+  "title": "ECDSA sign ambiguity lets a corrupt signer control or split honest outputs",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Threshold ECDSA realization, Theorem 4.1",
+  "affected_claim_or_component": "Protocol 3.6 step 10, Functionality 3.1 signing, Simulator 4.2 step 17, and the provisional honest-majority variant",
+  "issue_core_idea": "The final verification does not distinguish a valid signature scalar s from -s, but the ideal signing functionality releases only one sampled signature and the proof treats that signature as unique.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix an ordinary odd-prime signing group and a nonexceptional signature (s,x) on m. Algorithm 2.3 computes R'=(SHA2(m)G+x·pk)/s and checks only x(R')=x. Substituting -s gives -R', whose x-coordinate is unchanged, so distinct (s,x) and (-s,x) both pass.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Algorithm 2.3, L000212-L000218",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete acceptance equation and its x-coordinate-only comparison establish the sign symmetry."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose the theorem-admitted n=t=3 case with one corrupt signer C and two honest signers H1,H2, all activated on the same message and signing ID. Let C follow the earlier protocol so every commitment, ideal-VOLE multiplication, and round-two consistency equation passes; those checks precede, and do not authenticate, the last-round fragment sent separately to each recipient.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Protocol 3.6 steps 5-8, L000368-L000454",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fragment is transmitted after the checks, once per other signer, with no subsequent fragment-binding check."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "Theorem 4.1, L000551-L000558",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "One corruption among three signers is within the formal claim."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Authenticated asynchronous delivery lets C receive both honest last-round fragments before sending its own. Set W=w_H1+w_H2+w_C and U=u_H1+u_H2+u_C from the known fragments; send the normal (w_C,u_C) to H1 and (w_C-2W,u_C) to H2. The recipients reconstruct W/U=s and (W-2W)/U=-s respectively, with the same x-coordinate of the already fixed R.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Security and Communication Model, L000184-L000186; Protocol 3.6 steps 8-10, L000453-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Rushing is available, and step 10 sums the recipient's received fragments without tying them to the sender's earlier values."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Both honest parties accept on the nonzero-denominator, nonzero-s branch by step 1 and output two different signatures. Functionality 3.1 instead samples one σ for this signing instance; its per-recipient proceed/fail messages can release that same σ or a failure, never two distinct successful honest signatures. This gives an observable real/ideal difference without recovering a key or forging a new message.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Functionality 3.1 signing, L000239-L000244; Protocol 3.6 step 10, L000457-L000459",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same sampled ideal σ is used for each successful recipient, whereas the real recipient verifies its own assembled value."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The failure is not limited to two honest recipients. For n=t=2, after receiving the honest fragment, the corrupt signer chooses its last fragment so the final scalar is min(s,q-s); it is accepted whether the sign is flipped or not. Under ECDSASign's uniform r, pairing r with -r gives the same x and opposite nonzero s, so an ideal sampled signature has low-s probability 1/2. Selective ideal failure cannot make low-s successful output occur in more than half of sessions, whereas the real adversary makes it occur except on negligible exceptional draws.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Algorithm 2.2, L000204-L000210; Protocol 3.6 steps 8-10, L000453-L000459; Functionality 3.1 signing, L000239-L000244",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Uniform opposite nonces supply the symmetry of the ideal distribution; the corrupt last-round fragment supplies the real sign choice."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Simulator 4.2 tests the assembled quotient for equality to its chosen s, and the hybrid proof says fixed message, nonce and key allow exactly one valid signature. An accepted -s falsifies that uniqueness premise and follows the proof's fail branch when the real protocol follows its signature branch. The section 9 variant also ends with freely transmitted, interpolated w shares and the same verifier, so its stated perfect detection of linear offsets has the same sign-symmetry caveat.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Simulator 4.2 step 17, L000743-L000749; hybrid H4/H5, L000823-L000825 and L000877-L000883",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Identifies the false proof premise and simulator comparison."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Honest-majority description, L001889-L001897",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Identifies the adjacent provisional claim that reuses the check."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A legal corrupt signer creates successful honest outputs that the one-signature ideal functionality cannot produce. The proof's exact-s comparison and assertion of uniqueness cannot justify replacing the real check by ideal releases.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Algorithm 2.3, L000212-L000218; Protocol 3.6 step 10, L000457-L000459",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This check accepts both signs, and the real protocol uses it on assembled fragments."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Functionality 3.1, L000239-L000244; Simulator 4.2, L000743-L000749",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The ideal world samples only one signature and the simulator compares the quotient to that one value."
+    }
+  ],
+  "impact": "Theorem 4.1's statistical real/ideal claim is contradicted in its ideal-primitive hybrid; no defect in the separate concrete VOLE is needed. The same verification assumption weakens the provisional honest-majority claim.",
+  "limitations": [
+    "Choose a conventional odd-prime curve and condition on nonzero r, assembled denominator and s; exceptional cases have negligible probability under the described random sampling.",
+    "The attack changes which valid signature on the authorized message is delivered; it does not establish an unauthorized-message forgery or secret-key recovery.",
+    "The section 9 propagation follows its outlined share interpolation, rather than a fully printed separate protocol."
+  ],
+  "conclusion": "The unchecked s↔-s ambiguity is a concrete real/ideal signing failure; binding accepted output to one canonical signature, consistently in the ideal functionality and protocol, would remove this witness."
+}

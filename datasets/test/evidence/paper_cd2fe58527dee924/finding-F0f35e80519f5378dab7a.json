@@ -1,0 +1,167 @@
+{
+  "issue_id": "A0-004",
+  "title": "The IC-VSC counter cannot encode the advertised N = 256 party index",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "IC-VSC counter construction, Theorems 1 and 2, and the rBN++ parameter table",
+  "affected_claim_or_component": "IC-VSC Commit for the paper's N = 256 rBN++ parameter set",
+  "issue_core_idea": "IC-VSC encodes the one-based party index i in eight bits, but the advertised N = 256 setting includes i = 256, which the paper's encoding explicitly does not define and which would make the ideal-cipher input too long under ordinary binary encoding.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines [n] as the one-based set {1,...,n} and defines the eight-bit encoding <a>_B only for a in {0,...,255}.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000084-L000086",
+          "start_line": 84,
+          "end_line": 86,
+          "explanation": "These conventions fix both the index range and the domain of the counter encoding.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "IC-VSC iterates i over [N] and inserts <i>_B into every commitment and tape counter.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000400",
+          "start_line": 384,
+          "end_line": 400,
+          "explanation": "The construction does not subtract one from i or provide a wider encoding.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The counter is intended to be exactly lambda bits: it concatenates lambda-24 bits with three eight-bit fields before serving as the plaintext input to E, whose input length is lambda.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=11 L000325-L000325 and L000367-L000399",
+          "start_line": 325,
+          "end_line": 399,
+          "explanation": "The ideal cipher accepts a lambda-bit plaintext, which explains the fixed 24-bit allocation for b, i, and j.",
+          "pdf_page": 11,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Table 1 advertises an rBN++ parameter set with N = 256. Under the paper's one-based convention, this causes Commit to execute the iteration i = 256.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=26 L000904-L000924",
+          "start_line": 904,
+          "end_line": 924,
+          "explanation": "The extracted Table 1 row supplies the concrete affected parameter set.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "At i = 256, <i>_B is outside its defined domain. If ordinary canonical binary were used anyway, 256 requires nine bits, making the concatenated counter lambda+1 bits and therefore not a valid input to E.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000086-L000086 and L000388-L000400",
+          "start_line": 86,
+          "end_line": 400,
+          "explanation": "The encoding definition and counter formula together establish the domain and length failure without assuming an external convention.",
+          "pdf_page": 4,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The security theorem permits power-of-two N and does not exclude 256, while the efficiency section treats the N = 256 row as a concrete rBN++ setting. Thus the paper's construction and its advertised parameter claim are inconsistent.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "theorem",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 Theorem 1, L000566-L000577",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem states no bound N <= 255 that would avoid the malformed counter."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=26 L000904-L000924",
+          "start_line": 904,
+          "end_line": 924,
+          "explanation": "The table presents N = 256 as a supported security parameter set rather than a hypothetical value.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The failure is an invalid ideal-cipher input caused by the construction's parameter encoding, which is an invalid or malformed computation under taxonomy 4d.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=13 L000384-L000400",
+          "start_line": 384,
+          "end_line": 400,
+          "explanation": "The undefined counter is passed directly as an ideal-cipher input.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "For N = 256, Commit cannot calculate com_256 or tape_256 according to the stated syntax, so the IC-VSC instance and rBN++ parameter set are not defined. The ideal-cipher security proof also relies on the exact domain-separated counter format and cannot silently substitute a wraparound or wider encoding.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=4 L000084-L000086 and L000384-L000400",
+      "start_line": 84,
+      "end_line": 400,
+      "explanation": "Together these passages show that the one-based loop can exceed the eight-bit encoding domain.",
+      "pdf_page": 4,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 Table 1, L000904-L000924",
+      "start_line": 904,
+      "end_line": 924,
+      "explanation": "The table establishes that the boundary value occurs in a claimed concrete configuration.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    }
+  ],
+  "impact": "The N = 256 rBN++ row lacks a defined IC-VSC computation, so its security and efficiency claims do not follow from the printed construction.",
+  "limitations": [
+    "The defect does not affect party indices when N is at most 255 and all other counter fields remain within their stated eight-bit domains.",
+    "Using <i-1>_B or reallocating the counter fields could repair this boundary, but either change alters the construction and must be reflected in the domain-separation proof."
+  ],
+  "conclusion": "The advertised 256-party instantiation falls outside the domain of its own counter encoding."
+}

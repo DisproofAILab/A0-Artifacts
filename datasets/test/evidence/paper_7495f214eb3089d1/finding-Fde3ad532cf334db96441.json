@@ -1,0 +1,212 @@
+{
+  "issue_id": "A0-005",
+  "title": "The AKE theorem omits the KEM correctness needed for honest key agreement",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Two-stage BR security and compiled SigMA AKE",
+  "affected_claim_or_component": "Theorem 5 IND-CPA-only KEM premise and Figure 8's shared-key calculation",
+  "issue_core_idea": "IND-CPA security constrains encapsulated keys but not the receiver's decapsulation of honest ciphertexts, while the compiled protocol requires both parties to obtain the same KEM key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2 defines a KEM as three algorithms, then separately defines epsilon-correctness by comparing honest Encaps and Decaps outputs. Theorem 5 asks for an R-ind-cpa KEM but supplies no correctness bound.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "Correctness is a separate property with an explicit failure probability.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000581-L000584",
+          "start_line": 581,
+          "end_line": 584,
+          "explanation": "Theorem 5 states only the security premise on its KEM.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The IND-CPA challenge samples (c*,k_0*) directly from Encaps, replaces the test key with a random one in the other branch, and omits the decapsulation oracle. Consequently, changing only Decaps cannot affect this IND-CPA advantage.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000134-L000143",
+          "start_line": 134,
+          "end_line": 143,
+          "explanation": "The challenge distribution uses Encaps and never computes the honest Decaps result.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The paper identifies IND-CPA as the game without the extra decapsulation oracle.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Take an IND-CPA-secure KEM with uniformly pseudorandom key (u,v), where v is one bit. Keep KeyGen and Encaps unchanged and change Decaps on honest ciphertexts from (u,v) to (u,v XOR 1). This KEM preserves the IND-CPA challenge experiment but has honest decapsulation disagreement with probability one.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The modified Decaps still returns a well-typed key, while violating only the separately defined correctness condition.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000134-L000143",
+          "start_line": 134,
+          "end_line": 143,
+          "explanation": "This part of the security game is identical for the original and modified decapsulators.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For a concrete key-derivation contrast, choose a PRF G_u and let KDF((u,v),x)=G_u(x) for MAC-prefixed x and KDF((u,v),x)=G_u(x) XOR v·e_1 for KE-prefixed x, where e_1 is a fixed nonzero output bit vector. With uniformly sampled (u,v), this is PRF-secure: for random G, translating all KE-prefixed random outputs by the same fixed vector preserves their joint random-function distribution.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000543-L000576",
+          "start_line": 543,
+          "end_line": 576,
+          "explanation": "The two differently prefixed KDF calls allow the explicit key-dependence comparison.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000504-L000506",
+          "start_line": 504,
+          "end_line": 506,
+          "explanation": "The theorem's KDF premise motivates using a standard pseudorandom-function-type KDF rather than an insecure constant function.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Run an uninterfered honest Figure 8 session. Bob Encaps obtains (c,(u,v)); Alice's modified Decaps obtains (u,v XOR 1). Their MAC-prefixed KDF outputs are identical G_u(MAC||t), so both honest MAC and signature validations succeed and both accept with the same sid=(t,r_A,r_B,A,B), satisfying the paper's standing honest-partnering assumption.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000443-L000454",
+          "start_line": 443,
+          "end_line": 454,
+          "explanation": "The construction must respect the inherited partnering convention.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000533-L000573",
+          "start_line": 533,
+          "end_line": 573,
+          "explanation": "Both parties traverse the same transcript and identical MAC checks despite their differing KEM keys.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "At the final KE-prefixed call, Bob's output is G_u(KE||sid) XOR v·e_1 and Alice's is G_u(KE||sid) XOR (v XOR 1)·e_1; these differ exactly by e_1 even though the accepted sessions have equal sid. Thus the theorem's IND-CPA premise does not establish Figure 8's advertised shared session key. Requiring negligible KEM correctness is a separate natural premise; no BR Test attack follows just from this honest mismatch.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000541-L000545",
+          "start_line": 541,
+          "end_line": 545,
+          "explanation": "The paper states the shared-key property contradicted by the witness.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000575-L000588",
+          "start_line": 575,
+          "end_line": 588,
+          "explanation": "The key-disagreement execution reaches the exact final output and theorem claim.",
+          "pdf_page": 17,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 5's assumptions admit a KEM whose encapsulator and decapsulator disagree on honest ciphertexts without affecting IND-CPA security. A secure PRF-style KDF can preserve all MAC checks yet produce different final keys, so the stated premises are insufficient for the protocol's shared-key obligation.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "The required property is defined separately from security.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000581-L000588",
+      "start_line": 581,
+      "end_line": 588,
+      "explanation": "The theorem does not include that separate property.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 17, Figure 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative construction assumes equal encapsulated and decapsulated keys."
+    }
+  ],
+  "impact": "The listed premises of Theorem 5 do not guarantee that two honestly accepting partnered sessions agree on their session key; the protocol correctness prerequisite needs an explicit KEM correctness condition and any relevant correctness-error term.",
+  "limitations": [
+    "This is a missing-premise and honest-correctness finding, not a claimed BR key-secrecy Test attack.",
+    "The detailed KDF-security and BR-Match definitions are deferred in the supplied artifact; the counterexample uses the ordinary PRF-style interpretation of KDF security and proves the printed shared-key calculation false under the stated KEM premise.",
+    "If a separately intended standing convention requires every KEM to be correct, that convention would exclude the counterexample; Section 2 instead presents correctness as a separate property."
+  ],
+  "conclusion": "Theorem 5 must require sufficiently correct KEM decapsulation to justify the compiled protocol's honest shared-key output."
+}

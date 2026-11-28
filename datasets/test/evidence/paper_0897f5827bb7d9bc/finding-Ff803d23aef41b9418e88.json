@@ -1,0 +1,140 @@
+{
+  "issue_id": "A0-006",
+  "title": "Local key ownership check blocks a jointly authorized multi-account transaction",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and the lock-enabling ledger realization",
+  "affected_claim_or_component": "Figure 12 Submit TX local K check versus Figure 11 CheckCond for multiple accounts",
+  "issue_core_idea": "A transaction authorized by two disjoint two-party accounts is valid in the ideal ledger but every potential real submitter fails a guard requiring both account keys in its own local key list.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The functionality expressly permits transactions spanning multiple accounts, including separately controlled inputs. CheckCond accepts when every AccountId in the transaction has an (AccountId,tx) authorization and CheckBase accepts.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000574–L000576",
+          "start_line": 574,
+          "end_line": 576,
+          "quote": "multiple inputs ... controlled by different accounts",
+          "explanation": "The scenario is within the claimed ledger format."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000725–L000731",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "for AccountId_i in A",
+          "explanation": "The ideal validity predicate checks each account's authorization separately."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Create two distinct two-party accounts (A,B) with key v_AB and (C,D) with key v_CD. Both owner pairs approve the same two-input tx, and a common requester can collect both full signatures. With CheckBase true, the ideal ledger has both required authorization entries and accepts tx.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000677–L000685",
+          "start_line": 677,
+          "end_line": 685,
+          "quote": "store (AccountId, tx) in L_Auths",
+          "explanation": "Each consenting pair independently makes its account's authorization available."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000767–L000775",
+          "start_line": 767,
+          "end_line": 775,
+          "quote": "send σ to P",
+          "explanation": "The same requester can collect both per-account signatures after the earlier call-contract repairs."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The actual PDF Submit TX first tests each verification key against the submitter's own K and ignores a request on failure. Account Generation inserts v_AB only into A's/B's local K and v_CD only into C's/D's local K. The common requester holds neither in K; each account owner lacks the other key. Thus no one passes the guard to reach base-ledger submission, even if the requester has both signatures in Q.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12, Submit TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the decisive local guard, which OCR omits from its extracted Submit TX block."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000759–L000765",
+          "start_line": 759,
+          "end_line": 765,
+          "quote": "store (P', vk) in K",
+          "explanation": "Only participants in a particular account's key generation receive its local key-list entry."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Compare the predicates: ideal validity is authorization by each controlling account, while the real submission gate additionally requires one submitter to have jointly generated all those accounts. That requirement is not met by the explicitly supported disjoint-account case.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000725–L000731",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "(AccountId_i, tx) ∈ L_Auths",
+          "explanation": "The ideal tests authorization records, not the caller's local account-key list."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed wrapper fails a transaction type the ideal ledger deliberately supports, despite every required account's consent; the local K guard tests the wrong party-specific state for a multi-account submit.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 12, Figure 12, Submit TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Source PDF supplies the otherwise OCR-missing test."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000574–L000576",
+      "start_line": 574,
+      "end_line": 576,
+      "quote": "multiple inputs ... different accounts",
+      "explanation": "The claimed transaction format admits disjoint controlling accounts."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000725–L000731",
+      "start_line": 725,
+      "end_line": 731,
+      "quote": "(AccountId_i, tx) ∈ L_Auths",
+      "explanation": "Ideal validity checks each account authorization, not caller membership."
+    }
+  ],
+  "impact": "Authorized transactions spending assets under separate joint accounts cannot be submitted by any party through the printed realization protocol.",
+  "limitations": [
+    "Each account in the witness has exactly two owners, so the paper's disclosed two-party account-generation limitation does not exclude it.",
+    "This post-keygen execution assumes the independent session-tag and signer-order defects are repaired; it does not claim submission reaches the guard in the unrepaired startup.",
+    "The source PDF, not the incomplete OCR of Figure 12, supplies the Submit TX guard."
+  ],
+  "conclusion": "Successful per-account authorization must not require a single caller to own every account's local key entry."
+}

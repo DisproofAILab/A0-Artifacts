@@ -1,0 +1,109 @@
+{
+  "issue_id": "A0-004",
+  "title": "Signal Witness omits the session identifier required for extraction",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3 and the lock-enabling-ledger realization",
+  "affected_claim_or_component": "Figure 12 Signal Witness and Figure 9 Extraction",
+  "issue_core_idea": "The witness-signaling path calls F_AdaptSig's session-indexed extraction interface without any session identifier.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The ideal Signal Witness interface returns the stored opening after confirming ownership, ledger inclusion, and the locked-transaction record.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000713-L000723",
+          "start_line": 713,
+          "end_line": 723,
+          "quote": "Return (signal-tx, sid, w) to P",
+          "explanation": "This is the observable ideal behavior the real path must reproduce."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "F_AdaptSig Extraction requires the five-field call (extract,sid,sigma,hatsigma,v) and searches P[sid] for the linked tuple.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000535",
+          "start_line": 535,
+          "end_line": 535,
+          "quote": "(extract, sid, sigma, hatsigma, v)",
+          "explanation": "The session field selects the functionality state used for extraction."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Pi_LedgerLocks instead sends (extract,sigma_i,hatsigma,vk), a four-field call with the session position absent.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000793-L000801",
+          "start_line": 793,
+          "end_line": 801,
+          "quote": "input (extract, sigma_i, hatsigma, vk)",
+          "explanation": "The caller's actual tuple cannot match the callee interface."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even after repairing account creation and release to use one canonical session, an honest lock, valid adaptation, inclusion, and signal execution reaches this malformed call. F_AdaptSig has no matching handler, so the real party cannot receive y.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 12, Figure 12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the missing argument is not an OCR loss."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The natural repair is to retain the exact pre-signature session with the local record and pass it to extraction; this is independent of merely fixing the earlier tuple ordering.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000759",
+          "start_line": 759,
+          "end_line": 759,
+          "quote": "list P with entries (tx, vk, Y, hatsigma)",
+          "explanation": "The printed local record omits the session information needed later."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The publication-to-witness behavior is central to G_LedgerLocks, but the printed real protocol stalls at a wrong-arity subroutine call where the ideal returns the witness.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000576-L000578",
+      "start_line": 576,
+      "end_line": 578,
+      "quote": "The witness signaling interface allows the account parties to extract the condition witness",
+      "explanation": "This text identifies the functionality defeated by the malformed call."
+    }
+  ],
+  "impact": "An honest account owner may be unable to learn the witness from an included AS-locked transaction, defeating a defining LedgerLocks guarantee and Theorem 3's realization claim.",
+  "limitations": [
+    "Adding and storing the correct session argument repairs this call, but does not repair CheckAdapt's separate session error."
+  ],
+  "conclusion": "The Signal Witness implementation cannot invoke the extraction interface it relies on."
+}

@@ -1,0 +1,113 @@
+{
+  "issue_id": "A0-006",
+  "title": "The real ledger rejects submission by a holder of an already authorized transaction",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C3: Theorem 3",
+  "affected_claim_or_component": "Figure 12 Submit TX compared with Figure 11 CheckCond and inherited ledger submit",
+  "issue_core_idea": "The real submit wrapper makes publication depend on the submitting party's private key and signature tables, whereas the ideal ledger's validity check depends on transaction authorizations, not on which holder submits it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "After a joint account A/B has authorized a base-valid tx, the ideal functionality holds (AccountId,tx) in its authorization list. Its CheckCond accepts when that authorization and CheckBase are true; its inherited submit interface contains no requirement that the submitting user owns the account.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000669 and L000677-L000685; L000725-L000731, Figure 11",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "$b_{1,i} := ((\\text{AccountId}_i, tx) \\in \\mathcal{L}_{\\text{Auths}})$",
+          "explanation": "The validity predicate tests global authorization, rather than the local state of the party calling submit."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Give the same tx to a different honest party C, who was not involved in account generation or signing. In the ideal world C can submit it and the authorized, base-valid transaction passes CheckCond; the stated ledger guarantee covers valid honest submissions.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000669, Figure 11 inherited operations",
+          "start_line": 669,
+          "end_line": 669,
+          "quote": "inherit the **read** and **submit** interfaces",
+          "explanation": "The functionality imports the ledger submit interface."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L001070, ledger inclusion guarantee",
+          "start_line": 1070,
+          "end_line": 1070,
+          "quote": "valid transaction to appear",
+          "explanation": "The paper states an inclusion guarantee for valid honest submissions."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In the normative Figure 12 Submit TX branch, C must first find every transaction verification key in its own local K and its corresponding signature in its own local Q. C has neither entry, so the protocol ignores the request without calling the underlying ledger, even though A/B authorized tx.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 12, Submit TX, first three bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The local-key guard rejects an otherwise globally authorized transaction before ledger submission."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The environment observes inclusion in the ideal ledger and no submission in the real execution. This disagreement remains after repairing account creation and signing-session identifiers; its separate repair is to enable submission of a previously authorized transaction without requiring the holder to possess the owners' private signing records.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000725-L000731, CheckCond",
+          "start_line": 725,
+          "end_line": 731,
+          "quote": "Return $b_{1,1} \\wedge \\dots \\wedge b_{1,|\\mathbb{A}|} \\wedge b_2$",
+          "explanation": "With an authorization entry and base-valid transaction, the ideal validator accepts."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The public ledger's authorized-transaction submission behavior is narrower in the construction than in the functionality Theorem 3 claims it realizes.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0012_02.png",
+      "location_type": "artifact_local",
+      "location": "Figure 12, Submit TX",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The real request requires the caller's own signed-transaction table."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000725-L000731, Figure 11 Validate Predicate",
+      "start_line": 725,
+      "end_line": 731,
+      "quote": "\\text{CheckBase}(tx, state)",
+      "explanation": "The ideal predicate contains no analogous holder-local table requirement."
+    }
+  ],
+  "impact": "An unrelated party holding an authorized transaction cannot relay it using the real wrapper although the ideal ledger treats it as valid; this changes the claimed public-submission and inclusion behavior.",
+  "limitations": [
+    "The base G_Ledger functionality is imported and not reprinted in full; this comparison uses the paper's explicit inherited submit interface and its stated valid honest-transaction inclusion guarantee.",
+    "As with other downstream ledger examples, this execution assumes the independently broken account/session setup is repaired so A/B can authorize tx; it is not presented as reachable beyond the literal account-generation stall.",
+    "The supplied OCR drops the Figure 12 Submit TX branch; its guards were confirmed in the supplied figure image."
+  ],
+  "conclusion": "Figure 12's local-key and signature guards do not implement the holder-independent submission admitted by Figure 11."
+}

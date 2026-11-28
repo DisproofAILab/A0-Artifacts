@@ -1,0 +1,129 @@
+{
+  "issue_id": "A0-001",
+  "title": "Algorithm 5's key-dependent 2^122 work is omitted from the claimed 2^105 time",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Four-round differential-linear attack and Algorithm 5",
+  "affected_claim_or_component": "Section F's 2^105-time four-round differential-linear key-recovery attack",
+  "issue_core_idea": "The printed attack must run a 2^61-plaintext Algorithm 5 computation for each of 2^61 unknown partial-key guesses, but its time total omits those 2^122 key/text iterations and supplies no batched alternative.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the caller order: the paper first guesses a 61-bit portion of k_0 and then invokes Algorithm 5 to form the pair set used by the recovery.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=24 L000565-L000573",
+          "start_line": 565,
+          "end_line": 573,
+          "explanation": "This makes the pair-set computation depend on an unknown partial-key guess.",
+          "pdf_page": 24,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 5 receives that guess k and loops over every plaintext in the 2^61-element structure, computing a k-dependent partner p'.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000587-L000603",
+          "start_line": 587,
+          "end_line": 603,
+          "explanation": "The loop has 2^61 iterations for one key guess, and its result changes with k.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Because the correct 61-bit value is unknown, literal coverage of all candidates costs 2^61 keys times 2^61 texts, or 2^122 loop bodies, before the subsequent transform work.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000573 and L000587-L000603",
+          "start_line": 571,
+          "end_line": 603,
+          "explanation": "The two explicit 61-bit dimensions multiply in the printed per-key execution.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even a deliberately weak conversion contradicts the headline: charging only two S-box operations per loop body and at most 2^8 S-box operations per four-round encryption gives at least 2^(122+1-8)=2^115 encryption equivalents.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "artifact_local",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=18 L000408-L000410 and L000595-L000600",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper's own operation-to-encryption costing convention supports the conservative lower-bound conversion."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The paper instead declares Algorithm 5 negligible and totals only data collection and two 2^104 terms, obtaining 2^105.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "The stated total contains no term for the all-key Algorithm 5 execution.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "No paper-visible simultaneous or batched construction of all key-dependent sets is given, so the literal attack does not establish the advertised time bound.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Appendix F and Algorithm 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The transform is named after the per-key set construction, but no rearrangement that removes the 2^122 scan is specified or analyzed."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The attack's claimed 2^105 running time excludes a mandatory key-dependent computation that is already at least 2^115 encryption equivalents under a conservative application of the paper's own costing convention. Therefore the printed construction and analysis do not establish the stated time complexity.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000603",
+      "start_line": 571,
+      "end_line": 603,
+      "explanation": "This is the omitted key-by-data work in the algorithm that the paper calls negligible.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    }
+  ],
+  "impact": "The reported 2^105 time and the exact quantitative comparison with the four-round differential attack are unsupported for the algorithm as printed.",
+  "limitations": [
+    "A new batched or partial-sum algorithm might avoid materializing every S_k, but no such algorithm or cost proof appears in the supplied paper.",
+    "The conservative 2^115 lower bound alone remains below 2^119.692, so it disproves the stated 2^105 figure but does not by itself prove that every repaired differential-linear attack is slower than the differential attack."
+  ],
+  "conclusion": "Algorithm 5's all-key cost is missing from the resource analysis, so the paper does not establish its 2^105-time differential-linear attack."
+}

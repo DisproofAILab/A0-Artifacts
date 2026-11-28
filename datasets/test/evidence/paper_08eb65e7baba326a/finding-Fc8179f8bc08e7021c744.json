@@ -1,0 +1,162 @@
+{
+  "issue_id": "A0-004",
+  "title": "Figure 4 verifies a token tag on r||y although the token authenticated only y",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "ExtTok honest completeness and Theorem 3",
+  "affected_claim_or_component": "Figure 4, second decommitment step: Vrfy(k_tok,r||y',sigma'_tok)",
+  "issue_core_idea": "The final verification adds r to the authenticated message even though the token produced sigma_tok=Mac(k_tok,y), so MAC correctness does not apply to the printed producer/consumer pair.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The receiver token produces Mac(k_tok,y), and the committer commits that tag in ComResp. The final receiver instead calls Vrfy(k_tok,r||y',sigma'_tok). For honest ComBit and ComResp openings, y'=y and sigma'_tok=Mac(k_tok,y), but the verification message has changed from y to r||y. Its length changes from 3n to 6n.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 4 token output, L000354",
+          "start_line": 354,
+          "end_line": 354,
+          "explanation": "The token authenticates only the opening value. The quote uses plain-text mathematical names.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 4 final verification, L000373",
+          "start_line": 373,
+          "end_line": 373,
+          "explanation": "The consumer adds the receiver challenge to the message, which is not the message passed to the MAC producer.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The literal protocol may already reject while opening the wrong response tag, as shown in A0-003. To isolate the present defect without using an unreachable endpoint, correct only that earlier argument to C_CTok(open,sigma_tok). Then both honest CTok openings accept and the final verification is reached with the genuine token tag. The extra r in this final call remains unchanged.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 4 opening guard, L000370–L000373",
+          "start_line": 370,
+          "end_line": 373,
+          "explanation": "This guard requires the earlier opening to be repaired before the independent final-check counterexecution is used.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "A concrete permitted one-time MAC makes this final mismatch deterministic. For messages of length at most 6n, let e(m)=0^(6n-|m|)||1||m. With uniform binary A of size (n-1) by (6n+1) and uniform pad u, set Mac((A,u),m)=(L(m),A e(m) XOR u), where L(m)=1 for length 6n and zero otherwise. Verification checks the complete recomputed tag. For a distinct new message after one tag, the matrix difference is uniform and the forgery probability is 2^(-(n-1)); the public length bit does not weaken this bound. Thus this family meets the stated one-time unconditional requirement for n>=2.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 4 MAC requirement, L000349",
+          "start_line": 349,
+          "end_line": 349,
+          "explanation": "The protocol's generic premise allows an authentication scheme that explicitly checks a public message-length bit, as this self-contained family does.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The actual sigma_tok on the 3n-bit y begins with zero. The final check on the 6n-bit r||y recomputes a tag beginning with one, so it rejects for every key and every honest r,y. This rejection occurs with probability one after the isolated earlier-opening repair. It does not rely on a MAC forgery or an unlikely tag collision.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 3 lengths, L000319–L000323",
+          "start_line": 319,
+          "end_line": 323,
+          "explanation": "CTok fixes y and r as 3n-bit values, so the producer and verifier messages have different lengths. The quote transcribes the displayed notation.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Figure 4 rejection branch, L000373",
+          "start_line": 373,
+          "end_line": 373,
+          "explanation": "Failure of the mismatched MAC verification is an explicit observable rejection, not unspecified behavior.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Definition 1 requires honest acceptance with probability one, so the remaining check cannot establish an ideal commitment. Removing r from this verification message restores the intended MAC correctness equation Vrfy(k_tok,y,Mac(k_tok,y))=1. Alternatively, changing the token to authenticate r||y would alter the producer. Either change is independent of correcting the earlier response-tag opening.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Definition 1 completeness, L000105",
+          "start_line": 105,
+          "end_line": 105,
+          "explanation": "The definition's honest-acceptance obligation is violated by the remaining final check. Mathematical party names are rendered in plain text.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Section 5 intended verification description, L000340",
+          "start_line": 340,
+          "end_line": 340,
+          "explanation": "The prose supports checking the tag on the opening itself, rather than the additional concatenation in the figure.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "This is incorrect variable usage in the construction: r is an extra message component in the MAC verification input. It remains a valid independent correctness issue after fixing A0-003, but correcting it does not repair A0-003 or the two-query extraction argument. Its consequence is a false completeness claim for the printed instantiation, not a disproof of the conditional generic compiler theorem.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6",
+          "location_type": "line_range",
+          "location": "Theorem 3, L000380",
+          "start_line": 380,
+          "end_line": 380,
+          "explanation": "Theorem 3 includes the ideal-commitment correctness obligation; this independent wrong-message check prevents that premise.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed producer and verifier authenticate different messages. An admissible one-time MAC can reject the genuine tag deterministically, so correcting the earlier opening alone still does not yield an honestly complete ExtTok construction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-642-42045-0_6#page=17",
+      "location_type": "artifact_local",
+      "location": "Figure 4, commitment step 1 and final decommitment check",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The image confirms that the extra r is present in the normative verification input while token generation uses only y."
+    }
+  ],
+  "impact": "Even after correcting which response tag is opened, the published final check can reject every honest opening. The stateless-token instantiation therefore still fails the completeness prerequisite of the claimed ideal extractable commitment.",
+  "limitations": [
+    "The isolated final-check execution explicitly assumes only the earlier wrong-tag opening has been corrected; it is not presented as an unconditional execution past the literal earlier failure.",
+    "A small local change aligns the authenticated messages. This finding does not claim insecurity of that corrected protocol.",
+    "The MAC family witnesses failure of the generic stated construction; it need not describe a particular unstated implementation."
+  ],
+  "conclusion": "The final verifier must authenticate the same message as the receiver token; the printed extra r defeats the required correctness guarantee."
+}

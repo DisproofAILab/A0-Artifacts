@@ -1,0 +1,256 @@
+{
+  "issue_id": "A0-001",
+  "title": "The written Merkle–Damgård simulator retains completion scratch and dephases the query",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-5: Prefix-free Merkle–Damgård simulator",
+  "affected_claim_or_component": "Appendix D.2 simulator query procedure, and its claimed indistinguishability in Appendix D.4, Lemma 28",
+  "issue_core_idea": "Appendix D.2 computes (b,w)=FindCompletion(x,D) into fresh private registers but never erases them. For superposed queries with different successful completions, these registers retain which-input information even when the oracle response should have no effect.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the admissible instance. For n≥2, let S contain every one-block word whose first bit is 0 and every three-block word whose first block starts with 1. This is prefix-free: words of equal length cannot be proper prefixes of one another, and the one-block and three-block classes differ in their first bit. It also includes long inputs; the example does not require abandoning the Merkle–Damgård setting.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.1, prefix-free codes and Merkle–Damgård; OCR L001176-L001182",
+          "start_line": 1176,
+          "end_line": 1182,
+          "explanation": "The construction allows prefix-free codewords consisting of different numbers of n-bit blocks, including one-block words.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose distinct one-block codewords a0=0^n and a1=0^(n−1)1, and let xj=(IV,aj). The simulator starts with D empty. For a one-block word, Definition 6 requires zero preceding database pairs, the initial chaining value IV, and membership of aj in S. Thus FindCompletion(xj,empty)=(1,aj) for j=0,1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, Definition 6 and FindCompletion; OCR L001190-L001201",
+          "start_line": 1190,
+          "end_line": 1201,
+          "explanation": "A completion contains the preceding compression steps. For a one-block codeword, this list is empty; the initial chaining value must be IV, and FindCompletion returns the corresponding word.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, simulator initialization and first query step; OCR L001203-L001208",
+          "start_line": 1203,
+          "end_line": 1208,
+          "explanation": "The simulator starts with an empty database and explicitly writes FindCompletion(x,D) into fresh private scratch registers.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Prepare the query ((|x0>+|x1>)/√2)⊗|τ>, where |τ>=2^(−n/2)Σy|y> is the response register. This is an efficient one-query adversary. In the real world, XOR by any fixed h(xj) permutes the summands of |τ>, so the entire query state is unchanged for every choice of the random function h.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, Standard Oracle; OCR L000235-L000243",
+          "start_line": 235,
+          "end_line": 243,
+          "explanation": "The ordinary oracle XORs the function value into the response register; a uniform response superposition is therefore unchanged.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Apply the procedure actually listed in D.2. Its first step produces (|x0>|1,a0>+|x1>|1,a1>)/√2, tensor the unchanged response |τ> and empty database. Both branches have b=1. The conditional H query again acts by an XOR on |τ>, so it changes nothing. The procedure ends with the two orthogonal scratch states |1,a0> and |1,a1> still present.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, simulator initialization and first query step; OCR L001203-L001208",
+          "start_line": 1203,
+          "end_line": 1208,
+          "explanation": "The simulator starts with an empty database and explicitly writes FindCompletion(x,D) into fresh private scratch registers.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, remaining simulator steps; OCR L001211-L001218",
+          "start_line": 1211,
+          "end_line": 1218,
+          "explanation": "The successful-completion branch retains the register |1,w>. The listed query procedure ends without an instruction to erase it.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Trace out the simulator's private scratch. The returned input register is now ρ=(|x0><x0|+|x1><x1|)/2, rather than the pure plus superposition returned by the real oracle. Apply a Hadamard to the final input bit and test whether it is 0. The real world passes with probability 1; the written simulator passes with probability 1/2. The distinguishing advantage is therefore exactly 1/2, with no H queries by the adversary.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3, Standard Oracle; OCR L000235-L000243",
+          "start_line": 235,
+          "end_line": 243,
+          "explanation": "The ordinary oracle XORs the function value into the response register; a uniform response superposition is therefore unchanged.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, remaining simulator steps; OCR L001211-L001218",
+          "start_line": 1211,
+          "end_line": 1218,
+          "explanation": "The successful-completion branch retains the register |1,w>. The listed query procedure ends without an instruction to erase it.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Compare this constant advantage with Lemma 28, which gives O(q²/√(2^n)); at q=1 the claimed bound is negligible. The contradiction concerns the literal D.2 procedure, not merely a proof estimate. Keeping the scratch privately or discarding it both remove the same off-diagonal coherence from the adversary's reduced state.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Lemma 28; OCR L001233-L001236",
+          "start_line": 1233,
+          "end_line": 1236,
+          "explanation": "The claimed indistinguishability bound is negligible for one query, unlike the constant distinguishing advantage of the literal uncorrected simulator.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, remaining simulator steps; OCR L001211-L001218",
+          "start_line": 1211,
+          "end_line": 1218,
+          "explanation": "The successful-completion branch retains the register |1,w>. The listed query procedure ends without an instruction to erase it.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Check whether the later proof uses the same procedure. Appendix D.4, Hybrid 3, step 5 expressly uncomputes (b,w), whereas D.2 has no such final step. In the example above D is unchanged, so this extra operation would erase |1,aj> and remove the distinguishing attack. The technical error is therefore a missing computation in the defined construction, not an impossibility of the intended indifferentiability result.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Hybrid 3, step 5; OCR L001277-L001299",
+          "start_line": 1277,
+          "end_line": 1299,
+          "explanation": "The later proof explicitly includes the scratch erasure missing from the simulator's defining procedure.",
+          "pdf_page": 45,
+          "pdf_end_page": 45
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.2, remaining simulator steps; OCR L001211-L001218",
+          "start_line": 1211,
+          "end_line": 1218,
+          "explanation": "The successful-completion branch retains the register |1,w>. The listed query procedure ends without an instruction to erase it.",
+          "pdf_page": 43,
+          "pdf_end_page": 43
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A simulator for indifferentiability must in particular emulate h when the adversary makes no ideal-oracle queries. The single-query experiment above distinguishes the D.2 simulator with constant advantage. D.4 proves properties of a procedure that adds scratch uncomputation, so that proof does not establish the claimed property for the literal procedure defined in D.2.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.2, Definition 6 and FindCompletion; OCR L001190-L001201",
+      "start_line": 1190,
+      "end_line": 1201,
+      "explanation": "A completion contains the preceding compression steps. For a one-block codeword, this list is empty; the initial chaining value must be IV, and FindCompletion returns the corresponding word.",
+      "pdf_page": 42,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.2, simulator initialization and first query step; OCR L001203-L001208",
+      "start_line": 1203,
+      "end_line": 1208,
+      "explanation": "The simulator starts with an empty database and explicitly writes FindCompletion(x,D) into fresh private scratch registers.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.2, remaining simulator steps; OCR L001211-L001218",
+      "start_line": 1211,
+      "end_line": 1218,
+      "explanation": "The successful-completion branch retains the register |1,w>. The listed query procedure ends without an instruction to erase it.",
+      "pdf_page": 43,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.4, Hybrid 3, step 5; OCR L001277-L001299",
+      "start_line": 1277,
+      "end_line": 1299,
+      "explanation": "The later proof explicitly includes the scratch erasure missing from the simulator's defining procedure.",
+      "pdf_page": 45,
+      "pdf_end_page": 45
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.4, Lemma 28; OCR L001233-L001236",
+      "start_line": 1233,
+      "end_line": 1236,
+      "explanation": "The claimed indistinguishability bound is negligible for one query, unlike the constant distinguishing advantage of the literal uncorrected simulator.",
+      "pdf_page": 44,
+      "pdf_end_page": 44
+    },
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "page 43",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms the fresh completion register and the absence of a final uncomputation instruction in the listed simulator procedure."
+    },
+    {
+      "file": "https://eprint.iacr.org/2018/276.pdf",
+      "location_type": "pdf_page",
+      "location": "page 45",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF explicitly includes the missing operation in the later hybrid."
+    }
+  ],
+  "impact": "The simulator as explicitly listed in D.2 fails even the weaker indistinguishability requirement, with one query and advantage 1/2. A reader implementing that procedure would introduce exactly the detectable query recording that the compressed-oracle technique is meant to avoid.",
+  "limitations": [
+    "Appendix D.4 already states the necessary uncomputation. If that later step is incorporated into the definition of Sim, the specific attack above does not apply.",
+    "D.2 refers to conditional-query implementation analogous to Appendix B.4. Reading this reference as implicitly importing scratch cleanup would resolve the omission, but the listed D.2 procedure itself does not say to perform it.",
+    "This finding does not show that prefix-free Merkle–Damgård lacks a correct quantum-indifferentiability simulator."
+  ],
+  "conclusion": "The D.2 query procedure must explicitly erase its completion scratch; without that step its stated indistinguishability claim is false."
+}

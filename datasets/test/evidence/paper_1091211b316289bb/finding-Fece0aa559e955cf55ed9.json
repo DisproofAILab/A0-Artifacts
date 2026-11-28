@@ -1,0 +1,164 @@
+{
+  "issue_id": "A0-001",
+  "title": "The fine-grained refund step lets a corrupt server make every password guess uncounted",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Fine-grained joint decryption and Theorem 3.1 semi-adaptive hiding",
+  "affected_claim_or_component": "Figure 8 fine-grained rate-limiter check, Figure 1 DecCount update, Appendix B.1 coverage claim, and Theorem 3.1",
+  "issue_core_idea": "Figure 8 sends the server's partial decryption and proof to each rate-limiter but omits party 0 from the verification predicate, so a corrupt server can forge the refund signal and stop Figure 1 from counting any online password guess.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the smallest admitted branch t = m = 1, choose a polynomial password space of size N >= 3, set Q_Dec = 1, and initially corrupt only the server. Figure 1's corruption guard permits this because no rate-limiter is corrupt.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000223-L000234",
+          "start_line": 223,
+          "end_line": 234,
+          "explanation": "For I = {0} and t = 1, the initial corrupt set is admissible and exposes the server key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Call ChO with no malicious rate-limiter programs. The challenge uses the honest server code and honest rate-limiter, while the adversary already knows the server key from the permitted corruption.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000304-L000312",
+          "start_line": 304,
+          "end_line": 312,
+          "explanation": "The challenge oracle deliberately uses honest server code even when the server key has been exposed.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For each candidate password, use DecO with the corrupt server and the sole honest rate-limiter. By following joint decryption honestly up to its final comparison, the server can test whether tilde V equals the honest product T and obtains M_b for the correct guess; a wrong guess passes only with negligible random-oracle or zero-blinding probability.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000646-L000670",
+          "start_line": 646,
+          "end_line": 670,
+          "explanation": "The server's normal final comparison is an online test for the candidate password.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "After the honest rate-limiter sends T_1 and its proof, send back T_0-hat = tilde V times T_1^{-1} with an invalid server proof. Figure 8 transmits the party-0 pair, but b_1 verifies only indices in P minus {1}, which is empty when P = {1}; it never verifies the forged party-0 value.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14 L001178-L001194 and L001228-L001236",
+          "start_line": 1178,
+          "end_line": 1236,
+          "explanation": "The received set includes party 0, but the actual rate-limiter predicate excludes it.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+          "location_type": "artifact_local",
+          "location": "Figure 8, rate-limiter column",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative figure confirms that the unchecked T_0 is nevertheless included in the acceptance product."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The forged value makes the rate-limiter's reconstructed T exactly tilde V, so it returns epsilon for both correct and incorrect guesses. Figure 1 then has b_0 = true because the server is corrupt, but its counting predicate b_1 is false because no corrupt rate-limiter or honest nonce n* is present; DecCount remains zero.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000247-L000257",
+          "start_line": 247,
+          "end_line": 257,
+          "explanation": "With n_1 = epsilon, the printed predicate does not charge the completed online guess.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Repeat for all N polynomially many passwords. One guess is correct except with negligible false-test effects, so the adversary recovers M_b and the challenge bit while DecCount stays below Q_Dec. Its distinguishing advantage is near 1/2, whereas Definition 1 allows only 1/N plus a negligible term.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000171-L000177",
+          "start_line": 171,
+          "end_line": 177,
+          "explanation": "For Q_Dec = 1 and growing polynomial N, the recovered-bit advantage contradicts the stated bound.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The defect is a missing construction computation: each rate-limiter must verify the server's pi_{3,0} against (G,K_0; tilde U,T_0) before accepting the refund signal. Adding that check prevents the public choice T_0-hat unless it is the server's genuine partial decryption.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14 L001118-L001118",
+          "start_line": 1118,
+          "end_line": 1118,
+          "explanation": "The omitted check invalidates the paper's explicit coverage claim for the fine-grained variant.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The attack is admissible under the semi-adaptive corruption restriction and turns an online rate-limited interface into an unbounded polynomial dictionary test. It directly falsifies the Definition 1 bound for the fine-grained construction and therefore the claim that Theorem 3.1 covers that variant.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 14, Figure 8",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative figure shows that the server's transmitted proof is omitted from the rate-limiter's predicate."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "pdf_page",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 5, Figure 1 DecO",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This counter update is bypassed when the forged refund makes the honest rate-limiter return epsilon."
+    }
+  ],
+  "impact": "A corrupt server can test the entire polynomial password space and recover the challenge message without consuming the advertised decryption-query budget in the fine-grained variant.",
+  "limitations": [
+    "The minimal witness uses the fine-grained variant and t = m = 1; the coarse-grained return path always returns a nonce and is not affected by this refund omission.",
+    "Figure 1 separately passes an undefined extra n argument to honest decryption rate-limiters. The attack execution uses the unambiguous local repair of deleting that argument, matching the declared syntax and Figure 4; that repair does not add the missing Figure 8 proof check.",
+    "Wrong-password false acceptance from a random-oracle collision or zero aggregate blinding exponent is negligible and is included in the success estimate."
+  ],
+  "conclusion": "The fine-grained construction is not semi-adaptively hiding as claimed because the missing server-share verification defeats its online-guess counter."
+}

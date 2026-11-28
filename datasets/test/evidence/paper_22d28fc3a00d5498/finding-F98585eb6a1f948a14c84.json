@@ -1,0 +1,121 @@
+{
+  "issue_id": "A0-007",
+  "title": "The RQC security sketch places r2 and e in the wrong 3-IRSD positions",
+  "taxonomy": {
+    "id": "5b",
+    "bucket": "proof issue",
+    "label": "alphanumeric typos",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RQC IND-CPA theorem",
+  "affected_claim_or_component": "Theorem 5.1, displayed 3-IRSD instance",
+  "issue_core_idea": "Even with the intended public-key ordering, the displayed matrix multiplied by (r1,r2,e) does not equal the ciphertext pair claimed on its left-hand side.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "To isolate this proof error from A0-001, first apply the natural construction repair and keep the generated h,s in their intended roles. Figure 3 then produces u=r1+h*r2 and v-mG=e+s*r2. These are the ciphertext remainders the security sketch needs to embed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "Figure 3, encryption equations",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual intended second ciphertext remainder is e+s*r2, independent of how the proof labels its error coordinates."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Theorem 5.1 instead displays (u,v-mG)^T=H3*(r1,r2,e)^T for H3=((1,0,h),(0,1,s)). Multiply it literally: the right-hand side is (r1+h*e,r2+s*e), not (r1+h*r2,e+s*r2).",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 25, Theorem 5.1 proof, second displayed instance",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative display orders the error vector as r1,r2,e against the matrix columns 1,0,h and 0,1,s."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The mismatch is algebraic, not just a different name for the same sampled object: e and r2 are distinct coordinates of the jointly sampled blockwise error. They can have unequal prescribed ranks; Table 3's 256-bit row uses (w_r1,w_r2,w_e)=(6,6,7). Exchanging them changes both the ciphertext formula and the ordered assumption profile.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=29",
+          "location_type": "artifact_local",
+          "location": "Table 3, Our RQC 256-bit row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The application includes an actual unequal-rank profile, so silently identifying e and r2 is not valid."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Definitions 3.1 and E.4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The blockwise error law assigns ranks to specific ordered blocks."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The local proof repair is H3*(r1,e,r2)^T. It yields exactly (u,v-mG), preserves the disjoint-support condition under permutation, and uses the correspondingly permuted 3-IRSD weight profile (w_r1,w_e,w_r2), namely (6,7,6) in the unequal-rank row.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "Theorem 5.1, displayed instance",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Correcting the displayed argument order is needed to make the proof's stated instance actually represent the construction."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "This correction is independent of changing the public-key input tuple in Figure 3: after that construction repair, the printed security display still has the wrong vector. Conversely, correcting this display does not repair Figure 3's reversed public-key interface. The supported conclusion is a locally repairable proof-substitution error, not a further attack on corrected RQC.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "Theorem 5.1 and its proof",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem claims security via precisely the instance identification that the incorrect display fails to supply."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The only printed ciphertext-to-3-IRSD identification is false as an equation. The proof sketch therefore does not establish its stated distributional correspondence without reordering the error vector and its rank profile.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "theorem",
+      "location": "Theorem 5.1 proof, second displayed equation",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The displayed vector uses the incorrect order r1,r2,e."
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+      "location_type": "artifact_local",
+      "location": "Figure 3, encryption",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The actual encryption equation requires the shared multiplier block r2 in the final matrix column."
+    }
+  ],
+  "impact": "The written RQC security sketch needs a corrected assumption instantiation, including the block-weight order for unequal ranks.",
+  "limitations": [
+    "The correction is explicit and local; no independent insecurity of the repaired construction is established.",
+    "This finding does not treat the sketch's reference to an external full proof as a defect; it concerns the false equation printed in the supplied paper."
+  ],
+  "conclusion": "Replace the displayed 3-IRSD vector by (r1,e,r2) and carry the same permutation into its rank parameters."
+}

@@ -1,0 +1,119 @@
+{
+  "issue_id": "A0-003",
+  "title": "The seven-round recovery pseudocode uses the plaintext difference to derive the final-round key",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C1 and C2: 7-round differential key recovery",
+  "affected_claim_or_component": "Algorithm 6's initial deduction of 36 bits of k7",
+  "issue_core_idea": "Algorithm 6 feeds m0⊕m1 into a last-round DDT deduction even though the required final-round observation is c0⊕c1.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 6 receives full plaintext/ciphertext pairs ((m0,c0),(m1,c1)); the previously described attack expressly first uses ciphertext difference C0⊕C1 to deduce k7.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000365–L000369, §5.1",
+          "start_line": 365,
+          "end_line": 369,
+          "explanation": "Specifies the deduction's actual observable input.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000609–L000620, Algorithm 6",
+          "start_line": 609,
+          "end_line": 620,
+          "explanation": "Both candidate inputs are available and are distinct algorithm variables.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The last-round S-box outputs feed the final XOR with k7 before C. Thus an inverse S-box/DDT condition for final-round guesses is conditioned on the observed ciphertext pair, not on the pair's input to the first round.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 5, Fig. 1; page 15, Fig. 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Locates the final key next to the ciphertext and its preceding S-box."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The printed instruction instead uses m0⊕m1 and δout. For a chosen-plaintext structure m0⊕m1 is an input-side difference; the paper gives no equality equating it to c0⊕c1. Substituting it into the ciphertext-side DDT cannot justify enumeration of the true k7 candidates.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000616–L000624, Algorithm 6",
+          "start_line": 616,
+          "end_line": 624,
+          "explanation": "PDF page 26 confirms the decisive wrong operand in the literal key-deduction instruction.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "All subsequent first-round key guesses are conditioned on this generated set K7; a missing true k7 cannot be restored by final full-key testing. The chosen-ciphertext variant invokes the same procedure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000620–L000624, Algorithm 6",
+          "start_line": 620,
+          "end_line": 624,
+          "explanation": "The wrong initial set controls every subsequent key-search branch.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000412, §5.1",
+          "start_line": 412,
+          "end_line": 412,
+          "explanation": "Extends this same printed procedure to the ciphertext-mode claim.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal key-sieving procedure has no valid derivation from the collected pair to its 36-bit final-round key set, undermining its claimed recovery and resource accounting as written.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000369, §5.1; L000620, Algorithm 6",
+      "start_line": 620,
+      "end_line": 620,
+      "explanation": "The pseudocode conflicts with the paper's explicit ciphertext-difference instruction.",
+      "pdf_page": 26,
+      "pdf_end_page": 26
+    }
+  ],
+  "impact": "The printed key-recovery procedure for both seven-round modes may exclude the correct key before brute force.",
+  "limitations": [
+    "The prose supplies the natural local correction c0⊕c1. This finding does not show that the attack fails after that correction.",
+    "The different missing multi-row iteration in Algorithm 4 persists even if this operand is corrected."
+  ],
+  "conclusion": "Algorithm 6 uses an input-side difference where its final-round key deduction requires the ciphertext difference."
+}

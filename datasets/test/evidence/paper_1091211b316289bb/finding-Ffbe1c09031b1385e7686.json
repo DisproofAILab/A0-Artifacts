@@ -1,0 +1,140 @@
+{
+  "issue_id": "A0-003",
+  "title": "Figure 4 exponentiates G by a group-valued peer commitment",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TPHE decryption construction and its correctness claim",
+  "affected_claim_or_component": "Figure 4, rate-limiter's initial assignment of S_j for j in [m] minus {i}, used to verify pi_{1,j} and pi'_{2,j}",
+  "issue_core_idea": "The displayed assignment is S_j := G^{product_{ell=0}^{t-1} bar S_ell^{j^ell}}. Its exponent is a group element, not a scalar, so it is undefined under the paper's group interface and does not reconstruct the public key G^{s_j} required for proof verification.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Setup defines scalar coefficients bar s_ell in Z_p, group commitments bar S_ell = G^{bar s_ell}, and shares s_j = sum_ell bar s_ell j^ell. Consequently Q_j := product_ell bar S_ell^{j^ell} is already the group element G^{s_j}; it is not the scalar s_j.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+          "location_type": "artifact_local",
+          "location": "Figure 3, Setup polynomial, commitments, and share evaluation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The commitments are group elements, while their discrete logarithms and the secret shares are scalars."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000329-L000335, setup key invariant",
+          "start_line": 329,
+          "end_line": 335,
+          "explanation": "States the correct power-product reconstruction explicitly.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 4 uses two incompatible assignments. The server correctly sets S_j := Q_j. The rate-limiter instead displays S_j := G^{Q_j} for peers j != i, while setting its own S_i := G^{s_i}. The original-resolution figure and the PDF both place the power product in the exponent of G. This is not a multiplication by G, and the OCR's flattened rendering does not preserve that placement.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, first phase, peer-key assignments in server and rate-limiter columns",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original image confirms that the rate-limiter exponentiates by the entire group-valued commitment product."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, Figure 4, rate-limiter assignment above pi_{1,i}",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adjacent own-key assignment and peer-key exponent placement confirm the type mismatch in the PDF itself."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The paper supplies group multiplication and exponentiation by elements of Z_p; it supplies no conversion of a group commitment into a scalar exponent. Therefore G^{Q_j} has no specified meaning. Interpreting Q_j as an encoded integer would add an unstated operation and would not ensure G^{Q_j} = G^{s_j}. Obtaining s_j by a discrete logarithm is also neither the displayed computation nor an available efficient operation under the theorem assumptions.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000215-L000217, group and hash types",
+          "start_line": 215,
+          "end_line": 217,
+          "explanation": "Specifies the group-valued hash and commitment setting, with no group-to-scalar reinterpretation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000324, scalar witnesses in R_GDL",
+          "start_line": 324,
+          "end_line": 324,
+          "explanation": "Exponentiation in the proof relation takes scalars, not group elements.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For t >= 2, every participating honest rate-limiter has another member j in P minus {i}. It must use this malformed S_j in verifying pi_{1,j}; the same S_j is also used in the later primed proof. Honest peer j produced its proof against S_j = G^{s_j}. Thus the printed protocol is not a well-defined efficient decryption algorithm, and replacing the undefined expression by an arbitrary encoding-based value does not supply the matching statement needed for proof completeness. The defect is classified as 4d because it is an incompatible operation in the construction.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, rate-limiter verification of pi_{1,j} and pi'_{2,j}",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The malformed value is used in mandatory checks, so it directly affects decryption correctness."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000434, correctness claim",
+          "start_line": 434,
+          "end_line": 434,
+          "explanation": "Completeness does not justify verification against an undefined or changed peer-key statement.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed rate-limiter algorithm cannot compute the peer statement keys with the supplied operations. For genuine threshold decryption, these values are required by mandatory proof checks, so the stated correctness argument does not apply to the algorithm as written.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+      "location_type": "artifact_local",
+      "location": "Figure 4, rate-limiter S_j assignment and following proof verification",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Shows the undefined exponentiation at the point where it affects the protocol."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7",
+      "location_type": "artifact_local",
+      "location": "Figure 3, server reconstruction of S_i during encryption",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "An existing computation in the paper identifies the intended group-valued public key without the extra exponentiation."
+    }
+  ],
+  "impact": "A literal implementation of Figure 4 is undefined at the peer-key computation, and the paper's completeness-based correctness claim does not establish threshold decryption as printed.",
+  "limitations": [
+    "This appears locally repairable by setting S_j to the commitment power product, matching the server column, Setup's invariant, and Figure 3. The finding does not assert that an implementation using that intended computation is incorrect.",
+    "At t = 1 no peer belongs to P minus {i}; the concrete correctness obstruction applies when peer verification is needed, in particular t >= 2.",
+    "The OCR flattens the exponent. This finding uses the original figure image and the PDF to resolve the equation rather than treating the OCR placement as authoritative."
+  ],
+  "conclusion": "Figure 4 contains a malformed group computation in a required threshold verification step; its correctness claim requires correcting that expression."
+}

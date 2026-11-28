@@ -1,0 +1,321 @@
+{
+  "issue_id": "A0-001",
+  "title": "The CK-soundness parameter condition omits private mining followed by a single public ASIC challenge",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-6: ASIC-ZKPoCK completeness and CK-soundness parameter conditions",
+  "affected_claim_or_component": "Section 6.3, the two-strategy CK-soundness argument and the concluding claim that n*p_one^(m*Q_cpu) < y < n*p_one^(Q_asic), together with n*p_onechal < y, suffices for CK-soundness.",
+  "issue_core_idea": "Bounding private CPU mining and single-challenge ASIC mining separately does not bound an adaptive combination: keep a private solution if found, otherwise expose just one fresh transcript to the ASIC. This increases the success probability without exposing two transcripts for any commitment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the extraction obligation. A successful proof must cause practical witness extraction. For the ASIC construction, the proposed extraction obtains two valid Sigma transcripts with the same commitment and different challenges from observable ASIC inputs. Computations inside an encumbering TEE are not automatically visible to that eavesdropper.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 4.2, forced revelation, L000375-L000378",
+          "start_line": 375,
+          "end_line": 378,
+          "explanation": "Acceptance alone is not enough: the required consequence is extraction.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, extraction intuition, L000514",
+          "start_line": 514,
+          "end_line": 514,
+          "explanation": "The construction relies on exposing multiple different challenges for a single commitment to enable special-soundness extraction.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 4.1, private hash computation, L000326",
+          "start_line": 326,
+          "end_line": 326,
+          "explanation": "The paper does not give the practical eavesdropper access to all hash inputs computed privately inside the TEE.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write the stated sufficient conditions in comparable form. Put alpha = y/n and a = 1 - 1/d. Lemma 6.2 gives p_cpu = 1 - a^(tau*Q_adv), where Q_adv = m*Q_cpu. Lemma 6.3 gives p_single = 1 - a^beta. The concluding claim requires max(p_cpu, p_single) < alpha < p_honest. It does not require a bound for a prover that uses both types of computation within one round.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Lemma 6.2, L000561-L000563",
+          "start_line": 561,
+          "end_line": 563,
+          "explanation": "Since kd = tau*Q, this is the CPU-only and honest-ASIC success formula.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Lemma 6.3, L000579",
+          "start_line": 579,
+          "end_line": 579,
+          "explanation": "This is the separate single-challenge ASIC bound.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, concluding sufficient condition, L000587",
+          "start_line": 587,
+          "end_line": 587,
+          "explanation": "This sentence combines the separate inequalities into a claimed sufficient condition.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Construct an allowed adaptive prover. Keep the witness and the Sigma-protocol state inside one encumbering TEE. In round i, send a fresh commitment a_i before receiving r_i, as required. Inside the TEE construct a valid header B_h for that commitment and r_i, and test q distinct allowed nonces, where q <= beta. If a private solution is found, submit it immediately and send no transcript for a_i to the ASIC. Nothing in this branch exposes the witness or a second transcript.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Introduction, encumbering TEE example, L000085",
+          "start_line": 85,
+          "end_line": 85,
+          "explanation": "A witness generated and held entirely inside the TEE is explicitly within the paper's motivating threat model.",
+          "pdf_page": 1,
+          "pdf_end_page": 1
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273#page=11",
+          "location_type": "artifact_local",
+          "location": "Figure 3, a_i then r_i then pi_i message order",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The strategy respects the commitment-before-challenge order rather than choosing the commitment retrospectively."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, header mapping and nonce range, L000533-L000535",
+          "start_line": 533,
+          "end_line": 535,
+          "explanation": "For a valid header the prover can try multiple nonces without changing its encoded transcript. The private branch uses only nonces below beta.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If all q private trials fail, the TEE constructs a different valid header B_e for the same a_i and r_i, with a fresh challenge, and sends only B_e to the ASIC. The ASIC searches all beta nonces. The failed private header B_h and its response are never released. If ASIC search also fails, the prover can return B_e with a nonce that fails the PoW check: its Sigma transcript still passes, while that round simply does not count toward the PoW threshold. Thus every round exposes at most one transcript for a_i even if the eavesdropper also sees the final verifier transcript.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, separate Sigma and PoW checks, L000522-L000525",
+          "start_line": 522,
+          "end_line": 525,
+          "explanation": "Only the threshold number of rounds need valid PoW; the strategy can supply a valid Sigma transcript in every round.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 3, special soundness, L000272",
+          "start_line": 272,
+          "end_line": 272,
+          "explanation": "One observable transcript per fresh commitment does not supply the two different challenges needed by the proposed extractor. Fresh commitments prevent combining transcripts from different rounds into such a pair.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, honest-verifier zero-knowledge paragraph, L000589",
+          "start_line": 589,
+          "end_line": 589,
+          "explanation": "Keeping only one transcript per commitment visible preserves precisely the exposure pattern that the paper treats as non-revealing. This strategy does not rely on hiding the final proof from the eavesdropper.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compute the combined probability using the paper's independent random-oracle trial model. Private failure has probability a^q. Conditional on that failure, the fresh ASIC header's beta PoW inputs are distinct from the private inputs and all fail with probability a^beta. Therefore p_combined = (1 - a^q) + a^q*(1 - a^beta) = 1 - a^(q + beta). This exceeds each separate probability for suitable q, without requiring multiple public challenges. The branches must be ordered this way: running both publicly observable branches and then revealing a different private solution could expose a pair, whereas this conditional strategy never does.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.1, PoW probability model, L000497",
+          "start_line": 497,
+          "end_line": 497,
+          "explanation": "Independence of distinct PoW trials gives the product of the two failure probabilities.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Lemma 6.3 proof, L000581",
+          "start_line": 581,
+          "end_line": 581,
+          "explanation": "The same calculation applies to the fresh public header after the private branch fails.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Exhibit constants satisfying the paper's claimed security conditions: take d = 1024, beta = 512, m = 1, tau*Q_adv = 512, tau*Q_asic = 2^20, n = 2*lambda, and y = lambda. Then Q_adv/Q_asic = 1/2048. Both p_cpu and p_single equal 1 - (1023/1024)^512, approximately 0.3936175, below alpha = 1/2. Meanwhile p_honest = 1 - (1023/1024)^(2^20) > 1 - exp(-1024), so alpha is below the honest probability. All the displayed sufficient inequalities hold, with the required constant ratios and n,y linear in lambda.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, parameter scaling, L000565",
+          "start_line": 565,
+          "end_line": 565,
+          "explanation": "The counterexample uses the scaling regime explicitly adopted for the claimed asymptotic result.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, concluding inequalities, L000587",
+          "start_line": 587,
+          "end_line": 587,
+          "explanation": "Substituting the stated constants satisfies this interval as well as the sentence's separate single-challenge inequality. The numbers are a derived counterexample, not parameters attributed to the paper's implementation.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Check that the combined strategy meets the actual round deadline, independently of Figure 3's timing typo. Set q = 384. Its private mining takes 384/Q_adv = 0.75*tau; the worst-case public search takes 512/Q_asic = tau/2048. Total PoW hashing time is 0.75048828125*tau, leaving nearly one quarter of the round for transcript preparation and communication in the paper's hash-rate abstraction. Its success probability is 1 - (1023/1024)^896, approximately 0.5833162, strictly above alpha = 1/2. Thus even a correctly enforced deadline does not make the separate inequalities sufficient.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Lemma 6.2 proof, L000563",
+          "start_line": 563,
+          "end_line": 563,
+          "explanation": "The time calculation uses the same conversion between hash count and elapsed time as the paper's probability analysis.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, timing requirement, L000539",
+          "start_line": 539,
+          "end_line": 539,
+          "explanation": "This checks the intended deadline, not the erroneous predicate addressed separately in A0-002.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "Repeat independently with fresh commitments and verifier challenges. The number of successful rounds has the paper's binomial behavior with success parameter approximately 0.5833162, not 0.3936175. With n = 2*lambda and y = n/2, the probability of more than y successes approaches one exponentially fast because the mean exceeds the threshold by a constant fraction of n. For example, at n = 512, summing the binomial tail gives approximately 0.9999132. In every branch, only one accepting Sigma transcript per commitment is exposed, so the paper's practical extraction mechanism never receives its required pair.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.2, acceptance rule, L000525",
+          "start_line": 525,
+          "end_line": 525,
+          "explanation": "The calculation uses the strict greater-than-y acceptance event, rather than relying on the paper's off-by-one tail notation.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Fact 6.1 and its proof, L000545-L000547",
+          "start_line": 545,
+          "end_line": 547,
+          "explanation": "A fixed positive gap between the success rate and the threshold yields exponentially small rejection probability by the same tail-bound reasoning used for honest completeness.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Compare the result with the precise claim and classify the failure. This prover uses one enclave and one ordinary plaintext-input ASIC, not an encrypted ASIC, nested SGX, or a non-colluding outsourced ASIC network. The missing case is the conditional use of the two permitted mining methods, not a new hardware assumption. Since a parameter family satisfying the stated sufficient conditions admits high acceptance without the transcript exposure required by the proposed extractor, the concluding CK-soundness claim is incorrect as stated. This is taxonomy 5c, rather than merely a missing explanatory sentence or a complaint about omitted full proofs.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, two-strategy assertion, L000575",
+          "start_line": 575,
+          "end_line": 575,
+          "explanation": "The adaptive composition is the concrete counterexample to treating the two isolated calculations as sufficient.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+          "location_type": "line_range",
+          "location": "Section 6.3, excluded ASIC capabilities, L000577",
+          "start_line": 577,
+          "end_line": 577,
+          "explanation": "The counterexample respects this restriction: its only public ASIC header is supplied in plaintext.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The two inequalities lower-bound the required threshold using the larger of two isolated adversarial success probabilities. The allowed adaptive strategy instead accumulates private trials and one public header's nonce trials in the same round, giving probability 1 - (1 - 1/d)^(q + beta). The explicit constants make that probability larger than y/n while keeping both isolated probabilities smaller than y/n. Amplification by more rounds consequently helps this adversary, rather than suppressing it. Because the private and public branches never reveal two transcripts for a commitment, the extraction argument does not repair the probability mismatch.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "Section 6.3, CK-soundness strategies and parameter conclusion, L000575-L000587",
+      "start_line": 575,
+      "end_line": 587,
+      "explanation": "The finding challenges the stated sufficiency of the separate CPU-only and single-challenge conditions.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3658644.3690273",
+      "location_type": "line_range",
+      "location": "Section 6.2, extraction requirement, L000514",
+      "start_line": 514,
+      "end_line": 514,
+      "explanation": "The conditional strategy avoids making such a pair observable even when the final proof transcript is available.",
+      "pdf_page": 10,
+      "pdf_end_page": 10
+    }
+  ],
+  "impact": "A parameter selection can pass every general security inequality stated in Section 6.3 while an encumbered-key prover is accepted with overwhelming probability in the paper's mining model. The general CK-soundness guarantee and any application relying on that guarantee therefore require an analysis of combined private and public computation, not merely the two isolated success rates.",
+  "limitations": [
+    "The quantitative example is a counterexample to the general sufficient-condition claim, not a measurement or reproduction of the deployed SMACK system or the particular Section 6.4 parameter choices.",
+    "Timing and probability calculations use the paper's idealized hash-rate and random-oracle trial model. The example reserves roughly one quarter of a round for other operations, but actual hardware and network costs were not measured.",
+    "The extraction conclusion concerns the practical transcript-based extractor proposed by the paper, with an encumbering TEE that does not expose its internal failed trials. It does not assume an adversary can compute hash collisions or break the underlying Sigma protocol.",
+    "The paper refers detailed game-based proofs to a full version not present among the supplied artifacts. This finding addresses the sufficient conditions explicitly stated in the supplied paper; it does not assert what a separate version proves."
+  ],
+  "conclusion": "The stated CK-soundness parameter conditions are not sufficient: conditional private mining followed by one fresh public ASIC transcript can cross the acceptance threshold without enabling the proposed extraction."
+}

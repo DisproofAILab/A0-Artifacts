@@ -1,0 +1,192 @@
+{
+  "issue_id": "A0-006",
+  "title": "The parallel aggregation fold includes core zero twice",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-parallel-lpzk",
+  "affected_claim_or_component": "Figure 14, aggregate; Section 4.3's exact commitment reconstruction; Theorem 4.1's correct-aggregation premise",
+  "issue_core_idea": "The aggregation accumulator is seeded with core 0's tree, but the folded list starts at processor 0 again. The result contains two copies of the first core rather than one.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The generic theorem requires aggregate to return the same output as a sequential RAM evaluating the original circuit. The LPZK instantiation splits by output wires and reconstructs the commitment tree using addition gates. Thus equality of the resulting tree, not merely a zero scalar evaluation, is the relevant output contract.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Section 4.2, correct aggregation requirement",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The parallel theorem's premise is exact output agreement, not merely preservation of a zero scalar value."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Section 4.3, splitting and aggregation description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each extracted core tree contributes to the reconstructed commitment; adding a second copy of core 0 changes that tree."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Reach a completed parallel state by supplying input once and calling stepP on each ready processor. This uses the legal asynchronous path, so it does not assume that the defective stepS from A0-005 ever returns.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Completed parallel states can be reached asynchronously without invoking the broken synchronous loop."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Figure 11, stepP",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The selected core advances only while ready and unfinished; later calls on a finished core do not progress."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Figure 14 reads c_0 from processor 0 and initializes foldl with (id,c_0). Independently, reorganize is generated from iota_ 0 nprocesses. Its first item is therefore the very same processor 0 whose output already seeded the accumulator.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold is seeded with core 0's output while reorganize includes every index starting at zero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 14, reorganize definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The list folded over includes processor 0 again."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For one processor with output z0, substitute the one-element list into the fold. The single iteration returns AdditionZ(id,zero_fields,z0,z0), not z0. For two processors the result is Add(Add(z0,z0),z1), not the once-per-core aggregation Add(z0,z1). These are different inductive trees regardless of their field values.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold is seeded with core 0's output while reorganize includes every index starting at zero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 14, reorganize definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The list folded over includes processor 0 again."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The restriction to zero-evaluating circuits does not remove the extra constructor or duplicate subtree. The printed function thus does not realize the described once-per-core reconstruction or discharge the exact-output premise for the natural single-output and addition-decomposition instances.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Section 4.3, splitting and aggregation description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each extracted core tree contributes to the reconstructed commitment; adding a second copy of core 0 changes that tree."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 10, Section 4.2, correct aggregation requirement",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The parallel theorem's premise is exact output agreement, not merely preservation of a zero scalar value."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Keeping the initial z0 and folding only processor IDs 1 through nprocesses-1 removes the duplicate: one core then returns z0 and two return Add(z0,z1). The error and this repair are independent of scheduler progress, public-instance binding and multiplication checks.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 14, aggregate",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The fold is seeded with core 0's output while reorganize includes every index starting at zero."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+          "location_type": "pdf_page",
+          "location": "Page 11, Figure 14, reorganize definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The list folded over includes processor 0 again."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The supplied output fold constructs an extra copy of the first core's commitment. A correct-aggregation premise demanding the sequential commitment cannot be justified by this function under the described once-per-core decomposition.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 11, Figure 14, aggregate",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The fold is seeded with core 0's output while reorganize includes every index starting at zero."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 11, Figure 14, reorganize definition",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The list folded over includes processor 0 again."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 11, Section 4.3, splitting and aggregation description",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Each extracted core tree contributes to the reconstructed commitment; adding a second copy of core 0 changes that tree."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3616583",
+      "location_type": "pdf_page",
+      "location": "Page 10, Section 4.2, correct aggregation requirement",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The parallel theorem's premise is exact output agreement, not merely preservation of a zero scalar value."
+    }
+  ],
+  "impact": "The printed parallel LPZK instantiation produces a different commitment tree from its described reconstruction, leaving the exact-output premise used to transfer sequential security unsatisfied.",
+  "limitations": [
+    "The complete split_circuit, aggregate_circuit and verifier aggregation implementations are not supplied. No concrete final verifier rejection or stronger security attack is inferred from the extra subtree.",
+    "A specially different decomposition could change what output is expected, but no such compensating duplication is stated; it would also need to meet the paper's original-circuit reconstruction requirement.",
+    "This finding concerns the source-confirmed printed fold, not unseen extracted code."
+  ],
+  "conclusion": "The fold must not process the already-seeded core zero a second time."
+}

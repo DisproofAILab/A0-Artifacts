@@ -1,0 +1,141 @@
+{
+  "issue_id": "A0-007",
+  "title": "Theorem 1's programmed handlers and final reductions do not instantiate their stated interfaces",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 EUF-KO reduction",
+  "affected_claim_or_component": "Algorithms 3–4, Bad2, final Recon/Verify/Ext calls, and equation (6)",
+  "issue_core_idea": "The proof's oracle handlers and closing reduction use missing fields, inconsistent state keys, wrong salts and arities, and an ESB event different from Definition 3's opened-coordinate event.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 3's H1 input and Ext call visibly omit the commitment field; its ExpandSalt assignment ends at an unbound k, and after computing root it tests KeyGen(sk)=pk with unavailable sk.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000605-L000625",
+          "start_line": 605,
+          "end_line": 625,
+          "explanation": "The handler cannot compute the Bad2/Bad3 state with the printed variables.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 3 stores Q1 entries as triples (salt,sigma1,h1), but Algorithm 4 searches for the pair (h1,sigma1). On the literal state, the lookup fails and returns before Bad4–Bad6; Algorithm 4 also compares KeyGen(root) with undefined ct. Separately, Algorithm 4 populates Succ2[salt,h2], while the final proof reads the never-populated key Succ2[salt,h1,h2].",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000623-L000670",
+          "start_line": 623,
+          "end_line": 670,
+          "explanation": "The consumer uses a different key shape and an undefined public-key identifier.",
+          "pdf_page": 18,
+          "pdf_end_page": 19
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=19 L000649-L000670 and L000803-L000805",
+          "start_line": 649,
+          "end_line": 805,
+          "explanation": "The final failure set reads a different state key from the one the handler initializes and updates.",
+          "pdf_page": 19,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The final proof calls Recon and Verify with the global 2lambda-bit signature salt, although Figure 3 requires the per-repetition 2lambda+8-bit tuple and Algorithm 3 earlier uses (salt_k,k). Thus the asserted Verify result is outside the callee's domain.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=18 L000605-L000616 and L000804-L000819",
+          "start_line": 605,
+          "end_line": 819,
+          "explanation": "The proof itself exhibits the per-repetition object and then passes a different salt.",
+          "pdf_page": 18,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Equation (6) calls Ext with two arguments (com,Delta) instead of (salt,Q,com), then inserts bottom at the hidden coordinate and tests full-vector nonmembership. An extracted vector can match every opened coordinate while differing at the artificial hidden bottom, so this event does not win even the naturally repaired ESB predicate.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=23 L000815-L000824",
+          "start_line": 815,
+          "end_line": 824,
+          "explanation": "The final event changes both the Ext signature and the coordinate set compared with Definition 3.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The paper also permits secret keys longer than lambda but commits only msb_lambda(sk). In that branch, the extracted root is merely a prefix and is not a full KeyGen preimage, so Bad2 does not construct the OWF adversary claimed by Theorem 1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=16 L000543-L000546 and L000721-L000724",
+          "start_line": 543,
+          "end_line": 724,
+          "explanation": "The reduction receives only the prefix in a branch expressly admitted by the construction description.",
+          "pdf_page": 16,
+          "pdf_end_page": 21
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "These mismatches persist independently of the numerical Bad-event accounting: repairing identifiers locally is necessary before the proof can reach equation (6), and equation (6) then requires a different ESB reduction and a lambda-bit-key restriction or new assumption.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15#page=23 L000821-L000833",
+          "start_line": 821,
+          "end_line": 833,
+          "explanation": "The claimed direct construction is exactly where the incompatible objects are used.",
+          "pdf_page": 23,
+          "pdf_end_page": 23
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The displayed simulator is not executable on its own state, and the final objects do not satisfy the OWF or ESB callees' input and winning conditions. Therefore the theorem's reduction is not established even if its primitive assumptions hold.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15 pages 18–19 and 23",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithms and final reduction confirm the identifier and interface mismatches."
+    }
+  ],
+  "impact": "Theorem 1's claimed OWF and semi-binding reductions do not follow from the printed handler or final forgery path; Theorem 2 also inherits this gap through its EUF-KO term.",
+  "limitations": [
+    "Several identifier repairs are locally evident, but they do not repair the independent ESB projection and longer-key reductions.",
+    "The full Sign/Verify algorithms are deferred, so this finding is a proof failure rather than a demonstrated rBN++ forgery."
+  ],
+  "conclusion": "The EUF-KO proof does not instantiate the assumptions and game event it claims to reduce to."
+}

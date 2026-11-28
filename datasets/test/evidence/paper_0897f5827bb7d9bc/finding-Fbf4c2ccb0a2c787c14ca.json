@@ -1,0 +1,216 @@
+{
+  "issue_id": "A0-001",
+  "title": "The safe predicate accepts timelocks that let Alice refund and still claim Bob's assets",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Oracle-enabled atomic-swap asset safety",
+  "affected_claim_or_component": "Section 8.1, Figure 13 safe predicate, Figure 14 setup, and the page-14 safety explanation",
+  "issue_core_idea": "Both timelock comparisons impose upper bounds where the stated reaction-time argument requires lower bounds, admitting a complete refund-then-claim attack.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Work directly in the application's G_Cond/G_LedgerLocks ideal-hybrid setting, so no repair of the cryptographic ledger wrapper is needed. The claimed invariant is that Bob can claim on A after Alice claims on B, before Alice can refund on A.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 14, section 8.1, paragraph beginning 'The function ub'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The explanation requires completion before h_B and enough remaining A-side time before h_A, the opposite of the displayed upper-bound checks."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, section 8.1, paragraph defining claim and refund transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "ctx_A conflicts with rtx_B, while ctx_B conflicts with rtx_A. A successful refund on A makes the later counterclaim impossible."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose identical ledgers with positive integer window size w and minTime_window=maxTime_window=w. Then #safe=5w and ub(kw)=kw at the multiples used below. At initial heights n_A=n_B=100w, select h_B=114w and h_A=103w.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, section 8.1, Figure 13 and paragraph continuing on page 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This defines the reaction allowance; Figure 13 defines the cross-chain upper-bound function from the two ledgers' window-time parameters."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 13, definition of safe",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first displayed comparison is an upper bound on the refund timelock. The second comparison likewise uses h_A < n_A + ub_{B→A}(h_B + #safe^B − n_B) + #safe^A."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substituting these values gives 114w < 100w+5w+10w = 115w and 103w < 100w+(114w+5w−100w)+5w = 124w. Thus both printed safe checks pass. These are not parameters excluded by the actual deposit guards: include Alice's deposit at height 101w and Bob's at 102w; Bob checks 101w<114w−10w=104w, and Alice checks 102w<114w−5w=109w.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 13, definition of safe",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first displayed comparison is an upper bound on the refund timelock. The second comparison likewise uses h_A < n_A + ub_{B→A}(h_B + #safe^B − n_B) + #safe^A."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 14, submission of deposit transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob checks this condition after observing Alice's A-side deposit; Alice's subsequent completion check is |state^B| < h_B − #safe^B."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Let the oracle cooperate normally so Alice has the genuine merged witness. Alice withholds her claim, waits until A reaches 103w, and submits her already authorized refund rtx_A. Include it at A-height 104w. The timelock check allows this because |state|≥h_A; prompt inclusion is within the stated ledger allowance.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Authorize TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The ideal authorization operation asks the account owners for approval and only stores authorization when all necessary replies approve."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, section 8.1, CheckBase timelock equation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The refund is valid at or after its own blockheight timelock."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 14, section 8.1, footnote 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The inclusion guarantee allows prompt inclusion and is consistent with the height schedule used in the counterexample."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "After that refund is included, Alice releases the correctly locked ctx_A on B using the valid witness; include it at B-height 105w. Its account, locked-entry and witness checks pass, its timelock is zero, and Bob's competing refund remains locked until 114w. This uses the correct transaction name from Figure 14, not the inconsistent Alice message in Figure 15.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 11, Figure 11, Release TX",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "For an owning party, the functionality locates the locked transaction, checks its witness, records authorization and invokes submit."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, section 8.1, paragraph defining claim and refund transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "ctx_A conflicts with rtx_B, while ctx_B conflicts with rtx_A. A successful refund on A makes the later counterclaim impossible."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 14, submission of deposit transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Bob checks this condition after observing Alice's A-side deposit; Alice's subsequent completion check is |state^B| < h_B − #safe^B."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Bob now learns the witness but cannot claim ctx_B on A: its input was already spent by rtx_A. Nor can he refund the B-side funds already consumed by ctx_A. Alice has both her refund and Bob's assets. The printed predicate therefore fails its stated safety purpose. Reversing the comparisons to lower-bound checks excludes this witness; the equality cases and final margins should then be checked separately.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 13, section 8.1, paragraph defining claim and refund transactions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "ctx_A conflicts with rtx_B, while ctx_B conflicts with rtx_A. A successful refund on A makes the later counterclaim impossible."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 14, section 8.1, paragraph beginning 'The function ub'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The explanation requires completion before h_B and enough remaining A-side time before h_A, the opposite of the displayed upper-bound checks."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "page 14, section 8.1, paragraph beginning 'The example illustrates'",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The paper explicitly identifies refund-before-counterclaim ordering as the asset-loss outcome the timelock check must prevent."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The accepted parameters satisfy every displayed setup time guard yet permit the exact asset-loss ordering that safe is claimed to exclude. This is a construction-level counterexample in the ideal application model, not merely an absent proof.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 13, Figure 13, definition of safe",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The first displayed comparison is an upper bound on the refund timelock. The second comparison likewise uses h_A < n_A + ub_{B→A}(h_B + #safe^B − n_B) + #safe^A."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 13, Figure 14, submission of deposit transactions",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Bob checks this condition after observing Alice's A-side deposit; Alice's subsequent completion check is |state^B| < h_B − #safe^B."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 14, section 8.1, paragraph beginning 'The function ub'",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The explanation requires completion before h_B and enough remaining A-side time before h_A, the opposite of the displayed upper-bound checks."
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+      "location_type": "pdf_page",
+      "location": "page 13, section 8.1, paragraph defining claim and refund transactions",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "ctx_A conflicts with rtx_B, while ctx_B conflicts with rtx_A. A successful refund on A makes the later counterclaim impossible."
+    }
+  ],
+  "impact": "A malicious Alice can recover her A-side deposit and receive Bob's B-side deposit while honest Bob cannot recover either payment. The counterexample uses ordinary valid witnesses and allowed prompt ledger inclusion.",
+  "limitations": [
+    "The full application protocol is deferred; the finding concerns the explicitly printed safe predicate, setup guards and security explanation.",
+    "The height schedule scales with w and does not require w=1 or any break of an adaptor-signature primitive.",
+    "No assertion is made that changing only the comparison signs proves the whole repaired protocol secure."
+  ],
+  "conclusion": "Figure 13's printed inequalities do not enforce atomic-swap asset safety."
+}

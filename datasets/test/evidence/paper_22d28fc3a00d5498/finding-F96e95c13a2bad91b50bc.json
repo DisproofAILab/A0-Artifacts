@@ -1,0 +1,143 @@
+{
+  "issue_id": "A0-005",
+  "title": "The annulator linearization theorem omits a feasibility condition needed for cryptographic blocks",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Blockwise RD annulator attack estimate",
+  "affected_claim_or_component": "Theorem 3.9 linearization branch, Section 3.4's one-block reduction and Appendix C.4",
+  "issue_core_idea": "The theorem minimizes a finite attack cost over blocks even when its proof requires an impossible number of guessed coordinates; for n_nu=k it needs t_nu>=k+1 and t_nu<=k.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 3.4 splits y=xG+e into one equation y_nu=xG_nu+e_nu per block and proposes to recover x from one such subproblem. Appendix C.4 linearizes (r_nu+1)(k+1)-1 monomials and guesses t_nu zero error coordinates to reduce the system.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 3.4, paragraph before Equation (11)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proposed attack discards other blocks when forming its selected annulator system."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Appendix C.4, Linearization",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the linearized unknown count used to derive the feasibility inequality."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The proof explicitly requires both t_nu<=k and n_nu-t_nu>=(r_nu+1)(k+1-t_nu)-1. Rearranging gives t_nu>=ceil(((k+1)(r_nu+1)-(n_nu+1))/r_nu). The finite cost in the proof is conditional on these two inequalities having a common solution.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 45, Appendix C.4, Linearization feasibility paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative proof supplies an explicit upper bound as well as the equation-versus-unknown requirement."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute n_nu=k, the block length of the [2n,n] and [3n,n] ideal decoding instances used by the applications. The lower bound becomes ceil((k+1)r_nu/r_nu)=k+1 for every positive r_nu. It contradicts t_nu<=k. For example, k=79,r_nu=4 requires at least 80 guesses of message-eliminating coordinates although only 79 are permitted.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Appendix E, Definitions E.3-E.4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These instances have total code dimension n and individual block length n, so the attack's n_nu equals k."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 5.1, code choices",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "RQC explicitly uses the square-block instance family implicated by the substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "There is also a direct information obstruction to simply solving the one-block system: if square G_nu is invertible, every rank-r_nu error e_nu yields a different candidate x=(y_nu-e_nu)G_nu^-1. Thus recovering any solution of that block's annulator equations need not give the original x or an error satisfying the other blocks. The printed reduction does not validate or enumerate that family against the discarded equations.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "equation",
+          "location": "Equation (11) and its surrounding one-block construction",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The equations enforce only that selected block's error support; they contain no constraints from the remaining blocks."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 3.9 nevertheless states the finite cost with a minimum over all blocks nu and omits the feasibility restriction from Appendix C.4. Substitution of n_nu=k therefore still prints a finite q^(r_nu*(k+1)) factor, even though the described attack has no legal t_nu attaining it.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/1387.pdf",
+          "location_type": "pdf_page",
+          "location": "Page 15, Theorem 3.9, Linearization branch",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem's minimization does not filter out infeasible blocks."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Restrict the minimization to blocks satisfying the proof's inequalities; the basic feasibility condition is n_nu>=k+r_nu. No square positive-rank block then qualifies. Alternatively, construct and analyze a joint-block attack with its own solution-selection and resource bounds. This repairs the claim's scope without establishing a faster attack or a scheme break.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Appendix C.4, conditional linearization bound",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Restoring the proof's explicit conditional premise is necessary before using its cost formula."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The theorem's stated domain includes the paper's own square-block cryptographic instances, but the advertised algorithm cannot satisfy its proof's coordinate-guessing preconditions there. The finite theorem expression is not supported for those inputs.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 15, Theorem 3.9",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the unqualified finite estimate whose domain is too broad."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "Page 45, Appendix C.4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The omitted proof requirement is incompatible with square-block substitution."
+    }
+  ],
+  "impact": "The annulator linearization estimate cannot be used as a supported attack cost for the square-block ideal decoding instances on the basis of the printed theorem and proof.",
+  "limitations": [
+    "This finding concerns the linearization branch and its one-block justification; it does not prove that no other annulator or joint-block attack has a similar cost.",
+    "It does not establish lower actual security for the proposed schemes; removing an unsupported attack estimate may instead remove a conservative bound."
+  ],
+  "conclusion": "Theorem 3.9 must retain and check its linearization feasibility condition before minimizing over blocks."
+}

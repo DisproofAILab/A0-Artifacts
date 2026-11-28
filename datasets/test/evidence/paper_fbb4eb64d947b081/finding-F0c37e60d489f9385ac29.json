@@ -1,0 +1,114 @@
+{
+  "issue_id": "A0-009",
+  "title": "Algorithm 7 does not reproduce Table 4's survivor and work counts",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round differential attack resource accounting",
+  "affected_claim_or_component": "Algorithm 7, Table 4, and the 70*2^155 S-box-operation bound",
+  "issue_core_idea": "Algorithm 7 mishandles the existing per-pair key multiplicity in both sieve branches, so its ordered assignments and branch conditions contradict the table it is said to compute.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines Np and Nk as remaining pairs and keys per pair, and says Algorithm 7 calculates Table 4. A sieve should preserve Np*Nk times the appropriate imported-key and filtering factors.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000684-L000690",
+          "start_line": 684,
+          "end_line": 690,
+          "explanation": "This gives Algorithm 7's accounting contract.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For FIRSTSBOXSIEVE, the expected survivors per pair are Nk_old*Ik*p, but lines 3 and 6 test only Ik*p and the small branch leaves Nk unchanged. At Table 4 position 9, Nk_old=4, Ik=4, and p=2^-4, so the true expectation is one and the table sets (Np,Nk)=(2^155,1); the printed branch instead yields (2^153,4).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000698-L000714",
+          "start_line": 698,
+          "end_line": 714,
+          "explanation": "The test and update omit the existing Nk multiplicity.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, positions 5 and 9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The table uses a different recurrence from the printed algorithm."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For SECONDSBOXSIEVE when Nk*p<1, line 15 first overwrites Nk with one and line 16 then multiplies Np by that new value, losing Nk_old. At position 16, the printed order gives 2^147.46 but Table 4 reports 2^150.46, which uses the old Nk=8; the mismatch repeats at position 43.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=29 L000715-L000722",
+          "start_line": 715,
+          "end_line": 722,
+          "explanation": "Sequential execution necessarily uses the overwritten Nk.",
+          "pdf_page": 29,
+          "pdf_end_page": 29
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=30",
+          "location_type": "artifact_local",
+          "location": "Table 4, positions 15-16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The reported row requires the old multiplicity that Algorithm 7 discards."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The FIRSTSBOXSIEVE time formula T=2*Ik*Np also omits Nk_old even though Algorithm 6 runs the imported-key work for candidates attached to each surviving key context. Thus both survivor and work recurrences require re-derivation before summing 68.8*2^155 and rounding to 70*2^155.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=28 L000688-L000690 and L000706-L000708",
+          "start_line": 688,
+          "end_line": 708,
+          "explanation": "The headline work bound is built from the inconsistent recurrence.",
+          "pdf_page": 28,
+          "pdf_end_page": 29
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated accounting algorithm does not generate its own table. Because the table feeds the survivor count, per-structure work, SNR, and success calculation, the quantitative support must be recomputed from a consistent recurrence.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf pages 29-31",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF directly links the defective algorithm to the table and claimed work total."
+    }
+  ],
+  "impact": "The printed derivation of the key-recovery survivor and operation counts is invalid. The table appears to apply some intended repairs, but at least one FIRSTSBOXSIEVE work row is still understated by the omitted multiplicity.",
+  "limitations": [
+    "The overall headline time may remain dominated by data collection after repair; the artifacts do not support a single corrected final exponent without recomputing the entire table."
+  ],
+  "conclusion": "Algorithm 7 and Table 4 use inconsistent state-update semantics, so the claimed key-recovery resource bound is not established."
+}

@@ -1,0 +1,201 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 6 uses plaintext differences where last-round ciphertext differences are required",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Full-round differential key recovery",
+  "affected_claim_or_component": "Appendix G, Algorithm 6, first deduction of the 36-bit k_7; Section 5.1",
+  "issue_core_idea": "Algorithm 6 substitutes m_0 XOR m_1 for the ciphertext difference, forcing an impossible last-S-box transition in row 25 and making its candidate-key set empty.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 6 receives ((m_0,c_0),(m_1,c_1)) and explicitly divides m_0,m_1 into plaintext rows. Its first k_7 deduction nevertheless uses m_0 XOR m_1. Section 5.1 instead specifies C_0 XOR C_1 for the same operation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000616-L000620",
+          "start_line": 616,
+          "end_line": 620,
+          "explanation": "The supplied variable is plaintext, not the final S-box output.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000369-L000369",
+          "start_line": 369,
+          "end_line": 369,
+          "explanation": "The surrounding attack states the correct consumer input.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 26, Algorithm 6, first key-deduction line",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative PDF confirms that this is not an OCR substitution."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Every pair in a printed 156-bit plaintext structure agrees in row 25. Thus the output difference supplied to the last-S-box DDT for that row is zero for every structure pair.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000365-L000365",
+          "start_line": 365,
+          "end_line": 365,
+          "explanation": "The displayed plaintext-difference tuple fixes rows 13,25,26,27,28,29, including row 25.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Fig. 3 has final S_1^6 row 27 difference 8 and row 28 difference 4. Applying SC's y[i,j]=x[i+j,j] puts these bits in S_2^6 row 25, giving the required last-S-box input difference 12.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 15, Fig. 3, initial and final recovery states",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The last recovery grids supply the two bits and the required input difference."
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000086-L000086",
+          "start_line": 86,
+          "end_line": 86,
+          "explanation": "Substitution sends source row 27 column 2 and row 28 column 3 to row 25.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "A bijective S-box cannot map a nonzero input difference to output difference zero. Hence DDT[12][0]=0. Equivalently, equal last-cell outputs give S^{-1}(z XOR k) XOR S^{-1}(z XOR k)=0 for every candidate k, never 12.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000070-L000070",
+          "start_line": 70,
+          "end_line": 70,
+          "explanation": "Bijectivity proves the zero-output transition is impossible.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Complete enumeration independently gives DDT[12][0]=0."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "No candidate last key exists for row 25, so the full 36-bit set K^7 is empty for every pair. The following key loop is skipped and Algorithm 6 returns its initialized empty K. This failure occurs before any row-19 sieve can execute.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000615-L000621",
+          "start_line": 615,
+          "end_line": 621,
+          "explanation": "The initialization, empty candidate set and following key loop determine the literal path.",
+          "pdf_page": 26,
+          "pdf_end_page": 26
+        },
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000678-L000678",
+          "start_line": 678,
+          "end_line": 678,
+          "explanation": "The final return cannot acquire any key when every inner key loop is skipped.",
+          "pdf_page": 27,
+          "pdf_end_page": 27
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Replacing m with c is the natural correction explicitly supported by Section 5.1. It removes the impossible-transition argument: last-cell inputs 0 and 12 under key 0 produce outputs 8 and 48, difference 56, and DDT[12][56]=4. The issue is therefore the printed wrong-variable use, not a demonstrated failure of the prose attack after correction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000369-L000369",
+          "start_line": 369,
+          "end_line": 369,
+          "explanation": "The correction is supplied by the paper itself.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 21, Appendix A, Table 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "S(0)=8, S(12)=48 and DDT[12][56]=4 establish a feasible corrected local deduction."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The literal key-recovery algorithm cannot output any master key on its stated input structures, contrary to its intended key-recovery function and claimed success.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 26, Algorithm 6, first k_7 deduction",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the source-confirmed wrong variable."
+    },
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000365-L000369",
+      "start_line": 365,
+      "end_line": 369,
+      "explanation": "The structure fixes row 25 and the prose supplies the correct operation.",
+      "pdf_page": 16,
+      "pdf_end_page": 16
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 15, Fig. 3, initial and final recovery states",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The required last-cell input difference in row 25 is nonzero."
+    }
+  ],
+  "impact": "Algorithm 6 as printed has zero key-recovery success because its last-key candidate set is always empty.",
+  "limitations": [
+    "The surrounding prose uniquely suggests a local correction, so this does not refute the corrected attack's stated asymptotic parameters.",
+    "Other downstream defects must be analyzed on a separately identified corrected path, not attributed to the unreachable literal inner loop."
+  ],
+  "conclusion": "The last-round deduction must use the ciphertext pair, not the plaintext pair."
+}

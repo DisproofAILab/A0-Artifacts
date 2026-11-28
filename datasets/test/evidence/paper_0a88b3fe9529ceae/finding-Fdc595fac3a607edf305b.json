@@ -1,0 +1,227 @@
+{
+  "issue_id": "A0-001",
+  "title": "Three known keys give a generator relation that bypasses LLRing-DL's unit-vector proof",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "LLRing-DL generator preprocessing, segregated Bulletproof, and Theorem 1 prefix linkability",
+  "affected_claim_or_component": "The generator redefinition in Section 5 and Fig. 4, the soundness of the LLRing-DL unit-basis-vector check, and the prefix-linkability part of Theorem 1",
+  "issue_core_idea": "Because G_i = pk_i R^{h_i} = P^{sk_i}R^{h_i}, any three known pairs (sk_i,h_i) yield a nonzero public coefficient vector a with product G_i^{a_i}=1; that relation gives alternative openings of W_1 and lets a malicious prover make a non-unit selection vector pass the segregated Bulletproof.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix an allowed prefix-linkability adversary that queries the corruption oracle for at least three keys in a ring of size n at least 4. The game places no restriction on the number of corruption queries before the adversary outputs its n+1 signatures.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "definition",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15 Definitions 1 and 5 at L000705-L000726",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Definition 1 supplies the known secret keys, and Definition 5 grants the adversary CO access without excluding corrupted keys from the linkability experiment."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For every corrupted index i, expand the paper's preprocessed generator as G_i = pk_i R^{h_i} = P^{sk_i}R^{h_i}, where h_i = Hash[pk_i] is public because the verifier performs the same precomputation.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=4 L000108",
+          "start_line": 108,
+          "end_line": 108,
+          "explanation": "This gives the secret-key coordinate of each public key.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=12 L000396",
+          "start_line": 396,
+          "end_line": 396,
+          "explanation": "Combining this preprocessing equation with the public-key equation gives G_i = P^{sk_i}R^{h_i}.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "On any three corrupted indices, solve the 2-by-3 homogeneous system sum a_i sk_i = 0 and sum a_i h_i = 0 over Z_p. Such a system always has a nonzero kernel vector a, computable by ordinary field linear algebra. It follows directly that product G_i^{a_i} = P^{sum a_i sk_i} R^{sum a_i h_i} = 1.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=12 L000396-L000396",
+          "start_line": 396,
+          "end_line": 396,
+          "explanation": "The displayed generator formula supports the derivation, while the accompanying sentence states the exact property that the derived nonzero relation disproves.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Choose a coefficient vector c that is not a unit vector; for example, c = u e_j for a corrupted index j and a scalar u not equal to 0 or 1. Set s = sum c_i sk_i = u sk_j and q = sum c_i h_i = u h_j. Then the prover can form cm = P^s Q^{r_cm} and hatA = R^q Q^{r_hat}, and the required equality A = cm hatA holds because G^c = P^s R^q.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15 page 13, Fig. 4(a), Eqs. (33)-(37) and first check in Eq. (47)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These equations define c, cm, hatA, A, and the verifier equality. Substitution of the malicious linear-combination values satisfies the equality exactly."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Let l_0 and r_0 be the vectors prescribed by Eqs. (43)-(44) for this non-unit c. The scalar commitment check fixes hat_t to delta(y,z) + t_1 x + t_2 x^2. For a valid unit vector this equals <l_0,r_0>; for the chosen non-unit c, denote the generally nonzero difference by D = hat_t - <l_0,r_0>.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=13 L000452-L000468",
+          "start_line": 452,
+          "end_line": 468,
+          "explanation": "These are the witness-vector definitions and scalar polynomial equation whose inconsistency is supposed to reject a non-unit c.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "After y, z, and x are known, set l = l_0 + k a and keep r = r_0, with k = D/<a,r_0> whenever the denominator is nonzero. The random masks in r_0 make a zero denominator an exceptional event for nonzero a. This choice gives <l,r> = hat_t.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=13 L000450-L000464",
+          "start_line": 450,
+          "end_line": 464,
+          "explanation": "The challenge order and the random masks let the prover compute D and the correcting scalar after all quantities in the denominator are known.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The correction is invisible to the commitment: G^l = G^{l_0}(G^a)^k = G^{l_0}. Therefore W_1 and every main-protocol check in Eq. (47) remain unchanged even though the witness supplied to the inner-product proof is now l rather than l_0.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=13 L000464-L000470",
+          "start_line": 464,
+          "end_line": 470,
+          "explanation": "The verifier receives only the group commitment W_1 before the compressed proof; the known relation makes the two scalar-vector openings produce the same W_1.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The malicious prover can now run the segregated Bulletproof honestly on the altered witnesses (l,r): they open the same W_1 and W_2 and satisfy <l,r> = hat_t. The separate Schnorr proof for hatA and the tag proof are also honest proofs for the known scalars q and s. Consequently Verify accepts although c is not a unit vector and s need not be any ring secret key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "pdf_page",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15 page 13, Fig. 4, Eqs. (35), (47)-(49), and Fig. 4(b)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "These are all remaining proof obligations; the construction supplies known witnesses for the Schnorr and tag proofs and a valid altered witness for the inner-product proof."
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "Repeat the construction with n+1 distinct scalars u. Except for degenerate zero/identity cases, the corresponding exponents s = u sk_j and tags Hash[f]^s are distinct, so the accepted signatures are pairwise unlinked under the paper's tag-based Link method, even though the ring contains only n keys.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=8 L000196-L000202",
+          "start_line": 196,
+          "end_line": 202,
+          "explanation": "The deterministic tag equation shows why distinct constructed secret exponents give distinct link values under the same prefix.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "definition",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15 Definition 5 at L000723-L000726",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The constructed outputs meet the paper's explicit winning condition for breaking prefix linkability."
+        }
+      ]
+    },
+    {
+      "step_number": 10,
+      "description": "The defect is in the construction's generator computation: it does not supply the relation resistance needed by the vector commitments. It is therefore classified as taxonomy 4d, invalid or malformed computation, rather than as a presentation issue or merely a missing proof detail.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=11 L000388-L000396",
+          "start_line": 388,
+          "end_line": 396,
+          "explanation": "The paper itself identifies relation resistance as a soundness requirement, but its replacement generator computation fails that requirement.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 includes prefix linkability, but the construction admits an adversary in Definition 5's own corruption model that can make a false, non-unit coefficient vector pass the unit-vector proof and can bind the tag commitment to a linear combination rather than to one ring key. This produces the exact n+1-valid-and-pairwise-unlinked transcript forbidden by the definition. The issue is not confined to the deferred proof: it is an algebraic failure of the protocol equations displayed in the paper.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15#page=11 L000388-L000400",
+      "start_line": 388,
+      "end_line": 400,
+      "explanation": "These passages connect the required generator property, the claimed preprocessing remedy, and the affected theorem.",
+      "pdf_page": 11,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "pdf_page",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15 page 13, Fig. 4 (printed page 311)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The full typeset protocol confirms the construction equations used in the attack."
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15",
+      "location_type": "definition",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-031-70896-1_15 Definition 5 at L000723-L000726",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the precise security property defeated by repeating the forged proof with distinct linear-combination tags."
+    }
+  ],
+  "impact": "An adversary that learns three ring secret keys can violate LLRing-DL prefix linkability for rings of the intended size, producing more accepted one-use identities than the ring contains. In applications cited by the paper, the linkability mechanism can therefore fail to prevent repeated actions under one prefix. The same known relation also invalidates the paper's stated soundness rationale for its segregated-Bulletproof generator preprocessing.",
+  "limitations": [
+    "The explicit attack requires at least three known ring secret keys; this is permitted by the paper's corruption oracle and is consistent with its stated concern about colluding key holders.",
+    "The witness correction uses division by <a,r_0>; for a nonzero relation and the protocol's random masks, a zero denominator is an exceptional event, and the adversary can abandon that attempt.",
+    "Distinct-tag output assumes a nonidentity Hash[f] and a nonzero corrupted key, which are the nondegenerate cases required for the paper's tag to identify keys in the first place.",
+    "This finding establishes the attack on LLRing-DL. The report does not claim that the same witness-correction argument directly breaks LLRing-P's different Dory equations."
+  ],
+  "conclusion": "LLRing-DL's hash-derived generators do not prevent adversary-known relations: three corrupted keys always suffice to compute one. That relation removes the binding needed by the unit-vector proof and yields a concrete prefix-linkability attack, so the corresponding part of Theorem 1 is false for the displayed construction."
+}

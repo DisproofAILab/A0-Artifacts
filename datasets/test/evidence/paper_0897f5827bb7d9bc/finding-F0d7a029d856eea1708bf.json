@@ -1,0 +1,120 @@
+{
+  "issue_id": "A0-003",
+  "title": "The adaptor-signature ideal functionality rejects valid locally adapted signatures",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C2: Theorem 2 and Figure 9",
+  "affected_claim_or_component": "Figure 9 verification and extraction after a valid public Adapt operation",
+  "issue_core_idea": "The ideal functionality recognizes full signatures derived from a pre-signature only if its own adaptation handler recorded them, although the defined adaptor signature permits valid adaptation outside that handler.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "First register (Y,y) as a condition, generate a joint key, and honestly obtain a valid pre-signature hatσ for message m and Y. Figure 9 stores this only in P[sid] with full signature and witness set to bottom; Q[sid] remains empty.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000537-L000543, Figure 9",
+          "start_line": 537,
+          "end_line": 543,
+          "quote": "$(m, \\hat{\\sigma} := \\sigma, \\perp, v, Y, \\perp, 1)$",
+          "explanation": "The pre-signing branch does not insert any full signature into Q."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "A party knowing y computes σ=Adapt(apk,hatσ,y) using the paper's public deterministic algorithm, without invoking Figure 9's adapt handler. Pre-signature adaptability guarantees a valid full signature, and witness extractability applies to this valid pair.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000410-L000426, Definition 2 and security properties",
+          "start_line": 410,
+          "end_line": 426,
+          "quote": "any valid pre-signature",
+          "explanation": "The primitive's adaptation and extraction properties are not restricted to an ideal handler invocation."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Submit σ for ordinary full-signature verification while both signers are honest. Since Q[sid] contains no signed m, Figure 9 forces f=0 instead of using the real signature's validity; submitting (σ,hatσ,v) to extraction likewise yields bottom because no P[sid] record contains σ and y.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000533-L000553, Figure 9",
+          "start_line": 533,
+          "end_line": 553,
+          "quote": "$(m, \\sigma', v, 1) \\notin Q[sid]$",
+          "explanation": "The full-signature rejection test consults Q rather than valid pre-signatures in P; extraction also requires an internally completed record."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The same table-state restriction prevents a second party from repeating Figure 9's internal adapt call after the first changes the only matching P record from σ=bottom to σ=σ. Both parties received the pre-signature and public deterministic Adapt remains repeatable; this is a related manifestation of the ideal model's restricted recognition of adaptation.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000531-L000543, Figure 9",
+          "start_line": 531,
+          "end_line": 543,
+          "quote": "(m, \\hat{\\sigma}, \\perp, v, Y, \\perp, 1)",
+          "explanation": "The second handler invocation cannot match the already updated record."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Theorem 2 claims the ideal functionality realizes the secure scheme, so verification or extraction of an actual valid signature must not be forced to the opposite answer. The printed ideal interface fails this required behavior even though the full wrapper proof is deferred.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "L000560-L000562, Theorem 2",
+          "start_line": 560,
+          "end_line": 562,
+          "quote": "UC-realizes the ideal functionality",
+          "explanation": "This is the affected security claim and its stated proof boundary."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The ideal verification and extraction outcomes disagree with the defined public scheme on a valid pre-signature/signature pair; the paper does not establish a realization of that full public behavior.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000410-L000426, public algorithms",
+      "start_line": 410,
+      "end_line": 426,
+      "quote": "a valid signature/pre-signature pair",
+      "explanation": "The security properties cover the locally adapted pair."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "L000533-L000553, ideal handler tests",
+      "start_line": 533,
+      "end_line": 553,
+      "quote": "then set $f = 0$",
+      "explanation": "The ideal handler can reject the valid signature before using the simulator reply."
+    }
+  ],
+  "impact": "The stated ideal functionality understates valid adaptation and witness extraction; any realization claim must reconcile locally computed signatures and repeated adaptation with its session tables.",
+  "limitations": [
+    "The concrete wrapper around the two-party scheme and its full proof are expressly deferred to an unavailable full version; the evidence establishes a contradiction in the printed functionality and its advertised primitive interface, not an attack on an unspecified concrete signature scheme.",
+    "The witness registers Y first, so it does not rely on the separate unregistered-condition disagreement."
+  ],
+  "conclusion": "Figure 9 does not faithfully model valid public adaptation and extraction as claimed for the adaptor-signature realization."
+}

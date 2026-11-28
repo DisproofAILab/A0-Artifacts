@@ -1,0 +1,189 @@
+{
+  "issue_id": "A0-001",
+  "title": "A fog-controlled key hash can pass verification without yielding the file key",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Procedures 1, 3 and 4: re-encrypted file-key delivery and settlement",
+  "affected_claim_or_component": "Section IV-B key-delivery fairness requirement and Section VI theorem, especially Case I (malicious fog)",
+  "issue_core_idea": "The controller checks only that the delivered key ciphertext matches the fog's own hash, not that it decrypts to the AES key, and transfers the client's deposit to the fog before the client computes the key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the promised outcome: the fog should receive its incentive if the client can retrieve the key needed to decrypt the file, and the theorem includes a malicious fog among its covered cases.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000168-L000171, security requirements",
+          "start_line": 168,
+          "end_line": 171,
+          "explanation": "Makes receipt of a usable key the condition for paying the fog.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000336-L000340, theorem and Case I",
+          "start_line": 336,
+          "end_line": 340,
+          "explanation": "Confirms that a dishonest fog is within the claimed security scope.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Identify who establishes the reference values: the fog computes the original encrypted-key ciphertext and its hash, and subsequently computes the re-encrypted ciphertext and stores its hash h3 itself.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000319-L000334, Procedure 1",
+          "start_line": 319,
+          "end_line": 334,
+          "explanation": "The fog is the origin of the stored hash, not an independent verifier of the key.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Read the actual controller predicate: Verify_KeyHash returns true exactly when the client's hash of the received ciphertext equals that stored fog-supplied hash; it does not check the ciphertext against the earlier encrypted key, the AES key, or successful decryption.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000469-L000474, Procedure 4 Verify_KeyHash",
+          "start_line": 469,
+          "end_line": 474,
+          "explanation": "This specifies the entire listed verification predicate.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000419, Procedure 3 Decrypt_AesKey",
+          "start_line": 410,
+          "end_line": 419,
+          "explanation": "The client calls that predicate, with no stated comparison to the earlier h2.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a covered deviation: after encrypting the real file under KF, a malicious fog supplies a re-encrypted tuple with its c2 multiplied by a nonidentity group factor, and commits H of precisely that modified tuple as h3. The transmitted tuple and its committed hash agree, so a collision, forged signature, or tampered blockchain is unnecessary.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000328-L000334, Procedure 1",
+          "start_line": 328,
+          "end_line": 334,
+          "explanation": "The fog selects and sends the ciphertext tuple, which contains c2, after posting the tuple's hash.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Follow the honest client's branch: the matching hash causes success; S then returns P3 together with the fog's P4 deposit to the fog, before the client evaluates the pairing formula for KF.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000410-L000420, Procedure 3 Decrypt_AesKey",
+          "start_line": 410,
+          "end_line": 420,
+          "explanation": "The transfer occurs on the hash-match branch immediately before the calculation of KF.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Because the denominator in the listed pairing formula is unchanged but c2 was multiplied by a nonidentity factor, the computed value differs from the AES key used to encrypt f'. The client therefore lacks the correct key after the fog has been paid; the listed procedure provides no recovery or penalty branch for this outcome.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000315-L000317, Procedure 1 AesEncrypt",
+          "start_line": 315,
+          "end_line": 317,
+          "explanation": "The original file encryption uses the unmodified KF.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000417-L000425, Procedure 3 key/file decryption",
+          "start_line": 417,
+          "end_line": 425,
+          "explanation": "The calculation depends directly on the fog-supplied c2, but follows settlement.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The proof handles a fog that sends a different tuple from the tuple it hashed; this deviation instead hashes and sends the same unusable tuple. The missing operation is a correctness check, or a binding check against the previously committed original ciphertext, before payment, so the hash-mismatch analysis does not cover it.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+          "location_type": "line_range",
+          "location": "L000338-L000340, proof Case I",
+          "start_line": 338,
+          "end_line": 340,
+          "explanation": "The proof considers a mismatch with a correct committed tuple, not a wrong tuple committed by the fog.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "An allowed single-party corruption causes the controller to pay the fog even though the client cannot obtain the required decryption key. Collision resistance and blockchain immutability do not help against a fog that commits its own incorrect value consistently.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000328-L000334, Procedure 1",
+      "start_line": 328,
+      "end_line": 334,
+      "explanation": "The dishonest party creates the hash reference.",
+      "pdf_page": 6,
+      "pdf_end_page": 6
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10025798",
+      "location_type": "line_range",
+      "location": "L000410-L000420, Procedure 3",
+      "start_line": 410,
+      "end_line": 420,
+      "explanation": "The client pays before testing whether the ciphertext yields KF.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "The fog can collect P3 and recover P4 while an honest client cannot decrypt the purchased file; the claimed fair key delivery and malicious-fog case fail.",
+  "limitations": [
+    "The attack concerns a malicious fog and the settlement order in the published procedures; it does not claim that an honestly generated re-encryption tuple fails algebraically.",
+    "The text does not specify an additional, independently enforced correctness check outside Procedures 1, 3 and 4."
+  ],
+  "conclusion": "Matching a fog-chosen hash is insufficient to justify key-delivery payment."
+}

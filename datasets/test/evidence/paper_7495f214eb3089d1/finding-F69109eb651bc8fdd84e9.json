@@ -1,0 +1,123 @@
+{
+  "issue_id": "A0-001",
+  "title": "Nested decapsulation uses keys unavailable to the decapsulator",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Nested dual-PRF KEM and Theorem 3",
+  "affected_claim_or_component": "Figure 6 Decaps_N; KEM correctness and Theorem 3's nested-combiner claim",
+  "issue_core_idea": "Decaps_N computes with unprimed component keys k_1 and k_2 that are neither its inputs nor its local decapsulation outputs.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Record the correctness interface: encapsulation outputs a ciphertext and key, and decapsulation must return that key on an honest encapsulation, up to the stated correctness error.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102-L000104, KEM definition",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The nested construction must supply a defined receiver output on honest ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "On an honest encapsulation, Figure 6 assigns k_1,k_2 and outputs c=(c_1,c_2) together with PRF(dPRF(Ext(0,k_1),k_2),c). The component keys are not part of the returned ciphertext.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000364-L000371, Fig. 6 Encaps_N",
+          "start_line": 364,
+          "end_line": 371,
+          "explanation": "This identifies which variables belong only to encapsulation and what is sent to decapsulation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Invoke the printed Decaps_N with its actual inputs (sk_1,sk_2,c_1,c_2). Its first two lines bind k'_1 and k'_2, but its next lines use k_1 and k_2 instead; neither unprimed variable is bound by this call.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000372-L000377, Fig. 6 Decaps_N",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "The locally produced primed values are not used in the two computations that require them.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Even taking perfectly correct component KEMs, so k'_1=k_1 and k'_2=k_2 mathematically, does not make the unprimed variables available in the receiver's scope. Hence its line 5 has no defined k'_d and cannot return the stated combined key.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Fig. 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF confirms that the missing primes are printed, not OCR substitutions."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Under the separate natural repair k_1→k'_1 and k_2→k'_2 in Decaps_N, honest correctness gives identical Ext, dPRF and PRF inputs on both sides. That repair removes this particular failure but is not the printed construction that Theorem 3 names.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000379-L000393, Fig. 6 and Theorem 3",
+          "start_line": 379,
+          "end_line": 393,
+          "explanation": "The robustness claim depends on the specified nested combiner, while the comparison explicitly describes a correction.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed nested construction does not define decapsulation even on an honestly encapsulated ciphertext, so its ordinary KEM correctness interface is unmet and the stated security theorem cannot be applied to that algorithm as written.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "L000364-L000377, Fig. 6",
+      "start_line": 364,
+      "end_line": 377,
+      "explanation": "The receiver uses keys produced only in the sender's scope.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 13, Fig. 6 and Theorem 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative page confirms the algorithm and its theorem attachment."
+    }
+  ],
+  "impact": "An honest receiver cannot derive the specified nested KEM key from the printed algorithm; this is a correctness/specification failure, not an established attack on the locally corrected scheme.",
+  "limitations": [
+    "Replacing the two unprimed uses with k'_1 and k'_2 restores this particular honest execution; the separate Ext proof obligation and error-handling issue need their own analysis.",
+    "The theorem's local reference to Fig. 4 is inconsistent with its nested-combiner name and surrounding Fig. 6 discussion; the affected construction is unambiguous from that context."
+  ],
+  "conclusion": "Figure 6 must use its decapsulated component keys before Theorem 3 can describe a defined nested KEM."
+}

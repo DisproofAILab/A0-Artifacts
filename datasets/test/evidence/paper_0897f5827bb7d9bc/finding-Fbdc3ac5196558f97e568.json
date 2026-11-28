@@ -1,0 +1,148 @@
+{
+  "issue_id": "A0-001",
+  "title": "Pi_Cond omits the registry state required by G_Cond",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 global-condition realization",
+  "affected_claim_or_component": "Figures 7-8 and Theorem 1",
+  "issue_core_idea": "The ideal functionality records registered conditions and uses that state to gate merging and opening, while the claimed realizing protocol keeps no registry, merges every input, and accepts any relation-valid opening.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the ideal contract: valid individual creation stores L[Y]=y; merging proceeds only if both inputs occur in L and stores the merged opening; opening compares the submitted value with L[Y].",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000463-L000471",
+          "start_line": 463,
+          "end_line": 471,
+          "quote": "set L[Y] := y",
+          "explanation": "The ideal functionality's three interfaces are explicitly stateful and registration-dependent."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Extract the real contract: individual creation returns the input pair without persistent state, merging always returns Y1 times Y2, and opening tests only DLOG relation membership.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000477-L000495",
+          "start_line": 477,
+          "end_line": 495,
+          "quote": "compute Y* := Y1 · Y2 and return Y*",
+          "explanation": "The protocol has no list corresponding to L and no registration guard on merge or open."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Run a minimal merge contrast without any prior registration. Choose any two valid DLOG statements, such as Y1=g^a and Y2=g^b. The ideal sees both list entries as absent and ignores the request; the real protocol returns Y1Y2.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 page 8, Figures 7-8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The side-by-side normative figures show a deterministic output difference on the same unregistered inputs."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Run a minimal open contrast without registration. Submit (Y,y)=(g,1). The real relation test returns true because g=g^1, while the ideal comparison with absent L[g] returns false.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000471-L000485",
+          "start_line": 471,
+          "end_line": 485,
+          "quote": "L[Y*] =? y*",
+          "explanation": "The ideal checks the stored value, whereas the real branch checks only whether the pair lies in R_DLOG."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Both contrasts are legal through the printed party interfaces and distinguish the real and ideal executions with certainty; DLOG hardness is irrelevant because the environment chooses statements with known exponents.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000508-L000510",
+          "start_line": 508,
+          "end_line": 510,
+          "quote": "Pi_Cond ... UC-realizes ... G_Cond",
+          "explanation": "A deterministic interface distinction contradicts the realization claim."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same semantic difference reaches later components because adaptor-signature adaptation and ledger release both call G_Cond.open-cond; replacing the ideal by Pi_Cond therefore also changes which conditions those components accept.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000531-L000535",
+          "start_line": 531,
+          "end_line": 535,
+          "quote": "send (open-cond ... (Y,y)) to G_Cond",
+          "explanation": "F_AdaptSig consumes the condition-opening decision."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000697-L000709",
+          "start_line": 697,
+          "end_line": 709,
+          "quote": "Invoke G_Cond on input (open-cond ...)",
+          "explanation": "G_LedgerLocks also consumes the same decision during release."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Classify the defect as missing computation: the real construction lacks the shared registry, registration guards, stored merged opening, and matching responses needed to implement the ideal functionality.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3576915.3623149 page 8, Figures 7-8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The missing state and checks are construction operations, not merely proof prose."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 claims UC realization, but an environment can obtain a response in the real merge branch when the ideal branch is silent, or obtain true from real opening when ideal opening returns false. A simulator cannot hide these direct interface differences.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000463-L000510",
+      "start_line": 463,
+      "end_line": 510,
+      "quote": "UC-realizes the ideal functionality G_Cond",
+      "explanation": "The definitions and theorem needed for the complete distinguishing execution occur in this range."
+    }
+  ],
+  "impact": "The printed condition protocol does not implement the functionality used as the framework's global shared condition state, so Theorem 1 and compositions relying on registration-sensitive opening are unsupported as written.",
+  "limitations": [
+    "The proof is deferred to a full version not present in the supplied artifacts, but no proof can change the printed input/output behavior.",
+    "A possible alternate-opening contrast using y+q depends on the unstated witness encoding; the reported unregistered-condition contrasts do not."
+  ],
+  "conclusion": "Pi_Cond is observably stateless where G_Cond is stateful, giving deterministic counterexecutions to Theorem 1."
+}

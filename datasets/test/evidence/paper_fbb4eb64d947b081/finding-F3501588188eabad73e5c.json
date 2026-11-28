@@ -1,0 +1,131 @@
+{
+  "issue_id": "A0-003",
+  "title": "The first key sieve compares a difference to a wildcard set as if it were a value",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Seven-round differential key-recovery attacks",
+  "affected_claim_or_component": "Algorithm 3 called by Algorithm 6 with six-bit wildcard differences",
+  "issue_core_idea": "Algorithm 3's literal equality cannot test membership in the truncated-difference sets supplied by its caller, even on an honestly compatible row.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines a wildcard bit-string as a set of ordinary differences: for example 00*00* denotes {000000,000001,001000,001001}. Algorithm 6 supplies the same kind of patterns, including *00*00 and ******, to FirstSboxSieve.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 8, paragraph before Equation (3)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Wildcard patterns denote sets, not a single 6-bit number."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 26, Algorithm 6, lines 9-15",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The caller actually passes a wildcard set."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 3 evaluates x0 xor x1 as a concrete 6-bit word, then uses the test x0 xor x1 == δout. A concrete word cannot equal the syntactic wildcard pattern; the intended condition is membership in the represented set.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 16, Algorithm 3, lines 4-9",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The literal check is equality rather than wildcard membership."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute an admitted row: the plaintext structure fixes row 13 to equal values in a pair, so the S-box outputs have difference 000000 under every row key. Algorithm 6 supplies target ****** for that row, a set that contains zero; Algorithm 3 nevertheless cannot compare numeric zero equal to the wildcard string. Table 4 counts this row as having acceptance probability one and eight surviving guesses.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 16, Data Collection",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The plaintext difference has a zero row at index 13."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 26, Algorithm 6, line 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The target for that zero-difference row is the all-wildcard set."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 30, Table 4, position 14",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The quantitative attack assumes this sieve accepts, contrary to literal equality."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Since row lists produced by Algorithm 3 feed the later SecondSboxSieve calls, rejecting a valid row can discard the correct partial key before full-key verification. Replacing equality with a test that the computed difference belongs to δout is a local correction; the paper has not printed that test.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 26, Algorithm 6, lines 14-16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "A malformed first-sieve row list is immediately consumed by the next stage."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "A valid concrete S-box difference is not accepted by the printed test against its wildcard-set argument, so the key lists assumed by the reported seven-round recovery procedure are not generated.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 8, definition of truncated bit-strings",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Establishes set-valued wildcard semantics."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 16, Algorithm 3, line 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Shows the incompatible numeric equality."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 26, Algorithm 6, line 14",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The call actually supplies a set, including zero."
+    }
+  ],
+  "impact": "The claimed first-round filtering, candidate counts, and downstream seven-round key-recovery execution do not follow from the algorithm as printed.",
+  "limitations": [
+    "Interpreting the equality as wildcard-set membership would remove this local defect; the corrected attack's success is not decided here.",
+    "This is independent of Algorithm 6's wrong last-round input: fixing either does not fix the other."
+  ],
+  "conclusion": "Algorithm 3 must test set membership to implement the attack's declared truncated differences."
+}

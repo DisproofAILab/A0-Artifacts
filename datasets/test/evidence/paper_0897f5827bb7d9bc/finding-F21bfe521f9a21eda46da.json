@@ -1,0 +1,149 @@
+{
+  "issue_id": "A0-002",
+  "title": "Figure 9 accepts a pre-signature under a condition that its Adapt interface cannot open",
+  "taxonomy": {
+    "id": "3d",
+    "bucket": "definition issue",
+    "label": "missing information / computation / verification in the definition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Adaptor-signature ideal functionality and Theorem 2",
+  "affected_claim_or_component": "Figure 9 pre-signature generation and adaptation; the stated adaptability property",
+  "issue_core_idea": "Pre-signature generation marks a pre-signature valid without checking that its condition is registered in G_Cond, but adaptation later requires that exact registration and therefore aborts even for a correct relation witness.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Identify the claimed property: the paper says Figure 9 captures pre-signature adaptability and that any valid pre-signature can be adapted with the witness.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000520-L000522",
+          "start_line": 520,
+          "end_line": 522,
+          "quote": "Pre-signature correctness and adaptability are captured",
+          "explanation": "This states the property tested by the counterexecution."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000533-L000533",
+          "start_line": 533,
+          "end_line": 533,
+          "quote": "any valid pre-signature ... can be adapted ... using the witness y",
+          "explanation": "Figure 9 itself attaches this guarantee to its Adaptation handler."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute pre-signature generation: after a valid session and registered verification key, the handler forwards any supplied Y to the simulator and records the returned pre-signature with verification flag 1; it performs no condition-registration check.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000537-L000543",
+          "start_line": 537,
+          "end_line": 543,
+          "quote": "verify that sid ... and v in K[sid] ... if type = pre-signature ... add ... Y ... 1",
+          "explanation": "The only entry guards are the session and key; Y need not appear in G_Cond."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a relation-valid DLOG pair (Y=g^y,y) but do not register it with G_Cond. This satisfies Definition 2's Y in the relation language while deliberately separating relation validity from global registration.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000402-L000412",
+          "start_line": 402,
+          "end_line": 412,
+          "quote": "for any statement Y in L_R ... pre-signature ... Adapt ... witness y",
+          "explanation": "The adaptor-signature interface requires relation membership, not prior insertion into G_Cond's list."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Request a pre-signature under that Y. Figure 9 accepts the request and records the pre-signature as valid because the session and key checks pass.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0009_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 9, (Pre-)Signature Generation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stored flag makes this a valid pre-signature under the functionality's own verification rule."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Call Adapt with the correct y. Adapt asks G_Cond to open (Y,y), but Figure 7 compares against L[Y]; since Y was never registered, b=0 and Adapt aborts.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000471-L000471 and L000533-L000533",
+          "start_line": 471,
+          "end_line": 533,
+          "quote": "b := (L[Y*] =? y*) ... if b = 0, then abort",
+          "explanation": "The correct relation witness is insufficient because the later handler silently adds a registration precondition."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "No inherited assumption repairs the path: the paper emphasizes that the functionality makes no assumption about condition creation or which party knows the witness.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000558-L000558",
+          "start_line": 558,
+          "end_line": 558,
+          "quote": "we do not make any assumption about the creation of conditions",
+          "explanation": "This rules out reading an unstated mandatory-registration precondition into pre-signature generation."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The defect is missing verification in the definition: the pre-signature handler must enforce the condition state later required by Adapt, or the stated property and interface must be narrowed.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000529-L000543",
+          "start_line": 529,
+          "end_line": 543,
+          "quote": "The functionality ... Adaptation ... (Pre-)Signature Generation",
+          "explanation": "The missing check lies inside the printed ideal functionality's state machine."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The functionality labels a pre-signature valid and then refuses the promised adaptation with the correct witness. Therefore Figure 9 does not capture adaptability over its stated input domain, even if the condition protocol itself is repaired to match Figure 7.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000520-L000543",
+      "start_line": 520,
+      "end_line": 543,
+      "quote": "captures ... adaptability ... if b = 0, then abort ... add ... 1",
+      "explanation": "These lines jointly show the advertised property, the missing generation check, and the failing adaptation branch."
+    }
+  ],
+  "impact": "A higher-level protocol can obtain a pre-signature that Figure 9 considers valid but cannot complete through the advertised adaptation interface. This breaks the abstraction used by condition-locked ledger transactions.",
+  "limitations": [
+    "The omitted Pi_AdaptSig wrapper and proof prevent a conclusion about its exact simulator; the finding is confined to the fully printed functionality and property claim.",
+    "The witness uses a relation-valid DLOG statement, so it does not rely on malformed-condition behavior."
+  ],
+  "conclusion": "Figure 9 needs an enforced registration precondition, different opening semantics, or a narrower formal adaptability claim."
+}

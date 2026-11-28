@@ -1,0 +1,281 @@
+{
+  "issue_id": "A0-001",
+  "title": "Identity padding in the compression proof permits a zero-query signature forgery",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-1: compressed message-hiding BBS signatures",
+  "affected_claim_or_component": "Figure 2b VfyCSig_c.bbs, Section 6.1 equation (2), Theorem 6.1, and Definition D.3",
+  "issue_core_idea": "The verifier passes an identity element as the last Dory generator. Consequently its public D1 value does not constrain the corresponding first-group witness coordinate; choosing that coordinate as G1^{-1} cancels the BBS constant and makes an invalid identity signature verify.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Read the actual verifier statement, not the honest prover's intended witness. Dory verifies D0=e(Omega,Theta)Q^r0, D1=e(Omega,Lambda')Q^r1, and D2=e(Gamma',Theta)Q^r2 for private group vectors. Figure 2b supplies Gamma'=(Gamma,P1) and Lambda'=(Lambda,1). Thus the last coordinate of Omega contributes nothing to D1, although the intended value of that coordinate is 1.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000230-L000243",
+          "start_line": 230,
+          "end_line": 243,
+          "explanation": "The Dory statement proves three pairing relations for arbitrary private group vectors; the verifier is not given their intended coordinates.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "The compressed construction pads the public second-group generator vector with the identity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, Figure 2b, VfyCSig",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the identity padding is in the verifier's public Dory input, not merely the honest prover's notation."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take the permitted case M=1 and an honestly generated public key pk. Choose the claimed message m=0, commitment randomness r_m=1, and Cm_m=P1. Set the purported signature to sigma=(1_G1,0). The ordinary BBS verifier rejects it: its left side is 1_GT, whereas its right side is e(G1,G2), which is nonidentity for generators. No signing query is made.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000399-L000404",
+          "start_line": 399,
+          "end_line": 404,
+          "explanation": "The base verification equation rejects an identity first signature component on the all-zero message when G1 and G2 are generators.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000132-L000137",
+          "start_line": 132,
+          "end_line": 137,
+          "explanation": "Defines the pairing domain, bilinearity, non-degeneracy, and product-of-pairings notation used in the derivations.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Choose a nonzero known mask d and supply the alternative Dory witnesses Omega=(H,G1^{-1}) and Theta=(1_G2,G2), with masks (d,0,0). Set D0=e(G1^{-1},G2)Q^d, D1=e(H,Lambda), and D2=e(P1,G2). These are efficiently computable from public parameters. In particular, D2 is exactly what VfyCSig computes from the submitted commitment.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000454-L000463",
+          "start_line": 454,
+          "end_line": 463,
+          "explanation": "Equation (2) is the intended compression relation. Its D1 component cannot constrain a witness coordinate paired with the identity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000432-L000435",
+          "start_line": 432,
+          "end_line": 435,
+          "explanation": "The verifier checks one masked BBS equation and the supplied Dory proof, with no additional restriction on the Dory witness.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check all three Dory relations explicitly. First, e(Omega,Theta)Q^d=e(H,1)e(G1^{-1},G2)Q^d=D0. Second, e(Omega,(Lambda,1))=e(H,Lambda)e(G1^{-1},1)=D1. Third, e((Gamma,P1),Theta)=e(Gamma,1)e(P1,G2)=D2. Therefore this is a valid witness to the verifier's generic Dory statement. An accepting proof pi' follows from the completeness property assumed in Theorem 6.1; no soundness violation of Dory is needed.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000230-L000243",
+          "start_line": 230,
+          "end_line": 243,
+          "explanation": "The Dory statement proves three pairing relations for arbitrary private group vectors; the verifier is not given their intended coordinates.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000454-L000463",
+          "start_line": 454,
+          "end_line": 463,
+          "explanation": "Equation (2) is the intended compression relation. Its D1 component cannot constrain a witness coordinate paired with the identity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000479-L000481",
+          "start_line": 479,
+          "end_line": 481,
+          "explanation": "Theorem 6.1 asserts compressed-signature unforgeability assuming the primitive properties and a random oracle.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Choose another known nonzero mask t, set R=Q^t, compute theta=Hash[Cm_m,D0,R,pi'], and respond with r'=d+theta*t. The verifier's outer equation becomes Q^(d+theta*t)=e(G1,G2)e(G1^{-1},G2)Q^d Q^(theta*t), which is an identity. The hash is evaluated honestly after the proof is chosen; the attacker neither predicts nor programs the random oracle.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000428-L000429",
+          "start_line": 428,
+          "end_line": 429,
+          "explanation": "The final challenge can be computed after constructing the Dory proof; the response is a known linear combination of masks.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000432-L000435",
+          "start_line": 432,
+          "end_line": 435,
+          "explanation": "The verifier checks one masked BBS equation and the supplied Dory proof, with no additional restriction on the Dory witness.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Submit sigma, Cm_m, and pi=(D0,R,pi',r') in Definition D.3. Acceptance holds by steps 4-5. Both oracle histories are empty, so the signature freshness and compression-proof freshness requirements also hold. The adversary therefore wins with the completeness probability of the assumed Dory primitive, rather than negligible probability, while the submitted signature fails base BBS verification on the known committed message.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "PDF page 17, Appendix D, Definition D.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The winning conditions require acceptance, a signature not returned by the signing oracle, and a commitment/proof pair not returned by the proving oracle."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000479-L000481",
+          "start_line": 479,
+          "end_line": 481,
+          "explanation": "Theorem 6.1 asserts compressed-signature unforgeability assuming the primitive properties and a random oracle.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The technical defect is the malformed public parameter of this Dory invocation: Lambda' contains an identity instead of a binding generator for the padding coordinate. It leaves the verifier proving a weaker relation than the one used to derive the BBS check. This is a construction error even if the underlying Dory proof system correctly proves its own relation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000444-L000446",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "The compressed construction pads the public second-group generator vector with the identity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "PDF page 8, Figure 2b, VfyCSig",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Confirms the identity padding is in the verifier's public Dory input, not merely the honest prover's notation."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "line_range",
+          "location": "L000454-L000463",
+          "start_line": 454,
+          "end_line": 463,
+          "explanation": "Equation (2) is the intended compression relation. Its D1 component cannot constrain a witness coordinate paired with the identity.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 6.1 asserts unforgeability in the random-oracle model, but the displayed verifier accepts the explicit zero-query forgery above. All checked pairing relations are true for the attacker's alternative group-vector witness, so neither base-signature EU-CMA security, commitment binding, nor generic Dory knowledge soundness prevents this attack.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "PDF page 8, Figure 2b, VfyCSig",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Confirms the identity padding is in the verifier's public Dory input, not merely the honest prover's notation."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "L000454-L000463",
+      "start_line": 454,
+      "end_line": 463,
+      "explanation": "Equation (2) is the intended compression relation. Its D1 component cannot constrain a witness coordinate paired with the identity.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "L000432-L000435",
+      "start_line": 432,
+      "end_line": 435,
+      "explanation": "The verifier checks one masked BBS equation and the supplied Dory proof, with no additional restriction on the Dory witness.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "line_range",
+      "location": "L000479-L000481",
+      "start_line": 479,
+      "end_line": 481,
+      "explanation": "Theorem 6.1 asserts compressed-signature unforgeability assuming the primitive properties and a random oracle.",
+      "pdf_page": 8,
+      "pdf_end_page": 8
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "PDF page 17, Appendix D, Definition D.3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The winning conditions require acceptance, a signature not returned by the signing oracle, and a commitment/proof pair not returned by the proving oracle."
+    }
+  ],
+  "impact": "An attacker can generate an accepted compressed BBS signature under an honest issuer key without obtaining any signature. This directly defeats the compressed-signature unforgeability game and invalidates the claimed implication from the compression checks to ordinary BBS validity.",
+  "limitations": [
+    "This is an algebraic attack on the published verifier, granting the Dory completeness hypothesis of Theorem 6.1; no external implementation or cryptographic library was executed.",
+    "The explicit instance uses sigma0=1_G1, which Figures 2a and 2b do not reject separately.",
+    "Figure 2b's honest proving call reverses the witness order relative to Section 4.2. The attack supplies correctly typed witnesses to the verifier's public relation and does not rely on that separate printed inconsistency.",
+    "Figure 7 uses a different message-generator padding. This finding does not by itself establish the same forgery against the full multi-message ring-referral protocol."
+  ],
+  "conclusion": "The identity-padded compression statement admits a valid proof of an invalid BBS signature, contradicting Theorem 6.1's unforgeability claim."
+}

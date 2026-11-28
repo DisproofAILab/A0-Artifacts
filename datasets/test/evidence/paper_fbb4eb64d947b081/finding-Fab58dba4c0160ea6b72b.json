@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-004",
+  "title": "The differential-linear pair algorithm reads ciphertexts outside the queried plaintext structure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "C5: 4-round chosen-plaintext differential-linear key recovery",
+  "affected_claim_or_component": "Algorithm 5's ciphertext lookup and Appendix F's pair-count calculation",
+  "issue_core_idea": "Algorithm 5 unconditionally looks up C[p′] without checking whether its derived p′ is one of the 2^61 plaintexts whose ciphertext was collected.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The attack queries ciphertexts only for a chosen 61-bit plaintext structure P; Algorithm 5 defines C as ciphertexts indexed by those plaintexts.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000570–L000573; L000587–L000593",
+          "start_line": 587,
+          "end_line": 593,
+          "explanation": "Defines the finite lookup domain and the claimed collection size.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For every p in P, the algorithm computes p′=D(E(p⊕k)⊕δin)⊕k. For nonzero δin and inverse D,E, applying this map twice returns p, and no p maps to itself; on any subset it preserves, it partitions elements into unordered pairs.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000594–L000598, Algorithm 5",
+          "start_line": 594,
+          "end_line": 598,
+          "explanation": "The printed inverse construction gives the involution used in the domain check.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "If every derived p′ belonged to P, the algorithm would produce 2^61/2=2^60 distinct unordered pairs after deleting duplicates. Instead the paper estimates 2^61·2^-6.972/2=2^53.028 usable pairs. Its own selection probability therefore entails out-of-structure p′ values, for which the collected C has no entry.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000571–L000576, Appendix F",
+          "start_line": 571,
+          "end_line": 576,
+          "explanation": "The asserted pair count is incompatible with closure of the whole structure under the pair map.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Nevertheless the printed loop always executes c′←C[p′] and inserts the pair before deduplication. A membership check p′∈P must precede that lookup to realize the intended selected-pair distribution.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000594–L000603, Algorithm 5",
+          "start_line": 594,
+          "end_line": 603,
+          "explanation": "There is no guard between deriving p′ and indexing the collected ciphertext table.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Algorithm 5 is undefined on the unqueried p′ values needed to explain its own probability estimate; its printed execution does not produce the claimed input pair set for key recovery.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 25, Algorithm 5 and preceding pair-count paragraph",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative algorithm contains the unconditional out-of-domain lookup."
+    }
+  ],
+  "impact": "The stated pair-generation pseudocode and hence its as-written time and success analysis cannot be executed from only the advertised chosen plaintexts.",
+  "limitations": [
+    "A guard that skips p′ outside P is a narrow natural repair and is consistent with the paper's intended 2^53.028 pair count.",
+    "This issue persists separately from Figure 5's incorrect cipher-round boundaries."
+  ],
+  "conclusion": "The printed pair collector needs a structure-membership check before using C[p′]."
+}

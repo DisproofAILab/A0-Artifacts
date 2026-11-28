@@ -1,0 +1,158 @@
+{
+  "issue_id": "A0-001",
+  "title": "The Merkle–Damgård decoder rejects the entry it has just reconstructed",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Prefix-free Merkle–Damgård indifferentiability proof",
+  "affected_claim_or_component": "Appendix D.4's claim that Decode(Encode(D))=D for good databases, and its use of Decode in Hybrid 2 and the subsequent encoding-cancellation argument",
+  "issue_core_idea": "Decode relabels an ideal-oracle entry into its compression-input location and only afterward rejects if that location is occupied. The newly reconstructed entry makes that test true, so the printed decoder is not the inverse claimed by the proof.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Use an ordinary nonempty prefix-free domain: take n=3, IV=000, and S to be all three-block words. A database is good when its output values are distinct and none equals IV. The following database D0 is therefore good: ((000,001),100), ((100,010),101), and ((101,011),110). Its inputs and outputs have exactly the lengths used by the MD construction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.1–D.2, L001178–L001195",
+          "start_line": 1178,
+          "end_line": 1195,
+          "explanation": "The witness satisfies the stated database premise and uses a fixed-length, hence prefix-free, three-block code. No empty-codeword boundary is involved.",
+          "pdf_page": 42,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute Encode on D0. The first two inputs have no three-block completion. The last input (101,011) has the unique prefix chain ((000,001),100), ((100,010),101), corresponding to w=(001,010,011). Encode removes only the last pair. Its output is D' containing the first two pairs and E containing (w,110).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Encode, L001249–L001252",
+          "start_line": 1249,
+          "end_line": 1252,
+          "explanation": "These operations give the displayed encoded pair of databases. The three-block label is longer than a compression input, avoiding short-label ambiguity.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Start Decode on (D',E). After merging, it evaluates the two proper-prefix steps and obtains z1=100 and z2=101. Neither lookup returns the rejection symbol. The reconstructed compression-input location is therefore (101,011), which was absent from D' before reconstruction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Decode, L001254–L001258",
+          "start_line": 1254,
+          "end_line": 1258,
+          "explanation": "Every proper-prefix lookup succeeds on this witness; an earlier missing-prefix error cannot explain the failure.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Follow the printed order: first relabel (w,110) to ((101,011),110), then evaluate the duplicate check D(101,011) != perpendicular. It is now true because the relabeling just installed output 110 there. Decode consequently returns perpendicular, rather than D0. No old-database snapshot is specified for this test.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, Decode, L001259–L001260",
+          "start_line": 1259,
+          "end_line": 1260,
+          "explanation": "The relabeling precedes the occupancy test in the printed algorithm.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        },
+        {
+          "file": "https://eprint.iacr.org/2018/276.pdf",
+          "location_type": "pdf_page",
+          "location": "page 44, Decode, final two sub-bullets",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the test and its position after relabeling; this is not an OCR ordering artifact."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compare that result with the exact assertion consumed by the proof. D0 meets the asserted good-database premise, but Decode(Encode(D0)) is perpendicular, not D0. Hybrid 2 applies Decode before answering each new query, and the later argument cancels decoding against encoding. Those steps cannot use the printed decoder as an exact inverse.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "line_range",
+          "location": "Appendix D.4, L001262–L001269",
+          "start_line": 1262,
+          "end_line": 1269,
+          "explanation": "The explicit substitution contradicts this proof claim, which is used immediately in the next hybrid.",
+          "pdf_page": 44,
+          "pdf_end_page": 45
+        },
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "paragraph",
+          "location": "Appendix D.4, proof of Lemma 31, L001314",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This identifies the downstream proof obligation affected by the false inverse claim."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Test the natural local repair separately. Check for an existing target before relabeling, or check an expressly saved pre-insertion database. In the witness, D'(101,011) is perpendicular, so the repaired check passes and inserting output 110 reconstructs D0. Section 5's simpler decoder explicitly describes the target as having been 'already' present, supporting this intended repair. The finding is thus a false written proof-helper claim, not evidence that MD itself is insecure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 5.5, simpler Decode, L000582",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The earlier decoder describes a preexisting-entry check, whereas Appendix D's explicit D(target) test follows insertion."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proof explicitly asserts an inverse identity on good databases and uses that identity to insert and cancel encoding operations. The supplied good three-block database falsifies the identity under the printed operation order. Consequently the Appendix D proof does not justify those exact transformations without correcting Decode; this does not prove that a corrected simulator or the MD construction is insecure.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.4, Decode and claimed inverse, L001254–L001262",
+      "start_line": 1254,
+      "end_line": 1262,
+      "explanation": "The claimed equality is contradicted by executing the decoder's relabeling and following occupancy test.",
+      "pdf_page": 44,
+      "pdf_end_page": 44
+    },
+    {
+      "file": "https://opencryptology.org/2018/276/versions/20190709T194917Z.pdf",
+      "location_type": "line_range",
+      "location": "Appendix D.4, Hybrid 2, L001266–L001271",
+      "start_line": 1266,
+      "end_line": 1271,
+      "explanation": "The erroneous decoder is an executable part of a security-proof hybrid, not an unused auxiliary description.",
+      "pdf_page": 45,
+      "pdf_end_page": 45
+    }
+  ],
+  "impact": "The printed MD proof's encoding/decoding identity and associated hybrid implementation require correction. The witness satisfies ordinary good-database and nonempty prefix-free-code conditions; it does not rely on a negligible collision or malformed input.",
+  "limitations": [
+    "Reading the occupancy condition as a test of the pre-insertion state repairs this witness. The finding concerns the explicit update order, not the likely intended inverse.",
+    "No distinguishing attack on the intended MD construction follows from a defect in this proof-only decoder.",
+    "Repairing Decode alone does not verify the entire hybrid argument. In particular, Appendix D.4 places a goodness check after Encode has removed terminal entries; that exact-equality step also needs the corresponding decoded-state check or an additional error estimate."
+  ],
+  "conclusion": "Decode is not the claimed inverse as printed: its post-insertion duplicate test rejects a valid reconstructed entry. The MD proof must use a corrected pre-insertion check and revalidate the affected hybrid steps."
+}

@@ -1,0 +1,737 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "The KEM combiners do not handle component decapsulation failure",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "XtM, dualPRF and nested dualPRF constructions; Theorems 1–3",
+      "affected_claim_or_component": "Decaps_XtM in Figure 3, Decaps_dualPRF in Figure 4, and the failure branch of Decaps_N in Figure 6",
+      "issue_core_idea": "A component Decaps may return ⊥, but the combiners immediately split that result or pass it to key-derivation functions whose domains contain keys, not ⊥.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Section 2 expressly permits a component decapsulation result in K_i ∪ {⊥}. Correctness on honest encapsulations does not remove the failure branch on adversarial ciphertexts, which the chosen-ciphertext interface allows.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000104",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000104–L000104",
+              "start_line": 104,
+              "end_line": 104,
+              "explanation": "The chosen-ciphertext interface is not restricted to honestly generated component ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "In Figure 4, successful component results k′_1 and k′_2 produce PRF(dPRF(k′_1,k′_2),(c_1,c_2)), matching encapsulation. However, both results are passed to dPRF without any test for ⊥. Theorem 2's dPRF domain is the product of the two component key spaces, so this operation has no specified value when either result is ⊥.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 12, Figure 4, Decaps_dualPRF lines 1–4",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Both component outputs are immediately used as dual-PRF inputs; no intervening failure test appears."
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000294–L000294",
+              "start_line": 294,
+              "end_line": 294,
+              "explanation": "Theorem 2 requires component keys as the dual-PRF inputs, not the separate failure symbol.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The failure branch is compatible with secure components. As a derived example, wrap any correct classical IND-CCA-secure base KEM B without changing its keys: encapsulation outputs (0∥c,k) when B outputs (c,k); decapsulation calls B.Decaps on a leading-0 ciphertext and returns ⊥ on every leading-1 ciphertext. Honest correctness is unchanged. A reduction answers leading-1 queries locally with ⊥ and forwards leading-0 queries to B, so this wrapper does not add distinguishing information or require an additional security assumption.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000104",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000104–L000104",
+              "start_line": 104,
+              "end_line": 104,
+              "explanation": "The chosen-ciphertext interface is not restricted to honestly generated component ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Let the second wrapped component of a combined challenge be 0∥c_2*. Replace it with 1∥c_2*, keeping the first component unchanged. This is a well-formed ciphertext pair different from the challenge and is not excluded by the stated chosen-ciphertext rule. Its second decapsulation result is deterministically ⊥. The argument is a direct execution of the combiner under Section 2's public/secret-key roles, not an assertion that the independently malformed Figure 2 setup already ran correctly.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000104–L000104",
+              "start_line": 104,
+              "end_line": 104,
+              "explanation": "The chosen-ciphertext interface is not restricted to honestly generated component ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000311–L000315",
+              "start_line": 311,
+              "end_line": 315,
+              "explanation": "The selected second-coordinate input reaches component decapsulation before the combined return.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Substituting those results into Figure 4 gives dPRF(k′_1,⊥), outside the declared domain, before the outer PRF or any return. This is not a specified rejection or released key: the printed computation is undefined. The malformed call occurs for every leading-1 query in this family, regardless of the first component's result.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 12, Figure 4, Decaps_dualPRF lines 1–4",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Both component outputs are immediately used as dual-PRF inputs; no intervening failure test appears."
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000294–L000294",
+              "start_line": 294,
+              "end_line": 294,
+              "explanation": "Theorem 2 requires component keys as the dual-PRF inputs, not the separate failure symbol.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The same missing failure handling appears in XtM: the second result ⊥ is destructured as a session-key part and a MAC-key part, so the later MAC verification cannot repair the undefined split. In nested dualPRF, the literal path has the separate unassigned-variable defect in A0-002; after explicitly correcting those variable names, the same second-coordinate failure reaches dPRF(Ext(0,k′_1),⊥). That latter execution is a repaired-path check, not a claim about a reachable call in the unrepaired nested algorithm.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 8, Figure 3, Decaps_XtM lines 1–5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The algorithm splits the component result and computes with it before reaching its MAC rejection test."
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000385–L000385",
+              "start_line": 385,
+              "end_line": 385,
+              "explanation": "The nested construction also requires a genuine second-component key.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The local correction is to retain each component result, return ⊥ if either is ⊥, and only then split or derive keys. Under this correction the exhibited query returns ⊥ and the demonstrated failure disappears. The problem is the missing failure-handling computation, classified as 4a; no chosen-ciphertext key-recovery or distinguishing attack follows from an unspecified result.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000104",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 8, Figure 3, Decaps_XtM lines 1–5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The algorithm splits the component result and computes with it before reaching its MAC rejection test."
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 12, Figure 4, Decaps_dualPRF lines 1–4",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Both component outputs are immediately used as dual-PRF inputs; no intervening failure test appears."
+            }
+          ]
+        },
+        {
+          "step_number": 8,
+          "description": "Theorems 1–3 claim security for the displayed combined KEMs, whose decapsulation algorithms must implement Section 2's key-or-failure interface. Their MAC/PRF assumptions do not define arithmetic or function evaluation on ⊥. Thus the printed constructions require explicit completion before their IND-CCA oracle behavior is covered by those claims.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000256–L000264",
+              "start_line": 256,
+              "end_line": 264,
+              "explanation": "Theorem 1 concerns the displayed decapsulation algorithm.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000294–L000294",
+              "start_line": 294,
+              "end_line": 294,
+              "explanation": "Theorem 2 likewise concerns the displayed construction.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000385–L000393",
+              "start_line": 385,
+              "end_line": 393,
+              "explanation": "The theorem asserts security of the nested combiner and the sketch relies on its preprocessing computation.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The allowed component interface and the consumers' required key domains disagree on a security-relevant input branch. The printed combined decapsulation procedures are not fully specified KEM algorithms for the general components admitted by the paper. Consequently, the stated IND-CCA results do not by themselves specify a complete experiment on such inputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000104–L000104",
+          "start_line": 104,
+          "end_line": 104,
+          "explanation": "The chosen-ciphertext interface is not restricted to honestly generated component ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 8, Figure 3, Decaps_XtM lines 1–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The algorithm splits the component result and computes with it before reaching its MAC rejection test."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 12, Figure 4, Decaps_dualPRF lines 1–4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Both component outputs are immediately used as dual-PRF inputs; no intervening failure test appears."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000294–L000294",
+          "start_line": 294,
+          "end_line": 294,
+          "explanation": "Theorem 2 requires component keys as the dual-PRF inputs, not the separate failure symbol.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+        }
+      ],
+      "impact": "Adversarial ciphertexts can drive the printed combined decapsulation procedures to undefined operations rather than a key or ⊥. The gap affects all three combiner specifications, including the total oracle behavior needed by their robustness claims.",
+      "limitations": [
+        "This is a specification failure, not an established attack: the paper does not define an observable result for these malformed computations.",
+        "Components whose decapsulation never returns ⊥ avoid this branch, but the paper's general interface does not impose that restriction.",
+        "An intended automatic-abort convention would remove the issue if stated; none is supplied for these calls in the available artifacts.",
+        "The natural failure checks remove this witness. The separate variable correction for nested decapsulation is still required."
+      ],
+      "conclusion": "Return ⊥ on component failure before splitting keys or invoking Ext/dPRF; otherwise the displayed combiners are undefined on permitted inputs."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Nested decapsulation uses unassigned component-key variables",
+      "taxonomy": {
+        "id": "4c",
+        "bucket": "construction issue",
+        "label": "incorrect variable usage",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Nested dualPRF construction and Theorem 3",
+      "affected_claim_or_component": "Figure 6, Decaps_N lines 3–4",
+      "issue_core_idea": "Decaps_N recovers k′_1 and k′_2 but subsequently reads unprimed k_1 and k_2, which are neither inputs nor locally assigned.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The KEM interface gives decapsulation only the secret key and ciphertext, not the sender's local encapsulated-key variables. In Figure 6 the sender computes k_e=Ext(0,k_1), k_d=dPRF(k_e,k_2) and k=PRF(k_d,(c_1,c_2)), returning the ciphertext pair and combined key.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000102",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Encaps_N lines 1–7",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The component keys are local encapsulation values, not decapsulation inputs."
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "For an honest correctly decapsulated ciphertext, receiver lines 1–2 assign k′_1 and k′_2 equal to the corresponding sender values. The receiver's input list is (sk_1,sk_2,c_1,c_2), so no unprimed component-key variables have been bound in this procedure.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Decaps_N heading and lines 1–2",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Only the primed component-key variables are assigned by the receiver."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Receiver line 3 is k′_e=Ext(0,k_1), not Ext(0,k′_1). Literal execution therefore stops at an unassigned argument even in this honest, successful-component branch. Equality of the recovered value with the sender's value does not import the sender's local variable into the receiver's scope.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Correcting only that occurrence is insufficient: line 4 is k′_d=dPRF(k′_e,k_2), which then reads the second unassigned unprimed variable. Both occurrences are the same variable-usage defect and are one issue, rather than separate findings.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Because these reads occur before the final PRF call, the printed procedure does not return the matching key in the honest execution just described. It is an invalid local computation rather than a successful adversarial transcript or evidence of secret leakage. The appropriate taxonomy is 4c, incorrect variable usage.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, Decaps_N lines 3–5",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The final result depends on the earlier assignments that cannot be evaluated as printed."
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000104",
+              "start_line": 102,
+              "end_line": 104,
+              "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Replace the two right-hand-side variables with k′_1 and k′_2. Then successful honest decapsulation yields PRF(dPRF(Ext(0,k′_1),k′_2),(c_1,c_2))=PRF(dPRF(Ext(0,k_1),k_2),(c_1,c_2)), exactly the sender's combined key. This local correction resolves the honest-branch defect; the independent ⊥ branch in A0-001 still needs a rejection rule.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 13, Figure 6, both algorithms",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The sender's expression identifies the intended recovered-key substitution."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Theorem 3 asserts robustness of this nested combiner, and the AKE section permits instantiation with any hybrid KEM. Those uses require an executable decapsulation procedure. The error prevents literal application to Figure 6 as printed; no independent proof defect or attack on the corrected expression was established.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000385–L000393",
+              "start_line": 385,
+              "end_line": 393,
+              "explanation": "The theorem asserts security of the nested combiner and the sketch relies on its preprocessing computation.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000506–L000506",
+              "start_line": 506,
+              "end_line": 506,
+              "explanation": "The compiler can consume the affected nested KEM, so its concrete decapsulation call inherits the same specification defect.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The robustness theorem presupposes a well-defined KEM, but the displayed nested construction lacks an evaluable decapsulation procedure even when both component decapsulations succeed. A reader must correct the variable references before the theorem can refer to the intended algorithm.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 13, Figure 6, Decaps_N lines 1–5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The printed right-hand sides use unprimed keys although the decapsulation calls assign primed keys."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000385–L000393",
+          "start_line": 385,
+          "end_line": 393,
+          "explanation": "The theorem asserts security of the nested combiner and the sketch relies on its preprocessing computation.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The component decapsulation contract explicitly includes failure; correctness only concerns honestly encapsulated ciphertexts.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ],
+      "impact": "An implementation or formalization following Figure 6 literally cannot compute the nested session key. Instantiating the displayed AKE compiler with that literal algorithm inherits the same failure at decapsulation.",
+      "limitations": [
+        "The defect appears to be a local notation error; substituting the recovered primed variables restores the honest computation.",
+        "This finding does not depend on which argument of Ext is its secret key and does not establish an Ext-based security attack.",
+        "No insecurity of the naturally corrected nested combiner is established."
+      ],
+      "conclusion": "Figure 6 must use the recovered variables k′_1 and k′_2 on the right-hand sides of decapsulation lines 3–4."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "The KEM game reverses the defined public/secret-key output order",
+      "taxonomy": {
+        "id": "4c",
+        "bucket": "construction issue",
+        "label": "incorrect variable usage",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "KEM correctness definition and two-stage IND-CCA experiment",
+      "affected_claim_or_component": "Section 2 correctness quantifier and Figure 2 experiment line 3",
+      "issue_core_idea": "KeyGen is defined to return (pk,sk), but correctness and the security experiment bind its output as (sk,pk), reversing the keys consumed by subsequent calls.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Section 2 defines KeyGen() to return a public/secret-key pair in the order (pk,sk). It separately requires Encaps to receive the public key and Decaps to receive the secret key. Write one actual output as (P,S), with P public and S secret.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000102",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Figure 2 instead executes (sk,pk)←KeyGen(). Substituting the producer's actual ordered pair gives local sk=P and local pk=S. The same reversed assignment is used in the preceding correctness quantifier.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000104–L000104",
+              "start_line": 104,
+              "end_line": 104,
+              "explanation": "The same reversed binding appears in the displayed correctness definition.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The next experiment line calls Encaps(pk), so it supplies S rather than P. The published interface does not guarantee that a secret key is a valid public-key input. For example, disjoint public-key and secret-key tags can be added to any correctly used KEM representation without changing its behavior on valid calls; the reversed call then has an explicitly wrong input type. No assumption in Section 2 requires interchangeable key representations.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000102",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "If a particular implementation nevertheless produces a challenge on that input, line 7 supplies the variable pk=S to the adversary, while the decapsulation handler uses sk=P. Thus simply allowing the wrong-typed encapsulation call does not restore the intended public-key experiment. This is a conditional description of the remaining bindings, not a claim that every such malformed execution completes or yields a key-recovery attack.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, experiment line 7 and Decaps^⊥",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The adversary receives the variable populated with the second, secret output."
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, Decaps^⊥ line 2",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The oracle uses the variable populated with the first, public output."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The correctness quantifier has the identical problem: its subsequent Encaps(pk) and Decaps(sk,c) consume the reversed outputs. Consequently the literal condition is not the declared honest encapsulation/decapsulation correctness test.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000104–L000104",
+              "start_line": 104,
+              "end_line": 104,
+              "explanation": "The same reversed binding appears in the displayed correctness definition.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000102",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Changing the binding in both places to (pk,sk)←KeyGen() restores Encaps(P), public input P for the adversary, and Decaps(S,c). Figure 8 already follows this public-first convention with (epk_A,esk_A)←KeyGen(). This is an order correction, not a change to the quantum capability model or an added hardness assumption.",
+          "evidence": [
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 17, Figure 8, initial key-generation and encapsulation steps",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The compiler uses public-first order, consistent with Section 2's prose rather than Figure 2's binding."
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The defect is incorrect variable usage in the algorithms defining correctness and the security experiment, classified as 4c. Since the paper uses this experiment to define its IND-CCA advantages, the tuple convention must be made consistent before those advantages denote the intended KEM security game.",
+          "evidence": [
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000121–L000121",
+              "start_line": 121,
+              "end_line": 121,
+              "explanation": "The paper explicitly uses this experiment to define the two-stage IND-CCA advantage.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "line_range",
+              "location": "L000102–L000102",
+              "start_line": 102,
+              "end_line": 102,
+              "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+              "location_type": "pdf_page",
+              "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The declared producer contract and its consumers disagree on tuple order. Literal substitution either makes the initial encapsulation call invalid or, if execution continues, gives the experiment the wrong public/secret-key roles. The printed game therefore does not faithfully implement its stated IND-CCA definition.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000102–L000102",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "This fixes the output order and distinguishes the public input to Encaps from the secret input to Decaps.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "L000104–L000104",
+          "start_line": 104,
+          "end_line": 104,
+          "explanation": "The same reversed binding appears in the displayed correctness definition.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, experiment lines 3–7 and decapsulation handler",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game binds the defined output tuple in the opposite order and subsequently uses the variables according to their names."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 17, Figure 8, initial key-generation and encapsulation steps",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The compiler uses public-first order, consistent with Section 2's prose rather than Figure 2's binding."
+        }
+      ],
+      "impact": "The formal correctness test and the security experiment are inconsistent with the paper's KEM interface. Generic theorem statements using that experiment require the straightforward order correction before they can be interpreted as the intended public-key security guarantees.",
+      "limitations": [
+        "The surrounding prose makes the intended public/secret roles clear, and the error is locally repairable.",
+        "The finding does not establish an attack on the conventional correctly ordered IND-CCA game.",
+        "No meaningful security conclusion is inferred from an undefined encapsulation call on a secret key."
+      ],
+      "conclusion": "Use the defined (pk,sk) output order consistently in Section 2's correctness quantifier and Figure 2."
+    }
+  ],
+  "summary": "Three source-confirmed specification defects affect the paper's formal KEM interfaces: the combiners do not handle permitted component-decapsulation failures, nested decapsulation reads unassigned variables, and the KEM security experiment reverses the defined public/secret-key output order. These defects make the printed algorithms or experiment undefined on relevant inputs. Explicit local corrections remove the demonstrated failures; this audit does not establish an attack on the naturally corrected schemes.",
+  "limitations": [
+    "The supplied conference version explicitly defers complete proofs of several theorems, hierarchy separations and formal auxiliary MAC/PRF/KDF/BR-Match games. The audit checks the available claims, algorithms, interfaces and proof sketches, not those absent arguments.",
+    "The retained findings concern the printed specifications. No direct cryptographic attack on the naturally corrected combiners or AKE compiler was established.",
+    "Potential Ext key-order and MAC key-shift concerns were not retained because coherent interpretations of the explicitly deferred definitions resolve them."
+  ]
+}

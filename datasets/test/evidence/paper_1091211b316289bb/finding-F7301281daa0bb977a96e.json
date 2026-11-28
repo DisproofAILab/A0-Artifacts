@@ -1,0 +1,172 @@
+{
+  "issue_id": "A0-002",
+  "title": "The admitted endpoint m=p assigns one rate-limiter the Shamir secret itself",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 3.1 parameter range and the Shamir-based Setup construction",
+  "affected_claim_or_component": "Section 3.2 condition t <= m <= p, Figure 3 Setup, Figure 1 corruption model, and Theorem 3.1",
+  "issue_core_idea": "Because the construction permits m=p and evaluates shares at integer indices in Z_p, rate-limiter p is evaluated at zero and receives s_p=bar{s}(0)=bar{s}_0, destroying the intended threshold secrecy.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The construction explicitly permits t<=m<=p and defines Shamir shares s_i=bar{s}(i) over Z_p for every i in [m].",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000215-L000217",
+          "start_line": 215,
+          "end_line": 217,
+          "explanation": "This includes the endpoint m=p.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000476-L000484",
+          "start_line": 476,
+          "end_line": 484,
+          "explanation": "Figure 3 evaluates the secret-sharing polynomials directly at participant indices.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "At m=p, participant index i=p equals 0 in Z_p. Therefore s_p=bar{s}(p)=bar{s}(0)=bar{s}_0 and likewise k_p=bar{k}_0. KVf accepts because every positive power of p is zero in the exponent field, leaving only the constant commitment.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 7, Figure 3, and page 9, Figure 5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The setup and verification equations contain no exclusion of evaluation point zero."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For any t>=2, an honest RotateO request can set the corruption set to {0,p}. It contains the server and only one rate-limiter, so the printed guard accepts and returns both current keys. Rotation preserves the zero-point collision because beta(p)=bar{beta}_0.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000270-L000279",
+          "start_line": 270,
+          "end_line": 279,
+          "explanation": "For I={0,p} and t>=2, the corruption is legal and the keys are returned.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000754-L000826",
+          "start_line": 754,
+          "end_line": 826,
+          "explanation": "At i=p, the rotated share remains the rotated polynomial's constant term.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The adversary requests an honestly generated challenge. The corrupt server key decrypts the SKE layer to (C0*,C1*), while the rate-limiter-p key directly supplies bar{s}_0.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000304-L000312",
+          "start_line": 304,
+          "end_line": 312,
+          "explanation": "ChO uses honest generation even though the adversary already knows the server key.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000197-L000203",
+          "start_line": 197,
+          "end_line": 203,
+          "explanation": "The challenge components expose a direct password test once bar{s}_0 and the SKE key are known.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Compute W=C0*/H0(n*)^{s_p}=H0(pw*,n*), enumerate a polynomial password space to find pw*, and recover M_b=C1*/(H1(pw*,n*)H1(n*)^{s_p}). No DecO query is needed.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000199-L000203",
+          "start_line": 199,
+          "end_line": 203,
+          "explanation": "This equation gives the final message-recovery substitution.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Set QDec=1 and |PW|=poly(lambda). Since no DecO query occurs, DecCount remains zero; the adversary distinguishes with advantage about 1/2 rather than the claimed 1/|PW| plus negligible term, apart from random-oracle collisions of probability O(|PW|/p).",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000171-L000177",
+          "start_line": 171,
+          "end_line": 177,
+          "explanation": "The no-decryption-oracle recovery is far above the claimed online-guess allowance.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The written parameter range contains a point where the threshold sharing has an evaluation label equal to the secret point. Under the paper's own corruption rule, the server plus this one rate-limiter suffices to decrypt and test the entire password space, directly falsifying hiding for the admitted endpoint.",
+  "evidence": [
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000215-L000215",
+      "start_line": 215,
+      "end_line": 215,
+      "explanation": "The issue exists because equality with p is expressly allowed.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+      "location_type": "line_range",
+      "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000436-L000443",
+      "start_line": 436,
+      "end_line": 443,
+      "explanation": "The theorem states no exclusion of m=p.",
+      "pdf_page": 7,
+      "pdf_end_page": 7
+    }
+  ],
+  "impact": "At the permitted endpoint, compromising the server and one rate-limiter breaks password and message hiding even when the threshold is at least two.",
+  "limitations": [
+    "For conventional secure group families, p is exponential in lambda, so m=p lies outside the normally implicit polynomial-party regime. The paper nevertheless states no m=poly(lambda) restriction and explicitly permits the endpoint.",
+    "This issue is eliminated by requiring m<p or, more generally, by assigning distinct nonzero evaluation labels in Z_p^*.",
+    "The finding concerns confidentiality; correctness still holds algebraically at the endpoint."
+  ],
+  "conclusion": "The condition must exclude evaluation label zero. As written, m=p admits a legal participant whose share equals the conceptual rate-limiter secret and yields a complete hiding break."
+}

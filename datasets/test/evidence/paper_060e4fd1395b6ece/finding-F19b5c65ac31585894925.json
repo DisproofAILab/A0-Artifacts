@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-010",
+  "title": "Simulator 6.12 uses the wrong object shape and an unassigned theta",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE UC realization",
+  "affected_claim_or_component": "Simulator 6.12, Lemma 6.11, and the corrupt-Bob branch of Theorem 6.1",
+  "issue_core_idea": "The corrupt-Bob simulator samples tilde a as a one-dimensional vector but immediately indexes it as an xi-by-(ell+rho) matrix, and it uses theta before any random-oracle assignment.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Simulator 6.12 samples tilde a from Z_q^{xi+rho} and eta from Z_q^rho.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=55 L001438-L001445",
+          "start_line": 1438,
+          "end_line": 1445,
+          "explanation": "This declares a vector whose length also omits ell.",
+          "pdf_page": 55,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The next equations access tilde a_{j,i} and tilde a_{j,ell+i} for j in [xi], which require an xi-by-(ell+rho) matrix. The declared vector has no second index.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=56 L001447-L001454",
+          "start_line": 1447,
+          "end_line": 1454,
+          "explanation": "The first simulator computation is ill typed.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The same step computes mu using theta_{i,k}, but no earlier simulator step assigns theta. The assignment theta=RO(sid,tilde a) appears only in later proof prose, after the simulator algorithm has already used it.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=56 L001449-L001466",
+          "start_line": 1449,
+          "end_line": 1466,
+          "explanation": "The consumer precedes the only paper-visible assignment.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Protocol 5.2 and Equation (6) use an xi-by-(ell+rho) tilde-a array and derive theta from it. Replacing the sample space and inserting that oracle query before mu makes the later distribution argument executable, but those operations are absent from Simulator 6.12 as printed.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001478-L001484",
+          "start_line": 1478,
+          "end_line": 1484,
+          "explanation": "The proof confirms the matrix contract required by the simulator's caller.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The specified simulator cannot compute its outgoing protocol message. Therefore Lemma 6.11 does not provide the simulator required for the corrupt-Bob half of Theorem 6.1.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/765.pdf displayed pages 53-54",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF confirms both simulator defects."
+    }
+  ],
+  "impact": "The corrupt-Bob simulation proof is not executable as written, so one half of the VOLE realization theorem is unproved.",
+  "limitations": [
+    "The natural local repair is to sample tilde a in Z_q^{xi times (ell+rho)} and assign theta from the random oracle before computing mu.",
+    "After those repairs, this finding supplies no separate attack on the intended protocol."
+  ],
+  "conclusion": "Simulator 6.12 must be repaired before Lemma 6.11 can support Theorem 6.1."
+}

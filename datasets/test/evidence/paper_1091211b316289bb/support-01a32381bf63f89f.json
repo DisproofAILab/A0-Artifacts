@@ -1,0 +1,439 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Authenticated rotation traffic exposes share refreshes that the hiding game keeps secret",
+      "taxonomy": {
+        "id": "2b",
+        "bucket": "adversarial-model issue",
+        "label": "incorrect or unsupported communication model",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Semi-adaptive hiding experiment and Theorem 3.1",
+      "affected_claim_or_component": "Section 2.1 authenticated-channel model, Figure 1 honest RotateO, Figure 5 rotation protocol, and Theorem 3.1",
+      "issue_core_idea": "The protocol sends the additive update for every rate-limiter share over channels specified only as authenticated, while the hiding game gives an adversary no observation of honest rotation traffic; seeing one such update lets past and present corruptions reconstruct the challenge-epoch secret.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the claimed model and guarantee: channels to the server are specified as authenticated, and semi-adaptive hiding promises that advantage is limited by online decryption guesses when a server and a threshold of rate-limiters are not corrupted together. Authentication alone does not provide confidentiality against a passive observer.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000154-L000156",
+              "start_line": 154,
+              "end_line": 156,
+              "explanation": "The channel property explicitly stated here is authentication, not secrecy.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000171-L000175",
+              "start_line": 171,
+              "end_line": 175,
+              "explanation": "The stated bound is the online-guessing security target.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Compare that model with the hiding oracle: honest RotateO executes rotation, sets the new corrupt set, and returns only keys for that set. It does not return the transcript of messages delivered over the authenticated channels.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000273-L000279",
+              "start_line": 273,
+              "end_line": 279,
+              "explanation": "The specified honest-rotation output omits any wire traffic or update messages.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Read the actual rotation messages and update rule: the server sends beta_i to each rate-limiter i, and that party updates its secret share by s_i' = s_i + beta_i. Consequently an observer who retained an old s_i and sees beta_i can compute that party's new share without corrupting it again.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000778-L000782",
+              "start_line": 778,
+              "end_line": 782,
+              "explanation": "The sent tuple includes the exact update beta_i, with no encryption step specified.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000798-L000810",
+              "start_line": 798,
+              "end_line": 810,
+              "explanation": "This establishes how to carry an old compromised share into the new epoch.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Instantiate the allowed corruption schedule with t = m = 2: initially corrupt only rate-limiter 1, obtaining s_1; then request an honest rotation with new corrupt set {0,2}, obtaining the new server key and s_2'. Both sets satisfy Figure 1's condition: the first has no server and the second has only one of the two rate-limiters.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000223-L000232",
+              "start_line": 223,
+              "end_line": 232,
+              "explanation": "This is the initial-corruption admissibility test.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000273-L000279",
+              "start_line": 273,
+              "end_line": 279,
+              "explanation": "The new corrupt set {0,2} also passes the honest-rotation test.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "If the authenticated rotation traffic is observable, take beta_1 from the message to rate-limiter 1 and compute s_1' = s_1 + beta_1. Shamir reconstruction from the now-known shares at coordinates 1 and 2 yields the new conceptual key bar{s}_0' = 2s_1' - s_2' modulo p. Neither {1} nor {0,2} alone gave the adversary that key before the rotation transcript was exposed.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000203-L000205",
+              "start_line": 203,
+              "end_line": 205,
+              "explanation": "The paper explicitly bases reconstruction of the conceptual secret on threshold shares.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000215-L000215",
+              "start_line": 215,
+              "end_line": 215,
+              "explanation": "For P={1,2}, these interpolation coefficients are 2 and -1.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000798-L000810",
+              "start_line": 798,
+              "end_line": 810,
+              "explanation": "The observed update converts the retained old share to a new one.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Request an honest challenge after that rotation. The adversary already has the current server SKE key, so it decrypts C* to (C_0*,C_1*). With reconstructed bar{s}_0', C_0* reveals H_0(pw*,n*), allowing an offline search of a polynomial-sized password space; C_1* then reveals which chosen challenge message was encrypted. The construction's ciphertext equations and the challenge oracle supply exactly these values.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000195-L000203",
+              "start_line": 195,
+              "end_line": 203,
+              "explanation": "The known current server key opens the outer ciphertext.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000199-L000201",
+              "start_line": 199,
+              "end_line": 201,
+              "explanation": "Removing the known group mask exposes a password-checkable random-oracle value.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000303-L000312",
+              "start_line": 303,
+              "end_line": 312,
+              "explanation": "The challenge oracle delivers the nonce and ciphertext without requiring a decryption guess.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Choose Q_Dec = 1 and a polynomial-sized password space growing with lambda. No DecO query is required, so DecCount stays zero and the game's forced-random-output condition does not apply. Distinct chosen messages are distinguished with overwhelming probability, contradicting the advertised online-guessing bound in the authenticated-only network setting. This is a communication-model gap: the formal game silently protects traffic for which the stated channel model promises only authenticity.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000226-L000234",
+              "start_line": 226,
+              "end_line": 234,
+              "explanation": "Zero counted decryption calls are below a budget of one.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000171-L000180",
+              "start_line": 171,
+              "end_line": 180,
+              "explanation": "With Q_Dec=1 and growing polynomial password space, the defined upper bound tends to zero.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Authenticated channels need not conceal beta_i. An adversary observing the specified refresh message can convert a previously compromised share into a current share and combine it with currently allowed corruptions. The security game omits that observation, so Theorem 3.1 does not establish hiding for the channel model as stated; under observable rotation traffic the described offline attack defeats the online-guessing guarantee.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000154-L000156",
+          "start_line": 154,
+          "end_line": 156,
+          "explanation": "The stated communication assumption does not require confidentiality.",
+          "pdf_page": 3,
+          "pdf_end_page": 3
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000273-L000279",
+          "start_line": 273,
+          "end_line": 279,
+          "explanation": "The game does not expose the honest rotation's wire messages.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000778-L000810",
+          "start_line": 778,
+          "end_line": 810,
+          "explanation": "The plaintext refresh value directly updates the secret share.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ],
+      "impact": "After successive individually permitted corruptions, an observer of the authenticated rotation traffic can recover a current threshold secret and decrypt a challenge without an online password attempt.",
+      "limitations": [
+        "The attack depends on rotation messages being observable, as is possible on authenticated but non-confidential channels. If the paper intends confidential channels, that extra assumption and its treatment in the game are necessary; this finding does not claim an attack on a game that keeps all honest rotation traffic secret.",
+        "The explicit example uses t=m=2, a group of cryptographic prime order greater than two, and a polynomial-sized password space; one counterexample parameter choice suffices to refute a general authenticated-channel claim."
+      ],
+      "conclusion": "The stated authentication-only communication model is insufficient for the hiding claim with semi-adaptive corruption across rotations."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "The rate-limiter decryption algorithm exponentiates by a group element instead of computing the peer's public share",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Threshold decryption and its correctness claim",
+      "affected_claim_or_component": "Figure 4 rate-limiter computation of S_j and its verification of pi_1,j; Section 3.3 correctness assertion",
+      "issue_core_idea": "Figure 4 defines another rate-limiter's public share as G raised to a product of group elements, whereas the actual public share is that product itself; honest peer proofs therefore cannot be checked as prescribed when t exceeds one.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the claimed functionality: Section 2 says honest ciphertexts decrypt with any t rate-limiters and Section 3.3 explicitly asserts the construction's correctness.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000148-L000148",
+              "start_line": 148,
+              "end_line": 148,
+              "explanation": "This states the threshold correctness requirement.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000432-L000434",
+              "start_line": 432,
+              "end_line": 434,
+              "explanation": "The paper says its actual construction satisfies the requirement.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Derive the intended peer public share from Setup: bar S_ell = G^{bar s_ell} and s_j = sum_ell bar s_ell j^ell, so G^{s_j} equals the group product prod_ell bar S_ell^{j^ell}. Figure 4's server column uses precisely that product.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000476-L000484",
+              "start_line": 476,
+              "end_line": 484,
+              "explanation": "Setup defines commitments to polynomial coefficients and share values.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000580-L000588",
+              "start_line": 580,
+              "end_line": 588,
+              "explanation": "The server computes the group element that represents the peer's actual share.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Compare the rate-limiter column in the same printed figure: it instead assigns S_j := G^{prod_ell bar S_ell^{j^ell}} for j different from itself. The product in that exponent is already a group element, not an exponent in Z_p. Thus the prescribed operation is ill-typed, and it is not the share G^{s_j} used by the peer.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+              "location_type": "artifact_local",
+              "location": "Figure 4, rate-limiter column, first phase, S_j assignment",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The figure visibly puts the product of group elements in the exponent of an additional G."
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000600-L000608",
+              "start_line": 600,
+              "end_line": 608,
+              "explanation": "The OCR also records the extra G, but the source figure is used for its exact superscript placement.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "In Figure 4, each rate-limiter checks pi_1,j against its locally computed S_j for every other j in the chosen t-set. An honest peer proves the statement using its real S_j=G^{s_j}; for t>=2 there is at least one other peer to check. The malformed local value makes that required verification undefined, or, under an ad hoc interpretation of the exponent, inconsistent with the peer's valid proof, so the rate-limiter cannot continue the specified honest protocol.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000602-L000612",
+              "start_line": 602,
+              "end_line": 612,
+              "explanation": "The rate-limiter uses the bad S_j in a mandatory peer-proof check.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000598-L000606",
+              "start_line": 598,
+              "end_line": 606,
+              "explanation": "The honest peer's own proof is formed with the genuine commitment G^{s_i}.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The failure is within the stated construction, not an outside deployment assumption: it directly blocks the peer-verification step on an otherwise honest decryption with t>=2, contradicting the correctness assertion. The classification is an invalid computation because the extra exponentiation takes an element of the wrong mathematical type.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "L000148-L000148",
+              "start_line": 148,
+              "end_line": 148,
+              "explanation": "The protocol as printed fails to meet this stated correctness condition.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+              "location_type": "artifact_local",
+              "location": "Figure 4, rate-limiter column, S_j computation and subsequent ensure check",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The figure links the invalid operand to a required verification."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The mandatory proof verification uses a peer public share that the printed rate-limiter algorithm cannot correctly compute. For t>=2 this prevents honest rate-limiters from reaching the joint decryption phase, so completeness of the proof system and correctness of SKE do not establish correctness of this protocol as written.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000476-L000484",
+          "start_line": 476,
+          "end_line": 484,
+          "explanation": "This determines the actual exponent of each peer's public share.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+          "location_type": "artifact_local",
+          "location": "Figure 4, server and rate-limiter columns, first-phase S_j assignments",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The rate-limiter expression has an additional exponentiation absent from the correct server expression."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "L000432-L000434",
+          "start_line": 432,
+          "end_line": 434,
+          "explanation": "This is the claimed result defeated by the mandatory ill-typed check.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ],
+      "impact": "As printed, an honest threshold decryption with at least two participating rate-limiters cannot execute its prescribed peer-verification step correctly; the stated threshold correctness is not established for this algorithm.",
+      "limitations": [
+        "The incorrect expression may be a typesetting error; the server's expression in the same figure supplies the natural repair, but that does not make the published rate-limiter computation valid.",
+        "For t=1 the rate-limiter has no other participant j in P\\{i} to check, so this particular failure does not occur."
+      ],
+      "conclusion": "Figure 4 must use the group product itself as S_j; the printed extra G exponentiation breaks the decryption computation for t>=2."
+    }
+  ],
+  "summary": "Two concrete gaps affect the stated cryptographic guarantees. Under the paper's stated authenticated-channel model, observable rotation messages allow shares compromised in different epochs to be combined, although the hiding experiment does not expose those messages. Separately, the published decryption protocol gives rate-limiters a malformed public-key calculation that prevents the prescribed verification from succeeding for thresholds above one.",
+  "limitations": [
+    "The channel-model finding is conditional on the ordinary authenticated-only interpretation under which wire messages may be observed; it does not assert that the formal game's private honest-rotation oracle is directly breakable.",
+    "The decryption finding assesses the published pseudocode as written; a corrected formula could restore this particular honest-run check."
+  ]
+}

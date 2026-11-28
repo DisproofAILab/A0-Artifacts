@@ -1,0 +1,113 @@
+{
+  "issue_id": "A0-010",
+  "title": "The MPC games and simulator assume a BCC filter that the real protocol does not perform",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TALUS-MPC EUF-CMA and UC proofs",
+  "affected_claim_or_component": "Protocol 13, Protocol 16, Theorem 25 Game 3, Simulator 34, and Theorem 33",
+  "issue_core_idea": "Real MPC preprocessing never tests BCC and real signing retries only if final Verify fails, but the proofs treat every non-BCC nonce as an automatic abort.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Protocol 13 says no party can evaluate BCC during preprocessing and proceeds without filtering; Protocol 16 retries only after final Verify returns zero.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001011-L001016",
+          "start_line": 1011,
+          "end_line": 1016,
+          "quote": "The MPC protocol does not explicitly verify BCC during preprocessing",
+          "explanation": "This establishes the absence of the assumed preprocessing filter."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001124-L001126",
+          "start_line": 1124,
+          "end_line": 1126,
+          "quote": "If Verify = 0: discard ... and retry",
+          "explanation": "This is the real caller's actual retry rule."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "BCC is a sufficient condition that protects against every shift of magnitude at most beta. Its failure only means some possible shift could cross a boundary; the actual sampled c*s_2 can be zero or directed inward, so a non-BCC nonce can still produce a valid signature.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "section",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md Definition 5 and Theorem 2",
+          "start_line": null,
+          "end_line": null,
+          "quote": "for all shifts delta with |delta| <= beta",
+          "explanation": "The universal sufficient condition is stronger than actual verification for one sampled shift."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Theorem 25 nevertheless says BCC holds by the preprocessing filter, and Simulator 34 deterministically aborts every stored non-BCC session.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001429-L001437",
+          "start_line": 1429,
+          "end_line": 1437,
+          "quote": "BCC(w-hat) holds by the preprocessing filter",
+          "explanation": "The game imports a filter that Protocol 13 expressly omits."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002009-L002027",
+          "start_line": 2009,
+          "end_line": 2027,
+          "quote": "If not BCC ... broadcast an online abort",
+          "explanation": "The ideal simulation aborts on a predicate stricter than real acceptance."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "On an accepted non-BCC trace, REAL outputs a signature while the simulator aborts, so the asserted zero-distance coupling and geometric retry law are false.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002027-L002035",
+          "start_line": 2027,
+          "end_line": 2035,
+          "quote": "Thus the abort point matches the real world exactly",
+          "explanation": "This conclusion fails under the actual acceptance substitution."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The real and ideal systems differ on a paper-permitted output event, and Game 3 relies on an invariant that the construction never enforces. This affects both the EUF-CMA reduction and the UC simulator.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001124-L001126",
+      "start_line": 1124,
+      "end_line": 1126,
+      "quote": "If Verify = 0: discard ... and retry",
+      "explanation": "Final Verify, not BCC, is the real construction's acceptance predicate."
+    }
+  ],
+  "impact": "Theorems 25 and 33 do not establish their claimed game and real/ideal equivalences for the printed MPC protocol.",
+  "limitations": [
+    "Final Verify still prevents release of invalid signatures; this finding concerns the proof and simulation of accepted non-BCC signatures, not that guard itself."
+  ],
+  "conclusion": "The simulator and reduction must use the actual challenge, response, hint, and Verify event, or the construction must add a real BCC filter."
+}

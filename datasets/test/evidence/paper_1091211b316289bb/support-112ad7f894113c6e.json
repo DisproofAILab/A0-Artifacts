@@ -1,0 +1,969 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "The fine-grained refund step lets a corrupt server make every password guess uncounted",
+      "taxonomy": {
+        "id": "4a",
+        "bucket": "construction issue",
+        "label": "missing computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Fine-grained joint decryption and Theorem 3.1 semi-adaptive hiding",
+      "affected_claim_or_component": "Figure 8 fine-grained rate-limiter check, Figure 1 DecCount update, Appendix B.1 coverage claim, and Theorem 3.1",
+      "issue_core_idea": "Figure 8 sends the server's partial decryption and proof to each rate-limiter but omits party 0 from the verification predicate, so a corrupt server can forge the refund signal and stop Figure 1 from counting any online password guess.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the smallest admitted branch t = m = 1, choose a polynomial password space of size N >= 3, set Q_Dec = 1, and initially corrupt only the server. Figure 1's corruption guard permits this because no rate-limiter is corrupt.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000223-L000234",
+              "start_line": 223,
+              "end_line": 234,
+              "explanation": "For I = {0} and t = 1, the initial corrupt set is admissible and exposes the server key.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Call ChO with no malicious rate-limiter programs. The challenge uses the honest server code and honest rate-limiter, while the adversary already knows the server key from the permitted corruption.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000304-L000312",
+              "start_line": 304,
+              "end_line": 312,
+              "explanation": "The challenge oracle deliberately uses honest server code even when the server key has been exposed.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "For each candidate password, use DecO with the corrupt server and the sole honest rate-limiter. By following joint decryption honestly up to its final comparison, the server can test whether tilde V equals the honest product T and obtains M_b for the correct guess; a wrong guess passes only with negligible random-oracle or zero-blinding probability.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000646-L000670",
+              "start_line": 646,
+              "end_line": 670,
+              "explanation": "The server's normal final comparison is an online test for the candidate password.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "After the honest rate-limiter sends T_1 and its proof, send back T_0-hat = tilde V times T_1^{-1} with an invalid server proof. Figure 8 transmits the party-0 pair, but b_1 verifies only indices in P minus {1}, which is empty when P = {1}; it never verifies the forged party-0 value.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14 L001178-L001194 and L001228-L001236",
+              "start_line": 1178,
+              "end_line": 1236,
+              "explanation": "The received set includes party 0, but the actual rate-limiter predicate excludes it.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14",
+              "location_type": "artifact_local",
+              "location": "Figure 8, rate-limiter column",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The normative figure confirms that the unchecked T_0 is nevertheless included in the acceptance product."
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The forged value makes the rate-limiter's reconstructed T exactly tilde V, so it returns epsilon for both correct and incorrect guesses. Figure 1 then has b_0 = true because the server is corrupt, but its counting predicate b_1 is false because no corrupt rate-limiter or honest nonce n* is present; DecCount remains zero.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000247-L000257",
+              "start_line": 247,
+              "end_line": 257,
+              "explanation": "With n_1 = epsilon, the printed predicate does not charge the completed online guess.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Repeat for all N polynomially many passwords. One guess is correct except with negligible false-test effects, so the adversary recovers M_b and the challenge bit while DecCount stays below Q_Dec. Its distinguishing advantage is near 1/2, whereas Definition 1 allows only 1/N plus a negligible term.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000171-L000177",
+              "start_line": 171,
+              "end_line": 177,
+              "explanation": "For Q_Dec = 1 and growing polynomial N, the recovered-bit advantage contradicts the stated bound.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The defect is a missing construction computation: each rate-limiter must verify the server's pi_{3,0} against (G,K_0; tilde U,T_0) before accepting the refund signal. Adding that check prevents the public choice T_0-hat unless it is the server's genuine partial decryption.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14 L001118-L001118",
+              "start_line": 1118,
+              "end_line": 1118,
+              "explanation": "The omitted check invalidates the paper's explicit coverage claim for the fine-grained variant.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The attack is admissible under the semi-adaptive corruption restriction and turns an online rate-limited interface into an unbounded polynomial dictionary test. It directly falsifies the Definition 1 bound for the fine-grained construction and therefore the claim that Theorem 3.1 covers that variant.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 14, Figure 8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative figure shows that the server's transmitted proof is omitted from the rate-limiter's predicate."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 5, Figure 1 DecO",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This counter update is bypassed when the forged refund makes the honest rate-limiter return epsilon."
+        }
+      ],
+      "impact": "A corrupt server can test the entire polynomial password space and recover the challenge message without consuming the advertised decryption-query budget in the fine-grained variant.",
+      "limitations": [
+        "The minimal witness uses the fine-grained variant and t = m = 1; the coarse-grained return path always returns a nonce and is not affected by this refund omission.",
+        "Figure 1 separately passes an undefined extra n argument to honest decryption rate-limiters. The attack execution uses the unambiguous local repair of deleting that argument, matching the declared syntax and Figure 4; that repair does not add the missing Figure 8 proof check.",
+        "Wrong-password false acceptance from a random-oracle collision or zero aggregate blinding exponent is negligible and is included in the success estimate."
+      ],
+      "conclusion": "The fine-grained construction is not semi-adaptively hiding as claimed because the missing server-share verification defeats its online-guess counter."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "An extra generator in Figure 4 makes honest threshold decryption abort for every t at least 2",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Threshold PHE correctness and the decryption protocol",
+      "affected_claim_or_component": "Figure 4 phase-one peer verification and the correctness claim in Sections 2 and 3.3",
+      "issue_core_idea": "Each rate-limiter reconstructs a peer's public share as G times the committed share instead of the committed share itself, so it verifies an honest NIZK under a different statement.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Setup samples a degree-(t-1) sharing polynomial, sets s_j to its evaluation at j, and publishes commitments satisfying product_l bar S_l^{j^l} = G^{s_j}.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000476-L000484",
+              "start_line": 476,
+              "end_line": 484,
+              "explanation": "These equations fix the honest public share to G^{s_j}.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "In phase one, an honest peer j proves one common witness s_j in the row (G,S_j) and the rows that bind its ElGamal plaintext and ciphertext values. Its intended first-row statement is therefore S_j = G^{s_j}.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000600-L000608",
+              "start_line": 600,
+              "end_line": 608,
+              "explanation": "The honest proof witness and its public-share row are explicit in Figure 4.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The receiving rate-limiter instead computes every peer value as S_j := G times product_l bar S_l^{j^l}. Substituting Setup's equation gives S_j = G^{s_j+1}, not G^{s_j}.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8",
+              "location_type": "artifact_local",
+              "location": "Figure 4, rate-limiter column, phase one",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The normative figure visibly includes the extra leading generator."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The Fiat-Shamir verifier hashes the complete statement. Replacing G^{s_j} by G^{s_j+1} changes both the relation and its challenge input, so NIZK completeness for the honest statement does not make the same proof verify under the shifted statement; acceptance can occur only through a negligible random-oracle coincidence.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=14 L001138-L001150",
+              "start_line": 1138,
+              "end_line": 1150,
+              "explanation": "The statement x, including S_j, is part of the Fiat-Shamir challenge and verification equations.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "For every t >= 2, a selected set P has at least two members. Each participating rate-limiter therefore checks at least one peer j in P minus {i} under the shifted statement and fails the printed ensure with overwhelming probability before the protocol reaches phase two.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000592-L000610",
+              "start_line": 592,
+              "end_line": 610,
+              "explanation": "This mandatory peer check is nonempty exactly in the advertised threshold branches t >= 2.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "The execution uses honest keys, an honestly generated ciphertext, the correct password, and t honest rate-limiters, yet returns an error rather than M. It therefore refutes the paper's universal correctness statement and the Section 3.3 claim that NIZK completeness establishes correctness.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000148-L000148 and L000432-L000434",
+              "start_line": 148,
+              "end_line": 148,
+              "explanation": "The failed honest branch is explicitly within the correctness claim's domain.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Removing the leading G makes each receiver reconstruct product_l bar S_l^{j^l} = G^{s_j}, restoring the statement actually proved by the sender. This local repair is separate from the missing fine-grained server check in A0-001.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000512-L000514",
+              "start_line": 512,
+              "end_line": 514,
+              "explanation": "The server side of Figure 3 already uses the repaired public-share expression.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Correctness is universal over honest executions. The printed t >= 2 execution aborts deterministically apart from negligible proof coincidence, so the construction is not a correct (t,m)-PHE scheme over most of its stated threshold range and the cited completeness argument cannot prove otherwise.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 8, Figure 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms that the extra generator is in the normative decryption figure rather than an OCR artifact."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000432-L000434",
+          "start_line": 432,
+          "end_line": 434,
+          "explanation": "Completeness only applies when prover and verifier use the same statement, which they do not here.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ],
+      "impact": "Honest decryption with the correct password and at least two participating rate-limiters fails before joint decryption, defeating the threshold service's basic functionality and the premise that the construction instantiates the defined primitive.",
+      "limitations": [
+        "The t = 1 branch has no peer in P minus {i}, so this particular check is vacuous there; A0-001 independently affects that branch.",
+        "The analysis allows a negligible accidental Fiat-Shamir verification coincidence and therefore states overwhelming, rather than absolute, failure."
+      ],
+      "conclusion": "Figure 4's extra generator is an invalid computation that falsifies honest correctness for every threshold t >= 2."
+    },
+    {
+      "issue_id": "A0-003",
+      "title": "Definition 1 never supplies or quantifies Figure 1's initial corruption set",
+      "taxonomy": {
+        "id": "3g",
+        "bucket": "definition issue",
+        "label": "incorrect quantifiers",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Definition 1 and Figure 1 hiding experiment",
+      "affected_claim_or_component": "Definition 1, Figure 1 initialization, and Theorem 3.1's restatement of the hiding bound",
+      "issue_core_idea": "The probability expression calls Hid with only the security, party-count, and threshold inputs, while Figure 1 requires a fourth input I that selects the initial corruptions, initializes CorruptParties, and determines which secret keys the adversary receives.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Definition 1 quantifies over the adversary, Q_Dec, and the password space, then invokes Hid on (1^lambda,1^m,1^t) only; it contains no quantifier or sampling rule for an initial corrupt set.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000171-L000177",
+              "start_line": 171,
+              "end_line": 177,
+              "explanation": "The formal definition omits the fourth argument.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Figure 1 defines a different signature, Hid(1^lambda,1^m,1^t,I), and immediately evaluates a corruption guard on I.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000223-L000228",
+              "start_line": 223,
+              "end_line": 228,
+              "explanation": "The callee requires the missing value before any adversary execution begins.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "The missing argument is security-material: Figure 1 assigns CorruptParties := I and passes the keys indexed by I to the adversary. Choosing I empty, I containing the server, or I containing rate-limiters yields different allowed views and attack surfaces.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=5 L000226-L000234",
+              "start_line": 226,
+              "end_line": 234,
+              "explanation": "I determines both the game state and the initial secret information.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The surrounding prose explains which simultaneous corruptions are allowed but does not state that I is universally quantified, adversarially selected, or fixed to a default. These interpretations are not interchangeable because the theorem's guarantee must cover every admissible initial corruption pattern.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000154-L000167",
+              "start_line": 154,
+              "end_line": 167,
+              "explanation": "The prose describes an intended declaration but supplies no formal initialization mechanism for Figure 1.",
+              "pdf_page": 3,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Theorem 3.1 repeats the same three-argument experiment, so the proof does not repair the caller/callee mismatch or state which initial corruption choices its bound covers.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=7 L000436-L000443",
+              "start_line": 436,
+              "end_line": 443,
+              "explanation": "The main hiding theorem consumes the same uninstantiated experiment.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "A complete definition must quantify over every legal I and pass it to Hid, or define an explicit adversarial initialization step that selects I subject to the printed guard. Until then, the probability in Definition 1 is not a defined experiment for the semi-adaptive model.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "pdf_page",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 5, Figure 1",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The PDF confirms the fourth argument and its immediate use."
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "This is an incorrect-quantifier issue rather than a construction attack: the intended universal-admissible-I reading is plausible, but it is not stated in the definition that Theorem 3.1 claims to satisfy.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000169-L000177",
+              "start_line": 169,
+              "end_line": 177,
+              "explanation": "The security definition is meant to quantify a single complete game, but one of its material initial choices is absent.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "A theorem cannot establish the advertised semi-adaptive guarantee without a defined distribution or quantifier for the initial corruption state. Different admissible values expose different keys, so the missing input cannot be treated as irrelevant notation.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 4, Definition 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Definition 1 omits I."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 5, Figure 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Figure 1 requires and consumes I."
+        }
+      ],
+      "impact": "The scope of the formal hiding probability and Theorem 3.1 is undefined with respect to the adversary's initial corruptions, which are central to the semi-adaptive security model.",
+      "limitations": [
+        "The surrounding prose makes a universal reading over admissible initial sets plausible, so this finding does not claim that the naturally repaired construction is insecure.",
+        "Figure 1 also drops crs from Setup's returned tuple and passes an unbound extra n argument to honest decryption rate-limiters. Those are additional literal interface defects, but this issue is centered on the independent missing corruption quantifier."
+      ],
+      "conclusion": "Definition 1 and Theorem 3.1 do not formally quantify the initial corruption set required by their own hiding experiment."
+    },
+    {
+      "issue_id": "A0-004",
+      "title": "The Soundness EncO handler has no defined transition for an aborted encryption session",
+      "taxonomy": {
+        "id": "3d",
+        "bucket": "definition issue",
+        "label": "missing information / computation / verification in the definition",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Definition 2, Figure 2, and Theorem 3.2 soundness",
+      "affected_claim_or_component": "Figure 2 EncO session recording and Theorem 3.2's no-abort inference",
+      "issue_core_idea": "A legal malicious rate-limiter program can make Enc return the single error symbol, but Figure 2 immediately unpacks that output as (n,C), records the adversary's input M, and provides no abort branch; the proof later mistakes that input M for evidence that encryption completed.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The paper defines ensure to output the single error symbol bottom prematurely whenever its condition fails.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000106-L000112",
+              "start_line": 106,
+              "end_line": 112,
+              "explanation": "This fixes the construction's abort shape as one error symbol rather than a pair of components.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Figure 2 lets the soundness adversary supply every rate-limiter program. They can all withhold a nonce or return bottom, so Figure 3 obtains fewer than t responding rate-limiters and the honest server fails ensure |P| >= t.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000381-L000388 and L000492-L000500",
+              "start_line": 381,
+              "end_line": 388,
+              "explanation": "The handler grants malicious rate-limiter code, and the construction has a reachable threshold ensure that this code can make fail.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "On that legal query the server returns bottom, but EncO assigns its result to the pair (n,C) and unconditionally appends (sk_0,n,C,pw,M). The definition never says how to obtain n and C from the single error output or whether an aborted query should be recorded.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000381-L000388",
+              "start_line": 381,
+              "end_line": 388,
+              "explanation": "There is no guard between tuple unpacking and recording.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "The recorded M is the adversary's input to EncO, not the honest server's completion status or output. Consequently Figure 2's later check M != bottom cannot certify that an encryption session produced a ciphertext.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=6 L000366-L000378",
+              "start_line": 366,
+              "end_line": 378,
+              "explanation": "For EncO records, this predicate checks attacker-chosen inputs rather than successful protocol completion.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Theorem 3.2's proof explicitly infers from b_0 and b_1 that the server did not abort, regardless of whether the record came from EncO or DecO. That inference is false for the reachable EncO abort because its M field remains the non-bottom input.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000896-L000904",
+              "start_line": 896,
+              "end_line": 904,
+              "explanation": "The proof consumes exactly the completion fact that Figure 2 fails to record.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Because the game is undefined on a legal adversarial query, Definition 2 is not a total experiment and the proof cannot move from its winning predicate to equations (1)-(5) for every allowed transcript.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=4 L000182-L000188",
+              "start_line": 182,
+              "end_line": 188,
+              "explanation": "The universal adversary quantifier includes the aborting malicious rate-limiter program.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The definition needs an explicit abort transition: either do not append aborted sessions, or record an actual completion bit or bottom message and make the winning predicate exclude them. The soundness proof must then condition extraction on that recorded success event.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "pdf_page",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 6, Figure 2",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "The normative figure confirms the unconditional recording that requires repair."
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Theorem 3.2 proves soundness by extracting algebraic equations from non-aborting sessions, but its experiment permits a legal aborting encryption query without defining the resulting record. The proof's first bridge from b_1 to successful completion is therefore unsupported, so the printed experiment and theorem do not form a complete security argument.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 6, Figure 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The handler attempts to destructure every protocol result without an abort case."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=10 L000896-L000902",
+          "start_line": 896,
+          "end_line": 902,
+          "explanation": "This proof conclusion does not follow for an EncO record whose M field is merely its input.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ],
+      "impact": "The formal soundness game is undefined for a reachable class of malicious rate-limiter behaviors, and the stated proof does not establish Theorem 3.2 for all adversaries quantified by Definition 2.",
+      "limitations": [
+        "This finding does not assign n = C = bottom componentwise or claim the rejected two-abort forgery; the paper never defines such an unpacking.",
+        "After explicitly excluding aborted encryption sessions, the audit found no direct completed-session soundness forgery in the supplied artifacts."
+      ],
+      "conclusion": "Figure 2 lacks the abort information and transition needed to define its EncO handler and justify Theorem 3.2's extraction proof."
+    },
+    {
+      "issue_id": "A0-005",
+      "title": "The critical DDH reduction extracts a base-G logarithm that no NIZK statement proves",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 3.1 critical-query DDH hybrid",
+      "affected_claim_or_component": "Section 3.3.1, Case 1, transition from Hyb_(b,3,q-1) to Hyb'_(b,3,q)",
+      "issue_core_idea": "The reduction claims that its NIZK extractor returns log_G(tilde U), but the actual phase-two proofs contain only exponents relative to the aggregate base U, whose base-G logarithm includes the unknown DDH exponent beta.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "At the q-th critical query the reduction embeds the DDH instance by setting U_0 = G^beta. It receives G^beta but does not know the scalar beta.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000730-L000734",
+              "start_line": 730,
+              "end_line": 734,
+              "explanation": "The reduction's unknown base-G exponent enters the first aggregate.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "The aggregate U multiplies U_0 with the rate-limiter contributions. Extraction from corrupt phase-one proofs can reveal their r_i values, so U has the form G^{beta+c} for a known c, but beta remains unknown.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000582-L000614",
+              "start_line": 582,
+              "end_line": 614,
+              "explanation": "The unknown U_0 exponent is carried into the common phase-two base.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Every phase-two proof pi_{2,j} proves tilde U_j = U^{rho_j} (and a matching V relation). Its witness is rho_j relative to U, not a numerical logarithm of tilde U_j to base G.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000618-L000630",
+              "start_line": 618,
+              "end_line": 630,
+              "explanation": "The proof statement's first base is U, so the extractor's scalar is a U-relative exponent.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "After aggregation, tilde U = U^rho = G^{(beta+c)rho}. The available extractors can recover rho and c but not beta, so no accepted proof has witness tilde u = log_G(tilde U). The same applies to tilde U'.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=8 L000632-L000644",
+              "start_line": 632,
+              "end_line": 644,
+              "explanation": "Aggregation preserves the unknown beta contribution rather than creating a base-G knowledge statement.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=13 L001082-L001088",
+              "start_line": 1082,
+              "end_line": 1088,
+              "explanation": "The NIZK definition extracts the witness of the actual statement x; it does not change that statement's bases.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "The proof nevertheless states that the extractor returns tilde u and tilde u' such that tilde U = G^{tilde u} and tilde U' = G^{tilde u'}, then uses those scalars to compute T_0 = G^{alpha tilde u} and T'_0 = G^{alpha tilde u'}.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000732-L000736",
+              "start_line": 732,
+              "end_line": 736,
+              "explanation": "This is the unsupported proof step.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Without those base-G logarithms, the reduction cannot exponentiate G^alpha by the required unknown aggregate exponents and therefore cannot produce the honest server partial decryptions needed for its claimed perfect Hyb_(b,3,q-1) simulation.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000734-L000736",
+              "start_line": 734,
+              "end_line": 736,
+              "explanation": "The perfect-simulation conclusion consumes the unavailable T_0 and T'_0 values.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "One can form a value from G^gamma, G^alpha, the extracted rho, and known c that is correct in the DH branch, but in the random branch that value is correlated with the same gamma embedded in V_0. Showing the exact Hyb' joint distribution would require a new coupling or hybrid argument not present in the paper; it is not the extraction step that is written.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=9 L000730-L000736",
+              "start_line": 730,
+              "end_line": 736,
+              "explanation": "The paper asserts the random-branch joint law without supplying the alternative argument it would need.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The unavailable base-G logarithm is needed to answer the central critical decryption query and distinguish the DH and random branches with the advertised views. The written DDH adversary therefore does not implement the claimed hybrid transition, leaving the Q_Dec/|PW| hiding proof incomplete.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 9, Section 3.3.1 Case 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF confirms the incorrect extraction claim."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 page 8, Figure 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The actual proof statement exposes only a U-relative exponent."
+        }
+      ],
+      "impact": "The central DDH transition that charges each critical online guess is not established by the presented reduction, independently of the direct fine-grained construction attack.",
+      "limitations": [
+        "This issue establishes an invalid written reduction step, not that no different proof of a repaired construction exists.",
+        "The paper labels the security argument a proof sketch, but the disputed operation is explicit and type-incompatible with the NIZK witness statements printed in the construction."
+      ],
+      "conclusion": "Theorem 3.1's DDH proof uses an extractor output that the underlying NIZKs cannot provide, so its critical-query hybrid is unproved."
+    },
+    {
+      "issue_id": "A0-006",
+      "title": "The full-adaptivity meta-reduction assumes simultaneous faithful forks that its premise does not provide",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Appendix C.1 full-adaptivity impossibility meta-reduction",
+      "affected_claim_or_component": "The fork-and-interpolate step used to claim optimality of semi-adaptive hiding",
+      "issue_core_idea": "The stated assumption gives only non-negligible fidelity for an individual interaction, but the meta-reduction needs two different continuations of one forked state and the later challenge to be faithful simultaneously; it neither proves that joint event nor handles t = 1, where its two share sets are necessarily empty.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "The appendix assumes that, for any statement and adversary, failure to distinguish the reduction's environment from a hiding experiment occurs with non-negligible probability. This is a marginal statement about an interaction, not a resettable or joint guarantee over several continuations of one state.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=15 L001288-L001292",
+              "start_line": 1288,
+              "end_line": 1292,
+              "explanation": "The footnote states the exact simulation premise used by the meta-reduction.",
+              "pdf_page": 15,
+              "pdf_end_page": 15
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "The meta-reduction corrupts the server, forks the reduction from that common state, chooses a random (t-1)-subset I_beta in each branch, and obtains the corresponding numerical shares.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=16 L001295-L001298",
+              "start_line": 1295,
+              "end_line": 1298,
+              "explanation": "The recovery step needs related answers from two continuations of one committed setup.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "It then asserts that all shares in both forks satisfy the same public commitments with non-negligible probability and uses their union for interpolation. This requires the fidelity events of both continuations, and later the challenge event, to intersect with non-negligible probability.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=16 L001296-L001304",
+              "start_line": 1296,
+              "end_line": 1304,
+              "explanation": "This is the joint event that is stronger than the premise.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Non-negligible marginal events need not have a non-negligible intersection. For example, a common-state simulator can select one subset J and be faithful only when the continuation asks for J. Every fixed or random single continuation has inverse-polynomial faithful probability, while two distinct continuations can never both be faithful.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=15 L001288-L001298",
+              "start_line": 1288,
+              "end_line": 1298,
+              "explanation": "The paper repeats a marginal probability phrase but supplies no independence, coverage, or resettable-simulation premise that rules out disjoint fidelity events.",
+              "pdf_page": 15,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "There is also a direct in-domain boundary failure at t = 1. Each (t-1)-subset is the empty set, so I_0 = I_1 always and their union contains zero shares, contradicting the assertion that they differ with non-negligible probability and yield at least t shares.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=16 L001295-L001298",
+              "start_line": 1295,
+              "end_line": 1298,
+              "explanation": "For the admitted threshold t = 1, both sampled zero-subsets are deterministically equal.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            },
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=3 L000114-L000116",
+              "start_line": 114,
+              "end_line": 116,
+              "explanation": "The construction domain includes t = 1 and even identifies it as the original PHE case.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Without t simultaneously valid numerical shares tied to the common commitments, Gaussian interpolation cannot recover bar s_0. The remainder of the meta-reduction—decrypting C*, enumerating the polynomial password space, and recovering b—is valid only conditional on this missing event.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=16 L001298-L001306",
+              "start_line": 1298,
+              "end_line": 1306,
+              "explanation": "This operation needs the t consistent shares that the preceding fork argument does not supply.",
+              "pdf_page": 16,
+              "pdf_end_page": 16
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Restricting the argument to t >= 2 repairs only the empty-set boundary. The general proof still needs a joint or resettable simulation condition guaranteeing fidelity on the exact multi-fork schedule, or a new repetition/rewinding argument that derives a non-negligible joint event from a clearly stronger premise.",
+          "evidence": [
+            {
+              "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+              "location_type": "line_range",
+              "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=15 L001284-L001290",
+              "start_line": 1284,
+              "end_line": 1290,
+              "explanation": "The claimed assumption would have to be strengthened or the meta-reduction redesigned.",
+              "pdf_page": 15,
+              "pdf_end_page": 15
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The interpolation and password-recovery phases depend on a simultaneous event that is not implied by the stated assumption. The proof therefore does not establish the claimed impossibility result under that assumption, and its printed fork fails outright for the admitted t = 1 case.",
+      "evidence": [
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "pdf_page",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266 pages 15-16, Appendix C.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The normative text confirms the common-prefix two-fork structure and the asserted share union."
+        },
+        {
+          "file": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266",
+          "location_type": "line_range",
+          "location": "https://dl.acm.org/doi/pdf/10.1145/3372297.3417266#page=16 L001296-L001304",
+          "start_line": 1296,
+          "end_line": 1304,
+          "explanation": "This unsupported joint event is the direct dependency of interpolation.",
+          "pdf_page": 16,
+          "pdf_end_page": 16
+        }
+      ],
+      "impact": "The paper's claim that the semi-adaptive result is optimal via the stated full-adaptivity meta-reduction is unproved under its printed assumption and parameter domain.",
+      "limitations": [
+        "This finding does not show that the underlying full-adaptivity impossibility is false under a stronger resettable or joint-simulation assumption.",
+        "The t = 1 failure is a concrete flaw in the printed fork; the marginal-versus-joint gap remains even after restricting to t >= 2."
+      ],
+      "conclusion": "Appendix C.1's fork does not obtain the simultaneous faithful shares needed for interpolation, so its impossibility conclusion does not follow as written."
+    }
+  ],
+  "summary": "The audit found six evidence-backed issues. The fine-grained decryption variant lets a corrupt server suppress the rate-limit counter and exhaust a polynomial password space, directly contradicting the hiding bound. Independently, an extra generator in the decryption protocol makes honest threshold decryption fail for every t >= 2. The hiding and soundness experiments each have a missing formal transition or quantifier, the DDH hybrid invokes an extractor for a logarithm that no proof statement contains, and the full-adaptivity meta-reduction assumes a joint faithful-fork event that does not follow from its stated premise and is impossible in its printed form when t = 1.",
+  "limitations": [
+    "The paper presents the security arguments as proof sketches; the report distinguishes invalid explicit steps from absent low-level detail.",
+    "No external papers, implementations, attack writeups, or web sources were used.",
+    "Lower-level notation or totality observations were omitted when the supplied artifacts did not close a distinct claim impact."
+  ]
+}

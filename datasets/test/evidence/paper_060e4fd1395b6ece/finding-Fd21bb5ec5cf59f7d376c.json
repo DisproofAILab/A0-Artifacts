@@ -1,0 +1,97 @@
+{
+  "issue_id": "A0-012",
+  "title": "Simulator 7.3 programs the last honest polynomial self-referentially",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Relaxed threshold key-generation realization",
+  "affected_claim_or_component": "Simulator 7.3's last-honest-polynomial programming and Theorem 7.2",
+  "issue_core_idea": "The normative PDF subtracts repeated copies of P_j(k) while defining P_j(k), instead of subtracting the previously sampled P_i(k), so the simulator does not program the aggregate honest polynomial required by the proof.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Simulator 7.3 samples every non-last honest polynomial and then receives the target aggregate honest polynomial hat P from Functionality 3.2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=62 L001657-L001686",
+          "start_line": 1657,
+          "end_line": 1686,
+          "explanation": "The last honest polynomial must be the residual after the earlier samples.",
+          "pdf_page": 62,
+          "pdf_end_page": 63
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The PDF defines P_j(k)=hat P(k)-sum_{i in P^{-j} minus P*} P_j(k). The summation index i is unused, so the assignment is self-referential and ignores every previously sampled P_i(k).",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "https://eprint.iacr.org/2023/765.pdf displayed page 61",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the source-confirmed wrong variable in the simulator algorithm."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For n=4,t=2 with one corrupt and three honest parties, the last honest party has two prior honest polynomials. The printed equation becomes 3P_j(1)=hat P(1), whereas the required residual is P_j(1)=hat P(1)-P_{h1}(1)-P_{h2}(1). They agree only accidentally.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=65 L001747-L001756",
+          "start_line": 1747,
+          "end_line": 1756,
+          "explanation": "This is the aggregate invariant that the printed assignment fails to enforce.",
+          "pdf_page": 65,
+          "pdf_end_page": 65
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Changing the inner P_j(k) to P_i(k) yields the residual target at the first t points and restores the invariant. The OCR already reflects this correction, but the normative PDF algorithm does not.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=63 L001689-L001698",
+          "start_line": 1689,
+          "end_line": 1698,
+          "explanation": "The OCR and later proof make the natural repair unambiguous while also documenting the artifact discrepancy.",
+          "pdf_page": 63,
+          "pdf_end_page": 63
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The specified simulator does not produce the joint polynomial distribution asserted in the perfect real/ideal equality proof. Consequently Theorem 7.2 is not proved for the normative simulator text.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/765.pdf displayed page 61",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The decisive wrong subscript appears in the PDF even though the OCR normalizes it."
+    }
+  ],
+  "impact": "The key-generation simulator can produce the wrong aggregate polynomial or an undefined self-referential computation, leaving the claimed perfect simulation unsupported.",
+  "limitations": [
+    "This is a local simulator-variable defect with a clear P_j-to-P_i repair, not an attack on the repaired key-generation protocol.",
+    "The one-honest-party boundary has an empty preceding sum and is not affected; the theorem covers larger honest sets as well."
+  ],
+  "conclusion": "Simulator 7.3 must subtract the previously sampled P_i polynomials, not repeated copies of the polynomial it is defining."
+}

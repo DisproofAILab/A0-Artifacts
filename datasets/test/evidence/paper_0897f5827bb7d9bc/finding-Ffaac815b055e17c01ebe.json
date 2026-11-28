@@ -1,0 +1,161 @@
+{
+  "issue_id": "A0-001",
+  "title": "Pi_Cond opens unregistered conditions that G_Cond rejects",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-2: Global conditions and Theorem 1",
+  "affected_claim_or_component": "Figure 8, Open Conditions, compared with Figure 7, Open Conditions; Theorem 1",
+  "issue_core_idea": "The real opening algorithm checks only the DLOG relation and performs no registration check, whereas the ideal algorithm accepts only the opening stored for a registered condition. A fresh valid condition therefore gives different output bits.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the claimed instantiation R = R_DLOG in a DLOG-hard group. Theorem 1 asserts that the specific protocol in Figure 8 realizes the specific stateful functionality in Figure 7, so their opening interfaces must agree on permitted inputs, not just on previously registered examples.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000510, Theorem 1",
+          "start_line": 510,
+          "end_line": 510,
+          "quote": "Let $\\mathbb{G}$ be a DLOG-hard group",
+          "explanation": "The theorem imposes a group-hardness assumption but no restriction that opening requests must follow registration."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In the ideal functionality, an individual creation request stores L[Y] = y and merging stores another entry. Opening instead tests equality with L[Y*]. Consequently, for an unregistered Y* and a genuine scalar y*, the stored value is absent and the opening bit is 0.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000467-L000471, Figure 7",
+          "start_line": 467,
+          "end_line": 471,
+          "quote": "\\mathcal{L}[Y^*] \\stackrel{?}{=} y^*",
+          "explanation": "Acceptance is defined by stored registration information, not by relation membership alone. The merge rule also explicitly treats missing list entries as bottom."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In the real protocol, opening returns the relation-membership bit directly. The protocol has no list update or lookup in this interface. Thus any canonical exponent y with Y = g^y is accepted, regardless of whether a creation request ever occurred.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000479-L000485, Figure 8",
+          "start_line": 479,
+          "end_line": 485,
+          "quote": "return $((Y^*, y^*) \\stackrel{?}{\\in} R_{\\text{DLOG}})$",
+          "explanation": "The real opening computation is an unconditional DLOG relation test."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000506, protocol explanation",
+          "start_line": 506,
+          "end_line": 506,
+          "quote": "validates the membership",
+          "explanation": "The surrounding prose confirms that the relation test, rather than registration history, is the intended real computation."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct a polynomial-time environment that privately samples a fresh exponent y, computes Y = g^y, makes no creation or merge request for Y, and asks an honest party only to open (Y,y). The real execution returns 1 by Step 3. The ideal execution returns 0 by Step 2. The distinction is in the success bit itself and does not depend on differences in message tags or output formatting.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_02.png",
+          "location_type": "artifact_local",
+          "location": "Figure 7, Open Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original figure confirms the stored-opening equality test and shows no precondition restricting which parties may ask to open a condition."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/figures/picture_p0008_11.png",
+          "location_type": "artifact_local",
+          "location": "Figure 8, Open Conditions",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The original protocol figure confirms that the same input is accepted by relation membership alone."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The simulator cannot repair this experiment by learning the opening query and registering it before the test. Figure 7 sends it only the resulting opened-cond message containing b, after the equality test; it does not disclose the honest input pair to the simulator. The environment keeps its fresh pair private, so polynomially many unrelated simulator registrations cannot reliably cover Y. Registering after b is fixed cannot change the bit already returned.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000471, Figure 7 output ordering",
+          "start_line": 471,
+          "end_line": 471,
+          "quote": "send (opened-cond, sid, $b$)",
+          "explanation": "The adversary notification contains only the already computed bit, not the statement/witness input."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The resulting real/ideal output gap violates the indistinguishability required by Definition 4 and Theorem 1. The technical defect is a missing history-dependent registration check in the proposed construction, so taxonomy 4a applies. DLOG hardness does not eliminate the gap because the environment generates its own witness instead of finding someone else's.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000444-L000450, Definition 4",
+          "start_line": 444,
+          "end_line": 450,
+          "quote": "computational indistinguishability",
+          "explanation": "Different observable success bits contradict the stated UC security criterion."
+        },
+        {
+          "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000510, Theorem 1",
+          "start_line": 510,
+          "end_line": 510,
+          "quote": "UC-realizes the ideal functionality",
+          "explanation": "This is the realization claim invalidated by the explicit opening experiment."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 relates a stateless algebraic validator to an ideal functionality that additionally enforces registration history. A valid fresh opening succeeds in one execution and fails in the other. This is an observable functional discrepancy, so the displayed protocol cannot realize the displayed ideal functionality under the stated unrestricted interface.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000471, Figure 7",
+      "start_line": 471,
+      "end_line": 471,
+      "quote": "\\mathcal{L}[Y^*] \\stackrel{?}{=} y^*",
+      "explanation": "The ideal acceptance rule depends on registration history."
+    },
+    {
+      "file": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_0897f5827bb7d9bc/victim/ocr.md L000485, Figure 8",
+      "start_line": 485,
+      "end_line": 485,
+      "quote": "return $((Y^*, y^*) \\stackrel{?}{\\in} R_{\\text{DLOG}})$",
+      "explanation": "The real acceptance rule omits that history check."
+    }
+  ],
+  "impact": "The claimed concrete realization of global conditions is false for the printed interfaces. Higher-level proofs may still hold in an ideal G_Cond hybrid, but substituting Figure 8 for that global resource is not justified by Theorem 1 as stated.",
+  "limitations": [
+    "The complete proof is deferred to an unavailable full version. The finding is established directly from the supplied theorem and algorithms and does not infer what that other version contains.",
+    "A different functionality that checks relation membership, or an explicitly restricted caller interface, would require a separate statement and analysis; neither restriction appears in the displayed interfaces.",
+    "This does not break DLOG hardness or show that every higher-level application uses an unregistered opening."
+  ],
+  "conclusion": "The proposed condition protocol omits a registration-dependent computation required by its ideal target, giving a direct counterexample to the printed Theorem 1."
+}

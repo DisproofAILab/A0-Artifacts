@@ -1,0 +1,101 @@
+{
+  "issue_id": "A0-002",
+  "title": "Algorithm 5 omits a 2^61 key-guess factor from its time bound",
+  "taxonomy": {
+    "id": "5f",
+    "bucket": "proof issue",
+    "label": "faulty computational-resource accounting",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Four-round differential-linear attack and Algorithm 5",
+  "affected_claim_or_component": "Appendix F's Algorithm 5 preprocessing and the claimed 2^105 time complexity",
+  "issue_core_idea": "Algorithm 5 scans all 2^61 plaintexts for one guessed 61-bit key, but the attack prescribes all 2^61 key guesses and accounts for only one scan.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The attack collects a 2^61-plaintext structure and then guesses the 61-bit k0 before invoking Algorithm 5.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000573",
+          "start_line": 571,
+          "end_line": 573,
+          "explanation": "This gives the caller's key-guess domain and input structure size.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 5 accepts one guessed key k and loops over every p in the structure, so one call has 2^61 partner computations and lookups.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000587-L000601",
+          "start_line": 587,
+          "end_line": 601,
+          "explanation": "The literal algorithm is per key, not a simultaneous all-key transform.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Covering the 2^61 possible k values therefore executes 2^61*2^61=2^122 loop iterations before FWHT. Even the conservative conversion of one primitive operation per iteration by 256 S-box operations per four-round encryption is at least 2^114 encryption units.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000595-L000601",
+          "start_line": 595,
+          "end_line": 601,
+          "explanation": "The partner map and lookups are recomputed for each p and depend on k.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The paper instead calls Algorithm 5 negligible and totals only 2^61+2^104+2^104 approximately 2^105, without supplying a batched construction that amortizes the key-dependent map.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000576",
+          "start_line": 571,
+          "end_line": 576,
+          "explanation": "The stated total omits the literal per-key scan.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed algorithm entails a preprocessing cost far above 2^105. Since no simultaneous transform or reuse argument is provided and p' changes with k, the advertised time bound is unsupported.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000603",
+      "start_line": 571,
+      "end_line": 603,
+      "explanation": "The complete caller/algorithm passage establishes the 2^61-by-2^61 execution.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    }
+  ],
+  "impact": "The literal attack requires about 2^122 partner-generation iterations, or at least about 2^114 four-round-encryption units under a very favorable conversion, rather than the claimed 2^105 total time.",
+  "limitations": [
+    "A new batched algorithm could potentially reduce the cost, but the paper does not give or analyze one.",
+    "This finding does not by itself show that the corrected time exceeds exhaustive search."
+  ],
+  "conclusion": "The 2^105 time claim does not account for Algorithm 5 as written across all key guesses."
+}

@@ -1,0 +1,124 @@
+{
+  "issue_id": "A0-011",
+  "title": "Ouroboros-R encapsulation uses f1 without regenerating it from the public seed",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Ouroboros-R decapsulation and 3-RSR",
+  "affected_claim_or_component": "Figure 6 Ouroboros-R.Encap and Theorem 5.3's ciphertext-distribution equation",
+  "issue_core_idea": "KGen publishes only (f0,seed), but the separate Encap algorithm uses f1 to compute c1 without assigning or deterministically regenerating f1 from seed.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "KGen creates a local f1 by seeded sampling, computes f0, and publishes pk=(f0,seed) rather than f1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6, Ouroboros-R.KGen",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The public algorithm boundary carries only the seed representation of f1."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Encap declares only (f0,seed) as its input and samples the three error blocks; it contains no assignment that expands seed into f1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6, Ouroboros-R.Encap input and sampling lines",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The complete printed precomputation in Encap does not bind f1."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Encap then evaluates c1=f1 e1+e0, so the literal algorithm reads a variable absent from its inputs and local state.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6, Ouroboros-R.Encap ciphertext computation",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This computation cannot be executed from the variables the algorithm has bound."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The global seeded-sampling convention makes the intended repair clear, but it does not perform an assignment inside a fresh algorithm invocation or specify that Encap applies the same expansion map.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=7 L000119-L000124",
+          "start_line": 119,
+          "end_line": 124,
+          "explanation": "This notation explains KGen's seeded assignment but does not bind f1 in Encap.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Because Theorem 5.3's ciphertext equation also contains f1, its claimed distribution cannot be instantiated by the literal Encap until that missing expansion step is added.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=28 L000676-L000681",
+          "start_line": 676,
+          "end_line": 681,
+          "explanation": "The theorem expressly names the malformed Figure 6 construction and uses f1 in its proof equation.",
+          "pdf_page": 28,
+          "pdf_end_page": 28
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Encap should begin with an explicit deterministic assignment f1=Expand(seed) using the same expansion map as KGen before computing c1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=27",
+          "location_type": "artifact_local",
+          "location": "Figure 6 KGen and Encap interface",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The seed already present in the public key is sufficient for the intended local repair once the expansion computation is specified."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "As printed, Encap is not a total executable algorithm on its declared input, so neither the construction's correctness path nor Theorem 5.3's ciphertext-distribution equation applies literally.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/1387.pdf",
+      "location_type": "pdf_page",
+      "location": "page 27, Figure 6 Ouroboros-R.KGen and Encap",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source figure confirms the variable is omitted from the Encap input and never regenerated before use."
+    }
+  ],
+  "impact": "The printed encapsulation algorithm cannot compute its ciphertext from the stated public key, so the named KEM construction is incomplete as a formal specification.",
+  "limitations": [
+    "The publication of seed makes the authors' intended computation unambiguous, and the repair is local and deterministic.",
+    "This issue does not establish an attack on the construction after the seed is expanded correctly.",
+    "It is independent of the KGen support check and the partial 3-RSR defect, which occur at different algorithm interfaces."
+  ],
+  "conclusion": "Figure 6 Encap must explicitly regenerate f1 from seed before evaluating c1."
+}

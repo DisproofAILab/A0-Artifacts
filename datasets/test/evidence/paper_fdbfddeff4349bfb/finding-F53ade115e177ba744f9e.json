@@ -1,0 +1,166 @@
+{
+  "issue_id": "A0-010",
+  "title": "UC simulator response shares do not reconstruct its signature",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TEE UC simulator response-share reconstruction",
+  "affected_claim_or_component": "Simulator 30 online signing step 5; Theorem 31 online-response simulation; Simulator 34 and Theorem 33",
+  "issue_core_idea": "Simulator 30 sets the first response share without dividing by its Lagrange coefficient, and omits corrupted contributions, so its distributed shares generally do not reconstruct its own aggregate response.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Extract the required joint relation: real Protocol 7 aggregates the online responses as z=sum over the signing set of lambda_i*z_i; the UC proof claims the simulator's responses satisfy this same constraint.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000713-L000713",
+          "start_line": 713,
+          "end_line": 713,
+          "quote": "Aggregate: $\\mathbf{z} = \\sum_{i \\in S} \\lambda_i \\mathbf{z}_i",
+          "explanation": "The actual coordinator reconstruction equation."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001952-L001956",
+          "start_line": 1952,
+          "end_line": 1956,
+          "quote": "same constraint, same $\\mathbf{z}$",
+          "explanation": "The simulator proof asserts equality of the real and ideal joint response laws."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute the printed assignment rather than its explanatory parenthesis: Simulator 30 samples the remaining honest shares and sets z1=z−sum_{i>1,i not in C}lambda_i*z_i, without the required inverse lambda_1 or any corrupted-share terms.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001889-L001889",
+          "start_line": 1889,
+          "end_line": 1889,
+          "quote": "assign $\\mathbf{z}_1 = \\mathbf{z} - \\sum_{i>1, i \\notin C} \\lambda_i \\mathbf{z}_i$",
+          "explanation": "The explicit assignment disagrees with its accompanying reconstruction constraint."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For the permitted all-honest T=N=2 signing set {1,2}, Shamir interpolation gives (lambda_1,lambda_2)=(2,−1). If z2 is the freely sampled share, the simulator sets z1=z+z2, and the real aggregate computed from those shares is 2*z1−z2=2*z+z2. It equals the simulator's signature response z only in the exceptional case z2=−z.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000194-L000198",
+          "start_line": 194,
+          "end_line": 198,
+          "quote": "s = \\sum_{i \\in S} \\lambda_i s_i",
+          "explanation": "Gives the interpolation rule used to obtain the 2-of-2 coefficients."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001889-L001889",
+          "start_line": 1889,
+          "end_line": 1889,
+          "quote": "remaining $\\mathbf{z}_i$ drawn uniformly",
+          "explanation": "Makes the failing 2-of-2 share choice a normal simulator branch rather than an adversarial input."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Functionality 28 admits this all-honest signing request. After separately correcting the wrong hash in A0-009 so the ideal signature is released, Simulator 30 sends the two inconsistent response shares to the coordinator and adversary; their Lagrange combination can be compared with the public response z. Under the printed uniform sampling, equality requires one specific value of z2 and has probability q^(−n*ell), whereas genuine real shares always reconstruct z.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001853-L001856",
+          "start_line": 1853,
+          "end_line": 1856,
+          "quote": "On input (sign, $m$) from a set $S$ with $|S| \\ge T$",
+          "explanation": "The chosen two-honest-party session is admissible."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001889-L001889",
+          "start_line": 1889,
+          "end_line": 1889,
+          "quote": "Send $\\mathbf{z}_i$ to the coordinator and to $\\mathcal{A}$.",
+          "explanation": "The simulator explicitly releases the inconsistent shares to the adversary."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The correct response assignment must select an honest index h and set z_h=lambda_h^(-1)*(z−sum_{i≠h}lambda_i*z_i), accounting for the actual corrupted responses if any. Correcting the challenge hash alone does not repair this independent response-consistency failure.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001889-L001889",
+          "start_line": 1889,
+          "end_line": 1889,
+          "quote": "subject to $\\sum_{i \\in S} \\lambda_i \\mathbf{z}_i = \\mathbf{z}$",
+          "explanation": "The parenthetical intended constraint supplies the correct repair condition."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L002013-L002016",
+          "start_line": 2013,
+          "end_line": 2016,
+          "quote": "assign honest response shares $\\mathbf{z}_i$ uniformly subject to the Lagrange constraint",
+          "explanation": "The MPC UC simulator imports the same step and intended joint relation."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The simulator's printed arithmetic fails the public Lagrange relation with overwhelming probability; the claimed equality of real and ideal joint online-response distributions is therefore not obtained from Simulator 30.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001889-L001889",
+      "start_line": 1889,
+      "end_line": 1889,
+      "quote": "assign $\\mathbf{z}_1 = \\mathbf{z} - \\sum_{i>1, i \\notin C} \\lambda_i \\mathbf{z}_i$",
+      "explanation": "The incorrect literal share assignment."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000713-L000713",
+      "start_line": 713,
+      "end_line": 713,
+      "quote": "Aggregate: $\\mathbf{z} = \\sum_{i \\in S} \\lambda_i \\mathbf{z}_i",
+      "explanation": "The real protocol relation contradicted by that assignment."
+    },
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001930-L001956",
+      "start_line": 1930,
+      "end_line": 1956,
+      "quote": "Simulator draws $\\mathbf{z}_i$ uniformly subject to",
+      "explanation": "The UC theorem explicitly relies on the relation that the printed simulator violates."
+    }
+  ],
+  "impact": "The written UC simulator does not generate the claimed online-response distribution, so the zero-distance online simulation step and dependent UC proof are unsupported even after the challenge hash is repaired.",
+  "limitations": [
+    "The independent wrong hash in A0-009 ordinarily prevents the printed ideal functionality from releasing the signature before this later simulator step; the observable response inconsistency is evaluated after that natural local hash repair.",
+    "The exact real-world visibility of responses sent privately to the TEE is not specified as clearly as the simulator's explicit disclosure to the adversary. The algebraic simulator/UC-proof inconsistency does not depend on assuming a public real-world channel.",
+    "This establishes failure of the printed simulator, not impossibility of constructing a corrected simulator."
+  ],
+  "conclusion": "Simulator 30 must impose the full Lagrange reconstruction equation when assigning signer responses; its written assignment does not."
+}

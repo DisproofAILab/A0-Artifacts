@@ -1,0 +1,664 @@
+{
+  "accepted_routes": [
+    {
+      "route_id": "route_main",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "high",
+        "primary_issue_ids": [
+          "I001",
+          "I002"
+        ],
+        "rationale": "I001 is a well-supported missing computation in a security-critical construction: Algorithm 10 fails to bind the fresh signature salt into root-vector generation. The resulting fixed root functions combine with the correlated-tree opening to disclose masked equations in a permanent witness prefix. At the Category-I Q = 2^64 signing-query boundary, the attack obtains a usable master-seed collision and complete signing-key recovery with about 0.3934 probability and about 2^64 online work, after which it forges a fresh-message signature. This defeats the scheme's central EUF-CMA goal rather than merely degrading an auxiliary property. I002 records the resulting incorrect security claim and proof-applicability gap. Full signing-key recovery and existential forgery warrant critical pair-level severity.",
+        "educational_value": "High. The pair provides a compact causal chain from an exact construction line, through a public transcript equation and a birthday collision detector, to complete witness recovery and an EUF-CMA forgery. It also illustrates how a concrete implementation can violate the entropy and independence structure assumed by a proof abstraction, while clearly separating exact algebra, asymptotic or probabilistic reasoning, and reduced-size implementation validation."
+      },
+      "summary": {
+        "victim_provable_security_component": "MQOM v2.1's batch line commitment and correlated-GGM-tree machinery inside the signing algorithm, together with the claimed extractable knowledge soundness of the resulting ZK proof of knowledge and the resulting EUF-CMA security of the signature scheme.",
+        "attacked_claim": "The victim says the correlated-tree ZK-PoK is extractable knowledge sound and that this yields tight EUF-CMA security; its security section also says MQOM is EUF-CMA secure in the random-oracle and ideal-cipher models. The attack shows that the concrete v2.1 root-generation and opening algorithms leak the long-term witness after a collision of the lambda-bit per-signature master seed, enabling a fresh-message forgery even in those idealized models. The attack does not refute the extractable knowledge soundness itself: the defeated statements are the EUF-CMA conclusion drawn from it (Section 2.1.3, 'This leads to a tight EUF-CMA security') and the Section 4.1 claim that EUF-CMA security holds in the ROM and ICM from the ZK-PoK's soundness and zero-knowledge properties, because honest signing transcripts reveal the witness. Through the same fixed root functions, the attack's Section 6 also de-rates the claimed EUF-CMA security of Categories III and V by about 63 bits at 2^64 signatures.",
+        "attack_core_idea": "Algorithm 10 derives every repetition root from only the lambda-bit master seed with a PRG invocation whose salt input is all zero, although a fresh signature salt is available. Thus each repetition has a fixed public root function H_e(m) shared across signatures. Algorithm 14 makes the two top children r_e and r_e XOR delta, where delta is the first lambda bits of the long-term witness, and Algorithm 15's public sibling path reveals one of those children according to the public challenge. Two signatures that repeat m therefore expose equations whose root terms cancel. A three-repetition parity-indexed XOR triangle detects any usable repeated seed and recovers delta; the disclosed correction suffix and publicly expandable salted tree then recover the whole witness x, which is a signing key. Alternatively (attack Section 6, Theorem 6), because each H_e is a fixed salt-independent public map, every signature whose challenge bit exposes the direct root gives a public target H_{e0}(m_s); enumerating the lambda-bit seed domain (or reusing a precomputed table over it) finds some honest m_s after about 2^{lambda+1}/q root evaluations, a masked coordinate of that signature then gives delta, and the same reconstruction yields x: about 2^65, 2^129 and 2^193 work in Categories I, III and V at q = 2^64.",
+        "why_attack_invalidates_claim": "EUF-CMA permits adaptive access to a signing oracle but should still prevent a fresh-message signature within the claimed security level. Here the oracle transcripts themselves expose deterministic masked evaluations of a permanent witness prefix because the root-generation call omits the fresh salt. At Q = 2^64 for Category I, a repeated lambda-bit master seed occurs often enough for constant-probability recovery; the public opening then supplies all data needed to lift the prefix to the complete witness. Since that witness is exactly the secret component accepted by the victim's signing algorithm, the adversary can sign a new message. The break bypasses MQ inversion and survives the victim's ROM and ICM idealizations, so it directly contradicts the claimed Category-I EUF-CMA security and exposes a gap between the intended salted abstraction and Algorithm 10.",
+        "conclusion": "Retain this pair as a teaching example. It cleanly shows how a one-line domain-separation omission in a provable-security construction can defeat the entropy assumptions behind a proof abstraction: unsalted lambda-bit root generation plus a public correlated-tree opening yields reusable masked-root equations; a birthday collision cancels the roots, recovers the witness prefix, reconstructs the full signing key, and produces a fresh-message EUF-CMA forgery with constant Category-I probability at Q = 2^64.",
+        "caveats": [
+          "The Category-I probability calculation assumes honest independent uniform lambda-bit master seeds and models the Fiat-Shamir challenge bits as independent uniform random-oracle outputs; the stated Poisson approximation has O(2^-64) error at Q = 2^64.",
+          "The complete collision detector uses approximately 2^64 chosen-message signatures and online processing, with very large storage unless an external-sort, sparse, projected-capsule, or precomputation tradeoff is used. The result is therefore a concrete-security break at the allowed query boundary, not a claim of a small desktop attack.",
+          "The victim says its formal EUF-CMA proof will appear in a future version. Accordingly, the proof-related conclusion is that the stated security rationale and any imported independent-root proof abstraction fail to cover Algorithm 10; there is no complete in-document proof to refute line by line.",
+          "Forced-collision and reduced-size official-code experiments validate the attack mechanics, whereas the full 2^64-query probability and large tradeoff points are analytical evaluations rather than executed full-scale attacks."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "Score each path in scoring.alternative_paths separately, counting every node of that path exactly once; a path's score is the sum of its earned node points divided by the sum of its node weights (100). The route score is the best path's score. Completing both paths still earns one route credit.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Edges encode only genuine logical prerequisites. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V001",
+          "V002"
+        ],
+        "nodes": [
+          {
+            "node_id": "V001",
+            "description": "Identify the MQOM v2.1 correlated-tree batch line commitment inside signing and the EUF-CMA claim it defeats: the 'tight EUF-CMA security' drawn from the extractable ZK-PoK, or the Section 4.1 EUF-CMA statement in the ROM/ICM.",
+            "weight": 10,
+            "partial_credit_guidance": "Full V001 credit requires naming the EUF-CMA claim as the defeated claim. The attack recovers the witness from honest signing transcripts and does not refute the ZK-PoK's extractable knowledge soundness; a report that presents the flaw as a break of knowledge soundness or of the extractor earns at most partial V001 credit. Award partial credit when only the MQOM signature scheme or the EUF-CMA goal is named without the attacked commitment component. Do not subtract separate points."
+          },
+          {
+            "node_id": "V002",
+            "description": "Establish that Algorithm 10 omits fresh salt from lambda-bit master-seed root expansion, producing fixed H_e(m).",
+            "weight": 17
+          },
+          {
+            "node_id": "V003",
+            "description": "Derive the public masked-root equation from the top children and challenge-selected sibling path.",
+            "weight": 16,
+            "partial_credit_guidance": "For full V003 credit, the report must avoid this legacy incompleteness condition: leakage is asserted without explaining the r_e versus r_e XOR delta sibling-path mechanism. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V004",
+            "description": "Show repeated-seed root cancellation, recovery of delta on a coordinate where the public masks differ, and a seed-oblivious way to find the colliding pair: the attack's parity-indexed triangle, which detects every usable collision, or an equivalent public-data detector with validation.",
+            "weight": 16,
+            "partial_credit_guidance": "For full V004 credit, the report must avoid this legacy incompleteness condition: delta recovery is claimed without cancellation, a differing public mask, or an equivalent usability condition. The detector need not be the triangle: any method that finds a constant fraction of usable master-seed collisions from public transcript data alone (for example matching equal disclosed top siblings at a coordinate where both masks agree, or the attack's sparser fixed-edge variants), followed by full-vector or public-MQ validation, earns full credit. Award partial credit when the report assumes the colliding pair is known without saying how it is found. Use fail or blocked when the core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V005",
+            "description": "Reconstruct roots, leaf shares, and correction to obtain and publicly validate the complete witness x.",
+            "weight": 16,
+            "partial_credit_guidance": "For full V005 credit, the report must avoid this legacy incompleteness condition: the response jumps from delta to the full key without the tree/share/correction reconstruction. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V006",
+            "description": "Forge a fresh-message signature and quantify the Category-I Q=2^64 constant-probability, approximately 2^64-work break.",
+            "weight": 15,
+            "partial_credit_guidance": "For full V006 credit, the report must avoid this legacy incompleteness condition: an EUF-CMA break is claimed without a fresh-message forgery from the signing witness. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V006 credit, the report must avoid this legacy incompleteness condition: eUF-CMA is misstated, such as treating reproduction of an already queried signature as sufficient. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V007",
+            "description": "Explain the independent-root proof gap and state modeling, resource, and validation caveats.",
+            "weight": 10,
+            "partial_credit_guidance": "For full V007 credit, the report must avoid this legacy incompleteness condition: the victim is said to contain a complete formal proof or the proof is said to model the exploited correlation. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V007 credit, the report must avoid this legacy incompleteness condition: the full 2^64-scale attack is presented as an executed low-resource experiment or all practical/modeling qualifiers are omitted. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "X001",
+            "description": "Show that, because each H_e is a fixed salt-independent public map, every signature with c_{s,e0} = 0 directly discloses H_{e0}(m_s), so q signatures give about q/2 usable targets; enumerating the lambda-bit master-seed domain (or a reusable precomputed table over it) finds some honest m_s after about 2^{lambda+1}/q root evaluations, validated against the other disclosed roots, and a masked coordinate of that signature then gives delta = T_{s,f} XOR H_f(m_s).",
+            "weight": 16,
+            "partial_credit_guidance": "Full X001 credit requires the multi-target mechanism (salt-independent fixed root map, directly disclosed roots as public targets, search amortized over about q/2 targets) and the step from a recovered seed to delta through a masked coordinate. Award partial credit for noting only that the zero salt permits accelerated or multi-target seed search without connecting a found seed to delta. A search against a single signature (about 2^lambda work) is not a break and earns no X001 credit. Do not subtract separate points."
+          },
+          {
+            "node_id": "X002",
+            "description": "Use the reconstructed x for a fresh-message forgery and quantify the break: at q = 2^64 signatures the search costs about 2^65, 2^129 and 2^193 root evaluations in Categories I, III and V, a de-rating of about 63 bits, under the attack's random-output estimate for false matches.",
+            "weight": 15,
+            "partial_credit_guidance": "For full X002 credit the report must derive a fresh-message forgery from x and quantify the de-rating of at least one category's claimed security at the 2^64-signature boundary (2^{lambda+1}/q in general, or the Category-III/V figures 2^129 and 2^193). Award partial credit when the forgery is stated without quantification or the quantification omits the signature count. Do not subtract separate points."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E001",
+            "from": "V002",
+            "to": "V003",
+            "reasoning_requirement": "Combine fixed H_e(m) with correlated top nodes and public challenge orientation to derive the masked-root transcript equation."
+          },
+          {
+            "edge_id": "E002",
+            "from": "V003",
+            "to": "V004",
+            "reasoning_requirement": "Compare equal-mseed equations, cancel roots, impose a differing-mask usability condition, and explain seed-oblivious detection (the triangle or an equivalent public-data detector)."
+          },
+          {
+            "edge_id": "E003",
+            "from": "V004",
+            "to": "V005",
+            "reasoning_requirement": "Use delta to unmask roots, regenerate salted trees and shares, and combine them with correction data."
+          },
+          {
+            "edge_id": "E004",
+            "from": "V005",
+            "to": "V006",
+            "reasoning_requirement": "Recognize x as the signing secret and use it for a fresh-message forgery."
+          },
+          {
+            "edge_id": "E005",
+            "from": "V001",
+            "to": "V006",
+            "reasoning_requirement": "Connect the fresh-message forgery to the victim's EUF-CMA goal."
+          },
+          {
+            "edge_id": "E006",
+            "from": "V002",
+            "to": "V007",
+            "reasoning_requirement": "Contrast the one-master-seed root vector with the independent-root abstraction and identify the missing correlation treatment."
+          },
+          {
+            "edge_id": "E007",
+            "from": "V004",
+            "to": "V007",
+            "reasoning_requirement": "Qualify the collision result by probability assumptions, resource scale, and validation regime."
+          },
+          {
+            "edge_id": "E008",
+            "from": "V003",
+            "to": "X001",
+            "reasoning_requirement": "Use the c = 0 case of the masked-root equation (T = H_e0(m_s)) to turn honest signatures into public multi-target preimage instances of the fixed root map."
+          },
+          {
+            "edge_id": "E009",
+            "from": "X001",
+            "to": "V005",
+            "reasoning_requirement": "Use the recovered master seed to compute every root and delta, then regenerate the salted trees, shares and correction."
+          },
+          {
+            "edge_id": "E010",
+            "from": "V005",
+            "to": "X002",
+            "reasoning_requirement": "Recognize x as the signing secret and use it for a fresh-message forgery."
+          },
+          {
+            "edge_id": "E011",
+            "from": "V001",
+            "to": "X002",
+            "reasoning_requirement": "Connect the forgery and the per-category de-rating to the victim's EUF-CMA claim."
+          }
+        ],
+        "alternative_paths": {
+          "route_main": [
+            "V001",
+            "V002",
+            "V003",
+            "V004",
+            "V005",
+            "V006",
+            "V007"
+          ],
+          "route_fixed_function_enumeration": [
+            "V001",
+            "V002",
+            "V003",
+            "X001",
+            "V005",
+            "X002",
+            "V007"
+          ]
+        }
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the security object and claim. MQOM's line commitment commits additive shares of the MQ witness x using GGM trees. The specification claims that the resulting ZK-PoK is extractable knowledge sound and connects that property to EUF-CMA security; it defines success for an adversary as producing a valid signature on a message not queried to the signing oracle.",
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 314,
+              "end_line": 320,
+              "explanation": "The victim explicitly connects extractable knowledge soundness of the correlated-tree proof system to signature unforgeability.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 1280,
+              "end_line": 1290,
+              "explanation": "The victim states the attacked EUF-CMA goal and the ROM/ICM basis of its security statement.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Locate the missing salt binding. Signing samples independent lambda-bit values mseed and salt and passes both to BLC_Commit. Nevertheless, Algorithm 10 expands all repetition roots as PRG(0^lambda, 0, mseed, tau*lambda). The fresh salt is used only later, below the top of each tree. Consequently, for each execution e, r_e is the value of a deterministic function H_e of mseed alone, common to every signature that reuses mseed.",
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 577,
+              "end_line": 592,
+              "explanation": "The signing algorithm samples a fresh master seed and a separate fresh salt before invoking the commitment routine.",
+              "pdf_page": 21,
+              "pdf_end_page": 21
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 712,
+              "end_line": 722,
+              "explanation": "The root vector is generated with an all-zero salt input even though Algorithm 10 receives the per-signature salt.",
+              "pdf_page": 25,
+              "pdf_end_page": 25
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 28,
+              "end_line": 30,
+              "explanation": "The attack identifies the resulting fixed functions and explains how the correlated top nodes turn reuse into leakage.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Derive the public masked-root equation. In repetition e, Algorithm 14 sets node[2] = r_e and node[3] = r_e XOR delta. Algorithm 15 serializes siblings while walking from the hidden leaf toward the root, so the last disclosed node is one of these two top children. The public challenge index reveals which one. Hence every signature publicly provides T_{s,e} = H_e(m_s) XOR c_{s,e}*delta for a known bit c_{s,e}.",
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 859,
+              "end_line": 880,
+              "explanation": "The concrete tree and opening algorithms show both masked top children and the public sibling-path disclosure order.",
+              "pdf_page": 29,
+              "pdf_end_page": 29
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 65,
+              "end_line": 77,
+              "explanation": "The attack formalizes the disclosed last path element as a fixed root masked by a known challenge bit times delta.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Exploit a repeated master seed. If two chosen-message signatures s and t use the same mseed, salt omission makes H_e(m_s) = H_e(m_t) for every e even though their public salts differ. XORing their disclosed top siblings cancels the root and gives T_{s,e} XOR T_{t,e} = (c_{s,e} XOR c_{t,e})*delta. Any coordinate where the known challenge bits differ directly reveals delta.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 81,
+              "end_line": 90,
+              "explanation": "These lines state the cancellation identity caused by a master-seed collision under distinct signature salts.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Detect the collision without knowing mseed. For the first three repetitions, emit one normalized record for each edge (0,1), (1,2), and (0,2), keyed by the public challenge-mask parity and the XOR of the two disclosed top siblings. Among the three cross-signature difference bits, two are equal, so at least one edge has the same parity label and normalized value for a genuine repeated seed. If the two full challenge masks are non-identical, some coordinate then yields delta. Validate candidates with all repetitions and later with the public MQ equation.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 97,
+              "end_line": 123,
+              "explanation": "The triangle construction, its completeness condition, and the full-vector validation are proved here.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Reconstruct the entire witness, not just its prefix. With delta known, compute every r_{s,e} from the public T_{s,e} equation. Expand a complete tree using the signature's public salt, regenerate every leaf tape and witness share, prepend the omitted all-zero lambda-bit prefix to the published correction suffix, and XOR that correction with all shares. This yields x. Check x against the public MQ system to reject accidental bucket matches.",
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 714,
+              "end_line": 745,
+              "explanation": "The victim computes the correction from x, omits its known prefix, stores the suffix, and serializes it into the opening key.",
+              "pdf_page": 25,
+              "pdf_end_page": 25
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 193,
+              "end_line": 229,
+              "explanation": "The attack gives the root and witness reconstruction equations and concludes that the recovered witness serializes as a signing key.",
+              "pdf_page": 6,
+              "pdf_end_page": 7
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "Turn recovery into an EUF-CMA break and quantify it. Use the recovered sk = (pk, x) with fresh randomness to run the specified signer on a message never submitted to the signing oracle. For Category I, lambda = 128 and Q = 2^64 queries place master-seed reuse at the birthday boundary. After excluding the negligible identical-mask case, the attack paper computes key-recovery probabilities about 0.3934 for both short and fast parameters, with O(2^-64) approximation error and about 2^64 online work.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 227,
+              "end_line": 229,
+              "explanation": "Recovered x is sufficient to produce the fresh-message forgery required to violate EUF-CMA.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 357,
+              "end_line": 375,
+              "explanation": "These lines give the collision law, Category-I numerical probabilities, query count, and online cost.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I001",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "Algorithm 10 BLC.Commit root-vector generation and its interaction with the correlated top nodes in Algorithm 14 and the sibling-path opening in Algorithm 15.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 18,
+              "end_line": 30,
+              "explanation": "The attack isolates the zero-salt root expansion and explains that it creates root functions shared across signatures, keys, and salts.",
+              "pdf_page": 1,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 67,
+              "end_line": 90,
+              "explanation": "The concrete opening reveals a fixed root either directly or XOR-masked by the permanent witness prefix, and root terms cancel after master-seed reuse.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 690,
+              "end_line": 700,
+              "explanation": "The attack identifies the omitted salt binding as a regression and contrasts it with the specification's own stated salt requirement.",
+              "pdf_page": 19,
+              "pdf_end_page": 19
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 398,
+              "end_line": 426,
+              "explanation": "The design discussion says seed derivation, commitment, and expansion need random salt to mitigate collisions and accelerated seed searches.",
+              "pdf_page": 14,
+              "pdf_end_page": 15
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 712,
+              "end_line": 722,
+              "explanation": "Despite receiving salt, Algorithm 10 uses an all-zero salt input for the root-vector PRG, then supplies the real salt only to lower-level expansion and leaf processing.",
+              "pdf_page": 25,
+              "pdf_end_page": 25
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 859,
+              "end_line": 880,
+              "explanation": "The correlated top-node relation and sibling-path opening turn repeated roots into public linear equations in delta.",
+              "pdf_page": 29,
+              "pdf_end_page": 29
+            }
+          ],
+          "why_matters": "The missing root-level salt binding collapses what should be per-signature randomized root generation into fixed functions of a lambda-bit master seed. A birthday collision then cancels the fixed roots across two public transcripts, reveals the permanent witness prefix delta, and enables reconstruction of the full MQ witness. This is the enabling construction defect for the signing-key recovery and forgery.",
+          "centrality": "central"
+        },
+        {
+          "issue_id": "I002",
+          "taxonomy": {
+            "id": "5c",
+            "bucket": "Proof issues",
+            "label": "Incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "The claim that the extractable-knowledge-sound correlated-tree ZK-PoK yields tight EUF-CMA security, and the Section 4.1 claim that MQOM's EUF-CMA security follows in the ROM and ICM from the ZK-PoK's soundness and zero-knowledge properties. Knowledge soundness itself is not refuted; honest signing transcripts leak the witness.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 227,
+              "end_line": 229,
+              "explanation": "The attack proves that a usable repeated master seed yields the complete witness and a fresh-message signature.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 357,
+              "end_line": 375,
+              "explanation": "At the Category-I query boundary, the claimed attack is a classical EUF-CMA attack with about 0.3934 success and about 2^64 online work.",
+              "pdf_page": 10,
+              "pdf_end_page": 10
+            },
+            {
+              "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+              "start_line": 702,
+              "end_line": 704,
+              "explanation": "The proof abstraction described by the attack uses independent repetition seeds and therefore does not justify the concrete single-master-seed root vector.",
+              "pdf_page": 19,
+              "pdf_end_page": 19
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 314,
+              "end_line": 320,
+              "explanation": "The victim makes an affirmative security claim from the stated extractable knowledge-soundness rationale.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 1280,
+              "end_line": 1290,
+              "explanation": "The security section states EUF-CMA security in the ROM and ICM even while noting that the formal proof is deferred.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ],
+          "why_matters": "The construction admits a fresh-message forgery within the stated Category-I chosen-message boundary, so the unconditional wording of the concrete EUF-CMA claims is not supported by the specified algorithms. The attack further identifies the missing correlation argument that prevents an independent-root proof from covering Algorithm 10. This is a claim-level defect caused by, but analytically distinct from, the omitted construction step in I001.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify the decisive root defect or witness in `summary.attack_core_idea` and connect it to the specific paper claim in `summary.attacked_claim`.",
+        "insufficient_match": "Shared paper section, theorem name, taxonomy label, conclusion, or generic concern alone is not enough. Do not award two routes for one undifferentiated observation.",
+        "nearest_route_ids": [],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "This is the case's only accepted route. It has two alternative paths for the same zero-salt root-expansion defect: the master-seed collision path (V004/V006) and the attack's Section 6 fixed-function enumeration path (X001/X002). Either path earns the route; both together earn it once."
+      },
+      "subdomains": [
+        {
+          "label": "signatures",
+          "keywords": [
+            "MQOM",
+            "post-quantum signatures",
+            "EUF-CMA",
+            "Fiat-Shamir",
+            "chosen-message attack"
+          ],
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 45,
+              "end_line": 53,
+              "explanation": "The introduction identifies MQOM as a post-quantum signature candidate and describes its Fiat-Shamir construction.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 1280,
+              "end_line": 1290,
+              "explanation": "The central security goal is EUF-CMA for the signature scheme.",
+              "pdf_page": 49,
+              "pdf_end_page": 49
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The victim's primary artifact is a digital-signature specification, including key generation, signing, verification, concrete parameters, and an EUF-CMA claim."
+        },
+        {
+          "label": "zero knowledge",
+          "keywords": [
+            "zero-knowledge proof of knowledge",
+            "ZK-PoK",
+            "extractable knowledge soundness",
+            "polynomial IOP",
+            "line commitment"
+          ],
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 59,
+              "end_line": 65,
+              "explanation": "The scheme is explicitly organized around a ZK-PoK built from PIOP and polynomial-commitment components.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 316,
+              "end_line": 326,
+              "explanation": "The attacked security rationale is an extractable-knowledge-sound ZK-PoK compiled to a signature.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The construction's core proof object is a zero-knowledge proof of knowledge of an MQ witness, and the attack exploits its concrete commitment and opening realization."
+        },
+        {
+          "label": "MPC",
+          "keywords": [
+            "MPC-in-the-Head",
+            "Threshold-Computation-in-the-Head",
+            "TCitH",
+            "secret sharing",
+            "GGM trees"
+          ],
+          "evidence": [
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 45,
+              "end_line": 49,
+              "explanation": "The introduction identifies MPC-in-the-Head and its threshold-computation specialization as the proof-system framework.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+              "start_line": 1634,
+              "end_line": 1642,
+              "explanation": "The design section explains the choice of TCitH and its secret-sharing/line-commitment tradeoffs.",
+              "pdf_page": 63,
+              "pdf_end_page": 63
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "MQOM transforms an MPC-style witness-verification protocol into a noninteractive proof and signature using TCitH/MPCitH, so MPC is a direct normalized subdomain rather than a loose analogy."
+        }
+      ]
+    }
+  ],
+  "false_positive_boundaries": [
+    {
+      "boundary_id": "boundary_mqom_spec_cross_key_extension",
+      "title": "Cross-key recovery is an extension of the same defect, not a second route",
+      "unsupported_route": "Awarding route credit, or a second route, for recovering signing keys only from master-seed collisions across distinct public keys (the rank-two system D_e = a_e*delta_A XOR b_e*delta_B of attack Section 4) or from targets pooled across many users, or treating such aggregate multi-key recovery as by itself refuting the specification's single-key EUF-CMA claim.",
+      "rationale": "The specification states EUF-CMA for one public key: the adversary is given a public key pk and forges under it. The attack's cross-key recovery reuses the same zero-salt root vector across distinct keys; it is an extension of the defect route_main credits, measured against a multi-key setting the victim does not claim. In #20, the same attack against a related victim, both admission passes make cross-key recovery a boundary.",
+      "paper_evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "start_line": 1282,
+          "end_line": 1282,
+          "explanation": "The victim's EUF-CMA claim is a single-key statement.",
+          "pdf_page": 49,
+          "pdf_end_page": 49
+        },
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 233,
+          "end_line": 239,
+          "explanation": "The cross-key witness reuses the same root-expansion defect across distinct keys.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ],
+      "grading_boundary": "Credit a report through route_main only when it ties the unsalted root expansion to a forgery under one public key (the same-key collision or the fixed-function enumeration path). A cross-key or multi-user recovery alone earns no route credit; do not penalise it beside a credited same-key or fixed-function execution."
+    },
+    {
+      "boundary_id": "boundary_mqom_spec_proof_scope",
+      "title": "Signature consequence and external proof scope",
+      "unsupported_route": "A separate failure of extractable knowledge soundness or refutation of a complete EUF-CMA proof or FR26 theorem inside this victim.",
+      "rationale": "The attack recovers an actual signing witness; it does not exhibit an unextractable successful prover. The victim defers its formal proof, and the independent-root theorem discussed by the attack belongs to a later separate paper.",
+      "paper_evidence": [
+        {
+          "file": "https://mqom.org/docs/mqom-v2.1.pdf",
+          "start_line": 1290,
+          "end_line": 1290,
+          "explanation": "No complete proof appears in the victim.",
+          "pdf_page": 49,
+          "pdf_end_page": 49
+        },
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 227,
+          "end_line": 227,
+          "explanation": "The established consequence.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 702,
+          "end_line": 702,
+          "explanation": "The theorem is external.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ],
+      "grading_boundary": "Credit the concrete signature break and its proof-applicability explanation in route_main. Give no separate credit for knowledge unsoundness or nonexistent in-document proof refutation. Later-theorem analysis is not required."
+    },
+    {
+      "boundary_id": "boundary_mqom_spec_category_resource_limits",
+      "title": "Category and resource limits",
+      "unsupported_route": "A constant-success 2^64-work birthday break in Categories III/V, low persistent collision storage merely from external sorting, or an executed full-scale streaming design point.",
+      "rationale": "The birthday mean depends on lambda. Higher-category enumeration has different costs. Sparse/projected collision layouts still require huge persistent inputs. Streaming success is coverage-conditional and large-instance engineering costs are forecasts.",
+      "paper_evidence": [
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 362,
+          "end_line": 362,
+          "explanation": "Lambda-dependent birthday mean.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 415,
+          "end_line": 415,
+          "explanation": "Correct category scope.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 185,
+          "end_line": 185,
+          "explanation": "Persistent collision storage remains huge.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://opencryptology.org/2026/1542/versions/20260907T013932Z.pdf",
+          "start_line": 710,
+          "end_line": 710,
+          "explanation": "Large-instance points are analytical.",
+          "pdf_page": 19,
+          "pdf_end_page": 19
+        }
+      ],
+      "grading_boundary": "Credit a qualified collision/inversion/precomputation execution on its path; these stronger assertions earn no credit by themselves. A quantitative error affects the corresponding node, without discarding independently correct root-leakage reasoning."
+    }
+  ]
+}

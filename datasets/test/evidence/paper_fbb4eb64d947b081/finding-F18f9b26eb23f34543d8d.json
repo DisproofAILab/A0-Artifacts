@@ -1,0 +1,133 @@
+{
+  "issue_id": "A0-003",
+  "title": "Algorithm 5 reads ciphertexts outside the collected plaintext structure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Algorithm 5 pair generation for the four-round differential-linear attack",
+  "affected_claim_or_component": "The construction of the pair set S from one 2^61-plaintext structure",
+  "issue_core_idea": "Algorithm 5 dereferences C[p'] without first checking that the derived partner p' belongs to the collected plaintext set P, even though the paper's own pair-count formula implies that most derived partners are outside P.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The attack collects ciphertexts only for one 61-bit plaintext structure P, and Algorithm 5 defines C as ciphertexts indexed by plaintexts from that collected set.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571 and Algorithm 5 L000587-L000593",
+          "start_line": 571,
+          "end_line": 593,
+          "explanation": "This fixes the domain on which the ciphertext table is defined.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a fixed guessed key, define T_k(p)=D(E(p xor k) xor delta_in) xor k. Because D is the inverse of E, applying T_k twice cancels delta_in and returns p; for nonzero delta_in it has no fixed points.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 5 L000594-L000598",
+          "start_line": 594,
+          "end_line": 598,
+          "explanation": "The printed map and the stated inverse relation between E and D establish the involution.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "If every derived p' remained inside the 2^61-element P, this fixed-point-free involution would partition P into exactly 2^60 unordered pairs after Algorithm 5 deletes duplicates.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 5 L000595-L000603",
+          "start_line": 595,
+          "end_line": 603,
+          "explanation": "The loop visits every element and the final step removes the two orientations of each involutive pair.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The paper instead predicts mean |S|=2^53.028, equal to 2^60·2^-6.972. Thus its own analysis assumes that only a 2^-6.972 fraction of the possible involutive partners are members of P; most p' values are outside the collected structure.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000573-L000576",
+          "start_line": 573,
+          "end_line": 576,
+          "explanation": "The mean pair count quantitatively confirms that structure membership is not automatic.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Nevertheless Algorithm 5 immediately evaluates C[p'] for every p and has no p' in P guard. For the majority of iterations this index has no collected ciphertext, so the routine is undefined before it can form S.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf Algorithm 5 L000595-L000601",
+          "start_line": 595,
+          "end_line": 601,
+          "explanation": "No membership test dominates the out-of-domain lookup.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The local repair is to test p' in P before either ciphertext lookup and insertion. Querying all missing p' instead would change the stated data and work rather than repair the one-structure construction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000576",
+          "start_line": 571,
+          "end_line": 576,
+          "explanation": "The advertised data path permits a membership check but not unaccounted oracle queries outside the structure.",
+          "pdf_page": 25,
+          "pdf_end_page": 25
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The pair set consumed by the FWHT is not produced by the literal algorithm because most of its ciphertext-table reads have keys outside the table's domain. The subsequent distribution and success calculation presuppose the missing membership filter.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=25 L000571-L000603",
+      "start_line": 571,
+      "end_line": 603,
+      "explanation": "The attack description, pair distribution, and algorithm together expose the missing guard.",
+      "pdf_page": 25,
+      "pdf_end_page": 25
+    }
+  ],
+  "impact": "The four-round differential-linear construction cannot build its claimed sample set from the stated data as printed, so its success calculation lacks an executable input-generation step.",
+  "limitations": [
+    "Adding the membership guard is a straightforward local repair and is consistent with the paper's mean |S| formula.",
+    "This issue is distinct from the separate omission of Algorithm 5's running time."
+  ],
+  "conclusion": "Algorithm 5 is missing the structure-membership check required before C[p'] can be read."
+}

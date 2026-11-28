@@ -1,0 +1,147 @@
+{
+  "issue_id": "A0-004",
+  "title": "The KEM experiment reverses the declared public and secret key outputs",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Section 2 KEM correctness definition and Figure 2 two-stage IND-CCA experiment",
+  "affected_claim_or_component": "Figure 2 setup line 3 and Section 2 epsilon-correctness key-generation binding",
+  "issue_core_idea": "KeyGen is declared to return (pk,sk), but the correctness clause and security experiment assign its outputs to (sk,pk), feeding the secret output to Encaps and the public output to Decaps.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2 fixes the algorithm contract: KeyGen returns the public key first and secret key second; Encaps takes a public key and Decaps takes a secret key. Name the actual produced values P and S, respectively, so KeyGen returns the ordered pair (P,S).",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2, KEM algorithm signatures",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "Establishes the output order that must be respected at callers; the mathematical pair is normalized to plain text.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Figure 2 line 3 instead binds (sk,pk) to KeyGen's return. Literal substitution gives sk=P and pk=S. Consequently line 4 calls Encaps(S), while the decapsulation oracle is parameterized by P. This is not merely renaming local symbols, because the consumers have already been assigned distinct public/secret argument roles.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, setup lines 3-4 and Decaps-bottom handler",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source figure reverses the declared return order before the role-sensitive calls; the assignment arrow is normalized."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The paper imposes no requirement that public and secret key encodings be interchangeable. For example, a valid implementation can tag public encodings with 0 and secret encodings with 1 and let each algorithm accept its declared argument type. This preserves the intended KEM interface and security. On that permitted representation, Encaps(S) in the written experiment is outside its domain, so the experiment can become undefined before its adversary is invoked.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2, separate Encaps and Decaps input roles",
+          "start_line": 102,
+          "end_line": 102,
+          "explanation": "No public/secret encoding-conversion operation or common-key-type premise is supplied to justify the swapped call.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If later lines could be evaluated, the variable called pk supplied to the adversary would equal S, and the oracle would use P as its secret-key argument. However that later view is not asserted as an attack: the preceding malformed Encaps(S) need not return anything. The demonstrated defect is the incompatible setup binding, not a complete secret-key-recovery execution.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "Page 7, Figure 2, adversary call line 7 and decapsulation oracle",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The adversary's public-key slot and the oracle's secret-key slot consume the incorrectly bound variables, but only after challenge creation."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The same reversed assignment appears in Section 2's epsilon-correctness sentence, so the inconsistency affects both the correctness test and the security experiment. Figure 8 independently uses (epk_A,esk_A)=KeyGen() and then Encaps(epk_A), Decaps(esk_A,c), agreeing with the original public-first contract. There is therefore no consistent paper-wide secret-first convention that resolves the printed bindings.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2 epsilon-correctness key generation",
+          "start_line": 104,
+          "end_line": 104,
+          "explanation": "The correctness clause repeats the reversed binding.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Figure 8 ephemeral KEM execution",
+          "start_line": 533,
+          "end_line": 541,
+          "explanation": "The AKE caller respects the declared public-first return order, ruling out a uniform alternative convention.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Changing the two reversed key-generation bindings to (pk,sk) restores Encaps(P), Decaps(S,c) and public adversary input P. This repair leaves the intended two-stage capability inclusions intact. Because the error is an incorrect binding of existing variables in a security-facing algorithm, it is classified as incorrect variable usage, not as a proof that the intended security notions are insecure.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2 interface and Figure 2 setup",
+          "start_line": 137,
+          "end_line": 142,
+          "explanation": "Correcting the setup binding supplies this consumer with its declared public-key argument without changing any adversary capabilities.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's formally named IND-CCA experiment is inconsistent with its own KEM output contract. Its challenge and oracle calls are not guaranteed to be defined for permitted KEM representations, and the epsilon-correctness clause has the same mismatch. Results invoking the experiment require the evident local ordering correction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "Section 2 KeyGen output and correctness bindings",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "The stated return roles differ from the subsequent reversed caller binding.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "Page 7, Figure 2 line 3",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Confirms that the experiment contains the same reversal in the source PDF."
+    }
+  ],
+  "impact": "Taken literally, the central KEM correctness/security experiments may call algorithms on the wrong key type. This is a readily repairable specification inconsistency; it does not establish a break of the intended public-first experiments or their hierarchy.",
+  "limitations": [
+    "The intended key roles and correction are clear from context and Figure 8; readers who silently correct tuple order avoid this issue.",
+    "No adversary view or distinguishing advantage is claimed for an execution that already becomes undefined during challenge generation."
+  ],
+  "conclusion": "Use the declared public-first output order in the correctness clause and Figure 2 setup."
+}

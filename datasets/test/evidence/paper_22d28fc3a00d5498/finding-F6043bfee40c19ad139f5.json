@@ -1,0 +1,159 @@
+{
+  "issue_id": "A0-001",
+  "title": "RQC encryption reverses the public-key tuple returned by key generation",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Improved RQC PKE correctness",
+  "affected_claim_or_component": "Figure 3, RQC.KGen to RQC.Enc interface and Section 5.1 correctness",
+  "issue_core_idea": "Key generation returns pk=(h,s), but encryption consumes pk=(s,h); literal positional execution prevents the cancellation required by decryption.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Keep the generated values distinct: write h0 for the uniform ring element and s0=x+h0*y. Key generation returns the ordered tuple (h0,s0). Encryption instead declares its input as (s,h), assigning its local s=h0 and h=s0 under the printed positional interface.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "Figure 3, KGen output and Enc input",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "KGen's order is h,s; the immediately following Enc line prints the reversed order s,h."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "RQCEnc input declaration",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The figure OCR independently records the reversed input order, confirmed in the image."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute encryption with those actual arguments. Its outputs are u=r1+s0*r2 and v=mG+h0*r2+e, not the outputs obtained by keeping the generated names h0,s0 in their intended roles. Decryption still feeds only w=v-u*y into C.Decode.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "RQCEnc computations and RQC.Dec",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substitution of the printed input roles determines the actual ciphertext; Dec uses v-uy."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Substitute s0=x+h0*y and expand in the commutative ideal ring: w=mG+h0*(1-y^2)*r2-x*y*r2+e-r1*y. The h0-dependent term remains. In contrast, the paper's correctness paragraph assumes w=mG+x*r2+e-r1*y, which requires the unreversed public-key order.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 5.1, Correctness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This claimed cancellation is incompatible with the literal producer-to-consumer tuple substitution."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Appendix E, ring product and Definition E.1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Appendix E defines the commutative polynomial-quotient product used in the expansion."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Use q=2 and Table 3's 128-bit parameters m=83,n=79,k=7, with rank(y)=rank(r2)=4. Appendix E's distinct-prime and irreducible-polynomial condition makes every nonzero ring element invertible. Rank(y)=4 excludes y=1; in characteristic two, 1-y^2=0 would imply (1-y)^2=0 and hence y=1 in this field. Thus (1-y^2)*r2 is a nonzero unit.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=29",
+          "location_type": "artifact_local",
+          "location": "Table 3, Our RQC 128-bit row",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The row supplies the actual field degree, code length, message dimension and rank-four choices."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Appendix E, page 53, paragraph before Definition E.3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This guarantees the invertibility used in the uniformity argument for these parameters."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Condition on x,y,r1,r2,e and m. Since h0 is independently uniform and its multiplier is a unit, w is uniform over the entire ring for every m. Consequently w is independent of a uniform message M in F_(2^83)^7. Any decoder receiving only w recovers M with probability at most 1/|message space|=2^-581. This contradicts overwhelming-probability correctness; it is stronger than merely exceeding the decoder's guaranteed radius.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+          "location_type": "artifact_local",
+          "location": "RQC.KGen sampling and RQC.Dec output",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Uniform independent h0 supplies the one-time affine randomization of the decoder input."
+        },
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "definition",
+          "location": "Definition A.9, PKE correctness paragraph",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The written correctness requirement cannot hold when average message recovery is at most 2^-581."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Change only encryption's input declaration to pk=(h,s) and rerun the expansion. The h0*y*r2 terms cancel, restoring the paper's intended error x*r2+e-r1*y and its rank budget. The finding therefore concerns the printed ordered interface, not the naturally repaired RQC construction.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+          "location_type": "paragraph",
+          "location": "Section 5.1, Correctness",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The intended rank-bound argument becomes applicable once the public-key roles are corrected."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed caller and callee disagree about the same ordered tuple. Their literal composition makes the decoder input independent of the plaintext at an advertised parameter set, so the stated correctness calculation is not a calculation of the printed algorithm.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf#page=25",
+      "location_type": "artifact_local",
+      "location": "Figure 3, complete RQC algorithm family",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The erroneous consumer order and the unchanged decryption operation occur in the normative construction figure."
+    },
+    {
+      "file": "https://opencryptology.org/2023/1387/versions/20240114T061341Z.pdf",
+      "location_type": "paragraph",
+      "location": "Section 5.1, Correctness",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This is the intended bounded error, which the printed positional composition does not produce."
+    }
+  ],
+  "impact": "Literal implementation of Figure 3 does not provide the claimed decryption functionality; at the stated example parameters, average plaintext recovery is at most 2^-581.",
+  "limitations": [
+    "The surrounding equations make the intended correction clear. Reading the tuple as named fields or correcting Enc to (h,s) removes this construction failure.",
+    "This is not a demonstrated IND-CPA attack on the corrected construction or evidence about an external implementation."
+  ],
+  "conclusion": "The public-key order must agree across key generation and encryption before the RQC correctness claim applies."
+}

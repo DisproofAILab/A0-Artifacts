@@ -1,0 +1,222 @@
+{
+  "issue_id": "A0-001",
+  "title": "A two-query adaptive state-reconnection attack contradicts Theorem 1",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Theorem 1 and its randomized-sponge proof",
+  "affected_claim_or_component": "Theorem 1's PRF advantage bound for Algorithm 1 under adaptive full-state construction queries",
+  "issue_core_idea": "The output reveals the complete XOR difference of two consecutive states; absorbing that difference after a zero block forces a repeated permutation input and a predictable response, contradicting the claimed small-query advantage bound.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Choose a permitted instance: one user, b=256, r=c=k=128, and any fixed IV. Instantiate pad_b by appending a 1 bit and then the minimum number of zeros needed for block alignment. This is injective, reversible, and always has a nonzero last block, exactly as required. Let A=1^b and query the raw message U=1^(b-1), whose padded encoding is the single block A. Both construction queries below request n=2b, so this attack does not use inconsistent output lengths.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.1, L000087, padding requirements",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The exhibited padding meets the paper's only stated restrictions; prefix-free encodings or fixed final blocks are not required.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Theorem 1, L000228",
+          "start_line": 228,
+          "end_line": 228,
+          "explanation": "The selected balanced state split and key size are allowed theorem parameters.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Write S0=P(K||IV), S1=P(S0 XOR A), and S2=P(S1). Let O(X) and I(X) be the r-bit outer and c-bit inner parts. Algorithm 1's response to (1,U,2b) is O(S1)||O(S2)||D1||D2, where D1=I(S1) XOR I(S0) and D2=I(S2) XOR I(S1). This follows by executing two squeeze iterations and then concatenating Z_L with Z_R.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 1, L000197-L000212",
+          "start_line": 197,
+          "end_line": 212,
+          "explanation": "Initialization, absorption, updating Y_R, and concatenating the streams give the four stated response fields.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Recover Delta=(O(S1) XOR O(S2))||D2. Since outer and inner parts partition the state, Delta=S1 XOR S2. No individual state or key has to be known: the exposed outer parts supply the outer difference and the second summation block supplies the entire inner difference.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 1, L000206-L000209",
+          "start_line": 206,
+          "end_line": 209,
+          "explanation": "After the first iteration the next iteration exposes the XOR of the two consecutive inner states, along with both outer states.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "If Delta=0^b, immediately output decision 1. Otherwise choose V whose padded encoding is A||0^b||Delta and make the second query (1,V,2b). Such V is efficiently obtained by deleting the final padding 1 and its following zeros from this block string. Delta is nonzero, so the encoding is valid under the chosen padding. V is different from U because their padded encodings have three blocks and one block, respectively. Thus the attack respects the proof's requirement to reject invalid padded queries.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 2.1, L000087",
+          "start_line": 87,
+          "end_line": 87,
+          "explanation": "The explicit inverse-padding operation supplies a legal raw message, not an assumed arbitrary padded query.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 4.2, L000291",
+          "start_line": 291,
+          "end_line": 291,
+          "explanation": "Checking the padding image is necessary for this counterexample; the nonzero-Delta branch passes that check.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Trace absorption of V. After A the state is S1. Absorbing 0^b produces P(S1)=S2. Absorbing Delta then uses the input S2 XOR Delta=S1, so its output is again P(S1)=S2. The adversary has forced an already-used permutation input, rather than waiting for a random collision. Immediately before this last absorption Algorithm 1 stores Y_R=I(S2), and immediately afterwards the state is also S2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 1, L000199-L000201",
+          "start_line": 199,
+          "end_line": 201,
+          "explanation": "Full-state XOR absorption allows the recovered difference to cancel the state exactly; line 4 supplies the corresponding base string.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "On the nonzero-Delta branch, output decision 1 exactly when the second response's first outer block equals the previously observed O(S2), and its first summation block is 0^c. With n=2b these fields occupy positions 1..r and 2r+1..2r+c. The repeated state makes both equalities hold: the first inner XOR is I(S2) XOR I(S2)=0^c. Together with the immediate-accept branch, the real-world acceptance probability is exactly 1 for every key and permutation.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Algorithm 1, L000205-L000212",
+          "start_line": 205,
+          "end_line": 212,
+          "explanation": "The two output streams expose the specified r+c predictable bits at known positions.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "In the ideal world the first 2b-bit response is uniform. Its two outer fields and its second summation field are disjoint, so the same extraction makes Delta a uniform b-bit string. The immediate-accept branch therefore has probability 2^-b. Conditional on Delta being nonzero, V is a new message and its response is independent of the first response; matching the specified r+c=b output bits has probability 2^-b. Ideal acceptance is consequently 2^-b+(1-2^-b)2^-b=2^(1-b)-2^(-2b). The distinguishing advantage is exactly 1-2^(1-b)+2^(-2b), greater than 1-2^-255 for b=256.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Sections 2.1-2.3, L000087-L000115",
+          "start_line": 87,
+          "end_line": 115,
+          "explanation": "Distinct messages receive independent random strings; L000094 defines advantage as the difference of acceptance probabilities.",
+          "pdf_page": 5,
+          "pdf_end_page": 6
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The attack makes no direct permutation queries. Even counting duplicated and unused final evaluations, the first construction query uses four permutation evaluations and the second uses six, so M=10 and L=10 are conservative resource caps. Take N=1 as an allowed cap although the attack uses zero such queries. With one user, u_max=1 and the IV-collision sum is zero. Theorem 1 then gives (11+250+10+1164)/2^128+40/2^256=1435/2^128+40/2^256, less than 2^-117, in direct contradiction to the advantage above.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 3.2, L000167 and L000226-L000231",
+          "start_line": 226,
+          "end_line": 231,
+          "explanation": "These are upper bounds on resources; the stated theorem permits L<=M and supplies the expression used in the numerical contradiction.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 9,
+      "description": "The transcript proof cannot treat this event as an ordinary birthday collision: the last permutation input is algebraically forced by previously released state differences. Section 4.3's assertions of independent intermediate values and good-transcript attainability do not account for this dependency. The issue is classified as 5c because an explicit legal adversary falsifies Theorem 1's numerical statement, not merely because a proof explanation is absent. It is separate from the length-formatting issue: both queries here have the same length, and the mechanism uses full-state absorption and state-difference leakage.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+          "location_type": "line_range",
+          "location": "Section 4.3, L000505-L000515",
+          "start_line": 505,
+          "end_line": 515,
+          "explanation": "The proof's independence reasoning cannot justify the theorem in the presence of the forced input reuse established above.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 predicts negligible advantage for these parameters and resource caps, while a legal two-query adversary has advantage essentially one. This is a counterexample to the security statement in the ideal-permutation model, not a cryptanalytic assumption about a concrete permutation. The forced relation persists even if output blocks are interleaved to remove the separate variable-length formatting defect.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "Algorithm 1, L000197-L000212",
+      "start_line": 197,
+      "end_line": 212,
+      "explanation": "The attack is derived directly from the specified full-state absorption and output operations.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "Section 2.1, L000087",
+      "start_line": 87,
+      "end_line": 87,
+      "explanation": "The counterexample explicitly satisfies the padding restriction instead of assuming it away.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://opencryptology.org/2025/893/versions/20250526T211751Z.pdf",
+      "location_type": "line_range",
+      "location": "Theorem 1, L000228-L000231",
+      "start_line": 228,
+      "end_line": 231,
+      "explanation": "The displayed bound, including this final term, is negligible under the exhibited resource caps.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "The stated adaptive variable-input PRF guarantee fails with a constant number of construction queries and no primitive queries, even for a fixed output length of 2b. Matching the claimed generic security of the full-state keyed sponge is therefore not established for Algorithm 1 under the stated padding requirements.",
+  "limitations": [
+    "The explicit counterexample uses the permitted append-1-and-zeros padding. A specially restricted padding image might prevent these particular messages, but no such restriction appears in the stated construction or theorem; security of such variants would require separate analysis.",
+    "The zero summation field follows Algorithm 1 as printed and confirmed in the PDF. Figure 1 and equation (10) instead include the last absorbed message in the first feed-forward base. Under that convention the same repeated input makes the first summation field equal the known inner part of Delta rather than zero, so this convention does not remove the attack mechanism.",
+    "This is a PRF distinguisher, not a demonstration of key recovery or a complete attack on an unspecified application protocol."
+  ],
+  "conclusion": "Theorem 1 is false for a padding and an adaptive adversary allowed by the paper: released state differences enable deterministic state reconnection and almost-perfect distinguishing with at most two fixed-length queries."
+}

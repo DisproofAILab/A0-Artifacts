@@ -1,0 +1,107 @@
+{
+  "issue_id": "A0-004",
+  "title": "The second key sieve never selects the intermediate row lists",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Seven-round differential key-recovery attacks",
+  "affected_claim_or_component": "Algorithm 4 and its six-list call in Algorithm 6",
+  "issue_core_idea": "The helper is called with multiple row lists but its printed loops choose only from the first list, leaving the other rows' values unbound for the next S-box.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Algorithm 6's first second-S-box call passes six lists L11 through L16 and a row-11 output difference. The required input to the S-box is assembled from values that these different row lists carry.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 26, Algorithm 6, line 16",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Identifies the actual multi-list caller and all rows that must be combined."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Algorithm 4's header describes a list of row lists, but its function signature instead names plaintexts and a key set. More decisively, both printed loops iterate over L_i; the second loop labels its tuple with index i+n−1 without reading L_(i+n−1). No loop selects values from the intervening n−2 lists.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 17, Algorithm 4, input and lines 1-4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The same first row list is used twice despite the multiple-list input."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "For n=6, line 5 COMACTBIT needs x^(i+1) through x^(i+5) to form the six-bit next S-box input, and line 10 concatenates their key parts. Values for indices i+1 through i+4 have not been assigned by either loop. Varying a valid tuple in L12 while holding L11 fixed cannot change the printed traversal, although the combined S-box input may change.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 17, Algorithm 4, lines 5-12",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The later computation consumes row values the two loops did not obtain."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Without a traversal selecting one candidate from every supplied row list, Algorithm 4 cannot evaluate the claimed second-S-box difference or return the multirow keys that Algorithm 6 uses. Iterating the Cartesian product of its list inputs and correcting the signature is the natural repair, but the printed helper lacks this computation.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/612.pdf",
+          "location_type": "pdf_page",
+          "location": "page 17, Algorithm 4, lines 9-17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Its output explicitly requires all of the unselected key parts."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed second sieve cannot compute the multirow S-box check or joined key list required to derive the advertised surviving candidates in the seven-round attacks.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 17, Algorithm 4",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The helper promises a multi-list input."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 17, Algorithm 4, lines 3-5",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The body omits the required traversal of intermediate lists."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "page 26, Algorithm 6, line 16",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Shows the omitted rows matter at an actual call site."
+    }
+  ],
+  "impact": "The seven-round chosen-plaintext and reused chosen-ciphertext procedures are not executable as the described multirow key searches, so their printed algorithms do not establish the advertised key-recovery counts.",
+  "limitations": [
+    "The paper's intended multi-list combination is apparent; this finding does not prove a corrected implementation has the wrong complexity.",
+    "This defect persists even if the first-sieve wildcard comparison and Algorithm 6's ciphertext argument are repaired."
+  ],
+  "conclusion": "Algorithm 4 lacks the row-list selection needed by its actual caller and its own later S-box computation."
+}

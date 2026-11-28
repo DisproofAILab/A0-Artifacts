@@ -1,0 +1,98 @@
+{
+  "issue_id": "A0-006",
+  "title": "TDDT and FTDDT mishandle mixed zero-boundary entries",
+  "taxonomy": {
+    "id": "4d",
+    "bucket": "construction issue",
+    "label": "invalid or malformed computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "TDDT and FTDDT probability machinery",
+  "affected_claim_or_component": "Algorithms 1 and 2 and the universal table-correctness claims in Section 3.1",
+  "issue_core_idea": "Every truncated mask set contains difference zero, but Algorithms 1 and 2 initialize only [0][0] and leave mixed zero/nonzero-mask entries at zero even when the represented event has positive or unit probability.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper defines a mask set by all submasks and explicitly gives 001001 as {0,1,8,9}; consequently zero belongs to every truncated set.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=7 L000166-L000176",
+          "start_line": 166,
+          "end_line": 176,
+          "explanation": "The explicit example fixes the zero-inclusion semantics.",
+          "pdf_page": 7,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "For a bijective S-box and fixed input difference zero, the output difference is zero for every input. Since zero is in every output-mask set, FTDDT[0][m] must be 2^N and the probability must be one for every mask m.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=8 L000193-L000202",
+          "start_line": 193,
+          "end_line": 202,
+          "explanation": "Combined with the paper's set definition, this makes every mask containing zero accept the event.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The paper nevertheless states FTDDT[0][i]=0 for i>0, and Algorithm 2 initializes only [0][0] while its loops exclude input zero. Algorithm 1 similarly loops both mask indices from one and leaves TDDT[0][m] and TDDT[m][0] zero.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=8 L000178-L000188 and L000201-L000216",
+          "start_line": 178,
+          "end_line": 216,
+          "explanation": "The printed initialization and loop domains produce the wrong mixed-boundary outputs.",
+          "pdf_page": 8,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "For nonzero m, the correct TDDT[0][m] is 2^N; TDDT[m][0] also contains the 2^N-count zero-input term and has probability 1/|Delta(m)| under Equation (3). The returned zeros therefore contradict the table definition, not merely a downstream convention.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/612/versions/20240114T061341Z.pdf#page=8 L000170-L000176",
+          "start_line": 170,
+          "end_line": 176,
+          "explanation": "Equation (3) converts the missing counts into explicit nonzero probabilities.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The claimed general table constructors return false probabilities on an entire boundary class. This also makes Theorem 1's uniformly averaged inverse probability false for zero input and a nonzero output mask when fed the printed table.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/612.pdf",
+      "location_type": "pdf_page",
+      "location": "https://eprint.iacr.org/2023/612.pdf pages 8-9",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF confirms that the boundary statement is not an OCR artifact."
+    }
+  ],
+  "impact": "Algorithms 1 and 2 are not universal TDDT/FTDDT constructors as claimed. Any search or proof using mixed zero-mask entries would receive zero instead of the correct probability.",
+  "limitations": [
+    "The visible headline attack trails appear to use [0][0] for inactive cells and nonzero entries for active cells, so a change to the reported attack complexities was not established from this defect alone."
+  ],
+  "conclusion": "The table construction must include and correctly sum mixed zero/mask rows and columns, or the formal set definition must change consistently."
+}

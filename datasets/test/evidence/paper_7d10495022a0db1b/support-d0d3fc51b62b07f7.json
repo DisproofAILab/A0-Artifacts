@@ -1,0 +1,443 @@
+{
+  "issues": [
+    {
+      "issue_id": "A0-001",
+      "title": "Rotated multiplier masks repeat at one serialized S-box wire",
+      "taxonomy": {
+        "id": "4d",
+        "bucket": "construction issue",
+        "label": "invalid or malformed computation",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "First-order security of serialized AES with reused S-box randomness",
+      "affected_claim_or_component": "Design I Equation (5), serialized reuse and mask rotation in Section 5, and the AES first-order probing-security claim in Section 6",
+      "issue_core_idea": "Rotating the reused zero-sum mask tuple repeats the same effective two-share multiplier mask at a fixed physical wire, so two observations on that wire have a secret-input-dependent relation.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Fix the relevant probing scope. A first-order adversary chooses one gate or wire location for a cipher evaluation; the serialized architecture uses one physical S-box for both key-schedule and state bytes, giving that location multiple visits during the same encryption.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000084-L000091",
+              "start_line": 84,
+              "end_line": 91,
+              "explanation": "Specifies the one-location, whole-evaluation probe model.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000331-L000336",
+              "start_line": 331,
+              "end_line": 336,
+              "explanation": "The same physical S-box executes multiple byte calls.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Take the first F_{2^4} multiplier in Design I. Its four masked partial products are registered and then compressed onto a wire carrying x^0=a^0b+t, with t=r^0+r^1; a^0 is one four-bit share of the first operand and b is the unmasked second operand. This wire is inside the S-box, before the external output guard.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, Equation (5)",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "Gives the complete compressed first-share equation.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://eprint.iacr.org/2021/734.pdf",
+              "location_type": "pdf_page",
+              "location": "page 9, Figure 5, first F_{2^4} Mult. and following compression",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Locates the first multiplier and the same physical compression path before subsequent stages."
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Compute the effective mask under the prescribed rotation of (r^0,r^1,r^2,r^3). Equation (5) sets r^3=r^0+r^1+r^2, so after two one-position rotations the offset becomes r^2+r^3=r^0+r^1=t; in particular it also repeats after four calls, independently of rotation direction. The paper specifically rotates these four values once per S-box call.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, Equation (5)",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "Imposes the equality between the mask offsets two rotations apart.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000335-L000336",
+              "start_line": 335,
+              "end_line": 336,
+              "explanation": "Specifies the reused-mask update and gives its consecutive-call example.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Choose zero plaintext. Compare an all-zero initial key K_0 with K_1 differing only by a 0x01 byte in the first key word V_1, leaving V_4 zero. The first-round key-schedule S-box inputs remain zero, and among first-round state S-box inputs precisely the selected byte changes from 0x00 to 0x01. For its call j, choose another call j+4 or j-4 within the first round: its input is zero in both experiments, and both calls reach the same multiplier wire with the same effective mask.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000060-L000071, AES-128 key schedule",
+              "start_line": 60,
+              "end_line": 71,
+              "explanation": "Changing V_1 alone leaves the initial SubWord(V_4) inputs unchanged.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000331-L000336",
+              "start_line": 331,
+              "end_line": 336,
+              "explanation": "Connects the chosen key byte to one first-round state call and supplies at least twenty serialized calls per round.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Substitute the two permitted byte inputs through the printed input isomorphism. Byte 0x00 maps to zero, making the first multiplier's unmasked b=0 and hence its wire value x^0=t. Byte 0x01 has only input bit a_1 set; every listed output y_1,...,y_8 then equals one, so its tower halves are 0xF and 0xF. Substituting b=0xF into the printed F_{2^4} multiplication equations gives a^0b=a^0.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000187-L000196, input isomorphism",
+              "start_line": 187,
+              "end_line": 196,
+              "explanation": "The full listed linear map sends the one-bit byte 0x01 to eight one bits.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000213-L000228, F_{2^4} multiplication",
+              "start_line": 213,
+              "end_line": 228,
+              "explanation": "Direct substitution b_1=b_2=b_3=b_4=1 returns c_i=a_i for each of the four equations.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Compare the two values of the one spatial probe, not two separate wires. Under K_0 the zero-input call pair yields (t,t), and equality holds with probability one. Under K_1, at the selected byte and its zero-input partner the values are (t+a^0,t), in either order; the independently uniform four-bit input share a^0 equals zero with probability 1/16, so equality holds with probability 1/16. This test has a 15/16 difference using one encryption and one fixed wire location.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000100-L000125",
+              "start_line": 100,
+              "end_line": 125,
+              "explanation": "The input encoder makes each chosen four-bit input share uniform even for a fixed secret byte.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, Equation (5)",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "Substitution yields the two distinct equality probabilities.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 7,
+          "description": "The external guard cannot remove an observation made inside the first multiplier. Theorem 1 and Lemma 1 justify single-call uniformity under their stated independent inputs; neither changes the calculated joint two-time trace. Replacing the reused mask by an independent fresh effective mask at each invocation would remove this specific equality test but is not the printed rotation policy.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000143-L000161, Definition 2",
+              "start_line": 143,
+              "end_line": 161,
+              "explanation": "The guard is applied to the S-box result, after the internal multiplier wire.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000331-L000336",
+              "start_line": 331,
+              "end_line": 336,
+              "explanation": "Confirms the actual policy rather than fresh per-call masks.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "Each value separately can be uniform, but the actual one-wire temporal trace is not independent of the chosen key-dependent S-box inputs. Thus the per-S-box single-call argument does not establish the paper's first-order probing-security claim for the serialized Design I AES, and the displayed witness contradicts its claimed input-independence under the stated fixed-wire evaluation model.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000084-L000091",
+          "start_line": 84,
+          "end_line": 91,
+          "explanation": "The tested pair is acquired at one wire during one cipher evaluation.",
+          "pdf_page": 4,
+          "pdf_end_page": 4
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000240-L000251, Equation (5)",
+          "start_line": 240,
+          "end_line": 251,
+          "explanation": "The exposed wire uses an effective mask that repeats under rotation.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000331-L000336",
+          "start_line": 331,
+          "end_line": 336,
+          "explanation": "Provides repeated uses of the same wire with recycled random bits.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000036-L000038",
+          "start_line": 36,
+          "end_line": 38,
+          "explanation": "Identifies the AES-level claim affected by the observation.",
+          "pdf_page": 2,
+          "pdf_end_page": 2
+        }
+      ],
+      "impact": "A single fixed physical probe within serialized Design I yields an input-dependent equality signal with probabilities 1 versus 1/16 for the explicit first-round instances; the claimed first-order input-independent probe distribution does not hold for that execution.",
+      "limitations": [
+        "The argument concerns serialized Design I and a fixed physical wire observed at two times during the same cipher evaluation; it does not establish the same break for Designs II or III or for two different wires in the round-based circuit.",
+        "The model does not explicitly spell out whether a fixed wire probe returns every clock-separated value. Its wording covers values on a gate or wire during one cipher evaluation, and Section 5 explicitly addresses across-invocation transitional leakage; a stricter one-time-sample interpretation would narrow this attack.",
+        "This is an internal first-order leakage witness, not a claim that ciphertext alone cannot distinguish the displayed key choices or that a particular practical key-recovery algorithm was demonstrated."
+      ],
+      "conclusion": "Reused rotated zero-masks do not preserve serialized Design I's claimed first-order probing security across multiple S-box invocations."
+    },
+    {
+      "issue_id": "A0-002",
+      "title": "Design I's mixed-share partial product violates the defined non-completeness condition",
+      "taxonomy": {
+        "id": "5c",
+        "bucket": "proof issue",
+        "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+        "outlier": false,
+        "outlier_scope": "none",
+        "outlier_label": "",
+        "outlier_rationale": ""
+      },
+      "provable_security_component": "Theorem 2: three designs are threshold implementations",
+      "affected_claim_or_component": "Design I Equation (5), Definition 1 non-completeness, and Theorem 2's assertion that every S-box stage is non-complete",
+      "issue_core_idea": "Theorem 2 classifies Design I as a threshold implementation under Definition 1 even though one registered partial product depends on both shares of its two-share full-byte input.",
+      "analysis_steps": [
+        {
+          "step_number": 1,
+          "description": "Instantiate the paper's formal threshold condition for the two-share Design I S-box: a Boolean function computed between register stages may depend on at most s_x-1=1 whole input share of its full byte.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000107-L000123, Definition 1",
+              "start_line": 107,
+              "end_line": 123,
+              "explanation": "Specifies the quantifier and the one-share bound.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000234-L000251",
+              "start_line": 234,
+              "end_line": 251,
+              "explanation": "Fixes s_x=2 for Design I.",
+              "pdf_page": 8,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "Trace the full input byte through the sharewise input isomorphism into two field halves a and b. The original masked byte has share zero containing (a^0,b^0) and share one containing (a^1,b^1); splitting each byte share into two halves does not create an additional independently indexed full-byte share.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000187-L000196",
+              "start_line": 187,
+              "end_line": 196,
+              "explanation": "The field isomorphism is applied independently to each full-byte share.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000239-L000251",
+              "start_line": 239,
+              "end_line": 251,
+              "explanation": "Identifies the first multiplier's original two-share input.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Execute the first multiplier's expansion branch. Equation (5) contains the between-register partial product a^0 b^1+r^1. Holding b^1,r^1 fixed and varying a^0 changes that output for nonzero b^1; holding a^0,r^1 fixed and varying b^1 changes it for nonzero a^0. It therefore depends on both distinct full-byte input shares, not at most one.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000240-L000251, Equation (5)",
+              "start_line": 240,
+              "end_line": 251,
+              "explanation": "The mixed-share term establishes the two independent input-share dependencies.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://eprint.iacr.org/2021/734.pdf",
+              "location_type": "pdf_page",
+              "location": "page 9, Figure 5, first F_{2^4} multiplier",
+              "start_line": null,
+              "end_line": null,
+              "explanation": "Confirms that the expanded partial products are computed in a between-register stage."
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Compare the executed stage with the exact theorem premise. Theorem 2 says Designs I–III are threshold implementations as given by Definition 1, and its proof explicitly asserts every S-box stage is non-complete. The computed Design I stage violates that asserted property, so the written threshold-implementation classification is false for Design I under the supplied definition.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000366-L000380, Theorem 2",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "This is the particular theorem-support step contradicted by the first multiplier.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000117-L000125, Definition 1",
+              "start_line": 117,
+              "end_line": 125,
+              "explanation": "The actual stage exceeds the theorem's own definition.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Check scope and independence from the first issue. The random r^1 can hide this particular partial product's value, and the two different field halves can have independent marginal masks, so dependence on both byte-share indices alone does not prove a first-order leak. Fresh randomness on every S-box invocation would remove the repeated-mask test in A0-001 but would not remove this algebraic dependence or repair Theorem 2's literal Definition 1 premise.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000239-L000251",
+              "start_line": 239,
+              "end_line": 251,
+              "explanation": "Shows that the paper itself asserts non-completeness for this unchanged stage even under fresh masks.",
+              "pdf_page": 9,
+              "pdf_end_page": 9
+            },
+            {
+              "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+              "location_type": "line_range",
+              "location": "L000366-L000380",
+              "start_line": 366,
+              "end_line": 380,
+              "explanation": "Precisely limits the conclusion to the claimed classification and its proof route.",
+              "pdf_page": 13,
+              "pdf_end_page": 14
+            }
+          ]
+        }
+      ],
+      "why_issue_invalidates_or_weakens_claim": "The theorem invokes a sufficient threshold-implementation criterion whose required non-completeness property is not satisfied by Design I as specified. Consequently the stated classification and this proof route to its robust probing security do not follow, even if a different argument might establish security for an isolated call.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000109-L000125, Definition 1",
+          "start_line": 109,
+          "end_line": 125,
+          "explanation": "The formal requirement for a two-share layer is one full-byte share.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000243-L000251, Equation (5)",
+          "start_line": 243,
+          "end_line": 251,
+          "explanation": "The printed stage uses share zero of one half and share one of the other.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "https://opencryptology.org/2021/734/versions/20260428T172000Z.pdf",
+          "location_type": "line_range",
+          "location": "L000366-L000380, Theorem 2",
+          "start_line": 366,
+          "end_line": 380,
+          "explanation": "The violated premise is expressly asserted in the proof.",
+          "pdf_page": 13,
+          "pdf_end_page": 14
+        }
+      ],
+      "impact": "Design I cannot be classified as a threshold implementation via the stated Definition 1 non-completeness criterion; the cited threshold-implementation implication cannot establish the theorem's Design I security assertion as written.",
+      "limitations": [
+        "The mixed-share partial product by itself is not a demonstrated one-probe attack: its two field-half masks can be jointly secret-independent under a uniform whole-byte encoding.",
+        "A revised coordinate-wise property or a different security proof might justify an individual invocation, but that is not the threshold-implementation property printed in Definition 1.",
+        "The defect is independent of whether the recycled masks in A0-001 are refreshed between S-box calls; it is not asserted for the three-share outputs of Designs II or III."
+      ],
+      "conclusion": "Theorem 2's Design I threshold-implementation classification is incorrect under its own non-completeness definition; this does not alone establish insecurity."
+    }
+  ],
+  "summary": "Two independent problems affect Design I. In the serialized AES, rotating and reusing its four multiplier masks repeats the same effective mask at one physical wire; two values from that wire during one encryption distinguish a zero S-box input from a nonzero input with an equality-probability gap of 15/16. Separately, a printed partial product depends on both shares of the full S-box input, contrary to the non-completeness condition used to classify Design I as a threshold implementation. The latter observation alone does not establish leakage.",
+  "limitations": [
+    "The paper gives a compact probing-model description rather than a full experiment specifying the returned temporal trace; the temporal finding uses its physical fixed-wire, whole-evaluation reading and the paper's stated attention to transitional leakage.",
+    "No external papers, attack materials, or implementation sources were used."
+  ]
+}

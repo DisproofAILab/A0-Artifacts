@@ -1,0 +1,137 @@
+{
+  "issue_id": "A0-005",
+  "title": "The VOLE proof uses a false small-modulus soundness bound",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization (Theorem 6.1)",
+  "affected_claim_or_component": "Protocol 5.2 choice of rho and Claim 6.7's probability estimate in the Alice-corruption proof",
+  "issue_core_idea": "The theorem permits q=2, but rho=ceil(|q|/lambda_c) gives only one challenge coordinate there, contradicting the proof's assertion that q^{-rho} is at most 2^{-lambda_c}.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 6.1 quantifies over every prime q in a range with an upper bound but no lower security-size requirement; q=2 and ell=1 are admitted choices for sufficiently large lambda.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001028-L001032",
+          "start_line": 1028,
+          "end_line": 1032,
+          "explanation": "The displayed quantifier admits the constant prime 2.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 5.2 sets kappa=|q| and rho=ceil(kappa/lambda_c). At q=2, kappa=2 and rho=1 whenever lambda_c>=2; its one-coordinate challenge is uniform in Z_2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000948-L000950; L000971-L000972",
+          "start_line": 948,
+          "end_line": 972,
+          "explanation": "Instantiates the concrete challenge length claimed by the proof.",
+          "pdf_page": 41,
+          "pdf_end_page": 42
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Claim 6.7 explicitly bounds the probability of satisfying all rho check equalities by 1/q^rho <= 2^{-lambda_c}; substituting the admitted q=2,rho=1 yields 1/2 <= 2^{-lambda_c}, which is false for lambda_c>1.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001314-L001322",
+          "start_line": 1314,
+          "end_line": 1322,
+          "explanation": "This is the exact unsupported inequality in the security argument.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The gap is material to the reduction's soundness accounting: an attacker may arrange a nonzero one-coordinate inconsistency that the single random field challenge misses with probability one half, rather than the stated negligible probability. The proof then cannot use the claimed bound uniformly over its theorem's q domain.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001312-L001326",
+          "start_line": 1312,
+          "end_line": 1326,
+          "explanation": "The claim uses this challenge-failure estimate to control deviations in the Alice-corruption hybrid.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "A sufficient local parameter repair is to restrict q or choose rho so that rho log_2(q)>=lambda_c, then redo the hybrid bounds. This issue shows a false proof step; the apparent b=0, outward c=0, d=1 event is not by itself a VOLE distinguisher because a simulator for corrupt Alice may supply an unobserved ideal c different from her outward c.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L000302-L000305",
+          "start_line": 302,
+          "end_line": 305,
+          "explanation": "The ideal adversary's hidden share freedom limits what the false inequality proves.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "L001314-L001322",
+          "start_line": 1314,
+          "end_line": 1322,
+          "explanation": "The local repair targets the exact false probability bound.",
+          "pdf_page": 52,
+          "pdf_end_page": 52
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The stated Alice-corruption proof does not establish its negligible deviation bound for all parameter choices in Theorem 6.1; this is a precise proof and parameter-domain gap, not proof of insecurity for every q.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L000948-L000950",
+      "start_line": 948,
+      "end_line": 950,
+      "explanation": "Sets the check length; the unrestricted prime domain appears in Theorem 6.1's component evidence.",
+      "pdf_page": 41,
+      "pdf_end_page": 41
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "L001322-L001322",
+      "start_line": 1322,
+      "end_line": 1322,
+      "explanation": "The asserted bound fails after legal substitution.",
+      "pdf_page": 52,
+      "pdf_end_page": 52
+    }
+  ],
+  "impact": "The proof of the universal VOLE theorem requires a stronger modulus-size premise or a longer statistical check; the common large-q ECDSA setting is not refuted by this example.",
+  "limitations": [
+    "No full real/ideal distinguisher for q=2 is established by this inequality alone; a corrupt Alice's visible share need not equal the private share her simulator supplies to the ideal functionality.",
+    "This proof-only issue is independent of the incorrect matrix coefficient and OT functionality guard."
+  ],
+  "conclusion": "The claimed soundness estimate is false within the theorem's explicitly quantified prime-modulus domain."
+}

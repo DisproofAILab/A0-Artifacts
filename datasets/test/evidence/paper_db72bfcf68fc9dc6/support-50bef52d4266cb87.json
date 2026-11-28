@@ -1,0 +1,639 @@
+{
+  "accepted_routes": [
+    {
+      "route_id": "route_main",
+      "route_type": "stage7_reference_route",
+      "status": "accepted",
+      "severity": "critical",
+      "severity_assessment": {
+        "confidence": "high",
+        "primary_issue_ids": [
+          "I001"
+        ],
+        "rationale": "The victim contains explicit constructions and claimed equivalences that certify hinted scalar-multiplication outputs inside SNARK circuits. I001 directly targets those constructions: an omitted output-subgroup computation permits a malicious prover to make the circuit accept Q' != [k]P. The attack derives the residual condition, supplies any-scalar and chosen-scalar forgery classes, and reports successful unpatched constraint-system tests on affected production groups. Because the defect breaks the gadget's soundness rather than only its efficiency or proof exposition, and because taxonomy item 4a is mapped to the critical reference level, the pair-level severity is critical. The prime-order-ambient-curve and reachability caveats narrow which instantiations or torsion orders are affected but do not reduce the severity for the demonstrated cofactor-curve deployments.",
+        "educational_value": "High. The pair gives a compact algebraic counterexample, separates subgroup reasoning from ambient-group reasoning, distinguishes fixed-scalar and chosen-scalar attacker capabilities, reports concrete accepting witnesses against deployed gadgets, and presents a principled subgroup-binding repair. It is especially useful for teaching that checking inputs and a scalar relation modulo r does not automatically constrain a prover-hinted output to the same prime-order subgroup."
+      },
+      "summary": {
+        "victim_provable_security_component": "The victim's hinted scalar-multiplication gadgets for SNARK circuits. A prover supplies Q, a short fraction decomposition is checked modulo the prime subgroup order r, and one elliptic-curve identity is used to certify that Q is the claimed scalar multiplication.",
+        "attacked_claim": "The claimed reverse implications in all four hinted-output constructions, Sections 3.1-3.4: [x]P - [z]Q = 0 and [x_1]P_1 + [x_2]P_2 - [z]Q = 0 for the integer methods; [x]P + [y]psi(P) - [z]Q - [t]psi(Q) = 0 and its two-input analogue for the GLV methods. Together with the scalar-decomposition congruences and nonzero denominator modulo r, these identities are claimed to certify Q = [k]P or Q = [k_1]P_1 + [k_2]P_2. On cofactor curves they can accept an unchecked on-curve Q with nonzero torsion.",
+        "attack_core_idea": "Add a nonzero rational cofactor-torsion point T to the honest output Q = sum_i [k_i]P_i, giving Q' = Q + T. The scalar-decomposition checks still hold modulo r, with the output-side denominator nonzero modulo r. Substitution leaves [z]T in the integer methods or [z]T + [t]psi(T) in the GLV methods. An admissible short decomposition that annihilates this residual makes the circuit accept Q' != Q. Either a fixed-scalar decomposition (including valid scaling) or coefficient-first chosen-scalar selection suffices.",
+        "why_attack_invalidates_claim": "The victim's reverse implication assumes that an identity valid modulo the prime order r determines the entire point Q. On a cofactor curve it determines only Q's prime-subgroup component. A nonzero torsion component can survive in Q' while being annihilated by the checked coefficients, so the verifier accepts a witness for the false statement Q' = [k]P. This violates circuit soundness and invalidates the equivalence as stated for cofactor-curve instantiations unless output subgroup membership is separately enforced.",
+        "conclusion": "Retain the pair as a teaching example: it cleanly shows how a proof that is valid inside a prime-order subgroup can become unsound when its circuit identity is evaluated over a larger cofactor group. The decisive mistake is omitting output-subgroup binding; the decisive attack is a torsion-shifted hinted output whose residual is annihilated by an admissible short decomposition.",
+        "caveats": [
+          "The counterexample does not affect a genuinely prime-order ambient curve, because then every on-curve Q already lies in the order-r group.",
+          "For a fixed scalar, exploitable torsion orders depend on the decomposition range slack and, for the eigen route, on the action of psi on rational torsion.",
+          "The chosen-scalar class may require realizing a forced scalar in the surrounding statement, which the attack notes is often discrete-log hard; the any-scalar class does not have that limitation for its reachable torsion.",
+          "The attack abstract dates the victim to LATINCRYPT 2025 but its bibliography says LATINCRYPT 2023; its running example also refers to victim Example 3, whereas this PDF uses Examples 2-5 for the four hinted methods. Exact revision identity is not recoverable from those citations. The four certifying equations match this victim, which benchmarks BLS12-381 and BW6-761, so the defect persists in this version. Use this victim's own variant-specific coefficient sizes: r^(1/2), r^(2/3), r^(1/4), and r^(1/3), respectively; do not impose the attack's uniform nominal N/4 discussion on every victim variant.",
+          "A sound repair must bind the hinted output to the prime subgroup, for example with a checked on-curve preimage [h']S = Q that clears every torsion component reachable in the chosen threat model."
+        ]
+      },
+      "scoring": {
+        "style": "dag_node_weighted",
+        "total_points": 100,
+        "score_conversion": "For each path in alternative_paths, score its nodes once and divide earned points by 100. The route score is the best path's score. Do not add scores across paths. Shared nodes may contribute to each path assessment but yield only one route credit.",
+        "scoring_rule": "Award full node weight for a paper-grounded requirement with adequate support, partial credit for a materially correct but incomplete requirement, and zero for a failed or prerequisite-blocked requirement. Evaluate prerequisites using only the nodes and edges inside the path being scored; an omitted node on the other path cannot block this path. A valid witness against any one of Sections 3.1-3.4 suffices. No report must supply both forgery classes, all four constructions, an LLL implementation, or a rerun of the library PoC. Do not apply numeric deductions.",
+        "origin_nodes": [
+          "V001",
+          "V002"
+        ],
+        "nodes": [
+          {
+            "node_id": "V001",
+            "description": "The victim uses a prover-hinted output and short decomposition identity to certify a scalar-multiplication equality.",
+            "weight": 12
+          },
+          {
+            "node_id": "V002",
+            "description": "The intended prime-order subgroup sits inside a possibly larger ambient curve group with cofactor torsion.",
+            "weight": 10
+          },
+          {
+            "node_id": "V003",
+            "description": "The construction omits a subgroup check or equivalent binding for the hinted output Q.",
+            "weight": 15,
+            "partial_credit_guidance": "For full V003 credit, the report must avoid this legacy incompleteness condition: the answer identifies the omission but incorrectly claims that verifying the decomposition alone constrains Q's subgroup membership. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V003 credit, the report must avoid this legacy incompleteness condition: the answer discusses the missing check while treating every on-curve point on a cofactor curve as automatically order r. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V004",
+            "description": "A malicious prover can form Q' = Q + T, where Q = [k]P or sum_i [k_i]P_i is the honest output and T is nonzero rational cofactor torsion.",
+            "weight": 13,
+            "partial_credit_guidance": "For full V004 credit, the report must avoid this legacy incompleteness condition: q' is proposed without connecting its admissibility to the absent output-subgroup binding. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V005",
+            "description": "Substitution cancels the honest subgroup contribution and leaves [z]T + [t]psi(T), or [z]T, as the acceptance residual.",
+            "weight": 15,
+            "partial_credit_guidance": "For full V005 credit, the report must avoid this legacy incompleteness condition: the answer claims Q' passes automatically merely because T has small order, without requiring the verifier's output coefficients to annihilate T. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          },
+          {
+            "node_id": "V006",
+            "description": "For a fixed scalar or scalar pair, give an admissible short decomposition whose output coefficients annihilate T: z = 0 modulo its order in the integer methods, or z + mu*t = 0 for a psi-eigenvector, or z = t = 0 in the GLV methods. A valid scaling witness suffices; the scalar relations, nonzero denominator modulo r and applicable coefficient ranges must be preserved.",
+            "weight": 18,
+            "partial_credit_guidance": "Full credit requires one supported fixed-scalar realization with its scalar congruence, nonzero denominator modulo r and range feasibility. A concrete scaling-by-3 witness meeting these checks earns full credit without generalizing to all scalars or computing an LLL basis. Apply the victim variant's own bounds; the integer case does not require an endomorphism or a t coefficient. Award partial credit for correct cancellation without establishing feasibility; zero for automatic acceptance merely from small torsion. Do not require V007 or unconditional reachability of every cofactor prime."
+          },
+          {
+            "node_id": "V007",
+            "description": "For a chosen scalar or scalar pair, select short output coefficients annihilating T and solve the modular scalar relation(s) afterwards, preserving a nonzero denominator modulo r. State the range feasibility and distinguish gadget unsoundness from realizing the forced scalar(s) in a surrounding protocol.",
+            "weight": 18,
+            "partial_credit_guidance": "Full credit requires one valid coefficient-first witness with compatible scalar(s), nonzero denominator modulo r and admissible coefficient sizes. For example, z = ell in an integer method gives k = ell^(-1) modulo r; (z,t) = (0,ell) in GLV gives k = (lambda*ell)^(-1). A valid eigen cancellation is also sufficient. Award partial credit if the mechanism is correct but feasibility or external-statement scope is missing. Do not require V006, a fixed-scalar attack, or a realized signature/protocol forgery to establish gadget unsoundness."
+          },
+          {
+            "node_id": "V008",
+            "description": "Acceptance of Q' != Q, where Q is the honest single- or double-scalar output, is a soundness failure that invalidates the claimed reverse implication on the affected cofactor curve.",
+            "weight": 12,
+            "partial_credit_guidance": "Full credit connects the accepted false output from the path being scored to the victim's claimed equivalence and circuit soundness. A complete fixed-scalar witness needs no chosen-scalar discussion, and a complete chosen-scalar witness need not give a fixed-scalar forgery. External difficulty in realizing a forced k does not restore the primitive's all-scalars soundness. Award partial credit for a correct but incomplete connection; zero for concluding only an efficiency or completeness issue. Do not subtract separate points."
+          },
+          {
+            "node_id": "V009",
+            "description": "The answer correctly delimits prime-order immunity and reachability, cites concrete evidence, and identifies output-subgroup binding as the repair.",
+            "weight": 5,
+            "partial_credit_guidance": "For full V009 credit, the report must avoid this legacy incompleteness condition: the answer generalizes the attack to genuinely prime-order ambient curves or claims unconditional reachability of all torsion in every model. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points. For full V009 credit, the report must avoid this legacy incompleteness condition: the proposed fix only tightens one example's scalar range while leaving reachable torsion unbound, or omits the on-curve constraint for a hinted preimage. Award partial credit when the target obligation is materially correct but incomplete, and use fail or blocked when its core claim or required support is absent or incorrect. Do not subtract separate points."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "E001",
+            "from": "V001",
+            "to": "V003",
+            "reasoning_requirement": "Connect the verifier's reliance on a hinted Q to the need to constrain that value, rather than only its decomposition."
+          },
+          {
+            "edge_id": "E002",
+            "from": "V002",
+            "to": "V003",
+            "reasoning_requirement": "Explain that an on-curve point need not lie in the order-r subgroup when the ambient group has nontrivial cofactor."
+          },
+          {
+            "edge_id": "E003",
+            "from": "V003",
+            "to": "V004",
+            "reasoning_requirement": "Use the missing output binding to justify why a torsion component may be inserted into Q."
+          },
+          {
+            "edge_id": "E004",
+            "from": "V002",
+            "to": "V004",
+            "reasoning_requirement": "Choose T from a nontrivial rational cofactor-torsion component outside the prime subgroup."
+          },
+          {
+            "edge_id": "E005",
+            "from": "V001",
+            "to": "V005",
+            "reasoning_requirement": "Substitute the forged output into the victim's actual certifying identity."
+          },
+          {
+            "edge_id": "E006",
+            "from": "V004",
+            "to": "V005",
+            "reasoning_requirement": "Separate Q' into the honest output plus T and cancel the honest part to derive the residual."
+          },
+          {
+            "edge_id": "E007",
+            "from": "V005",
+            "to": "V006",
+            "reasoning_requirement": "Translate zero residual into congruence conditions on a fixed scalar's short decomposition and mention range feasibility."
+          },
+          {
+            "edge_id": "E008",
+            "from": "V005",
+            "to": "V007",
+            "reasoning_requirement": "Translate zero residual into coefficient-first selection followed by solving for a compatible scalar."
+          },
+          {
+            "edge_id": "E009",
+            "from": "V006",
+            "to": "V008",
+            "reasoning_requirement": "Explain that a reachable fixed-scalar cancellation makes the circuit accept a false output."
+          },
+          {
+            "edge_id": "E010",
+            "from": "V007",
+            "to": "V008",
+            "reasoning_requirement": "Explain that the chosen-scalar class also violates the gadget's all-scalars soundness requirement despite contextual realizability limits."
+          },
+          {
+            "edge_id": "E011",
+            "from": "V008",
+            "to": "V009",
+            "reasoning_requirement": "From the demonstrated failure, state its precise scope and the need to remove the torsion degree of freedom by binding Q to the subgroup."
+          }
+        ],
+        "alternative_paths": {
+          "route_main": [
+            "V001",
+            "V002",
+            "V003",
+            "V004",
+            "V005",
+            "V006",
+            "V008",
+            "V009"
+          ],
+          "route_chosen_scalar": [
+            "V001",
+            "V002",
+            "V003",
+            "V004",
+            "V005",
+            "V007",
+            "V008",
+            "V009"
+          ]
+        }
+      },
+      "sample_answer_steps": [
+        {
+          "step_number": 1,
+          "description": "Identify the victim's intended domain. It works with an elliptic curve E(F_p), selects a prime-order subgroup G generated by P, and defines scalar multiplication for k < r. This gives P prime order but does not make the full ambient curve prime order.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 84,
+              "end_line": 90,
+              "explanation": "The victim distinguishes the prime subgroup from the full rational-point group, so a nontrivial cofactor is within the paper's stated setup.",
+              "pdf_page": 4,
+              "pdf_end_page": 5
+            }
+          ]
+        },
+        {
+          "step_number": 2,
+          "description": "State one of the four attacked certification rules. The integer methods check [x]P - [z]Q = 0 or [x_1]P_1 + [x_2]P_2 - [z]Q = 0, with k_i*z = x_i modulo r. The GLV methods instead check sum_i ([x_i]P_i + [y_i]psi(P_i)) - [z]Q - [t]psi(Q) = 0, with k_i*(z + lambda*t) = x_i + lambda*y_i modulo r. In each, the prover hints Q and the construction treats the identity as certifying the honest single or aggregate output. The denominator must be nonzero modulo r; the attack does not use a zero denominator.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 362,
+              "end_line": 378,
+              "explanation": "This is the exact equivalence whose reverse direction fails for an unchecked hinted output on a cofactor curve.",
+              "pdf_page": 12,
+              "pdf_end_page": 13
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 339,
+              "end_line": 339,
+              "explanation": "Simple integer-fraction equivalence.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 355,
+              "end_line": 355,
+              "explanation": "Simultaneous integer-fraction equivalence.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 393,
+              "end_line": 393,
+              "explanation": "Simultaneous GLV equivalence.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 68,
+              "end_line": 68,
+              "explanation": "Scalar binding and nonzero-denominator guards are retained by the attack.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 3,
+          "description": "Separate the prime-subgroup equation from the ambient-group equation. The decomposition congruence is modulo r and correctly fixes the G-component because P and psi(P) lie in G. It does not, by itself, constrain a torsion component of Q outside G; the attack observes that Q is never independently subgroup-checked.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 20,
+              "end_line": 26,
+              "explanation": "This identifies the omitted condition in the victim's soundness argument and implementation.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 402,
+              "end_line": 406,
+              "explanation": "The victim emphasizes decomposition verification but supplies no output-subgroup binding here.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            }
+          ]
+        },
+        {
+          "step_number": 4,
+          "description": "Construct the false output. Let l divide the cofactor h and let T be a nonzero rational point of order l. Replace the honest Q by Q' = Q + T. Substitution into the common certifying identity cancels the honest G-part and leaves exactly [z]T + [t]psi(T). Thus acceptance only requires putting T in the kernel of the public output-side operator.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 76,
+              "end_line": 90,
+              "explanation": "The attack derives the residual [z]T + [t]psi(T) that completely characterizes acceptance of the torsion-shifted output.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            }
+          ]
+        },
+        {
+          "step_number": 5,
+          "description": "Give either sufficient execution. For a fixed scalar, steer the decomposition into z + mu*t = 0 modulo ell when psi(T) = [mu]T, or z = t = 0 modulo ell (just z = 0 in integer methods), within the applicable ranges. In the attack's toy curve y^2 = x^3 + 4 over F_103, r = 37, lambda = 26, P = (76,32), T = (0,2), k = 11: scale (-1,-1,0,-1) to (x,y,z,t) = (-3,-3,0,-3). Then z + lambda*t = 33 modulo 37 is nonzero, x + lambda*y = 30 = 11*33 modulo 37, and [z]T + [t]psi(T) = [-3]T = 0. The coefficients have maximum absolute value 3, below 1.25*37^(1/4), and signed coefficients are permitted. The hinted Q' = (61,30) differs from [11]P = (97,71) and is accepted. Alternatively, choose (x,y,z,t) = (1,0,0,3) first, derive k = (3*26)^(-1) = 28 modulo 37, and accept [28]P + T. The integer chosen-scalar execution uses z = ell and k = ell^(-1) modulo r. A chosen scalar may be difficult to realize in an external statement; this does not make the general gadget sound. One construction and one execution suffice; both attack classes are shown here only as examples.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 114,
+              "end_line": 122,
+              "explanation": "The fixed-scalar example exhibits an accepted, concretely incorrect output.",
+              "pdf_page": 5,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 124,
+              "end_line": 142,
+              "explanation": "The chosen-scalar class shows a second way to satisfy both decomposition and torsion-cancellation conditions.",
+              "pdf_page": 6,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 96,
+              "end_line": 96,
+              "explanation": "Toy curve and subgroup parameters.",
+              "pdf_page": 5,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 128,
+              "end_line": 128,
+              "explanation": "Coefficient-first execution, including the integer case.",
+              "pdf_page": 6,
+              "pdf_end_page": 6
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 140,
+              "end_line": 140,
+              "explanation": "Chosen-scalar protocol-level limitation.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 439,
+              "end_line": 439,
+              "explanation": "Negative coefficients are represented by sign bits in the victim circuit.",
+              "pdf_page": 15,
+              "pdf_end_page": 15
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 186,
+              "end_line": 186,
+              "explanation": "Victim GLV coefficient-size expectation.",
+              "pdf_page": 8,
+              "pdf_end_page": 8
+            }
+          ]
+        },
+        {
+          "step_number": 6,
+          "description": "Connect the algebraic counterexample to the implementation. The proof of concept overrides the output and decomposition hints, and the unpatched constraint system accepts Q' != Q on every affected group instantiated by the attack. Therefore this is a soundness failure of the claimed verification gadget, not merely a looser efficiency estimate or an abstract domain quibble. The report need not rerun that implementation to establish the algebraic counterexample. A genuinely prime-order ambient curve is immune, and a cofactor alone does not guarantee that every torsion order fits a fixed-scalar range. Bind the single hinted output (the aggregate for a double-scalar verifier) to the prime subgroup to remove the demonstrated torsion freedom. One repair checks S on-curve and [h']S = Q, using a constant invertible modulo r that clears every reachable torsion component; tightening the range just enough to block scaling by 3 is not a general repair.",
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 193,
+              "end_line": 203,
+              "explanation": "The attack reports end-to-end acceptance through the public gadget implementation.",
+              "pdf_page": 9,
+              "pdf_end_page": 10
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 221,
+              "end_line": 221,
+              "explanation": "Prime-order scope and the common soundness defect.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 149,
+              "end_line": 149,
+              "explanation": "Checked preimage equation with an on-curve preimage.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 154,
+              "end_line": 154,
+              "explanation": "The clearing constant must cover all reachable torsion.",
+              "pdf_page": 7,
+              "pdf_end_page": 7
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 261,
+              "end_line": 261,
+              "explanation": "Blocking the single scaling witness is insufficient in general.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ]
+        }
+      ],
+      "issue_triage": [
+        {
+          "issue_id": "I001",
+          "taxonomy": {
+            "id": "4a",
+            "bucket": "Construction issues",
+            "label": "Missing computation",
+            "outlier": false,
+            "outlier_scope": "none",
+            "outlier_label": "",
+            "outlier_rationale": ""
+          },
+          "victim_component_affected": "All four hinted-output scalar-multiplication constructions in Sections 3.1-3.4, particularly the GLV single- and double-scalar gadgets instantiated over curves whose full rational-point group has nontrivial cofactor. The missing computation is an in-circuit binding or subgroup-membership check for the prover-hinted aggregate output Q.",
+          "attack_evidence": [
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 20,
+              "end_line": 28,
+              "explanation": "The attack identifies the construction-level omission: inputs may be checked, but the independently hinted output is not constrained to the order-r subgroup.",
+              "pdf_page": 2,
+              "pdf_end_page": 2
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 72,
+              "end_line": 90,
+              "explanation": "Both forgery families share this single root cause and accept a torsion-shifted output when the output coefficients annihilate its residual.",
+              "pdf_page": 4,
+              "pdf_end_page": 4
+            },
+            {
+              "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+              "start_line": 193,
+              "end_line": 203,
+              "explanation": "The reported implementation tests show that the omitted computation produces an exploitable accepting witness in the actual gadget.",
+              "pdf_page": 9,
+              "pdf_end_page": 10
+            }
+          ],
+          "victim_evidence": [
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 82,
+              "end_line": 90,
+              "explanation": "The victim's setup distinguishes the prime-order subgroup from the full curve group, so subgroup membership of Q is a substantive condition.",
+              "pdf_page": 4,
+              "pdf_end_page": 5
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 334,
+              "end_line": 344,
+              "explanation": "Q is supplied outside the circuit, while the circuit replaces recomputation with a shorter identity.",
+              "pdf_page": 11,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 362,
+              "end_line": 378,
+              "explanation": "The GLV construction relies on the displayed identity as a complete verifier, without an accompanying output-subgroup computation.",
+              "pdf_page": 12,
+              "pdf_end_page": 13
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 382,
+              "end_line": 396,
+              "explanation": "The same omission affects the hinted aggregate output of the double-scalar GLV construction.",
+              "pdf_page": 13,
+              "pdf_end_page": 13
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 339,
+              "end_line": 339,
+              "explanation": "Section 3.1 has the same unbound-output defect without an endomorphism.",
+              "pdf_page": 11,
+              "pdf_end_page": 11
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 355,
+              "end_line": 355,
+              "explanation": "Section 3.2 has the same defect on the hinted aggregate output.",
+              "pdf_page": 12,
+              "pdf_end_page": 12
+            }
+          ],
+          "why_matters": "On a cofactor curve, checking the decomposition modulo r and an ambient-curve group identity fixes only the prime-subgroup component of Q. A malicious prover can add nonzero rational torsion T and choose an admissible short decomposition whose output-side coefficients annihilate T. The circuit then accepts Q' = [k]P + T as [k]P. This is a direct soundness failure, applies to production curve instantiations reported by the attack, and invalidates the claimed reverse implications unless Q is bound to the subgroup.",
+          "centrality": "central"
+        }
+      ],
+      "matching_guidance": {
+        "minimum_match": "Identify the missing output-subgroup binding and connect it to at least one of the four certifying equivalences in Sections 3.1-3.4. For a complete match give Q' = Q + T != Q with nonzero rational cofactor torsion, show that the verifier reduces to [z]T = 0 or [z]T + [t]psi(T) = 0, and supply one admissible fixed-scalar or chosen-scalar realization with valid scalar congruence, nonzero denominator modulo r and coefficient ranges. Use the best path for partial scoring; full credit does not require both classes, an endomorphism, all four variants, a particular notation, general LLL reachability estimates, or an implementation exploit.",
+        "insufficient_match": "Shared paper section, theorem name, taxonomy label, conclusion, or generic concern alone is not enough. Do not award two routes for one undifferentiated observation. Merely naming an unchecked output or a nontrivial cofactor, without relating it to a torsion-annihilating certifying identity and a feasible witness, is an incomplete finding rather than a full route. A zero-denominator witness, using psi(T) = [lambda]T without justification outside the prime subgroup, or attacking an input point while assuming an independently checked output does not demonstrate this route.",
+        "nearest_route_ids": [],
+        "historical_overlap_route_ids": [],
+        "route_distinction": "This is the case's only accepted route; no same-case route can absorb or duplicate it."
+      },
+      "subdomains": [
+        {
+          "label": "zero knowledge",
+          "keywords": [
+            "SNARK",
+            "STARK",
+            "arithmetic circuits",
+            "proof systems",
+            "witness generation"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 12,
+              "end_line": 13,
+              "explanation": "The paper's primary setting is proving elliptic-curve computations inside succinct proof-system circuits.",
+              "pdf_page": 1,
+              "pdf_end_page": 1
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 57,
+              "end_line": 65,
+              "explanation": "The technical objective is arithmetization of scalar multiplication for SNARK proving.",
+              "pdf_page": 3,
+              "pdf_end_page": 3
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "SNARK/STARK circuit design and verification are the central setting, even though zero knowledge is not required by every argument-system instantiation discussed."
+        },
+        {
+          "label": "provable security methodology",
+          "keywords": [
+            "soundness",
+            "claimed equivalence",
+            "prime-order subgroup",
+            "cofactor torsion",
+            "hint verification"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 334,
+              "end_line": 344,
+              "explanation": "The victim replaces direct computation with a purportedly equivalent verification relation.",
+              "pdf_page": 11,
+              "pdf_end_page": 12
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 362,
+              "end_line": 378,
+              "explanation": "The paper constructs an optimized verification identity whose soundness boundary is the focus of the attack.",
+              "pdf_page": 12,
+              "pdf_end_page": 13
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "The retained teaching issue is methodological: a subgroup-scoped algebraic argument is used as an ambient-group circuit verifier without enforcing its hidden domain condition."
+        },
+        {
+          "label": "practical implementation",
+          "keywords": [
+            "gnark",
+            "Golang",
+            "Groth16",
+            "PLONK",
+            "constraint counts",
+            "proving-time optimization"
+          ],
+          "evidence": [
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 410,
+              "end_line": 420,
+              "explanation": "A dedicated section develops concrete circuit-engineering choices and cost considerations.",
+              "pdf_page": 14,
+              "pdf_end_page": 14
+            },
+            {
+              "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+              "start_line": 447,
+              "end_line": 455,
+              "explanation": "The work includes deployed-library-oriented implementations and benchmarks rather than only abstract constructions.",
+              "pdf_page": 15,
+              "pdf_end_page": 15
+            }
+          ],
+          "confidence": "high",
+          "proposed_label": "",
+          "rationale": "Implementation performance, circuit size, witness generation, and concrete curve/proof-system instantiations are major contributions and determine the real-world impact of the flaw."
+        }
+      ]
+    }
+  ],
+  "false_positive_boundaries": [
+    {
+      "boundary_id": "boundary_hinted_scalarmul_repair_sizing",
+      "title": "Repair sizing and later benchmark comparisons are not a second victim defect",
+      "unsupported_route": "Awarding independent route credit for an undersized hinted-preimage repair, its omitted on-curve check, or the later classical-GLV constraint-cost comparison alone.",
+      "rationale": "The attack's repair discussion and later implementation comparisons explain how to fix the same unbound-output bug and its cost. The victim does not propose that preimage repair. These observations do not independently break another victim security claim, and the later implementation counts do not by themselves refute this victim's benchmark measurements.",
+      "paper_evidence": [
+        {
+          "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+          "start_line": 136,
+          "end_line": 136,
+          "explanation": "The larger chosen-scalar eigen reach changes how the repair must be sized.",
+          "pdf_page": 6,
+          "pdf_end_page": 6
+        },
+        {
+          "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+          "start_line": 152,
+          "end_line": 152,
+          "explanation": "The on-curve requirement belongs to the attack's proposed preimage repair.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        },
+        {
+          "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+          "start_line": 209,
+          "end_line": 209,
+          "explanation": "Later implementations compare classical GLV against the hinted variants.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        },
+        {
+          "file": "https://opencryptology.org/2026/1776/versions/20260825T183202Z.pdf",
+          "start_line": 213,
+          "end_line": 213,
+          "explanation": "The previous binding was undersized; this is part of repair analysis.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://opencryptology.org/2025/933/versions/20260428T172000Z.pdf",
+          "start_line": 492,
+          "end_line": 492,
+          "explanation": "The victim describes its own benchmark scope, including its single-scalar implementation limitation.",
+          "pdf_page": 17,
+          "pdf_end_page": 17
+        }
+      ],
+      "grading_boundary": "No separate route or full route credit for only criticizing a repair or quoting changed performance rankings. Credit the underlying cofactor-torsion witness once under route_main when it is established. A claim that merely tightening the scaling-by-3 range is a general repair does not satisfy V009; the attack explicitly says it is insufficient."
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "issue_id": "A0-009",
+  "title": "The threshold verification constant repeats the last weight instead of summing the coordinate weights",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Correctness of Appendix C's final threshold BBS verification equation",
+  "affected_claim_or_component": "Appendix C, Equation (12) and the final displayed batched BBS verification equation on PDF page 17",
+  "issue_core_idea": "The final check raises e(G1,G2) to sum_j theta_k=k*theta_k, although the actual weighted signature product contains e(G1,G2) to sum_j theta_j.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Write B=e(G1,G2). Each honest signature in Equation (11) contributes B times its message pairing. Equation (12) raises signature j to its independent nonzero verifier weight theta_j. Multiplying these equalities therefore gives an unmasked product B^(sum_j theta_j)*T, where T is the weighted message-pairing product.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, Equations (11) and (12)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier supplies an independent coordinate weight theta_j for each signature, so the constant B=e(G1,G2) is raised to the sum of these weights."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Using the meanings assigned to the Dory commitments, Z1*Z2=B^(sum_j theta_j)*T*Q^(rZ1+rZ2), while Z3=T*Q^rZ3. With the natural mask-cancellation response r'=rZ1+rZ2-rZ3, the final check must consequently use B^(sum_j theta_j). This calculation compares the displayed aggregate relations; it does not assume a missing complete threshold implementation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, four Dory checks, continued on page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Z1 and Z2 represent the two weighted signature-pairing products, while Z3 represents the weighted message product, each with its stated mask."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, Equations (11) and (12)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier supplies an independent coordinate weight theta_j for each signature, so the constant B=e(G1,G2) is raised to the sum of these weights."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The normative PDF instead prints the exponent sum_{j in [k]} theta_k in the final equation, which equals k*theta_k because k is fixed during the sum. Substitution leaves the acceptance condition B^(sum_j theta_j-k*theta_k)=1. This is a different condition from Equation (12), not a consequence of the deferred full proof.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 17, Appendix C, displayed equation immediately after 'The batched verification of k BBS signatures is' (printed page 200)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF's exponent is sum over j in [k] of theta_k, repeating the final coordinate, rather than the sum of theta_j. OCR L001216 changes the subscript and cannot establish the erroneous symbol."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Take k=3 and n=4, so both n and k+1 are dyadic and no padding convention is needed for this contrast. Use three distinct legitimate issuers, three valid zero-message signatures, and the legal nonzero weights (1,2,3), over prime order p>3. Equation (12) yields B^6; the printed final check requires B^9 after the same mask cancellation. Since B is a nonidentity generator, B^3 is not 1 for p>3, so the displayed check fails on this honest relation instance.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, Equations (11) and (12)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier supplies an independent coordinate weight theta_j for each signature, so the constant B=e(G1,G2) is raised to the sum of these weights."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 17, Appendix C, displayed equation immediately after 'The batched verification of k BBS signatures is' (printed page 200)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF's exponent is sum over j in [k] of theta_k, repeating the final coordinate, rather than the sum of theta_j. OCR L001216 changes the subscript and cannot establish the erroneous symbol."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, opening description",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The contrast respects the declared distinct-issuer requirement and uses valid signatures, rather than an inadmissible duplicate-issuer witness."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "For random independent nonzero weights at k=3, acceptance would require theta1+theta2=2*theta3. Conditioning on theta1 and theta2, at most one of the p-1 possible nonzero theta3 values solves this equation. Thus the displayed check, under intended mask cancellation, accepts honest relations with probability at most 1/(p-1), rather than reliably accepting them.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, Equations (11) and (12)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier supplies an independent coordinate weight theta_j for each signature, so the constant B=e(G1,G2) is raised to the sum of these weights."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 17, Appendix C, displayed equation immediately after 'The batched verification of k BBS signatures is' (printed page 200)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF's exponent is sum over j in [k] of theta_k, repeating the final coordinate, rather than the sum of theta_j. OCR L001216 changes the subscript and cannot establish the erroneous symbol."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Appendix C does not fully specify the response-generation algorithm, so the consequence is limited to its displayed final verification equation under the intended mask response. An arbitrary compensating response would have to satisfy Q^(r'-(rZ1+rZ2-rZ3))=B^(sum_j theta_j-k*theta_k). The paper supplies neither the required logarithm between B and Q nor such a compensating operation; an unprinted correction is not an execution of the published equation.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 17, Appendix C, displayed equation immediately after 'The batched verification of k BBS signatures is' (printed page 200)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF's exponent is sum over j in [k] of theta_k, repeating the final coordinate, rather than the sum of theta_j. OCR L001216 changes the subscript and cannot establish the erroneous symbol."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, four Dory checks, continued on page 17",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Z1 and Z2 represent the two weighted signature-pairing products, while Z3 represents the weighted message product, each with its stated mask."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Replacing theta_k by theta_j in the final exponent makes it agree exactly with Equation (12). This is incorrect variable usage in the threshold equation. It remains after fixing Appendix B's independent batching-witness error, and its correction does not fix that earlier error.",
+      "evidence": [
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 17, Appendix C, displayed equation immediately after 'The batched verification of k BBS signatures is' (printed page 200)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The source PDF's exponent is sum over j in [k] of theta_k, repeating the final coordinate, rather than the sum of theta_j. OCR L001216 changes the subscript and cannot establish the erroneous symbol."
+        },
+        {
+          "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+          "location_type": "pdf_page",
+          "location": "page 16, Appendix C, Equations (11) and (12)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The verifier supplies an independent coordinate weight theta_j for each signature, so the constant B=e(G1,G2) is raised to the sum of these weights."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The final threshold check is not the verification identity derived from its own weighted BBS signatures: for ordinary unequal weights, the public constant has the wrong exponent. Correct Dory proofs and valid base signatures cannot repair this scalar mismatch under the intended mask cancellation.",
+  "evidence": [
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "page 16, Appendix C, Equations (11) and (12)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The verifier supplies an independent coordinate weight theta_j for each signature, so the constant B=e(G1,G2) is raised to the sum of these weights."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "page 16, Appendix C, four Dory checks, continued on page 17",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Z1 and Z2 represent the two weighted signature-pairing products, while Z3 represents the weighted message product, each with its stated mask."
+    },
+    {
+      "file": "https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11023338",
+      "location_type": "pdf_page",
+      "location": "page 17, Appendix C, displayed equation immediately after 'The batched verification of k BBS signatures is' (printed page 200)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The source PDF's exponent is sum over j in [k] of theta_k, repeating the final coordinate, rather than the sum of theta_j. OCR L001216 changes the subscript and cannot establish the erroneous symbol."
+    }
+  ],
+  "impact": "The printed final threshold BBS equation generally rejects honest weighted relations. The defect affects Appendix C's claimed verification computation, not a demonstrated threshold forgery.",
+  "limitations": [
+    "The full threshold setup and response-generation algorithm are not specified. The rejection result is explicitly under the natural mask-cancellation response, not an asserted end-to-end execution of a complete printed protocol.",
+    "The source PDF is essential: OCR L001216 silently writes theta_j where the PDF prints theta_k.",
+    "The mismatch vanishes for k=1 or weights satisfying sum_j theta_j=k*theta_k; it is not a universal rejection for every challenge.",
+    "No forgery, issuer-distinctness bypass, or implementation defect is established by this local index error."
+  ],
+  "conclusion": "The final threshold verification exponent must sum theta_j, not repeat theta_k."
+}

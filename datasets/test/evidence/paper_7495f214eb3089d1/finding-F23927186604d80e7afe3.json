@@ -1,0 +1,194 @@
+{
+  "issue_id": "A0-004",
+  "title": "The combiner decapsulators do not propagate component failure",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "XtM, dualPRF, and nested dual-PRF KEM constructions and Theorems 1-3",
+  "affected_claim_or_component": "Figures 3, 4, and 6 and their IND-CCA robustness theorems",
+  "issue_core_idea": "Each component Decaps is allowed to return bottom, but every combined decapsulator consumes the result as key material without first returning bottom, so an admitted non-challenge query can make the combined IND-CCA oracle undefined.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Establish the shared contract. A component KEM decapsulator returns either a key in its key space or bottom, and Figure 2 forwards every ciphertext other than the exact challenge to the KEM decapsulator. Thus component-failure outputs are part of the caller/callee domain that a combined KEM must handle.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The component interface expressly includes failure outputs.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "The game forwards every non-challenge ciphertext to decapsulation, making failure-producing inputs admissible.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Execute XtM's failure branch. Figure 3 assigns each Decaps_i result directly to a concatenation k'_kem,i || k'_mac,i and then XORs and MAC-verifies with those pieces. If either component returns bottom, the first affected assignment tries to split bottom and no later line specifies a combined key or bottom result.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 page 8, Figure 3, Decaps_XtM lines 1-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "There is no bottom check before destructuring, XOR, construction of the MAC key, or verification."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Execute dualPRF's failure branch. Figure 4 passes k1' and k2' unconditionally to dPRF, while Theorem 2 types dPRF only on K1 x K2. A bottom result therefore creates dPRF(bottom,k2') or dPRF(k1',bottom), both outside the printed domain, before any return is defined.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=11 L000294-L000315",
+          "start_line": 294,
+          "end_line": 315,
+          "explanation": "The callee domain excludes bottom and the caller contains no failure guard.",
+          "pdf_page": 11,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Execute N's failure branch separately from its unprimed-variable defect. Even after the natural prime repair for A0-003, a bottom k1' is passed to Ext and a bottom k2' is passed to dPRF, outside Theorem 3's Ext and dPRF key domains. Hence the narrow variable repair does not remove this independent missing check.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000385",
+          "start_line": 372,
+          "end_line": 385,
+          "explanation": "Neither displayed domain includes the component failure symbol.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Show that this branch is compatible with the robustness premises rather than requiring an insecure component. Wrap any premise-satisfying component KEM by tagging every honest ciphertext with 0, delegating tag-0 decapsulation, and returning bottom on tag 1. Honest correctness and challenge behavior are unchanged, while tag-1 queries only reveal the public failure symbol. The wrapper therefore supplies a legal component ciphertext that returns bottom without weakening the underlying challenge secrecy.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The wrapper's tag-1 behavior uses the failure value permitted by the paper's KEM interface.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=7 L000145-L000159",
+          "start_line": 145,
+          "end_line": 159,
+          "explanation": "The exact-challenge restriction permits a differently tagged ciphertext query.",
+          "pdf_page": 7,
+          "pdf_end_page": 7
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Place a tag-1 component ciphertext in any combined ciphertext that differs from the challenge. Figure 2 admits the query, the selected component returns bottom, and Figures 3, 4, and 6 reach their respective undefined operations. Consequently the combined oracle does not implement the key-or-bottom response required by the KEM game on its whole admitted input set.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 pages 7-8 and 12-13, Figures 2, 3, 4, and 6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The game sends the legal non-challenge tuple to exactly the partial combined algorithms displayed in the three construction figures."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The common natural repair is to test both component outputs immediately after decapsulation and return bottom if either failed; parsing, XOR, Ext, dPRF, and PRF calls should occur only after two keys have been obtained. Theorems 1-3 and their reductions would then need to cover this explicit rejection branch.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=8 L000224-L000248",
+          "start_line": 224,
+          "end_line": 248,
+          "explanation": "XtM lacks the transition between component failure and key parsing/MAC verification.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=12 L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "dualPRF lacks the transition between component failure and dPRF.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=13 L000372-L000377",
+          "start_line": 372,
+          "end_line": 377,
+          "explanation": "N lacks the transition between component failure and its Ext/dPRF calls.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorems 1-3 claim IND-CCA security for combined KEMs in Figure 2's game, but the displayed constructions fail to return any defined response for a class of game-admissible ciphertexts that premise-satisfying component KEMs can produce. The robustness games and reductions are therefore not well-defined over the stated KEM interface as printed.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12#page=5 L000102-L000104",
+      "start_line": 102,
+      "end_line": 104,
+      "explanation": "This is the component result that the combiners omit handling.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12 pages 8, 12, and 13, Figures 3, 4, and 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "Each normative construction immediately consumes both component results as keys without a failure return."
+    }
+  ],
+  "impact": "The three advertised robust combiners are partial on the component interface the paper defines, so their IND-CCA experiments and theorem statements do not specify an oracle response for all legal adversarial queries. Implementations may also diverge on how bottom is parsed or passed to later primitives.",
+  "limitations": [
+    "Because the printed algorithms give no response on the bad path, the finding establishes a malformed construction/game interface rather than a distinguishing attack based on an assumed observable behavior.",
+    "A concrete component KEM whose Decaps never returns bottom would not exercise this branch, but Theorems 1-3 are stated for the broader KEM interface that expressly includes bottom and admits premise-preserving wrappers with such a branch.",
+    "For N, this issue is evaluated after the narrow variable repair for A0-003 so that the two independent defects are not conflated."
+  ],
+  "conclusion": "Figures 3, 4, and 6 are missing mandatory component-failure checks; as written, their combined decapsulation algorithms and IND-CCA robustness claims are undefined on admitted inputs."
+}

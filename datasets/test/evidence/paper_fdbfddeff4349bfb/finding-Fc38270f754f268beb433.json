@@ -1,0 +1,105 @@
+{
+  "issue_id": "A0-017",
+  "title": "Lemma 9's 99.7-percent hint-weight guarantee is not proved by its own tail analysis",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "BCC hint-weight success and rejection-free online signing",
+  "affected_claim_or_component": "Corollary 3, Lemma 9(2), Appendix F, and the deterministic online-completion claim",
+  "issue_core_idea": "The lemma promotes an empirical 2.5-percent per-coordinate estimate to independent Bernoulli trials, but its own Chernoff calculations give failure bounds of 9.3 or 3.7 percent, not below 0.3 percent.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Lemma 9 states wt(h)<=55 with probability at least 99.7 percent, models W as Binomial(1536,0.025), and attributes a below-0.003 tail to Chernoff.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001759-L001767",
+          "start_line": 1759,
+          "end_line": 1767,
+          "quote": "wt(h) <= 55 with probability >=99.7% ... W ~ Bin(1536,0.025)",
+          "explanation": "This is the formal claim and its asserted probabilistic model."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "The proof derives only a very loose worst-case coefficient bound and obtains the 2.5-percent rate empirically. It does not prove independence, although all indicators share A, y, c, t0, and the global BCC conditioning.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001776-L001780",
+          "start_line": 1776,
+          "end_line": 1780,
+          "quote": "Empirically ... carry probability ... 2.5% ... let W be the sum of ... independent Bernoulli indicators",
+          "explanation": "The independence and p bound are assumed after an empirical observation, not derived."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Even under that binomial premise, the proof's displayed Chernoff calculations are approximately 0.093 and 0.037, both far above 0.003. It then says the tighter value is only empirically confirmed.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001780-L001786",
+          "start_line": 1780,
+          "end_line": 1786,
+          "quote": "approximately 0.093 ... approximately 0.037 ... tighter <10^-3 bound is confirmed empirically",
+          "explanation": "The displayed formal bounds do not establish the lemma's claimed tail."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Protocols check the hint weight and retry, so overweight hints do not necessarily produce invalid signatures. They do, however, contradict the claim that an approved BCC-filtered online signing is guaranteed to finish without retries.",
+      "evidence": [
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000717-L000725",
+          "start_line": 717,
+          "end_line": 725,
+          "quote": "if wt(h)>omega, abort and re-run preprocessing",
+          "explanation": "The operative construction has a post-response retry branch."
+        },
+        {
+          "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+          "location_type": "line_range",
+          "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L001703-L001707",
+          "start_line": 1703,
+          "end_line": 1707,
+          "quote": "once the signer approves, the signature is guaranteed to complete without retries",
+          "explanation": "The unproved hint tail and explicit abort branch contradict this stronger claim."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The formal derivation does not prove the stated 99.7-percent success guarantee, and finite experiments cannot replace a dependency-aware tail proof. Any security or liveness argument using that formal retry distribution is unsupported.",
+  "evidence": [
+    {
+      "file": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md",
+      "location_type": "line_range",
+      "location": "../../papers/paper_fdbfddeff4349bfb/victim/ocr.md L000414-L000419",
+      "start_line": 414,
+      "end_line": 419,
+      "quote": "hint satisfies wt(h)<=omega with probability >=99.7% under BCC",
+      "explanation": "Corollary 3 repeats the formal guarantee outside the proof appendix."
+    }
+  ],
+  "impact": "The formal hint-success probability and deterministic/rejection-free online-completion claims are not established. The explicit weight check preserves conditional signature correctness by retrying.",
+  "limitations": [
+    "The issue does not prove that the empirical 99.7-percent estimate is inaccurate; it shows the paper does not prove it as a theorem.",
+    "This issue alone does not release an overweight signature because the protocols include a weight check."
+  ],
+  "conclusion": "The 99.7-percent statement must be labeled empirical or replaced by a valid joint tail bound that accounts for coefficient dependence."
+}

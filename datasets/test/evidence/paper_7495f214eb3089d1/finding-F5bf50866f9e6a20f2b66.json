@@ -1,0 +1,168 @@
+{
+  "issue_id": "A0-003",
+  "title": "The combiner decapsulation algorithms do not handle component failure before using keys",
+  "taxonomy": {
+    "id": "4a",
+    "bucket": "construction issue",
+    "label": "missing computation",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "XtM, dualPRF and nested combiner decapsulation",
+  "affected_claim_or_component": "Figures 3, 4 and 6 and their use in Theorems 1-3",
+  "issue_core_idea": "The component interface permits Decaps to return bottom, but the combiners immediately split or process that result as a key without a failure branch.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2 permits a component decapsulation result in K union {bottom}. The CCA interface allows every ciphertext other than the complete challenge. Theorem 2's dPRF domain is K1 x K2, and Theorem 3's Ext domain is {0,1}* x K1; neither includes bottom. No blanket automatic propagation of bottom is specified in the supplied construction text.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "KEM interface, L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "Failure is explicitly a permitted output of the component algorithm.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 11, Theorem 2; page 13, Theorem 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The keyed functions are defined on key values, not failure symbols."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "A legal rejecting component can be built without weakening any security premise. For any secure KEM with ciphertext domain C, keep KeyGen, define Encaps to emit (0||c,k), and declare ciphertext syntax {0,1} x C. Decaps(0||c) invokes the base Decaps; Decaps(1||c) returns bottom. Correctness is unchanged. An IND-CCA reduction forwards prefix-0 queries and answers prefix-1 queries itself, while a uniform comparison key and challenge exclusion are unchanged. Thus syntactically valid rejection inputs are compatible with the theorems' premises.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2 correctness and permitted oracle queries, L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The wrapper preserves the stated KEM and security interface, including rejection outside the honest image.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Use that wrapper as the first component. After the separate Figure 2 key-order correction in A0-005, an honest combined challenge has c1*=0||c_base*. Query the same second component and tag, if present, but replace c1* by 1||c_base*. The whole query is distinct from the challenge and within the declared ciphertext syntax. Component Decaps1 returns bottom with certainty. This establishes reachability on a permitted first-stage query, not an assumed response to an out-of-domain encoding.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2, Decaps⊥; page 8, Figure 3 ciphertext tuple; page 12, Figure 4",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Only complete challenge equality is excluded; the changed first component passes that test."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In XtM, Figure 3 line 1 immediately assigns the result to k_kem,1'||k_mac,1', so bottom cannot be split into the required bitstring parts; the later MAC check does not repair that earlier undefined operation. In dualPRF, Figure 4 line 3 calls dPRF(bottom,k2'), outside its declared domain. For nested decapsulation, the literal algorithm first has A0-004's unbound variables; after only that prime correction, the same rejection input reaches Ext(0,bottom), again outside its declared domain. A second-component failure analogously reaches the dPRF call.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 3, decapsulation lines 1-5",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The failure value is destructured before any reject condition."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Figure 4, L000311-L000315",
+          "start_line": 311,
+          "end_line": 315,
+          "explanation": "The recovered results flow directly to the key-only function.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 13, Figure 6 decapsulation and Theorem 3 domains",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Even after correcting the independent variable typo, bottom is not an accepted Ext argument."
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Consequently, these printed combiners do not define a key-or-bottom result for every allowed component behavior and CCA query. Their security experiments cannot be evaluated on the witness without an additional rule. Because no observable response is specified at the undefined operation, this is a specification and proof-applicability gap, not a demonstrated confidentiality attack.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Theorem 1, L000256",
+          "start_line": 256,
+          "end_line": 256,
+          "explanation": "The robustness statement consumes the printed decapsulation algorithm, so its totality matters to the claimed security experiment.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 11, Theorem 2; page 13, Theorem 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The other two robustness theorems likewise claim security of algorithms with the same failure-handling gap."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The natural repair is to store each component result and immediately return bottom if either result is bottom, before splitting keys or calling Ext, dPRF or MAC verification. This rejects the witness and preserves honest successful round trips. It remains a separate issue from A0-004 because it persists after both missing primes are fixed and also affects the otherwise well-bound dualPRF and XtM algorithms.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "pages 8, 12 and 13, Figures 3, 4 and 6 decapsulation routines",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Each routine has the same unhandled component-result boundary, so a single failure-propagation repair addresses the shared root."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorems 1-3 range over KEM interfaces that may fail, while the supplied combiner code is partial on a legal nonchallenge query for secure such KEMs. An explicit failure rule is needed before those algorithms and their CCA guarantees are fully specified.",
+  "evidence": [
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "page 5, Section 2 KEM interface",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "This permitted return value is not covered by the combiner computations."
+    },
+    {
+      "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "pdf_page",
+      "location": "pages 8, 12 and 13, Figures 3, 4 and 6",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The normative routines confirm the omitted branch rather than an OCR loss."
+    }
+  ],
+  "impact": "For component KEMs that reject some ciphertexts, the printed hybrid decapsulation and corresponding CCA experiment have undefined behavior on an admissible query. Adding ordinary failure propagation closes this defect; it does not repair A0-001's independent leakage counterexample.",
+  "limitations": [
+    "No confidentiality attack is inferred from an unspecified return value or out-of-domain call.",
+    "This branch does not arise for instantiations that always return a key, or when automatic failure propagation is explicitly added.",
+    "The nested execution is stated after its separate prime correction; the uncorrected routine can stop earlier. The KEM game query likewise uses the independent tuple-order correction."
+  ],
+  "conclusion": "The combiners need an explicit component-failure check before their key-processing operations."
+}

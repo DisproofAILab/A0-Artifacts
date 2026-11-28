@@ -1,0 +1,232 @@
+{
+  "issue_id": "A0-001",
+  "title": "XtM needs independent output and MAC key parts, not merely a secure declared key space",
+  "taxonomy": {
+    "id": "1d",
+    "bucket": "assumption issue",
+    "label": "missing assumption",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "XtM robustness and fully quantum extension",
+  "affected_claim_or_component": "Figure 3, Theorem 1, and the fully quantum robustness claim in Section 3.1",
+  "issue_core_idea": "Indistinguishability from uniform over an arbitrary KEM key space does not guarantee independence between its encoded output and MAC parts; a secure robust MAC can therefore reveal information about XtM's final key.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Section 2 associates a KEM with a key space K, and Figure 2 compares the real key with a uniform element of that space. Neither this definition nor Theorem 1 requires K to be the full bitstring product of the two parts used by XtM. The following execution uses the intended public/secret key roles, equivalently Figure 2 after the independent tuple-order correction described in A0-005; it does not pass through the malformed literal key assignment.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2, L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The general definition does not impose an independent-bit representation.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2, line 5; page 9, Theorem 1",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Uniformity is measured within the declared KEM key space, while Theorem 1 adds no split-independence premise."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take any correct secure KEM with n-bit keys r, n at least 2. Keep its keys and ciphertexts unchanged, but replace each successful encapsulation or decapsulation key r by r||r; preserve decapsulation failure. Declare the new key space D_n={r||r : r in {0,1}^n}. This preserves correctness and IND-CCA security exactly: a reduction duplicates the base challenge and decapsulation answers, and uniform r maps bijectively to uniform D_n. Use two independently generated copies of this KEM as XtM's inputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 2 correctness and indistinguishability, L000102-L000104",
+          "start_line": 102,
+          "end_line": 104,
+          "explanation": "The transformed keys and preserved failure output satisfy the stated interface; security compares against the declared space rather than all strings of the encoding length.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Ciphertexts and challenge exclusion are unchanged by the key encoding, so the oracle simulation preserves the game."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "In Figure 3, split each 2n-bit diagonal key into n-bit parts. Then k_kem,i=r_i and k_mac,i=r_i. XtM's output is R=r_1 XOR r_2 with declared output key space {0,1}^n, but each MAC key part equals its corresponding output-key part. The attack below uses this equality, not exact uniformity of the honestly generated component keys. The optional sentence about stretching keys to obtain the desired length does not mandate a change to these already sufficiently long keys.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 3, encapsulation lines 1-6",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substitution into the printed split and XOR gives the stated relation."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Section 3.1, L000178",
+          "start_line": 178,
+          "end_line": 178,
+          "explanation": "This optional length adjustment does not impose independence on every admitted key encoding.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Construct an admissible robust MAC that exposes one harmless-to-unforgeability key bit. Write each n-bit MAC key as r_i=b_i||s_i. Let M0 be a robust one-time strongly unforgeable two-key MAC on the suffix keys s_i, with enough message domain for an injective encoding E(m,b_1,b_2). Define MAC_(r1,r2)(m)=(z,tau0), where z=b_1 XOR b_2 and tau0=M0_(s1,s2)(E(m,b_1,b_2)). Verification recomputes z and verifies tau0. This construction authenticates the exposed bits rather than assuming key secrecy is part of unforgeability.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Security of MACs, L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "The wrapper must preserve security even when the known component varies across queries.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Instantiating the MAC, L000266-L000268",
+          "start_line": 266,
+          "end_line": 268,
+          "explanation": "The paper's admitted robust-MAC class supplies M0; its domain can be chosen to authenticate the encoded messages.",
+          "pdf_page": 9,
+          "pdf_end_page": 9
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The MAC wrapper preserves the required unforgeability. For either unknown component, a reduction samples that component's independent bit b_i and obtains its unknown suffix s_i through the M0 challenger. It knows every adversary-specified other bit and suffix, so it simulates signing and verification exactly. An accepting new wrapper pair gives an accepting new base pair: changing m or either bit changes E(m,b_1,b_2); if these are unchanged, z is fixed and a new accepted pair requires a new tau0. Changes to the known suffix are handled by M0's existing chosen-component-key rule. Thus public z does not require breaking the MAC assumption, including the same-message strong-unforgeability case.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Security of MACs, L000184-L000186",
+          "start_line": 184,
+          "end_line": 186,
+          "explanation": "The encoded-message reduction explicitly preserves this stronger novelty requirement rather than relying on freely retagging an unchanged message.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Now execute XtM with these component KEMs and the wrapper MAC. The transmitted tag contains z=b_1 XOR b_2=bit_1(R). Given the challenge ciphertext/tag and candidate key kappa, the first-stage adversary guesses the real-key branch exactly when bit_1(kappa)=z, then passes this guess to its second stage. It makes no decapsulation, signing or verification queries and uses only classical polynomial-time work.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 8, Figure 3, encapsulation lines 3-7",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The tag and the XOR-derived output appear together in the challenge interface."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 7, Figure 2, lines 7-8",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The first-stage adversary receives exactly the public tag-bearing ciphertext and candidate key needed for the test."
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "For a real candidate key, the equality holds with probability 1. For an independent uniform n-bit candidate, it holds with probability 1/2. Hence success is (1+1/2)/2=3/4 and the paper's advantage is 1/4. Both component KEMs and the robust MAC can still have negligible advantage, contradicting Theorem 1's claimed bound. This is already a zero-query CPA attack and therefore also a CCA attack. The same classical adversary is available in the fully quantum claim whenever the base primitives meet that stronger premise.",
+      "evidence": [
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 6, KEM advantage definition",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The stated advantage subtracts one half from the experiment's success probability."
+        },
+        {
+          "file": "http://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "pdf_page",
+          "location": "page 9, Theorem 1 bound",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The theorem bounds the combined advantage only by component KEM and MAC advantages, which remain negligible in this counterfamily."
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "Fully quantum claim, L000278-L000280",
+          "start_line": 278,
+          "end_line": 280,
+          "explanation": "The extension reuses XtM and inherits the same missing split condition.",
+          "pdf_page": 10,
+          "pdf_end_page": 10
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The natural repair is to require the complete component-key encoding to be indistinguishable from uniform independent output and MAC parts, for example by specifying full uniform product key spaces or a suitable pseudorandom expansion before splitting. Under that requirement the diagonal wrapper is excluded and revealing a MAC-key bit no longer reveals an output-key bit. This missing assumption is independent of rejection handling and Figure 2's tuple typo; the witness uses honest successful encapsulations and survives those local corrections.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+          "location_type": "line_range",
+          "location": "XtM key splitting and optional stretching, L000178",
+          "start_line": 178,
+          "end_line": 178,
+          "explanation": "The security-relevant interface is the joint distribution of the leading and remaining parts, not just their lengths or separate marginal distributions.",
+          "pdf_page": 8,
+          "pdf_end_page": 8
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "Theorem 1 assumes component indistinguishability in their own declared key spaces and MAC unforgeability, but these properties do not supply the joint independence needed to keep the output key hidden after publishing a tag. The explicit counterfamily meets those premises and gives constant distinguishing advantage, so the theorem as stated is too broad.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "Section 2, L000102",
+      "start_line": 102,
+      "end_line": 102,
+      "explanation": "The general key-space interface does not require an independent split.",
+      "pdf_page": 5,
+      "pdf_end_page": 5
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-030-25510-7_12",
+      "location_type": "line_range",
+      "location": "Theorem 1, L000256-L000259",
+      "start_line": 256,
+      "end_line": 259,
+      "explanation": "The theorem uses this general interface without adding the required independence premise.",
+      "pdf_page": 9,
+      "pdf_end_page": 9
+    }
+  ],
+  "impact": "A public XtM tag can expose one final-key bit even when both component KEMs and the robust MAC are secure in the stated senses. The advertised generic robustness and its fully quantum extension therefore need a stronger key-distribution premise. This does not establish a break of full-uniform-bitstring instantiations.",
+  "limitations": [
+    "The counterexample uses the general key-space freedom in the supplied definition; it is excluded if full independent bitstring halves are imposed as an additional convention.",
+    "The KEM experiment must first receive the separate public/secret tuple-order correction in A0-005. This attack remains after that correction.",
+    "The argument gives a generic admissible counterfamily, not an attack on a particular TLS or HMAC instantiation. The dualPRF and nested combiners do not expose this split-key MAC tag and are not independently broken by it."
+  ],
+  "conclusion": "XtM's stated robustness requires an additional independence or full-bitstring pseudorandomness assumption on the split component keys."
+}

@@ -1,0 +1,317 @@
+{
+  "issue_id": "A0-002",
+  "title": "The VOLE hash preimage uses the wrong challenge index and exposes an input-bit test",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-5: Random VOLE interface and OT-based realization",
+  "affected_claim_or_component": "Protocol 5.2, step 3, the PDF's definition of uncompressed bold μ; its comparison with step 4 and the Bob-corruption proof in Lemma 6.11.",
+  "issue_core_idea": "Alice's displayed hash-preimage computation repeats θ_{k,k} across the input coordinates, while η, Bob's check, and the proof use θ_{i,k}. The resulting hash contains an input-dependent term that the intended masking would cancel.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Fix the claimed privacy requirement. In Functionality 3.5 with Bob corrupt, Alice submits a privately chosen vector a. The adversary is notified only that she multiplied; it chooses Bob's output share d, after which the functionality computes Alice's share. Neither a nor Alice's output share is sent to Bob. An environment can keep both secret, so a simulator receives no information about a secret bit encoded in a.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=18 L000300-L000308",
+          "start_line": 300,
+          "end_line": 308,
+          "explanation": "The ideal corrupt receiver learns that multiplication occurred, but neither Alice's input vector nor her output share.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=44 L001024-L001034",
+          "start_line": 1024,
+          "end_line": 1034,
+          "explanation": "Theorem 6.1 explicitly covers a corrupt Bob and invokes the corresponding simulation lemma.",
+          "pdf_page": 44,
+          "pdf_end_page": 44
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Read the actual algorithm rather than substituting the equation used later in the proof. On PDF page 42, Alice computes M_{j,k}=α^0_{j,ℓ+k}+Σ_i θ_{k,k}α^0_{j,i}, where M denotes the uncompressed bold μ. She sends h=RO(sid,M). Bob instead checks a preimage using θ_{i,k}. The challenge is an ℓ-by-ρ matrix; choose ℓ=ρ=2, which is also the setting obtained from ℓ=2 and κ=2λ_c. Every referenced diagonal entry is then well-typed, so the problem is not merely an out-of-range index.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, definition of uncompressed bold μ",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF visibly uses θ_{k,k}, independent of summation index i. The OCR renders this subscript differently, so the PDF is authoritative here."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob uses θ_{i,k}, unlike Alice's θ_{k,k}, in the preimage whose hash he checks.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "The protocol defines a challenge matrix in Z_q^{ℓ×ρ}; ℓ=ρ=2 is an admissible case.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Isolate this wrong index while granting the surrounding OT and check-mask computations their intended meanings from Section 6.2. Corrupt Bob chooses every OT choice bit β_j=1. The selected-message relation then gives γ_{j,i}=α^1_{j,i}. The derandomization equation gives α^0_{j,i}=γ_{j,i}+ã_{j,i}−a_i and α^0_{j,ℓ+k}=γ_{j,ℓ+k}+ã_{j,ℓ+k}−â_k. Here the check-mask occurrence is read as â_k, exactly as equation (6) in the proof states.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001504-L001513",
+          "start_line": 1504,
+          "end_line": 1513,
+          "explanation": "Section 6.2 explicitly states the selected-message OT correlation used in the derivation.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 57 (printed page 55), Lemma 6.11 proof, equation (6)",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The proof supplies the intended check-coordinate mask subscript used to isolate the independent θ-index error."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Substitute those expressions into Alice's displayed M and eliminate â_k using η_k=â_k+Σ_i θ_{i,k}a_i. This yields M_{j,k}=K_{j,k}+Σ_i(θ_{i,k}−θ_{k,k})a_i, where K_{j,k}=γ_{j,ℓ+k}+ã_{j,ℓ+k}+θ_{k,k}Σ_i(γ_{j,i}+ã_{j,i})−η_k. Bob knows every term of K from his selected OT messages, the transmitted ã and η, and the public oracle challenge θ. Thus the hash preimage has a known part plus an input-dependent residual.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, definition of uncompressed bold μ",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF visibly uses θ_{k,k}, independent of summation index i. The OCR renders this subscript differently, so the PDF is authoritative here."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, equations for tilde a, θ, and η",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The mask response uses the full challenge column. This is needed to derive what the erroneous hash preimage reveals."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001504-L001513",
+          "start_line": 1504,
+          "end_line": 1513,
+          "explanation": "Section 6.2 explicitly states the selected-message OT correlation used in the derivation.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Let the environment sample a uniform secret bit B and give honest Alice a=(B,0), without sending B or Alice's output to Bob. For ℓ=ρ=2, the residual is zero in column 1 and equals (θ_{1,2}−θ_{2,2})B in column 2, identically across rows. Bob can construct two candidate matrices, M^(0) and M^(1), from K and the two possible bits. They are distinct whenever θ_{1,2}≠θ_{2,2}. A random challenge has this property with probability 1−1/q.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "The protocol defines a challenge matrix in Z_q^{ℓ×ρ}; ℓ=ρ=2 is an admissible case.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, equations for tilde a, θ, and η",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The mask response uses the full challenge column. This is needed to derive what the erroneous hash preimage reveals."
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, definition of uncompressed bold μ",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF visibly uses θ_{k,k}, independent of summation index i. The OCR renders this subscript differently, so the PDF is authoritative here."
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Bob queries RO(sid,M^(0)) and RO(sid,M^(1)) and compares them with the transmitted h. The correct candidate always matches. When the matrices differ, the incorrect one matches only with the random-oracle collision probability 2^(−2λ_c). For exponentially large q, Bob therefore recovers B with overwhelming probability using only two candidate-hash queries. The attack tests a low-entropy secret input; it does not require inverting a hash on an arbitrary field element.",
+      "evidence": [
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, end of step 3",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Alice sends the hash of precisely the matrix on which Bob can test the two input candidates."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=41 L000948-L000950",
+          "start_line": 948,
+          "end_line": 950,
+          "explanation": "The protocol defines a challenge matrix in Z_q^{ℓ×ρ}; ℓ=ρ=2 is an admissible case.",
+          "pdf_page": 41,
+          "pdf_end_page": 41
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Compare with the ideal experiment. The environment chooses B independently and provides it only through honest Alice's private input. The ideal simulator sees the same multiplication notification for either bit, and the environment reveals neither Alice's resulting share nor other B-dependent feedback. Choosing b or d and making public random-oracle queries cannot reveal B. Its guess succeeds with probability at most 1/2, unlike the real receiver's overwhelming success. This contradicts the privacy required of the claimed realization for the displayed computation, even granting correct OT behavior.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=18 L000300-L000308",
+          "start_line": 300,
+          "end_line": 308,
+          "explanation": "The ideal corrupt receiver learns that multiplication occurred, but neither Alice's input vector nor her output share.",
+          "pdf_page": 18,
+          "pdf_end_page": 18
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=56 L001464-L001466",
+          "start_line": 1464,
+          "end_line": 1466,
+          "explanation": "The proof claims an input-hiding transcript simulation against Bob; the candidate-hash test distinguishes those transcripts.",
+          "pdf_page": 56,
+          "pdf_end_page": 56
+        }
+      ]
+    },
+    {
+      "step_number": 8,
+      "description": "The same discrepancy also breaks the intended honest consistency equation. With the ordinary OT relation, Bob's uncompressed check simplifies to M'_{j,k}=α^0_{j,ℓ+k}+Σ_i θ_{i,k}α^0_{j,i}. For ℓ=ρ=2, M_{j,1}−M'_{j,1}=(θ_{1,1}−θ_{2,1})α^0_{j,2}, which is generally nonzero, causing a hash-check failure. The proof uses M' as Alice's computation, so it analyzes a corrected algorithm, not the displayed one. The technical class is incorrect variable usage: θ_{k,k} was substituted for the required summation-dependent θ_{i,k}.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+          "start_line": 980,
+          "end_line": 996,
+          "explanation": "Bob uses θ_{i,k}, unlike Alice's θ_{k,k}, in the preimage whose hash he checks.",
+          "pdf_page": 42,
+          "pdf_end_page": 43
+        },
+        {
+          "file": "https://eprint.iacr.org/2023/765.pdf",
+          "location_type": "pdf_page",
+          "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, definition of uncompressed bold μ",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The PDF visibly uses θ_{k,k}, independent of summation index i. The OCR renders this subscript differently, so the PDF is authoritative here."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001498-L001502",
+          "start_line": 1498,
+          "end_line": 1502,
+          "explanation": "The proof attributes to honest Alice the corrected θ_{i,k} formula, rather than the formula displayed in Protocol 5.2.",
+          "pdf_page": 57,
+          "pdf_end_page": 57
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The index error removes the algebraic cancellation on which receiver-side input privacy and the consistency check depend. A corrupt Bob can use the transmitted hash to distinguish two possible honest input vectors, whereas the ideal interface reveals no such information. Independently, Alice's and Bob's hash preimages generally differ in honest execution. Lemma 6.11 silently uses the corrected θ_{i,k} expression and consequently does not establish Theorem 6.1 for Protocol 5.2 as displayed.",
+  "evidence": [
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, definition of uncompressed bold μ",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The PDF visibly uses θ_{k,k}, independent of summation index i. The OCR renders this subscript differently, so the PDF is authoritative here."
+    },
+    {
+      "file": "https://eprint.iacr.org/2023/765.pdf",
+      "location_type": "pdf_page",
+      "location": "PDF page 42 (printed page 40), Protocol 5.2, step 3, equations for tilde a, θ, and η",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The mask response uses the full challenge column. This is needed to derive what the erroneous hash preimage reveals."
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=42 L000980-L000996",
+      "start_line": 980,
+      "end_line": 996,
+      "explanation": "Bob uses θ_{i,k}, unlike Alice's θ_{k,k}, in the preimage whose hash he checks.",
+      "pdf_page": 42,
+      "pdf_end_page": 43
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001504-L001513",
+      "start_line": 1504,
+      "end_line": 1513,
+      "explanation": "Section 6.2 explicitly states the selected-message OT correlation used in the derivation.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=57 L001498-L001502",
+      "start_line": 1498,
+      "end_line": 1502,
+      "explanation": "The proof attributes to honest Alice the corrected θ_{i,k} formula, rather than the formula displayed in Protocol 5.2.",
+      "pdf_page": 57,
+      "pdf_end_page": 57
+    },
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=18 L000300-L000308",
+      "start_line": 300,
+      "end_line": 308,
+      "explanation": "The ideal corrupt receiver learns that multiplication occurred, but neither Alice's input vector nor her output share.",
+      "pdf_page": 18,
+      "pdf_end_page": 18
+    }
+  ],
+  "impact": "The literal VOLE computation does not provide its claimed receiver-side privacy and does not satisfy the intended honest consistency equation. This affects the paper's concrete OT-based multiplication instantiation, rather than the threshold signing construction's assumption of an ideal VOLE primitive.",
+  "limitations": [
+    "The key θ_{k,k} subscript was checked visually in the supplied PDF. The OCR gives a different erroneous subscript at this location, so the finding cites the PDF rather than treating the OCR as authoritative.",
+    "The privacy derivation grants the surrounding intended OT correlation and reads the preceding check-mask subscript as â_k, as explicitly written in proof equation (6). It isolates the θ error rather than relying on other malformed notation.",
+    "This is a defect in the displayed algorithm. Replacing θ_{k,k} by θ_{i,k} removes this particular residual; the finding does not claim that the intended corrected VOLE technique has the same attack.",
+    "The secret-bit example establishes a violation of the general VOLE interface, not recovery of the high-entropy threshold signing key in a deployed implementation."
+  ],
+  "conclusion": "Protocol 5.2 and its proof use different challenge coefficients. The PDF's θ_{k,k} computation must be corrected before the claimed VOLE privacy and consistency analysis can apply."
+}

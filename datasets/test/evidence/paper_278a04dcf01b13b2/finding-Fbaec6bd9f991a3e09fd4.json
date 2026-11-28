@@ -1,0 +1,170 @@
+{
+  "issue_id": "A0-001",
+  "title": "Claim 1 omits accumulation across tweaks in its truncated-PRF bound",
+  "taxonomy": {
+    "id": "5c",
+    "bucket": "proof issue",
+    "label": "incorrect statements in theorem(s), lemma(s), fact(s), proposition(s), or claims",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Claim 1's truncated-PRF and joint strong-PRP/PRF bounds",
+  "affected_claim_or_component": "Section 3.7, second and third inequalities of Claim 1 and their use in the CHILOW-(32+tau) analysis",
+  "issue_core_idea": "A single-tweak switching bound evaluated only at the maximum per-tweak query count cannot bound the combined transcript over many tweaks; a concrete all-key collision test exceeds the printed bound.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Set tau=16, an explicitly supported output length. For every fixed key and tweak, D'32 is a permutation of 2^32 inputs, and F is its first-16-bit truncation. Consequently each 16-bit tag has exactly 2^16 preimages. This balance is exact and does not assume that different keyed tweak permutations are independent.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3, definition of F",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "The same paragraph defines F by truncating this permutation and permits tau=16.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Choose s=2^16 distinct 64-bit tweaks. At each tweak sample two independent uniform 32-bit inputs X and X'. If they are equal, output 0 immediately. Otherwise query F on both and output 0 if their tags are equal. Output 1 only if every pair survives. This uses at most q=2s=2^17 queries, at most q_t=2 per tweak, and O(s) word operations in addition to oracle calls. No inverse or D32 query is needed.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3.7, Claim 1 resource limits",
+          "start_line": 603,
+          "end_line": 617,
+          "explanation": "The experiment permits this query schedule; its ideal F is a random function on tweak-input pairs.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3, primitive inputs",
+          "start_line": 444,
+          "end_line": 446,
+          "explanation": "There are more than enough distinct legal tweaks for the test.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Write a=1-2^-16. For any fixed real key and tweak, independently uniform inputs have independently uniform tags because F is balanced. Their tags differ with probability a, which already implies X differs from X'. Thus the real per-pair survival probability is a. The pairs use independent input coins, so their survival events are independent conditional on every fixed key; their probability is key-independent. Therefore Pr[real outputs 1]=a^s even though all tweaks share one key.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3, truncation construction",
+          "start_line": 446,
+          "end_line": 446,
+          "explanation": "Truncating a permutation gives the equal-size tag fibers used in this probability calculation.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "In the ideal experiment, the probability that X differs from X' is 1-2^-32. Conditional on distinct inputs, random-function tags are independent uniform 16-bit values and differ with probability a. Distinct tweaks give independent function entries. Hence Pr[ideal outputs 1]=[a(1-2^-32)]^s, and the signed advantage is a^s[1-(1-2^-32)^s].",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3.7, ideal joint-security experiment",
+          "start_line": 616,
+          "end_line": 617,
+          "explanation": "The ideal oracle is a random function across the whole tweak-input domain, not a truncated permutation.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Substituting s=65536 gives real probability 0.36787663445620105 and ideal probability 0.36787102114706047, for advantage 5.61330914058409e-6. Claim 1 instead allows only f_Stam(32,16,2)=4.21465269645449e-8 plus t/2^128. Even the generous time budget t=2^40 contributes only 2^-88. The legal test therefore exceeds the claimed bound by more than a factor of 133.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3.7, Claim 1 and f_Stam formula",
+          "start_line": 607,
+          "end_line": 626,
+          "explanation": "Evaluating the printed formula at the permitted per-tweak count gives the contradicted numerical bound.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "The same adversary is legal in the joint experiment by ignoring both D32 oracles, so both the standalone PRF and joint inequalities fail. The local repair is to account for the collection of per-tweak transcript losses, rather than a single loss at their maximum query count. Changing key separation or the number of cipher rounds cannot remove this balance-based counterexample.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3.7, joint experiment and switch interpretation",
+          "start_line": 616,
+          "end_line": 626,
+          "explanation": "The text describes a single-permutation guarantee, whereas Claim 1 applies it to a many-tweak transcript.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "The concrete ACE2 analysis explicitly consumes Claim 1, so that derivation needs a corrected primitive loss. This is not itself a counterexample to its final cae-a inequality: realizing a paired collision statistic through encryptions with q_n=2 also incurs qe(q_n-1)/2^32, approximately 3.05e-5 at qe=2^17, larger than this witness's signal. The supported conclusion is the false primitive bounds and an unsupported stated transfer, not a code forgery.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+          "location_type": "line_range",
+          "location": "Section 3.7, instantiated ACE2 bound",
+          "start_line": 628,
+          "end_line": 634,
+          "explanation": "The displayed ACE2 inequality consumes the defective claim but also contains a separate core-collision allowance.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The counterexample directly contradicts the quantitative PRF and joint claims within all stated query limits, for every real key. The underlying single-tweak bound does not justify ignoring how many tweaks the adversary samples.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "Section 3.7, Claim 1",
+      "start_line": 603,
+      "end_line": 626,
+      "explanation": "q_t is explicitly a maximum, not the total transcript size; the PRF and joint inequalities nevertheless use only this value in their statistical term.",
+      "pdf_page": 15,
+      "pdf_end_page": 15
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91107-1_8",
+      "location_type": "line_range",
+      "location": "Section 3, F construction",
+      "start_line": 446,
+      "end_line": 446,
+      "explanation": "Exact permutation-truncation balance makes the distinguisher independent of unproved cryptanalytic behavior.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    }
+  ],
+  "impact": "Claim 1 understates permitted distinguishing advantage for CHILOW-(32+16), including its same-key joint interface. Its use to obtain concrete ACE2 guarantees must be reanalyzed with a many-tweak switching loss.",
+  "limitations": [
+    "The demonstrated advantage is small but explicitly larger than the claimed bound; it is not key recovery or a high-probability forgery.",
+    "This witness alone does not numerically refute the displayed final ACE2 cae-a bound, whose separate core-collision term can dominate it.",
+    "The analysis does not refute the standalone strong-PRP claim for D32 or the strong-PRP claim for D40."
+  ],
+  "conclusion": "Claim 1's truncated-PRF and joint bounds are false as stated because they do not account for accumulation across tweaks."
+}

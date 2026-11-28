@@ -1,0 +1,238 @@
+{
+  "issue_id": "A0-003",
+  "title": "User key generation discards the matrix needed by the concrete VRF relation",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "component-5: concrete LB-NIBS and LB-TNIBS algorithms",
+  "affected_claim_or_component": "Sections 4.1 and 4.2 PKeyGen and Obtain; Section 4.3 concrete VRF-verification relation",
+  "issue_core_idea": "PKeyGen samples A' locally and uses it to form the recipient public key, but includes A' in neither output key nor public parameters, while the later concrete VRF proof explicitly depends on it.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Track where A' originates. In Section 4.1, PKeyGen takes only the security parameter, independently samples A', samples the secret s, and computes u=A's. A' is therefore generated locally during each recipient-key generation rather than supplied as a previously fixed global parameter.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000383-L000389",
+          "start_line": 383,
+          "end_line": 389,
+          "explanation": "PKeyGen samples a fresh A', uses it in u=A's, and outputs only u and s.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Track all declared persistent outputs. The algorithm outputs only pk_R=u and sk_R=s. The signer setup separately outputs its matrix A and trapdoor. Neither output interface carries the locally sampled A'.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000383-L000389",
+          "start_line": 383,
+          "end_line": 389,
+          "explanation": "PKeyGen samples a fresh A', uses it in u=A's, and outputs only u and s.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000377-L000381",
+          "start_line": 377,
+          "end_line": 381,
+          "explanation": "Signer setup exports A and its trapdoor, not the recipient's subsequently sampled A'.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Follow the inputs into Obtain. Its only cryptographic state is sk_R, the signer public key, the pre-signature, and nonce. The VRF.Eval call uses the signer matrix A, pk_R, sk_R, and nonce. It is not given A', and the paper specifies no recovery or deterministic derivation of A' from those inputs.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=12 L000401-L000407",
+          "start_line": 401,
+          "end_line": 407,
+          "explanation": "Obtain receives sk_R, the signer key, a pre-signature, and nonce; its displayed VRF.Eval call contains the signer matrix A, not the sampled A'.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Check whether the omitted value is actually needed later. Section 4.3 states that the concrete VRF-verification relation includes w'_1=A'z-c t. A prover and the definition of the verification relation therefore need the same A' used in recipient-key generation; the recipient key equation u=A's alone does not specify that sampled matrix.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=13 L000434-L000447",
+          "start_line": 434,
+          "end_line": 447,
+          "explanation": "The concrete VRF-verification relation still needs A', so the discarded matrix is a cryptographic input rather than irrelevant local randomness.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000383-L000389",
+          "start_line": 383,
+          "end_line": 389,
+          "explanation": "PKeyGen samples a fresh A', uses it in u=A's, and outputs only u and s.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "Exclude an implicit substitution by the signer matrix. A is generated by signer KeyGen, whereas A' is sampled separately by recipient PKeyGen. The paper neither equates them nor changes the concrete relation to use A. Substituting one for the other would define a different key relation, not execute the stated algorithms.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000379-L000387",
+          "start_line": 379,
+          "end_line": 387,
+          "explanation": "The two matrices are created by separate algorithms, and the recipient public key is explicitly computed with A'.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=12 L000401-L000407",
+          "start_line": 401,
+          "end_line": 407,
+          "explanation": "Obtain receives sk_R, the signer key, a pre-signature, and nonce; its displayed VRF.Eval call contains the signer matrix A, not the sampled A'.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=13 L000434-L000447",
+          "start_line": 434,
+          "end_line": 447,
+          "explanation": "The concrete VRF-verification relation still needs A', so the discarded matrix is a cryptographic input rather than irrelevant local randomness.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 6,
+      "description": "Check the tagged variant and the type of consequence. Section 4.2 repeats the same omission, so both advertised lattice constructions lack a required cryptographic input. This concerns the mathematical key and proof interfaces, not an optional implementation-storage convention.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=12 L000414-L000425",
+          "start_line": 414,
+          "end_line": 425,
+          "explanation": "LB-TNIBS repeats the same key outputs and VRF.Eval interface, so it has the same missing-matrix problem.",
+          "pdf_page": 12,
+          "pdf_end_page": 12
+        }
+      ]
+    },
+    {
+      "step_number": 7,
+      "description": "Conclude the exact limitation. Under the declared key outputs and algorithm inputs, the paper does not define how an honest recipient executes the concrete VRF proof involving its sampled A'. Retaining or publishing that matrix and specifying its binding to the recipient key would change the construction's declared variables.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000383-L000389",
+          "start_line": 383,
+          "end_line": 389,
+          "explanation": "PKeyGen samples a fresh A', uses it in u=A's, and outputs only u and s.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        },
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+          "location_type": "line_range",
+          "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=13 L000434-L000447",
+          "start_line": 434,
+          "end_line": 447,
+          "explanation": "The concrete VRF-verification relation still needs A', so the discarded matrix is a cryptographic input rather than irrelevant local randomness.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The concrete VRF relation uses a matrix that is unavailable through the construction's declared interfaces. Consequently, the stated algorithms do not specify an executable honest key-generation-to-signature path for the advertised lattice instantiation, and their correctness and security cannot be inferred simply by treating VRF as an already specified primitive.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=11 L000383-L000389",
+      "start_line": 383,
+      "end_line": 389,
+      "explanation": "PKeyGen samples a fresh A', uses it in u=A's, and outputs only u and s.",
+      "pdf_page": 11,
+      "pdf_end_page": 11
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=12 L000401-L000407",
+      "start_line": 401,
+      "end_line": 407,
+      "explanation": "Obtain receives sk_R, the signer key, a pre-signature, and nonce; its displayed VRF.Eval call contains the signer matrix A, not the sampled A'.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=12 L000414-L000425",
+      "start_line": 414,
+      "end_line": 425,
+      "explanation": "LB-TNIBS repeats the same key outputs and VRF.Eval interface, so it has the same missing-matrix problem.",
+      "pdf_page": 12,
+      "pdf_end_page": 12
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+      "location_type": "line_range",
+      "location": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15#page=13 L000434-L000447",
+      "start_line": 434,
+      "end_line": 447,
+      "explanation": "The concrete VRF-verification relation still needs A', so the discarded matrix is a cryptographic input rather than irrelevant local randomness.",
+      "pdf_page": 13,
+      "pdf_end_page": 13
+    },
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-981-96-0954-3_15",
+      "location_type": "pdf_page",
+      "location": "PDF page 11 (printed page 299)",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The original PDF confirms that A' is absent from both output keys."
+    }
+  ],
+  "impact": "Both LB-NIBS and LB-TNIBS are incomplete as concrete lattice constructions: a required VRF matrix is not retained or made available, so an implementer must supply additional cryptographic state and a corresponding key/proof specification.",
+  "limitations": [
+    "The finding concerns the concrete key-generation and implementation described in this paper, not every abstract construction using a correctly specified VRF.",
+    "An intended convention that retains A' may be easy to state, but no such convention appears in the supplied algorithms.",
+    "The referenced VRF paper was not consulted; its interface cannot supply missing state to these algorithms without an explicit integration."
+  ],
+  "conclusion": "The sampled VRF matrix A' must be represented in the construction's persistent keys or public parameters and consistently used by the later proof relation."
+}

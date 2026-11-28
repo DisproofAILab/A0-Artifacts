@@ -1,0 +1,117 @@
+{
+  "issue_id": "A0-007",
+  "title": "Functionality 3.7 rejects executions the pipeline construction treats identically",
+  "taxonomy": {
+    "id": "3c",
+    "bucket": "definition issue",
+    "label": "incorrect winning condition",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "Pipelinable ECDSA functionality",
+  "affected_claim_or_component": "Functionality 3.7 step 7 and the claimed correspondence with pipelined Protocol 3.6",
+  "issue_core_idea": "The pipeline functionality tests literal message equality, but the construction and base functionality depend only on SHA2 images; colliding messages therefore produce output in the construction and mandatory failure in the ideal definition.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "The paper explicitly makes no assumption about SHA2, and Functionality 3.1 treats messages as consistent when their SHA2 images are equal.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=15 L000239-L000246",
+          "start_line": 239,
+          "end_line": 246,
+          "explanation": "This is the base ideal predicate and the stated hash model.",
+          "pdf_page": 15,
+          "pdf_end_page": 15
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "In pipelined Protocol 3.6, messages are supplied before the opening round, but all later signature computations and verification use only SHA2(m).",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=20 L000385-L000459",
+          "start_line": 385,
+          "end_line": 459,
+          "explanation": "No raw-message comparison appears in the real construction.",
+          "pdf_page": 20,
+          "pdf_end_page": 22
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Because the message domain is unbounded and the hash coefficient range is finite, there exist distinct m and m' with the same SHA2 image. Substituting them for two honest signers leaves every construction-side field value and verification result identical.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=14 L000204-L000218",
+          "start_line": 204,
+          "end_line": 218,
+          "explanation": "The printed algorithms map arbitrary-length messages into the finite field-valued signing expression.",
+          "pdf_page": 14,
+          "pdf_end_page": 14
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Functionality 3.7 instead mandates failure when the submitted value of m is not literally consistent among all parties, so it distinguishes m from m' despite their identical construction behavior.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=23 L000493-L000501",
+          "start_line": 493,
+          "end_line": 501,
+          "explanation": "This is the incompatible raw-message predicate.",
+          "pdf_page": 23,
+          "pdf_end_page": 24
+        }
+      ]
+    },
+    {
+      "step_number": 5,
+      "description": "The text says the protocol modification necessitates Functionality 3.7. The direct caller/callee substitution therefore disproves the claimed correspondence unless the functionality adopts the base hash-image predicate or an additional hash assumption is introduced.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "line_range",
+          "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=22 L000466-L000474",
+          "start_line": 466,
+          "end_line": 474,
+          "explanation": "This ties the defective definition to the advertised pipelining transformation.",
+          "pdf_page": 22,
+          "pdf_end_page": 23
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The proposed ideal definition is not behaviorally matched by the pipelined construction under the paper's own no-assumption treatment of SHA2. Thus it cannot serve as the claimed security specification without repair.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "line_range",
+      "location": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf#page=23 L000472-L000502",
+      "start_line": 472,
+      "end_line": 502,
+      "explanation": "This is the mismatched ideal condition.",
+      "pdf_page": 23,
+      "pdf_end_page": 24
+    }
+  ],
+  "impact": "The pipelining security interface can demand failure on an execution in which the printed protocol produces a valid signature, so the transformation's ideal specification is incorrect as stated.",
+  "limitations": [
+    "The paper does not state a separate numbered UC theorem for Functionality 3.7, so this finding targets the construction/functionality correspondence rather than Theorem 4.1.",
+    "The witness is information-theoretic and does not claim an efficient collision-finding attack on SHA2."
+  ],
+  "conclusion": "Functionality 3.7 should compare SHA2 images as Functionality 3.1 does, or the paper must add and consistently use an assumption that justifies raw-message equality."
+}

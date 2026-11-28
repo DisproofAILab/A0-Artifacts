@@ -1,0 +1,99 @@
+{
+  "issue_id": "A0-005",
+  "title": "The VOLE check length is insufficient for primes admitted by the theorem",
+  "taxonomy": {
+    "id": "1b",
+    "bucket": "assumption issue",
+    "label": "incorrect or insufficient parameter choices",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "OT-based random VOLE realization, Theorem 6.1",
+  "affected_claim_or_component": "Protocol 5.2 parameter ρ and Claim 6.7's random-oracle collision bound",
+  "issue_core_idea": "The choice ρ=ceil(|q|/λ_c) does not make q^{-ρ} at most 2^{-λ_c} for every prime q permitted in the formal security theorem.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Theorem 6.1 and its Alice-corruption Lemma 6.2 quantify over prime q in [2^{ν(λ)}], which includes q=2; there is no theorem-side lower bound relating log₂q to λ_c. The signing-curve footnote describes a particular context, not a restriction on this VOLE quantifier.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "theorem",
+          "location": "Theorem 6.1, L001028-L001032; Lemma 6.2, L001038-L001050",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The prime range admits small q."
+        },
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Preliminaries footnote, L000190-L000194",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This contextual note does not impose the missing lower bound on VOLE's standalone parameters."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Protocol 5.2 sets κ=|q| and ρ=ceil(κ/λ_c). For q=2, κ=2 under the paper's bit-length notation, and for λ_c>2 the check uses ρ=1. Consequently q^{-ρ}=1/2, whereas 2^{-λ_c}<1/2.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Notation, L000178; Protocol 5.2, L000948-L000950",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "Substituting an allowed modulus produces a single check coordinate."
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "Claim 6.7 expressly derives its negligible bad-event probability from the inequality 1/q^ρ ≤ 2^{-λ_c}. The preceding substitution falsifies that numerical inequality, so its stated Q·2^{-λ_c} bound does not follow for the universally quantified parameter range.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "lemma",
+          "location": "Claim 6.7 and proof, L001314-L001322",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "This is the exact false inequality on which the claim's probability calculation rests."
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "Claim 6.10 uses Claim 6.7 to bound the probability that a nonaborting transcript depends on supposedly hidden OT choice bits, and the theorem's final hybrid bound imports that term. Restoring the asserted check strength requires ρ·log₂q≥λ_c or an explicit restriction on q; changing the real check length changes the proposed protocol and proof parameters.",
+      "evidence": [
+        {
+          "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+          "location_type": "section",
+          "location": "Claim 6.10 proof, L001332-L001358; theorem proof conclusion, L001360-L001409",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The unsupported small error is propagated into the hybrid comparison."
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The paper's own admissible modulus q=2 contradicts a required negligible-bound inequality, so the stated proof does not establish the claimed security uniformly over its parameter range.",
+  "evidence": [
+    {
+      "file": "https://opencryptology.org/2023/765/versions/20240114T061341Z.pdf",
+      "location_type": "section",
+      "location": "Protocol 5.2, L000948-L000950; Claim 6.7, L001314-L001322",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The parameter choice and claimed inequality are incompatible for admitted small primes."
+    }
+  ],
+  "impact": "The malicious-Alice hybrid proof and its advertised small error term are unsupported for small admissible fields; this persists after correcting the separate OT and VOLE-index mistakes.",
+  "limitations": [
+    "This establishes a parameter/proof defect and a false asserted numerical bound, not by itself an executable attack on a corrected VOLE protocol.",
+    "For the large signing-curve moduli contemplated in the concrete application, the particular q=2 substitution is outside that application, though not outside Theorem 6.1 as stated."
+  ],
+  "conclusion": "Either strengthen the parameter condition on q or choose ρ to deliver the claimed λ_c-bit check strength for all primes in the theorem."
+}

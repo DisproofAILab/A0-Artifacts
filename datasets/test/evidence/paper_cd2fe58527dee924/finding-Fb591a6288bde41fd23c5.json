@@ -1,0 +1,97 @@
+{
+  "issue_id": "A0-003",
+  "title": "Both Commit algorithms enumerate nonexistent parent nodes",
+  "taxonomy": {
+    "id": "4c",
+    "bucket": "construction issue",
+    "label": "incorrect variable usage",
+    "outlier": false,
+    "outlier_scope": "none",
+    "outlier_label": "",
+    "outlier_rationale": ""
+  },
+  "provable_security_component": "RO-VSC and IC-VSC Commit algorithms",
+  "affected_claim_or_component": "Figures 1 and 3, Commit step 2",
+  "issue_core_idea": "The child-generation loop uses the number of children as the range of parent indices, reading uninitialized nodes before Commit can return.",
+  "analysis_steps": [
+    {
+      "step_number": 1,
+      "description": "Both algorithms initialize only node_(0,1)=root. Their next step iterates e in [d] and i in [2^e], then reads node_(e-1,i) to generate children 2i-1 and 2i.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "pdf_page",
+          "location": "Pages 11 and 13, Figures 1 and 3, Commit steps 1-2",
+          "start_line": null,
+          "end_line": null,
+          "explanation": "The upper bound is visibly 2^e in both normative figures."
+        }
+      ]
+    },
+    {
+      "step_number": 2,
+      "description": "Take legal N=2,d=1 and any salt/root. At e=1,i=1 the algorithm generates the two legitimate leaves. The same loop then reaches i=2 and reads node_(0,2), although the initialization assigned no such value. There is no earlier rejection or assignment supplying it.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 1, initialization and child generation",
+          "start_line": 298,
+          "end_line": 304,
+          "explanation": "Substitution of e=1,i=2 exposes the missing parent immediately; Figure 3 has the same indexing.",
+          "pdf_page": 11,
+          "pdf_end_page": 11
+        }
+      ]
+    },
+    {
+      "step_number": 3,
+      "description": "The issue is independent of oracle outputs and also occurs for every larger d, since the first level is unchanged. Therefore the literal Commit algorithms do not reach their specified message/commitment output on ordinary honest inputs. Later opening or security-game behavior cannot be attributed to this undefined path.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Figure 3, initialization, loop and eventual output",
+          "start_line": 373,
+          "end_line": 405,
+          "explanation": "The undefined read dominates the output promised by the interface.",
+          "pdf_page": 13,
+          "pdf_end_page": 13
+        }
+      ]
+    },
+    {
+      "step_number": 4,
+      "description": "The natural repair is i in [2^(e-1)], the number of parents at depth e-1. This agrees with the binary-tree recurrence in Section 2.3 and makes the honest tree computation defined, but it does not by itself repair the separate opening, verification or counter issues.",
+      "evidence": [
+        {
+          "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+          "location_type": "line_range",
+          "location": "Section 2.3, ordinary GGM recurrence",
+          "start_line": 124,
+          "end_line": 130,
+          "explanation": "The preliminary definition uses the parent count 2^(level-1), identifying the local correction.",
+          "pdf_page": 5,
+          "pdf_end_page": 5
+        }
+      ]
+    }
+  ],
+  "why_issue_invalidates_or_weakens_claim": "The printed instantiations are not executable realizations of their stated Commit interface, so correctness and security claims cannot be applied to those algorithms literally without an indexing correction.",
+  "evidence": [
+    {
+      "file": "https://link.springer.com/content/pdf/10.1007/978-3-031-91134-7_15",
+      "location_type": "pdf_page",
+      "location": "Pages 11 and 13, Commit step 2",
+      "start_line": null,
+      "end_line": null,
+      "explanation": "The same incorrect parent range affects both instantiations."
+    }
+  ],
+  "impact": "Honest commitment generation encounters an unassigned parent for every nontrivial tree size.",
+  "limitations": [
+    "This is a local printed-algorithm error with a clear parent-count correction, not a demonstrated cryptanalytic attack.",
+    "No supplied implementation was inspected."
+  ],
+  "conclusion": "The parent-loop bound must be corrected before either Commit algorithm is well-defined."
+}

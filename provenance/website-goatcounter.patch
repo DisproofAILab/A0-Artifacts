@@ -1,0 +1,33 @@
+diff --git a/public-site/src/build.ts b/public-site/src/build.ts
+index a332b87..10c7d0a 100644
+--- a/public-site/src/build.ts
++++ b/public-site/src/build.ts
+@@ -15,2 +15,4 @@ const outputRoot = resolve(sourceRoot, 'dist')
+ const build = async () => {
++  const renderPage: typeof page = (...args) => page(...args).replace('</head>',
++    '<script data-goatcounter="https://disproofai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head>')
+   const catalog = parseCatalog(await Bun.file(resolve(sourceRoot, 'data/catalog.json')).json())
+@@ -24,6 +26,6 @@ const build = async () => {
+   await Bun.write(resolve(outputRoot, 'data/catalog.json'), Bun.file(resolve(sourceRoot, 'data/catalog.json')))
+-  await Bun.write(resolve(outputRoot, 'index.html'), page(overviewPaper.title, './', `${renderOverview(catalog, records)}${renderCommunity('./')}`, { current: 'overview', documentTitle: `${overviewPaper.title} · A0`, description: overviewPaper.description }))
++  await Bun.write(resolve(outputRoot, 'index.html'), renderPage(overviewPaper.title, './', `${renderOverview(catalog, records)}${renderCommunity('./')}`, { current: 'overview', documentTitle: `${overviewPaper.title} · A0`, description: overviewPaper.description }))
+   await Promise.all(Object.values(participationPages).map(({ name, path, title }) => {
+     const { description } = participationCopy[name]
+-    return Bun.write(resolve(outputRoot, path, 'index.html'), page(title, '../', renderParticipation(name), { current: name, documentTitle: `${title} · A0`, description }))
++    return Bun.write(resolve(outputRoot, path, 'index.html'), renderPage(title, '../', renderParticipation(name), { current: name, documentTitle: `${title} · A0`, description }))
+   }))
+@@ -31,10 +33,10 @@ const build = async () => {
+     const root = severity === 'critical' ? '../' : '../../'
+-    await Bun.write(resolve(outputRoot, `${severityPath(severity)}index.html`), page(`${severityLabels[severity]} potential issues`, root, renderIndex(catalog, records, severity, root), { current: 'issues' }))
++    await Bun.write(resolve(outputRoot, `${severityPath(severity)}index.html`), renderPage(`${severityLabels[severity]} potential issues`, root, renderIndex(catalog, records, severity, root), { current: 'issues' }))
+   }
+-  await Bun.write(resolve(outputRoot, 'papers/index.html'), page('All Production papers', '../', renderDirectory(records), { current: 'papers' }))
++  await Bun.write(resolve(outputRoot, 'papers/index.html'), renderPage('All Production papers', '../', renderDirectory(records), { current: 'papers' }))
+   for (const record of records) {
+     await Bun.write(resolve(outputRoot, record.paper.issues_path), Bun.file(resolve(sourceRoot, record.paper.issues_path)))
+-    await Bun.write(resolve(outputRoot, paperPath(record.paper.paper_id), 'index.html'), page(record.paper.paper_id, '../../', renderPaper(record)))
++    await Bun.write(resolve(outputRoot, paperPath(record.paper.paper_id), 'index.html'), renderPage(record.paper.paper_id, '../../', renderPaper(record)))
+     for (const issue of record.issues) {
+-      await Bun.write(resolve(outputRoot, issuePath(issue.issue_id), 'index.html'), page(`Potential issue ${issue.issue_id}`, '../../../', renderIssue(record.paper, issue)))
++      await Bun.write(resolve(outputRoot, issuePath(issue.issue_id), 'index.html'), renderPage(`Potential issue ${issue.issue_id}`, '../../../', renderIssue(record.paper, issue)))
+     }
